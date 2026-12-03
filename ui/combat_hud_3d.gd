@@ -1014,7 +1014,7 @@ func _refresh_mount_panel() -> void:
 			btn_upg.text = "⬆ Nâng (%d)" % upg_cost
 			btn_upg.disabled = (not owned) or (Global.count_all_linh_thach() < upg_cost)
 			btn_upg.pressed.connect(func():
-				var res := Global.feed_upgrade_mount(captured_id)
+				var res: Dictionary = Global.feed_upgrade_mount(captured_id)
 				if bool(res.get("success", false)):
 					GameSFX.play("craft", -2.0)
 					if is_instance_valid(player) and player.has_method("recalculate_stats"):

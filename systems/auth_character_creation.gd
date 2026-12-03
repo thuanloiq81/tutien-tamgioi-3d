@@ -70,7 +70,7 @@ const RANDOM_LAST_NAMES_FEMALE: Array[String] = [
 @onready var btn_start_journey: Button = find_child("BtnStartJourney", true, false)
 
 const SERVER_CFG_PATH: String = "user://server_config.json"
-const DEFAULT_SERVER_ADDR: String = "ws://127.0.0.1:8910"
+const DEFAULT_SERVER_ADDR: String = "wss://tutien-tamgioi-server.onrender.com"
 
 var current_gender: String = "Nam"
 var current_selected_class: String = "Kiếm Tu"
