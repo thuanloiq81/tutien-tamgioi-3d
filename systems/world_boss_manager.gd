@@ -1,0 +1,445 @@
+class_name WorldBossManagerNode
+extends CanvasLayer
+
+signal world_boss_spawned(boss_name: String)
+signal world_boss_damaged(player_name: String, damage: int)
+signal world_boss_defeated(top_player: String)
+
+const BOSS_SPAWN_INTERVAL: float = 7200.0 # 2 tiếng một lần (7200 giây)
+const BOSS_ISLAND_SPAWN_POS: Vector3 = Vector3(0.0, 26.45, 0.0)
+
+const WORLD_BOSS_TIER_CONFIG: Dictionary = {
+	"Hạ Giới": {
+		"title": "★ Cửu U Ma Quân [Boss Thế Giới] ★",
+		"monster_type": "Boss Thế Giới 1",
+		"hp": 32000, "atk": 260, "def": 150, "scale": 1.65,
+		"top1_exp": 12000, "top1_stone": 450, "top1_qual": "Cực phẩm",
+		"top2_exp": 7500, "top2_stone": 280, "top2_qual": "Thượng phẩm",
+		"part_exp": 4000, "part_stone": 140, "part_qual": "Trung phẩm"
+	},
+	"Thượng Giới": {
+		"title": "★ Thái Cổ Huyết Ma Vương [Boss Thế Giới] ★",
+		"monster_type": "Boss Thế Giới 2",
+		"hp": 185000, "atk": 1150, "def": 620, "scale": 1.85,
+		"top1_exp": 85000, "top1_stone": 1400, "top1_qual": "Hậu Thiên Linh Bảo",
+		"top2_exp": 52000, "top2_stone": 880, "top2_qual": "Tiên phẩm",
+		"part_exp": 26000, "part_stone": 450, "part_qual": "Cực phẩm"
+	},
+	"Tiên Giới": {
+		"title": "★ Hỗn Độn Thiên Ma Hoàng [Boss Thế Giới] ★",
+		"monster_type": "Boss Thế Giới 2",
+		"hp": 1050000, "atk": 4200, "def": 2100, "scale": 2.05,
+		"top1_exp": 450000, "top1_stone": 3500, "top1_qual": "Thánh Khí",
+		"top2_exp": 280000, "top2_stone": 2100, "top2_qual": "Tiên Thiên Linh Bảo",
+		"part_exp": 140000, "part_stone": 1000, "part_qual": "Hậu Thiên Linh Bảo"
+	}
+}
+
+var spawn_countdown: float = 0.0
+var is_world_boss_available: bool = true
+var active_boss_tier: String = "Hạ Giới"
+var _announced_current_spawn: bool = false
+
+var _marquee_panel: Panel = null
+var _marquee_label: Label = null
+var _marquee_active: bool = false
+var _marquee_repeats_left: int = 0
+var _marquee_speed: float = 185.0
+
+var active_world_boss: Node = null
+var damage_records: Dictionary = {} # player_name -> int
+
+# UI References (từ world_boss_manager.tscn)
+@onready var leaderboard_panel: PanelContainer = $LeaderboardPanel
+@onready var boss_title_label: Label = $LeaderboardPanel/MainVBox/BossTitleLabel
+@onready var boss_name_label: Label = $LeaderboardPanel/MainVBox/BossNameLabel
+@onready var boss_hp_bar: ProgressBar = $LeaderboardPanel/MainVBox/BossHpBar
+@onready var dps_list_label: Label = $LeaderboardPanel/MainVBox/DPSListLabel
+@onready var my_rank_label: Label = $LeaderboardPanel/MainVBox/MyRankLabel
+
+func _ready() -> void:
+	layer = 28
+	if is_instance_valid(leaderboard_panel):
+		leaderboard_panel.visible = false
+		leaderboard_panel.offset_left = -296.0
+		leaderboard_panel.offset_top = 192.0
+		leaderboard_panel.offset_right = -12.0
+		leaderboard_panel.offset_bottom = 402.0
+		leaderboard_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.96, 0.56, 0.24, 1.0), Color(0.06, 0.05, 0.11, 0.94), 3, 9, 12))
+		UITheme.decorate_xianxia_panel(leaderboard_panel, Color(1.0, 0.72, 0.32, 0.92), 14.0, true)
+	_build_marquee_banner()
+
+func _build_marquee_banner() -> void:
+	_marquee_panel = Panel.new()
+	_marquee_panel.name = "WorldBossMarqueeBanner"
+	_marquee_panel.anchor_left = 0.5
+	_marquee_panel.anchor_right = 0.5
+	_marquee_panel.offset_left = -330.0
+	_marquee_panel.offset_right = 330.0
+	_marquee_panel.offset_top = 76.0
+	_marquee_panel.offset_bottom = 106.0
+	_marquee_panel.clip_contents = true
+	_marquee_panel.visible = false
+	_marquee_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marquee_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(1.0, 0.76, 0.24, 0.96), Color(0.14, 0.04, 0.05, 0.92), 2, 6, 4))
+	add_child(_marquee_panel)
+
+	_marquee_label = Label.new()
+	_marquee_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_marquee_label.add_theme_font_size_override("font_size", 14)
+	_marquee_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.42))
+	_marquee_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_marquee_label.add_theme_constant_override("outline_size", 4)
+	_marquee_panel.add_child(_marquee_label)
+
+func show_world_marquee(text: String, repeat_count: int = 3) -> void:
+	if not is_instance_valid(_marquee_panel) or not is_instance_valid(_marquee_label):
+		return
+	_marquee_label.text = text
+	_marquee_label.reset_size()
+	var panel_w: float = maxf(660.0, _marquee_panel.size.x)
+	_marquee_label.position = Vector2(panel_w + 16.0, 4.0)
+	_marquee_repeats_left = maxi(1, repeat_count)
+	_marquee_active = true
+	_marquee_panel.visible = true
+
+func _tick_marquee(delta: float) -> void:
+	if not _marquee_active or not is_instance_valid(_marquee_panel) or not is_instance_valid(_marquee_label):
+		return
+	_marquee_label.position.x -= _marquee_speed * delta
+	var text_w: float = maxf(240.0, _marquee_label.get_combined_minimum_size().x)
+	if _marquee_label.position.x + text_w < -16.0:
+		_marquee_repeats_left -= 1
+		if _marquee_repeats_left > 0:
+			var panel_w: float = maxf(660.0, _marquee_panel.size.x)
+			_marquee_label.position.x = panel_w + 16.0
+		else:
+			_marquee_active = false
+			_marquee_panel.visible = false
+
+func is_on_boss_island() -> bool:
+	var sc := get_tree().current_scene
+	if not sc or sc.scene_file_path.is_empty():
+		return false
+	return BiCanhConfig.scene_path_to_island_id(sc.scene_file_path) == "boss"
+
+func get_current_boss_tier() -> String:
+	var r_idx: int = int(Global.realm_index) if "realm_index" in Global else 0
+	if r_idx >= 10:
+		return "Tiên Giới"
+	elif r_idx >= 5:
+		return "Thượng Giới"
+	return "Hạ Giới"
+
+func on_boss_island_entered() -> void:
+	if is_world_boss_available and not is_instance_valid(active_world_boss):
+		spawn_world_boss()
+	elif not is_world_boss_available and is_instance_valid(leaderboard_panel):
+		leaderboard_panel.visible = true
+		_update_cooldown_display()
+
+func _process(delta: float) -> void:
+	_tick_marquee(delta)
+	var on_boss_map := is_on_boss_island()
+	if is_instance_valid(active_world_boss):
+		if not on_boss_map:
+			active_world_boss = null
+			_hide_leaderboard_ui()
+			return
+		_update_boss_hp_display()
+		return
+
+	if is_world_boss_available:
+		if on_boss_map:
+			spawn_world_boss()
+		elif is_instance_valid(leaderboard_panel) and leaderboard_panel.visible:
+			_hide_leaderboard_ui()
+		return
+
+	spawn_countdown = maxf(0.0, spawn_countdown - delta)
+	if on_boss_map and is_instance_valid(leaderboard_panel):
+		leaderboard_panel.visible = true
+		_update_cooldown_display()
+	elif not on_boss_map and is_instance_valid(leaderboard_panel) and leaderboard_panel.visible:
+		_hide_leaderboard_ui()
+
+	if spawn_countdown <= 0.0:
+		is_world_boss_available = true
+		_announce_boss_spawn(get_current_boss_tier())
+		if on_boss_map:
+			spawn_world_boss()
+
+func _announce_boss_spawn(tier: String) -> void:
+	if _announced_current_spawn:
+		return
+	_announced_current_spawn = true
+	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
+	var msg: String = "✦ BOSS THẾ GIỚI %s [%s] ĐÃ XUẤT HIỆN TẠI ĐẢO BOSS! ✦" % [str(cfg["title"]), tier]
+	show_world_marquee(msg, 3)
+	_announce_chat(msg)
+
+func force_spawn_world_boss() -> void:
+	is_world_boss_available = true
+	spawn_countdown = 0.0
+	_announced_current_spawn = false
+	if is_on_boss_island():
+		spawn_world_boss()
+	else:
+		_announce_boss_spawn(get_current_boss_tier())
+
+func spawn_world_boss() -> void:
+	if is_instance_valid(active_world_boss):
+		return
+	if not is_on_boss_island():
+		return
+
+	var scene = get_tree().current_scene
+	if not scene or not (scene is Node3D):
+		return
+
+	var boss_3d_path = "res://combat/Monster3D.tscn"
+	if not ResourceLoader.exists(boss_3d_path):
+		return
+	var packed_3d = load(boss_3d_path) as PackedScene
+	if not packed_3d:
+		return
+
+	# Xóa mọi Boss cũ còn sót lại trên Đảo Boss để đảm bảo CHỈ CÓ 1 CON BOSS THẾ GIỚI
+	for m in get_tree().get_nodes_in_group("monster"):
+		if is_instance_valid(m) and (m.get("is_world_boss") == true):
+			m.queue_free()
+
+	active_boss_tier = get_current_boss_tier()
+	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
+	var boss_3d = packed_3d.instantiate() as CharacterBody3D
+	boss_3d.name = "WorldBoss_Periodic3D"
+	boss_3d.set("monster_type", str(cfg["monster_type"]))
+	boss_3d.set("realm_tier", active_boss_tier)
+	boss_3d.set("custom_title", str(cfg["title"]))
+	boss_3d.set("max_hp", int(cfg["hp"]))
+	boss_3d.set("current_hp", int(cfg["hp"]))
+	boss_3d.set("attack_damage", int(cfg["atk"]))
+	boss_3d.set("defense_value", int(cfg["def"]))
+	boss_3d.set("is_world_boss", true)
+	var sc_f: float = float(cfg["scale"])
+	boss_3d.scale = Vector3(sc_f, sc_f, sc_f)
+
+	var spawn_pos := BOSS_ISLAND_SPAWN_POS
+	var w3d := (scene as Node3D).get_world_3d()
+	if w3d and w3d.direct_space_state:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(spawn_pos.x, 60.0, spawn_pos.z), Vector3(spawn_pos.x, -20.0, spawn_pos.z))
+		q.collision_mask = 1
+		var hit := w3d.direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			spawn_pos.y = (hit["position"] as Vector3).y + 0.08
+
+	scene.add_child(boss_3d)
+	boss_3d.global_position = spawn_pos
+	boss_3d.set("spawn_pos", spawn_pos)
+	active_world_boss = boss_3d
+	damage_records.clear()
+	if is_instance_valid(boss_name_label):
+		boss_name_label.text = "%s [%s]" % [str(cfg["title"]), active_boss_tier]
+	_announce_boss_spawn(active_boss_tier)
+	world_boss_spawned.emit(str(cfg["title"]))
+	_show_leaderboard_ui()
+
+func _update_cooldown_display() -> void:
+	var total_sec: int = maxi(0, int(ceil(spawn_countdown)))
+	var hrs: int = int(floor(float(total_sec) / 3600.0))
+	var mins: int = int(floor(float(total_sec % 3600) / 60.0))
+	var secs: int = total_sec % 60
+	if is_instance_valid(boss_name_label):
+		boss_name_label.text = "⏳ Boss Thế Giới [%s] hồi sinh sau %02d:%02d:%02d" % [get_current_boss_tier(), hrs, mins, secs]
+	if is_instance_valid(boss_hp_bar):
+		boss_hp_bar.max_value = int(BOSS_SPAWN_INTERVAL)
+		boss_hp_bar.value = int(BOSS_SPAWN_INTERVAL - spawn_countdown)
+	if is_instance_valid(dps_list_label):
+		dps_list_label.text = "Chỉ xuất hiện 1 Boss định kỳ tại Đảo Boss.\nTự phân cấp Hạ / Thượng / Tiên Giới."
+
+func record_damage(player_name: String, dmg: int, from_network: bool = false) -> void:
+	if player_name.is_empty():
+		player_name = "Đạo Hữu"
+	damage_records[player_name] = int(damage_records.get(player_name, 0)) + dmg
+	world_boss_damaged.emit(player_name, dmg)
+	_refresh_leaderboard_display()
+	if not from_network:
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("send_world_boss_damage"):
+			nm.call("send_world_boss_damage", player_name, dmg)
+
+func apply_remote_boss_damage(player_name: String, dmg: int) -> void:
+	record_damage(player_name, dmg, true)
+	if is_instance_valid(active_world_boss) and active_world_boss.has_method("take_damage"):
+		var cur_hp: int = int(active_world_boss.get("current_hp"))
+		if cur_hp > dmg:
+			active_world_boss.set("current_hp", cur_hp - dmg)
+
+func on_world_boss_defeated(boss_node: Node) -> void:
+	if active_world_boss != boss_node:
+		return
+
+	active_world_boss = null
+	is_world_boss_available = false
+	spawn_countdown = BOSS_SPAWN_INTERVAL
+	_announced_current_spawn = false
+
+	# Calculate Rankings
+	var sorted_records: Array[Dictionary] = []
+	for p_name in damage_records.keys():
+		sorted_records.append({"name": p_name, "damage": damage_records[p_name]})
+	sorted_records.sort_custom(func(a, b): return a["damage"] > b["damage"])
+
+	var top1_name = sorted_records[0]["name"] if not sorted_records.is_empty() else "Vô Danh"
+	var top1_dmg = sorted_records[0]["damage"] if not sorted_records.is_empty() else 0
+	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
+
+	var defeat_msg: String = "✦ BOSS THẾ GIỚI %s [%s] ĐÃ CHẾT! (Top 1: %s - %d ST) — Hồi sinh sau 2 giờ! ✦" % [
+		str(cfg["title"]), active_boss_tier, top1_name, top1_dmg
+	]
+	show_world_marquee(defeat_msg, 1)
+	_announce_chat(defeat_msg)
+
+	# Reward local player
+	var my_name = str(Global.get("player_name")).strip_edges()
+	if my_name.is_empty(): my_name = "Đạo Hữu"
+
+	var my_rank = -1
+	for idx in range(sorted_records.size()):
+		if sorted_records[idx]["name"] == my_name:
+			my_rank = idx + 1
+			break
+
+	_distribute_player_rewards(my_rank)
+
+	# Notify QuestManager
+	var qm = get_node_or_null("/root/QuestManager")
+	if qm and qm.has_method("record_world_boss_kill"):
+		qm.record_world_boss_kill()
+
+	world_boss_defeated.emit(top1_name)
+
+	# Hide leaderboard after 15 seconds if player leaves
+	get_tree().create_timer(15.0).timeout.connect(func():
+		if not is_instance_valid(active_world_boss) and not is_on_boss_island():
+			_hide_leaderboard_ui()
+	)
+
+func _distribute_player_rewards(rank: int) -> void:
+	if rank <= 0:
+		return # Không tham gia đánh không có thưởng
+
+	var players = get_tree().get_nodes_in_group("player")
+	var p: Node = players[0] if not players.is_empty() else null
+	if not p:
+		var scene = get_tree().current_scene
+		p = scene.find_child("player", true, false) if scene else null
+
+	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
+	var exp_reward: int = int(cfg["part_exp"])
+	var stone_reward: int = int(cfg["part_stone"])
+	var reward_tier: String = str(cfg["part_qual"])
+
+	match rank:
+		1:
+			exp_reward = int(cfg["top1_exp"])
+			stone_reward = int(cfg["top1_stone"])
+			reward_tier = str(cfg["top1_qual"])
+		2, 3:
+			exp_reward = int(cfg["top2_exp"])
+			stone_reward = int(cfg["top2_stone"])
+			reward_tier = str(cfg["top2_qual"])
+
+	if p and p.has_method("add_exp"):
+		p.add_exp(exp_reward)
+
+	var stone_item = {
+		"name": "Thượng phẩm Linh Thạch",
+		"type": "Linh Thạch",
+		"quality": "Thượng phẩm",
+		"count": stone_reward,
+		"stackable": true
+	}
+	if p and p.has_method("collect_item"):
+		p.collect_item(stone_item)
+	elif Global.has_method("add_item_to_inventory"):
+		Global.add_item_to_inventory(stone_item)
+
+	var equip_reward = Global.create_crafted_equipment("Pháp Bảo", reward_tier)
+	if p and p.has_method("collect_item"):
+		p.collect_item(equip_reward)
+	elif Global.has_method("add_item_to_inventory"):
+		Global.add_item_to_inventory(equip_reward)
+
+	GameSFX.play("tribulation", -1.0)
+	if p and p.has_method("show_floating_text"):
+		var msg := "Phần Thưởng Boss Thế Giới (Hạng %d): +%d Tu Vi, +%d Linh Thạch!" % [max(1, rank), exp_reward, stone_reward]
+		if p is Node3D:
+			p.show_floating_text((p as Node3D).global_position + Vector3(0, 2.5, 0), msg, Color(1.0, 0.85, 0.2))
+		elif p is Node2D:
+			p.show_floating_text((p as Node2D).global_position + Vector2(0, -180), msg, Color(1.0, 0.85, 0.2))
+
+func _announce_chat(msg: String) -> void:
+	var chat = get_node_or_null("/root/ChatSystem")
+	if chat and chat.has_method("announce_world_event"):
+		chat.announce_world_event(msg)
+	else:
+		print("[WORLD BOSS] ", msg)
+
+func _show_leaderboard_ui() -> void:
+	if is_instance_valid(leaderboard_panel):
+		leaderboard_panel.visible = true
+	_refresh_leaderboard_display()
+
+func _hide_leaderboard_ui() -> void:
+	if is_instance_valid(leaderboard_panel):
+		leaderboard_panel.visible = false
+
+func _update_boss_hp_display() -> void:
+	if not is_instance_valid(active_world_boss) or not is_instance_valid(boss_hp_bar):
+		return
+	var cur_hp = int(active_world_boss.get("current_hp"))
+	var max_h = int(active_world_boss.get("max_hp"))
+	boss_hp_bar.max_value = max(1, max_h)
+	boss_hp_bar.value = cur_hp
+
+func _refresh_leaderboard_display() -> void:
+	if not is_instance_valid(dps_list_label):
+		return
+
+	var sorted: Array[Dictionary] = []
+	for p_name in damage_records.keys():
+		sorted.append({"name": p_name, "damage": damage_records[p_name]})
+	sorted.sort_custom(func(a, b): return a["damage"] > b["damage"])
+
+	var lines: Array[String] = []
+	for i in range(min(4, sorted.size())):
+		var rank = i + 1
+		var item = sorted[i]
+		var color_tag = "🥇 " if rank == 1 else ("🥈 " if rank == 2 else ("🥉 " if rank == 3 else "  "))
+		lines.append("%s%d. %s: %s ST" % [color_tag, rank, item["name"], _format_number(item["damage"])])
+
+	if lines.is_empty():
+		dps_list_label.text = "Chưa có sát thương nào..."
+	else:
+		dps_list_label.text = "\n".join(lines)
+
+	# My rank
+	var my_name = str(Global.get("player_name")).strip_edges()
+	if my_name.is_empty(): my_name = "Đạo Hữu"
+	var my_dmg = int(damage_records.get(my_name, 0))
+	var my_rank = "--"
+	for idx in range(sorted.size()):
+		if sorted[idx]["name"] == my_name:
+			my_rank = str(idx + 1)
+			break
+
+	if is_instance_valid(my_rank_label):
+		my_rank_label.text = "Của bạn: %s ST (Hạng: %s)" % [_format_number(my_dmg), my_rank]
+
+func _format_number(n: int) -> String:
+	if n >= 1000000:
+		return "%.1fM" % (float(n) / 1000000.0)
+	elif n >= 1000:
+		return "%.1fk" % (float(n) / 1000.0)
+	return str(n)

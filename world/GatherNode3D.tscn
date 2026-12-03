@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://cs22pysr8lsfa"]
+
+[ext_resource type="Script" path="res://world/gather_node_3d.gd" id="1_gather"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_1"]
+height = 1.6
+radius = 0.85
+
+[node name="GatherNode3D" type="StaticBody3D"]
+script = ExtResource("1_gather")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CylinderShape3D_1")

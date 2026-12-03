@@ -1,0 +1,295 @@
+class_name MinimapRadar3D
+extends Control
+
+# ==============================================================================
+# LA BÀN BẢN ĐỒ TU TIÊN (XIANXIA TOP-DOWN TERRAIN MINIMAP & RADAR)
+# - Hiển thị trực tiếp nền địa hình đảo 3D từ trên cao qua SubViewport cắt tròn.
+# - Đồng bộ 100% hệ trục di chuyển thực tế trên màn hình (W=Lên, S=Xuống, A=Trái, D=Phải).
+# - Khung la bàn viền kép rộng mạ kim + hoa văn Bát Quái 8 hướng + click mở Bản Đồ Lớn [N].
+# ==============================================================================
+
+var player_ref: Node3D = null
+var radar_range: float = 62.0
+var _pulse_t: float = 0.0
+
+var _sub_vp: SubViewport = null
+var _mini_cam: Camera3D = null
+var _tex_rect: TextureRect = null
+var _overlay_canvas: _RadarOverlayCanvas = null
+
+var _cam_right_xz: Vector3 = Vector3(-1.0, 0.0, 0.0)
+var _cam_fwd_xz: Vector3 = Vector3(0.0, 0.0, 1.0)
+
+class _RadarOverlayCanvas extends Control:
+	var owner_radar: MinimapRadar3D = null
+	func _draw() -> void:
+		if owner_radar:
+			owner_radar._draw_radar_overlay(self)
+
+func _ready() -> void:
+	custom_minimum_size = Vector2(148, 148)
+	size = Vector2(148, 148)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tooltip_text = "La Bàn Linh Cảnh — Nhấp chuột hoặc nhấn [N] để mở Bản Đồ Lớn"
+	_setup_terrain_subviewport()
+
+	_overlay_canvas = _RadarOverlayCanvas.new()
+	_overlay_canvas.name = "RadarOverlayCanvas"
+	_overlay_canvas.owner_radar = self
+	_overlay_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_overlay_canvas)
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var hub := get_node_or_null("/root/OnlineHubUI")
+		if hub and hub.has_method("_toggle_modal"):
+			hub.call("_toggle_modal", "fullmap")
+			accept_event()
+
+func _setup_terrain_subviewport() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	_sub_vp = SubViewport.new()
+	_sub_vp.name = "MinimapTerrainVP"
+	_sub_vp.size = Vector2i(140, 140)
+	_sub_vp.transparent_bg = true
+	_sub_vp.handle_input_locally = false
+	_sub_vp.gui_disable_input = true
+	_sub_vp.positional_shadow_atlas_size = 0
+	_sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_sub_vp)
+
+	_mini_cam = Camera3D.new()
+	_mini_cam.name = "MinimapTopCamera3D"
+	_mini_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_mini_cam.size = radar_range * 2.0
+	_mini_cam.near = 0.5
+	_mini_cam.far = 240.0
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.96, 0.96, 1.0)
+	env.ambient_light_energy = 1.15
+	env.fog_enabled = false
+	env.glow_enabled = false
+	_mini_cam.environment = env
+	_sub_vp.add_child(_mini_cam)
+	_mini_cam.current = true
+
+	_tex_rect = TextureRect.new()
+	_tex_rect.name = "TerrainCircleTex"
+	_tex_rect.position = Vector2(6, 6)
+	_tex_rect.size = Vector2(136, 136)
+	_tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tex_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_tex_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tex_rect.texture = _sub_vp.get_texture()
+
+	var sh := Shader.new()
+	sh.code = """
+shader_type canvas_item;
+void fragment() {
+	vec2 uv = UV * 2.0 - vec2(1.0);
+	float dist = length(uv);
+	if (dist > 1.0) {
+		discard;
+	}
+	vec4 tex = texture(TEXTURE, UV);
+	// Nền biển mây huyền ảo phía ngoài rìa đảo lơ lửng
+	vec3 sky_abyss = mix(vec3(0.06, 0.11, 0.19), vec3(0.03, 0.06, 0.11), dist);
+	vec3 col = mix(sky_abyss, tex.rgb * 1.12, tex.a);
+	float edge_fade = smoothstep(1.0, 0.93, dist);
+	float vig = mix(1.0, 0.80, dist * dist);
+	COLOR = vec4(col * vig, 0.96 * edge_fade);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	_tex_rect.material = sm
+	add_child(_tex_rect)
+
+func _update_basis_and_camera() -> void:
+	var vp := get_viewport()
+	if not vp:
+		return
+	var main_cam := vp.get_camera_3d()
+	if is_instance_valid(main_cam):
+		var f := -main_cam.global_transform.basis.z
+		f.y = 0.0
+		if f.length_squared() > 0.001:
+			_cam_fwd_xz = f.normalized()
+		var r := main_cam.global_transform.basis.x
+		r.y = 0.0
+		if r.length_squared() > 0.001:
+			_cam_right_xz = r.normalized()
+	else:
+		# Mặc định khớp hệ điều khiển Player3D: W=+Z (Lên), S=-Z (Xuống), A=+X (Trái), D=-X (Phải)
+		_cam_fwd_xz = Vector3(0.0, 0.0, 1.0)
+		_cam_right_xz = Vector3(-1.0, 0.0, 0.0)
+
+	if is_instance_valid(_sub_vp) and _sub_vp.world_3d != vp.world_3d:
+		_sub_vp.world_3d = vp.world_3d
+
+	if is_instance_valid(_mini_cam) and is_instance_valid(player_ref):
+		_mini_cam.size = radar_range * 2.0
+		var cam_pos := player_ref.global_position + Vector3(0.0, 88.0, 0.0)
+		var b := Basis(_cam_right_xz, _cam_fwd_xz, Vector3.UP)
+		_mini_cam.global_transform = Transform3D(b, cam_pos)
+
+func _process(delta: float) -> void:
+	_pulse_t += delta * 4.0
+	_update_basis_and_camera()
+	queue_redraw()
+	if is_instance_valid(_overlay_canvas):
+		_overlay_canvas.queue_redraw()
+
+func world_to_radar_offset(world_pos: Vector3, radius: float) -> Vector2:
+	if not is_instance_valid(player_ref):
+		return Vector2.ZERO
+	var diff: Vector3 = world_pos - player_ref.global_position
+	var rx: float = diff.dot(_cam_right_xz) / radar_range
+	var ry: float = -diff.dot(_cam_fwd_xz) / radar_range
+	var rel := Vector2(rx, ry)
+	if rel.length() > 0.90:
+		rel = rel.normalized() * 0.90
+	return rel * radius
+
+func get_player_radar_forward() -> Vector2:
+	if not is_instance_valid(player_ref):
+		return Vector2(0.0, -1.0)
+	var p_fwd_3d := Vector3(sin(player_ref.rotation.y), 0.0, cos(player_ref.rotation.y))
+	var v := Vector2(p_fwd_3d.dot(_cam_right_xz), -p_fwd_3d.dot(_cam_fwd_xz))
+	if v.length_squared() < 0.001:
+		return Vector2(0.0, -1.0)
+	return v.normalized()
+
+func _draw() -> void:
+	# Lớp lót nền trong trường hợp headless hoặc frame đầu chưa có texture
+	var c := size * 0.5
+	var r: float = minf(size.x, size.y) * 0.5 - 6.0
+	draw_circle(c, r + 3.0, Color(0.04, 0.07, 0.12, 0.95))
+
+func _draw_radar_overlay(canvas: Control) -> void:
+	var c := size * 0.5
+	var outer_r: float = minf(size.x, size.y) * 0.5 - 3.0
+	var inner_r: float = outer_r - 5.0
+
+	# 1. Lưới Bát Quái mờ trên mặt gương linh cảnh
+	canvas.draw_arc(c, inner_r * 0.55, 0.0, TAU, 36, Color(0.95, 0.84, 0.48, 0.18), 1.0, true)
+	canvas.draw_line(c + Vector2(-inner_r + 4, 0), c + Vector2(inner_r - 4, 0), Color(0.95, 0.84, 0.48, 0.14), 1.0)
+	canvas.draw_line(c + Vector2(0, -inner_r + 4), c + Vector2(0, inner_r - 4), Color(0.95, 0.84, 0.48, 0.14), 1.0)
+
+	# 2. Vành La Bàn Tu Tiên viền rộng kép + 8 khắc hoa văn Bát Quái + 4 ấn ngọc Tứ Phương
+	canvas.draw_arc(c, outer_r, 0.0, TAU, 64, Color(0.52, 0.38, 0.14, 0.95), 6.0, true)
+	canvas.draw_arc(c, outer_r, 0.0, TAU, 64, Color(0.97, 0.83, 0.42, 1.0), 2.6, true)
+	canvas.draw_arc(c, inner_r, 0.0, TAU, 64, Color(0.36, 0.92, 0.80, 0.65), 1.3, true)
+
+	for i in range(8):
+		var ang: float = float(i) * PI * 0.25
+		var dir := Vector2(cos(ang), sin(ang))
+		var perp := Vector2(-dir.y, dir.x)
+		if i % 2 == 0:
+			# 4 Đỉnh Tứ Phương gắn ngọc thoi vàng kim
+			var gem_c := c + dir * outer_r
+			var gem := PackedVector2Array([
+				gem_c + dir * 4.2,
+				gem_c + perp * 3.4,
+				gem_c - dir * 4.2,
+				gem_c - perp * 3.4
+			])
+			canvas.draw_colored_polygon(gem, Color(1.0, 0.92, 0.52, 1.0))
+		else:
+			# 4 Góc phụ vẽ vạch khắc Bát Quái
+			canvas.draw_line(c + dir * (inner_r - 2.0), c + dir * (outer_r + 1.5), Color(0.96, 0.82, 0.42, 0.85), 1.8)
+
+	if not is_instance_valid(player_ref) or not is_inside_tree():
+		return
+
+	var tree := get_tree()
+	var sc := tree.current_scene
+
+	# 3. Mỏ tài nguyên (chấm lục bảo nhỏ — đọc cả group gather_nodes + fallback group cố định)
+	if sc:
+		var g_drawn: Dictionary = {}
+		for g in tree.get_nodes_in_group("gather_nodes"):
+			if is_instance_valid(g) and g is Node3D and (g as Node3D).visible and not bool(g.get("is_depleted")):
+				g_drawn[g.get_instance_id()] = true
+				var g_pt := c + world_to_radar_offset((g as Node3D).global_position, inner_r)
+				canvas.draw_circle(g_pt, 2.3, Color(0.28, 0.95, 0.52, 0.88))
+		var gather_grp := sc.get_node_or_null("=== MO_KHAI_THAC_TAI_NGUYEN_3D ===")
+		if gather_grp:
+			for g in gather_grp.get_children():
+				if g is Node3D and (g as Node3D).visible and not g_drawn.has(g.get_instance_id()):
+					var g_pt := c + world_to_radar_offset((g as Node3D).global_position, inner_r)
+					canvas.draw_circle(g_pt, 2.3, Color(0.28, 0.95, 0.52, 0.88))
+
+		# 4. Cổng Truyền Tống & Lôi Kiếp Đài
+		var portal := sc.get_node_or_null("CongDichChuyen3D") as Node3D
+		if is_instance_valid(portal):
+			var p_pt := c + world_to_radar_offset(portal.global_position, inner_r)
+			var pts := PackedVector2Array([
+				p_pt + Vector2(0, -5.5), p_pt + Vector2(5.5, 0),
+				p_pt + Vector2(0, 5.5), p_pt + Vector2(-5.5, 0)
+			])
+			canvas.draw_colored_polygon(pts, Color(0.22, 0.95, 1.0, 1.0))
+			canvas.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color.WHITE, 1.0)
+
+		var trib := sc.find_child("LoiKiepDai3D", true, false) as Node3D
+		if is_instance_valid(trib):
+			var t_pt := c + world_to_radar_offset(trib.global_position, inner_r)
+			canvas.draw_circle(t_pt, 4.6, Color(0.78, 0.42, 1.0, 0.96))
+			canvas.draw_arc(t_pt, 5.5, 0.0, TAU, 16, Color(1.0, 0.9, 0.5, 0.85), 1.0)
+
+	# 5. NPC (chấm vàng ngọc)
+	for npc in tree.get_nodes_in_group("npc"):
+		if is_instance_valid(npc) and npc is Node3D and (npc as Node3D).visible:
+			var n_pt := c + world_to_radar_offset((npc as Node3D).global_position, inner_r)
+			canvas.draw_circle(n_pt, 3.4, Color(0.35, 1.0, 0.68, 0.98))
+			canvas.draw_arc(n_pt, 3.8, 0.0, TAU, 12, Color(0.05, 0.12, 0.10, 0.9), 1.0)
+
+	# 6. Đạo Hữu Online (chấm lam ngọc)
+	for rp in tree.get_nodes_in_group("remote_player"):
+		if is_instance_valid(rp) and rp is Node3D and (rp as Node3D).visible:
+			var r_pt := c + world_to_radar_offset((rp as Node3D).global_position, inner_r)
+			canvas.draw_circle(r_pt, 3.6, Color(0.35, 0.78, 1.0, 1.0))
+
+	# 7. Quái Vật & Boss (Quái thường đỏ, Vương Thú & Boss Thế Giới hào quang nhấp nháy)
+	var pulse_r: float = 5.0 + sin(_pulse_t) * 1.2
+	for mob in tree.get_nodes_in_group("monster"):
+		if not is_instance_valid(mob) or not (mob is Node3D):
+			continue
+		var m3 := mob as Node3D
+		if not m3.visible or m3.get("current_state") == 6:
+			continue
+		var m_pt := c + world_to_radar_offset(m3.global_position, inner_r)
+		var is_wb: bool = (m3.get("is_world_boss") == true)
+		var is_king: bool = (m3.get("is_corner_king") == true)
+		if is_wb:
+			canvas.draw_circle(m_pt, pulse_r + 1.8, Color(1.0, 0.18, 0.14, 0.50))
+			canvas.draw_circle(m_pt, 4.6, Color(1.0, 0.88, 0.22, 1.0))
+			canvas.draw_arc(m_pt, 5.2, 0.0, TAU, 16, Color(0.95, 0.15, 0.12, 1.0), 1.4)
+		elif is_king:
+			canvas.draw_circle(m_pt, pulse_r, Color(1.0, 0.48, 0.12, 0.45))
+			canvas.draw_circle(m_pt, 3.8, Color(1.0, 0.75, 0.18, 1.0))
+		else:
+			canvas.draw_circle(m_pt, 2.3, Color(0.96, 0.24, 0.22, 0.90))
+
+	# 8. Mũi tên Kim Kiếm của Nhân Vật ở chính tâm xoay chuẩn theo hướng di chuyển màn hình
+	var fwd := get_player_radar_forward()
+	var right := Vector2(-fwd.y, fwd.x)
+	var arrow_shadow := PackedVector2Array([
+		c + fwd * 8.2,
+		c - fwd * 5.2 + right * 5.2,
+		c - fwd * 2.2,
+		c - fwd * 5.2 - right * 5.2
+	])
+	canvas.draw_colored_polygon(arrow_shadow, Color(0.03, 0.05, 0.08, 0.88))
+	var arrow := PackedVector2Array([
+		c + fwd * 7.0,
+		c - fwd * 4.2 + right * 4.2,
+		c - fwd * 1.8,
+		c - fwd * 4.2 - right * 4.2
+	])
+	canvas.draw_colored_polygon(arrow, Color(1.0, 0.96, 0.52, 1.0))

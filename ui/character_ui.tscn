@@ -1,0 +1,199 @@
+[gd_scene format=3 uid="uid://idschi3g70sg"]
+
+[ext_resource type="Script" uid="uid://2lk7wnte6dye" path="res://ui/character_ui.gd" id="1_yawyt"]
+
+[node name="CharacterUI" type="CanvasLayer" unique_id=59693967]
+script = ExtResource("1_yawyt")
+
+[node name="Panel" type="Panel" parent="." unique_id=1116911940]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -460.0
+offset_top = -250.0
+offset_right = 460.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleLabel" type="Label" parent="Panel" unique_id=686919590]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 220.0
+offset_bottom = 35.0
+text = "THÔNG TIN ĐẠO TỬ"
+
+[node name="CanhGioiLabel" type="Label" parent="Panel" unique_id=481121486]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 38.0
+offset_right = 290.0
+offset_bottom = 61.0
+text = "Cảnh Giới: Luyện Khí Tầng 1"
+
+[node name="StatsLabel" type="Label" parent="Panel" unique_id=668188953]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 62.0
+offset_right = 290.0
+offset_bottom = 250.0
+text = "HP: 100/100 | MP: 100/100"
+
+[node name="EquipmentSection" type="VBoxContainer" parent="Panel" unique_id=1988045161]
+layout_mode = 0
+offset_left = 310.0
+offset_top = 35.0
+offset_right = 450.0
+offset_bottom = 295.0
+
+[node name="SlotPhapBao" type="Button" parent="Panel/EquipmentSection" unique_id=2101078636]
+layout_mode = 2
+text = "Pháp Bảo"
+
+[node name="SlotNonMao" type="Button" parent="Panel/EquipmentSection" unique_id=1013338145]
+layout_mode = 2
+text = "Nón Mão"
+
+[node name="SlotYPhuc" type="Button" parent="Panel/EquipmentSection" unique_id=740020943]
+layout_mode = 2
+text = "Y Phục"
+
+[node name="SlotPhuKien" type="Button" parent="Panel/EquipmentSection" unique_id=1990570904]
+layout_mode = 2
+text = "Phụ Kiện"
+
+[node name="SlotCongPhap" type="Button" parent="Panel/EquipmentSection" unique_id=830231144]
+layout_mode = 2
+text = "Công Pháp"
+
+[node name="SlotGiay" type="Button" parent="Panel/EquipmentSection" unique_id=1283052872]
+layout_mode = 2
+text = "Giày"
+
+[node name="SlotTranBan" type="Button" parent="Panel/EquipmentSection" unique_id=2060998959]
+layout_mode = 2
+text = "Trận Bàn"
+
+[node name="InventoryGrid" type="GridContainer" parent="Panel" unique_id=42469169]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 75.0
+offset_right = 900.0
+offset_bottom = 470.0
+columns = 7
+
+[node name="InventoryHeaderBox" type="HBoxContainer" parent="Panel" unique_id=1056380419]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 35.0
+offset_right = 880.0
+offset_bottom = 63.0
+theme_override_constants/separation = 5
+
+[node name="ClassSection" type="VBoxContainer" parent="Panel" unique_id=860191842]
+custom_minimum_size = Vector2(280, 200)
+layout_mode = 0
+offset_left = 20.0
+offset_top = 260.0
+offset_right = 300.0
+offset_bottom = 460.0
+theme_override_constants/separation = 6
+
+[node name="TopBar" type="HBoxContainer" parent="Panel/ClassSection" unique_id=1060840208]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Panel/ClassSection/TopBar" unique_id=799517041]
+modulate = Color(1, 0.85, 0.35, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tiên Thiên Thể Chất:"
+
+[node name="ActionBar" type="HBoxContainer" parent="Panel/ClassSection" unique_id=1330064835]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BtnDoKiep" type="Button" parent="Panel/ClassSection/ActionBar" unique_id=884440915]
+custom_minimum_size = Vector2(88, 24)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "Độ Kiếp"
+
+[node name="TribulationInfoLabel" type="Label" parent="Panel/ClassSection" unique_id=818134714]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="MaterialSummaryLabel" type="Label" parent="Panel/ClassSection" unique_id=980869983]
+modulate = Color(0.95, 0.9, 0.65, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="ClassGrid" type="GridContainer" parent="Panel/ClassSection" unique_id=1148784978]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="ClassPassiveLabel" type="Label" parent="Panel/ClassSection" unique_id=692887426]
+modulate = Color(0.6, 0.95, 0.75, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+
+[node name="DiscardQuantityPopup" type="PanelContainer" parent="Panel" unique_id=864142223]
+z_index = 50
+custom_minimum_size = Vector2(260, 145)
+layout_mode = 0
+offset_left = 330.0
+offset_top = 150.0
+offset_right = 590.0
+offset_bottom = 295.0
+
+[node name="VBox" type="VBoxContainer" parent="Panel/DiscardQuantityPopup" unique_id=1003515643]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DiscardTitleLabel" type="Label" parent="Panel/DiscardQuantityPopup/VBox" unique_id=837702226]
+modulate = Color(1, 0.85, 0.35, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "Chọn số lượng vứt bỏ:"
+horizontal_alignment = 1
+
+[node name="InputHBox" type="HBoxContainer" parent="Panel/DiscardQuantityPopup/VBox" unique_id=824915886]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DiscardSlider" type="HSlider" parent="Panel/DiscardQuantityPopup/VBox/InputHBox" unique_id=1052816066]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 1.0
+max_value = 99.0
+value = 1.0
+
+[node name="DiscardSpin" type="SpinBox" parent="Panel/DiscardQuantityPopup/VBox/InputHBox" unique_id=1431105924]
+custom_minimum_size = Vector2(74, 26)
+layout_mode = 2
+min_value = 1.0
+max_value = 99.0
+value = 1.0
+
+[node name="ActionHBox" type="HBoxContainer" parent="Panel/DiscardQuantityPopup/VBox" unique_id=77371572]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BtnConfirm" type="Button" parent="Panel/DiscardQuantityPopup/VBox/ActionHBox" unique_id=31095980]
+modulate = Color(1, 0.45, 0.45, 1)
+custom_minimum_size = Vector2(95, 28)
+layout_mode = 2
+text = "Vứt Bỏ"
+
+[node name="BtnCancel" type="Button" parent="Panel/DiscardQuantityPopup/VBox/ActionHBox" unique_id=1714642003]
+custom_minimum_size = Vector2(85, 28)
+layout_mode = 2
+text = "Hủy"

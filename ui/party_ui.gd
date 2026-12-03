@@ -1,0 +1,246 @@
+extends CanvasLayer
+
+var panel: PanelContainer
+var member_list_vbox: VBoxContainer
+var status_label: Label
+var toggle_btn: Button
+
+func _ready() -> void:
+	layer = 50
+	_build_ui()
+	
+	var pm := get_node_or_null("/root/PartyManager")
+	if pm:
+		pm.party_updated.connect(_refresh_party_list)
+		pm.party_message.connect(_on_party_message)
+		_refresh_party_list(pm.members)
+
+func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
+	UITheme.apply_gold_button(btn, is_primary)
+
+func _unhandled_input(event: InputEvent) -> void:
+	var chat := get_node_or_null("/root/ChatSystem")
+	if chat and chat.get("is_typing") == true:
+		return
+		
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F5:
+			toggle_party_ui()
+			get_viewport().set_input_as_handled()
+
+func toggle_party_ui() -> void:
+	panel.visible = not panel.visible
+	if panel.visible:
+		if get_node_or_null("/root/GameSFX"):
+			GameSFX.play("equip", -7.0)
+		var pm := get_node_or_null("/root/PartyManager")
+		if pm:
+			_refresh_party_list(pm.members)
+
+func _build_ui() -> void:
+	toggle_btn = get_node_or_null("ToggleBtn") as Button
+	if not toggle_btn:
+		toggle_btn = Button.new()
+		toggle_btn.name = "ToggleBtn"
+		add_child(toggle_btn)
+	toggle_btn.text = "✦ Tổ Đội [F5]"
+	toggle_btn.position = Vector2(12, 10)
+	toggle_btn.custom_minimum_size = Vector2(114, 36)
+	toggle_btn.focus_mode = Control.FOCUS_NONE
+	toggle_btn.add_theme_font_size_override("font_size", 11)
+	toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	_apply_gold_button_style(toggle_btn, false)
+	toggle_btn.pressed.connect(toggle_party_ui)
+
+	panel = get_node_or_null("PartyPanel") as PanelContainer
+	if not panel:
+		panel = PanelContainer.new()
+		panel.name = "PartyPanel"
+		add_child(panel)
+	panel.position = Vector2(12, 52)
+	panel.custom_minimum_size = Vector2(330, 0)
+	panel.visible = false
+	panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style(3, 9, 12))
+	UITheme.decorate_xianxia_panel(panel, UITheme.GOLD_BRIGHT, 14.0, true)
+
+	var main_vbox := panel.get_node_or_null("MainVBox") as VBoxContainer
+	if not main_vbox:
+		main_vbox = VBoxContainer.new()
+		main_vbox.name = "MainVBox"
+		panel.add_child(main_vbox)
+	main_vbox.add_theme_constant_override("separation", 8)
+
+	var header_hbox := main_vbox.get_node_or_null("HeaderHBox") as HBoxContainer
+	if not header_hbox:
+		header_hbox = HBoxContainer.new()
+		header_hbox.name = "HeaderHBox"
+		main_vbox.add_child(header_hbox)
+
+	var title := header_hbox.get_node_or_null("Title") as Label
+	if not title:
+		title = Label.new()
+		title.name = "Title"
+		header_hbox.add_child(title)
+	title.text = "✦ TỔ ĐỘI TU LUYỆN (Tối đa 4)"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+
+	var close_btn := header_hbox.get_node_or_null("CloseBtn") as Button
+	if not close_btn:
+		close_btn = Button.new()
+		close_btn.name = "CloseBtn"
+		header_hbox.add_child(close_btn)
+	close_btn.text = "✕"
+	close_btn.custom_minimum_size = Vector2(26, 24)
+	close_btn.focus_mode = Control.FOCUS_NONE
+	_apply_gold_button_style(close_btn, false)
+	close_btn.pressed.connect(func(): panel.visible = false)
+
+	member_list_vbox = main_vbox.get_node_or_null("MemberListVBox") as VBoxContainer
+	if not member_list_vbox:
+		member_list_vbox = VBoxContainer.new()
+		member_list_vbox.name = "MemberListVBox"
+		main_vbox.add_child(member_list_vbox)
+	member_list_vbox.add_theme_constant_override("separation", 6)
+
+	status_label = main_vbox.get_node_or_null("StatusLabel") as Label
+	if not status_label:
+		status_label = Label.new()
+		status_label.name = "StatusLabel"
+		main_vbox.add_child(status_label)
+	status_label.text = "Chưa gia nhập tổ đội nào."
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.add_theme_font_size_override("font_size", 11)
+	status_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+
+	var btn_hbox := main_vbox.get_node_or_null("BtnHBox") as HBoxContainer
+	if not btn_hbox:
+		btn_hbox = HBoxContainer.new()
+		btn_hbox.name = "BtnHBox"
+		main_vbox.add_child(btn_hbox)
+	btn_hbox.add_theme_constant_override("separation", 6)
+
+	var create_btn := btn_hbox.get_node_or_null("CreateBtn") as Button
+	if not create_btn:
+		create_btn = Button.new()
+		create_btn.name = "CreateBtn"
+		btn_hbox.add_child(create_btn)
+	create_btn.text = "Tạo Đội"
+	create_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	create_btn.focus_mode = Control.FOCUS_NONE
+	create_btn.add_theme_font_size_override("font_size", 11)
+	_apply_gold_button_style(create_btn, true)
+	create_btn.pressed.connect(func():
+		var pm := get_node_or_null("/root/PartyManager")
+		if pm: pm.create_party()
+	)
+
+	var recruit_btn := btn_hbox.get_node_or_null("RecruitBtn") as Button
+	if not recruit_btn:
+		recruit_btn = Button.new()
+		recruit_btn.name = "RecruitBtn"
+		btn_hbox.add_child(recruit_btn)
+	recruit_btn.text = "+ Đạo Hữu"
+	recruit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	recruit_btn.focus_mode = Control.FOCUS_NONE
+	recruit_btn.add_theme_font_size_override("font_size", 11)
+	_apply_gold_button_style(recruit_btn, false)
+	recruit_btn.pressed.connect(func():
+		var pm := get_node_or_null("/root/PartyManager")
+		if pm: pm.invite_or_recruit_companion()
+	)
+
+	var leave_btn := btn_hbox.get_node_or_null("LeaveBtn") as Button
+	if not leave_btn:
+		leave_btn = Button.new()
+		leave_btn.name = "LeaveBtn"
+		btn_hbox.add_child(leave_btn)
+	leave_btn.text = "Rời Đội"
+	leave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	leave_btn.focus_mode = Control.FOCUS_NONE
+	leave_btn.add_theme_font_size_override("font_size", 11)
+	_apply_gold_button_style(leave_btn, false)
+	leave_btn.pressed.connect(func():
+		var pm := get_node_or_null("/root/PartyManager")
+		if pm: pm.leave_party()
+	)
+
+func _refresh_party_list(members: Array) -> void:
+	for child in member_list_vbox.get_children():
+		child.queue_free()
+
+	var pm := get_node_or_null("/root/PartyManager")
+	if members.is_empty():
+		status_label.text = "Chưa có tổ đội. Bấm 'Tạo Đội' hoặc '+ Đạo Hữu'."
+		status_label.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94))
+		return
+
+	var exp_bonus := int(round((pm.get_party_exp_multiplier() - 1.0) * 100)) if pm else 0
+	var atk_bonus := int(round((pm.get_party_atk_multiplier() - 1.0) * 100)) if pm else 0
+	status_label.text = "Hiệu ứng đội: +%d%% Tu Vi | +%d%% Công Kích" % [exp_bonus, atk_bonus]
+	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
+
+	var is_lead: bool = pm.is_leader() if pm else false
+	var lead_id: int = int(pm.get("leader_id")) if pm else 0
+
+	var bar_bg := StyleBoxFlat.new()
+	bar_bg.bg_color = Color(0.08, 0.11, 0.18, 0.95)
+	bar_bg.set_corner_radius_all(3)
+
+	var bar_fill := StyleBoxFlat.new()
+	bar_fill.bg_color = Color(0.28, 0.82, 0.45, 0.95)
+	bar_fill.set_corner_radius_all(3)
+
+	for m in members:
+		var card := PanelContainer.new()
+		var card_st := StyleBoxFlat.new()
+		card_st.bg_color = Color(0.14, 0.20, 0.31, 0.90)
+		card_st.border_color = Color(0.85, 0.68, 0.28, 0.70)
+		card_st.set_border_width_all(1)
+		card_st.set_corner_radius_all(5)
+		card_st.set_content_margin_all(6)
+		card.add_theme_stylebox_override("panel", card_st)
+		member_list_vbox.add_child(card)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		card.add_child(row)
+
+		var info_vbox := VBoxContainer.new()
+		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vbox.add_theme_constant_override("separation", 3)
+		row.add_child(info_vbox)
+
+		var m_id := int(m.get("id", 0))
+		var crown := "★ " if m_id == lead_id else "• "
+		var name_lbl := Label.new()
+		name_lbl.text = "%s%s [%s]" % [crown, str(m.get("name", "Đạo Hữu")), str(m.get("class", ""))]
+		name_lbl.add_theme_font_size_override("font_size", 12)
+		if m_id == lead_id:
+			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+		info_vbox.add_child(name_lbl)
+
+		var hp_bar := ProgressBar.new()
+		hp_bar.custom_minimum_size = Vector2(0, 8)
+		hp_bar.show_percentage = false
+		hp_bar.add_theme_stylebox_override("background", bar_bg)
+		hp_bar.add_theme_stylebox_override("fill", bar_fill)
+		hp_bar.max_value = max(1, int(m.get("max_hp", 100)))
+		hp_bar.value = int(m.get("hp", 100))
+		info_vbox.add_child(hp_bar)
+
+		if is_lead and m_id != lead_id:
+			var kick_btn := Button.new()
+			kick_btn.text = "Đuổi"
+			kick_btn.focus_mode = Control.FOCUS_NONE
+			kick_btn.add_theme_font_size_override("font_size", 10)
+			_apply_gold_button_style(kick_btn, false)
+			kick_btn.pressed.connect(func():
+				if pm: pm.kick_member(m_id)
+			)
+			row.add_child(kick_btn)
+
+func _on_party_message(msg: String, color: Color) -> void:
+	status_label.text = msg
+	status_label.add_theme_color_override("font_color", color)

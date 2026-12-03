@@ -1,0 +1,1309 @@
+extends CanvasLayer
+
+@onready var panel: Panel = $Panel
+@onready var canh_gioi_label: Label = $Panel/CanhGioiLabel
+@onready var stats_label: Label = $Panel/StatsLabel
+@onready var inventory_grid: GridContainer = $Panel/InventoryGrid
+
+@onready var slot_phap_bao: Button = $Panel/EquipmentSection/SlotPhapBao
+@onready var slot_y_phuc: Button = $Panel/EquipmentSection/SlotYPhuc
+@onready var slot_non_mao: Button = $Panel/EquipmentSection/SlotNonMao if has_node("Panel/EquipmentSection/SlotNonMao") else null
+@onready var slot_phu_kien: Button = $Panel/EquipmentSection/SlotPhuKien
+@onready var slot_giay: Button = $Panel/EquipmentSection/SlotGiay if has_node("Panel/EquipmentSection/SlotGiay") else null
+@onready var slot_tran_ban: Button = $Panel/EquipmentSection/SlotTranBan if has_node("Panel/EquipmentSection/SlotTranBan") else null
+
+var slot_cong_phap: Button = null
+var btn_cong_phap_cultivate: Button = null
+var cong_phap_popup: PanelContainer = null
+var cp_title_lbl: Label = null
+var cp_tier_lbl: Label = null
+var cp_prog_bar: ProgressBar = null
+var cp_prog_lbl: Label = null
+var cp_bonus_lbl: Label = null
+var cp_feedback_lbl: Label = null
+var cp_btn_study: Button = null
+var cp_btn_breakthrough: Button = null
+var class_passive_label: Label = null
+var material_summary_label: Label = null
+var btn_do_kiep: Button = null
+var tribulation_info_label: Label = null
+var class_buttons: Dictionary = {}
+
+var current_inventory_filter: String = "Tất cả"
+var filter_buttons: Dictionary = {}
+
+var discard_popup: PanelContainer = null
+var discard_title_label: Label = null
+var discard_spin: SpinBox = null
+var discard_slider: HSlider = null
+var discard_target_index: int = -1
+
+var is_open: bool = false
+var player: Node = null
+var inventory_slots: Array = []
+
+const MAX_SLOTS: int = 49 # Lưới 7x7 (49 ô)
+const MAX_STACK: int = 9999
+const STACKABLE_TYPES: Array[String] = [
+	"Thảo Dược", "Khoáng Thạch", "Linh Thạch", "Nguyên Liệu Boss", "Đan Dược", "Phế Liệu"
+]
+const GATHER_QUEST_TYPES: Array[String] = [
+	"Thảo Dược", "Khoáng Thạch", "Nguyên Liệu", "herb", "ore", "material"
+]
+
+const CLASS_PHYSIQUE_NAMES: Dictionary = {
+	"Kiếm Tu":   "⚔️ Kiếm Thể",
+	"Pháp Tu":   "⚡ Linh Thể",
+	"Thể Tu":    "🛡️ Hoang Thể",
+	"Luyện Đan": "🧪 Dược Thể",
+	"Luyện Khí": "🔨 Khôi Thể",
+	"Trận Pháp": "🌀 Đạo Thể"
+}
+
+const CLASS_PHYSIQUE_FULL_NAMES: Dictionary = {
+	"Kiếm Tu":   "⚔️ Hỗn Nguyên Kiếm Thể",
+	"Pháp Tu":   "⚡ Cửu Tiêu Linh Thể",
+	"Thể Tu":    "🛡️ Bất Diệt Hoang Thể",
+	"Luyện Đan": "🧪 Dược Vương Thánh Thể",
+	"Luyện Khí": "🔨 Thần Công Khôi Thể",
+	"Trận Pháp": "🌀 Thiên Cơ Đạo Thể"
+}
+
+const CLASS_PASSIVES: Dictionary = {
+	"Kiếm Tu":   "Nội tại [Hỗn Nguyên Kiếm Thể]: +15% Sát Thương (ATK) & +20% tốc độ ngự kiếm.",
+	"Pháp Tu":   "Nội tại [Cửu Tiêu Linh Thể]: +25% Linh Lực tối đa (MAX_MP) & +15% tầm thi triển kỹ năng.",
+	"Thể Tu":    "Nội tại [Bất Diệt Hoang Thể]: +25% Sinh Lực tối đa (MAX_HP) & +25% Phòng Thủ (DEF).",
+	"Luyện Đan": "Nội tại [Dược Vương Thánh Thể]: +30% hiệu quả dùng Đan Dược & 20% tỷ lệ nhảy bậc khi luyện đan.",
+	"Luyện Khí": "Nội tại [Thần Công Khôi Thể]: +25% chỉ số từ Trang Bị & 20% tỷ lệ thăng bậc khi rèn đồ.",
+	"Trận Pháp": "Nội tại [Thiên Cơ Đạo Thể]: +30% chỉ số từ Trận Bàn, +0.15 Tốc Đánh & 20% thăng bậc luyện trận."
+}
+
+func _ready() -> void:
+	layer = 65
+	panel.visible = false
+	if Global.inventory_slots.size() < MAX_SLOTS:
+		Global.inventory_slots.resize(MAX_SLOTS)
+	inventory_slots = Global.inventory_slots
+	
+	apply_ancient_ui_styling()
+	setup_fixed_layout_positions()
+	setup_equipment_section()
+	setup_inventory_header_and_filters()
+	setup_inventory_slots()
+	setup_class_and_craft_section()
+	setup_discard_popup()
+	setup_cong_phap_cultivation_popup()
+	refresh_inventory_ui.call_deferred()
+
+# TẠO STYLE VIỀN VÀNG & NỀN SÁNG CHO CÁC Ô KHO ĐỒ VÀ Ô TRANG BỊ
+func _apply_gold_slot_style(btn: Button, is_equipment: bool = false) -> void:
+	if not btn: return
+	
+	var normal_style := StyleBoxFlat.new()
+	normal_style.bg_color = Color(0.16, 0.23, 0.35, 0.95) if is_equipment else Color(0.14, 0.20, 0.31, 0.92)
+	normal_style.border_color = Color(0.92, 0.76, 0.32, 0.90) if is_equipment else Color(0.85, 0.68, 0.28, 0.80)
+	normal_style.set_border_width_all(2 if is_equipment else 1)
+	normal_style.set_corner_radius_all(6 if is_equipment else 5)
+	normal_style.set_content_margin_all(4)
+	
+	var hover_style := normal_style.duplicate()
+	hover_style.bg_color = Color(0.22, 0.31, 0.46, 1.0)
+	hover_style.border_color = Color(1.0, 0.88, 0.40, 1.0)
+	hover_style.set_border_width_all(2)
+	
+	var pressed_style := normal_style.duplicate()
+	pressed_style.bg_color = Color(0.10, 0.15, 0.24, 1.0)
+	pressed_style.border_color = Color(1.0, 0.80, 0.25, 1.0)
+	
+	var empty_focus := StyleBoxEmpty.new()
+	
+	btn.add_theme_stylebox_override("normal", normal_style)
+	btn.add_theme_stylebox_override("hover", hover_style)
+	btn.add_theme_stylebox_override("pressed", pressed_style)
+	btn.add_theme_stylebox_override("focus", empty_focus)
+
+# THIẾT KẾ GIAO DIỆN CỔ PHONG SÁNG RÕ (NGỌC GIẢN / ĐẠO THƯ)
+func apply_ancient_ui_styling() -> void:
+	if not panel: return
+	
+	panel.custom_minimum_size = Vector2(920, 500)
+	panel.size = Vector2(920, 500)
+	panel.pivot_offset = panel.size / 2.0
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -460.0
+	panel.offset_right = 460.0
+	panel.offset_top = -245.0
+	panel.offset_bottom = 255.0
+
+	var main_style = StyleBoxFlat.new()
+	main_style.bg_color = Color(0.11, 0.16, 0.26, 0.96)
+	main_style.border_color = Color(0.95, 0.78, 0.35, 1.0)
+	main_style.set_border_width_all(3)
+	main_style.set_corner_radius_all(10)
+	main_style.set_content_margin_all(15)
+	panel.add_theme_stylebox_override("panel", main_style)
+	
+	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
+	if title_lbl:
+		title_lbl.text = "✦ THÔNG TIN ĐẠO TỬ ✦"
+		title_lbl.add_theme_font_size_override("font_size", 16)
+		title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+		
+	if canh_gioi_label:
+		canh_gioi_label.add_theme_font_size_override("font_size", 13)
+		canh_gioi_label.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
+		
+	if stats_label:
+		stats_label.add_theme_font_size_override("font_size", 11)
+		stats_label.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+
+func setup_fixed_layout_positions() -> void:
+	if canh_gioi_label: canh_gioi_label.position = Vector2(20, 38)
+	if stats_label: stats_label.position = Vector2(20, 62)
+	
+	var equip_sec = panel.get_node_or_null("EquipmentSection")
+	if equip_sec:
+		equip_sec.position = Vector2(310, 35)
+		equip_sec.custom_minimum_size = Vector2(140, 260)
+		equip_sec.add_theme_constant_override("separation", 6)
+
+	if inventory_grid:
+		inventory_grid.position = Vector2(470, 75)
+		inventory_grid.columns = 7
+		inventory_grid.add_theme_constant_override("h_separation", 4)
+		inventory_grid.add_theme_constant_override("v_separation", 4)
+
+# --- TỰ ĐỘNG KIỂM TRA ÁP CHẾ CẢNH GIỚI KHI CAO GIỚI XUỐNG HẠ GIỚI ---
+func _sync_auto_realm_suppression() -> String:
+	if not player:
+		find_player()
+	if not player:
+		return ""
+
+	var scene := get_tree().current_scene
+	var map_world_tier: String = ""
+	if scene:
+		if "WORLD_TIER" in scene:
+			map_world_tier = str(scene.WORLD_TIER)
+		elif "GIOI_VUC" in scene:
+			map_world_tier = str(scene.GIOI_VUC)
+		elif "MAP_REALM_TIER" in scene:
+			map_world_tier = str(scene.MAP_REALM_TIER)
+
+	var r_idx: int = int(player.get("realm_index")) if player.get("realm_index") != null else 0
+	var player_world_rank: int = 0
+	if r_idx >= 10:
+		player_world_rank = 2 # Tiên Giới
+	elif r_idx >= 5:
+		player_world_rank = 1 # Thượng Giới
+
+	var map_rank: int = -1
+	match map_world_tier:
+		"Hạ Giới": map_rank = 0
+		"Thượng Giới": map_rank = 1
+		"Tiên Giới": map_rank = 2
+
+	var active_sup: String = ""
+	if map_rank >= 0 and player_world_rank > map_rank:
+		active_sup = map_world_tier
+
+	if "active_realm_suppression" in Global and str(Global.active_realm_suppression) != active_sup:
+		Global.active_realm_suppression = active_sup
+		if player.has_method("recalculate_stats"):
+			player.recalculate_stats()
+
+	return active_sup
+
+func setup_inventory_header_and_filters() -> void:
+	var header_box = panel.get_node_or_null("InventoryHeaderBox")
+	if not header_box:
+		header_box = HBoxContainer.new()
+		header_box.name = "InventoryHeaderBox"
+		header_box.position = Vector2(470, 35)
+		header_box.add_theme_constant_override("separation", 5)
+		panel.add_child(header_box)
+	
+	var filters = ["Tất cả", "Trang bị", "Đan dược", "Nguyên liệu"]
+	for f_name in filters:
+		var f_btn = Button.new()
+		f_btn.text = f_name
+		f_btn.custom_minimum_size = Vector2(68, 28)
+		f_btn.add_theme_font_size_override("font_size", 10)
+		_apply_gold_slot_style(f_btn, false)
+		var captured = f_name
+		f_btn.pressed.connect(func(): _set_inventory_filter(captured))
+		header_box.add_child(f_btn)
+		filter_buttons[f_name] = f_btn
+		
+	var btn_sort = Button.new()
+	btn_sort.text = "Sắp Xếp"
+	btn_sort.custom_minimum_size = Vector2(72, 28)
+	btn_sort.add_theme_font_size_override("font_size", 10)
+	btn_sort.modulate = Color(0.45, 1.0, 0.75)
+	_apply_gold_slot_style(btn_sort, false)
+	btn_sort.pressed.connect(sort_inventory)
+	header_box.add_child(btn_sort)
+
+func _set_inventory_filter(filter_name: String) -> void:
+	GameSFX.play("equip", -7.0)
+	current_inventory_filter = filter_name
+	for f_name in filter_buttons.keys():
+		var btn = filter_buttons[f_name] as Button
+		if btn:
+			btn.modulate = Color(1.0, 0.85, 0.25) if f_name == current_inventory_filter else Color.WHITE
+	refresh_inventory_ui()
+
+func sort_inventory() -> void:
+	var active_items: Array = []
+	for item in inventory_slots:
+		if item != null:
+			active_items.append(item)
+			
+	active_items.sort_custom(func(a, b):
+		if a.get("type", "") != b.get("type", ""):
+			return a.get("type", "") > b.get("type", "")
+		return a.get("name", "") < b.get("name", "")
+	)
+	
+	for i in range(MAX_SLOTS):
+		if i < active_items.size():
+			inventory_slots[i] = active_items[i]
+		else:
+			inventory_slots[i] = null
+			
+	GameSFX.play("equip", -5.0)
+	refresh_inventory_ui()
+	update_player_info()
+
+func setup_discard_popup() -> void:
+	discard_popup = panel.get_node_or_null("DiscardQuantityPopup") as PanelContainer
+	if not discard_popup:
+		discard_popup = PanelContainer.new()
+		discard_popup.name = "DiscardQuantityPopup"
+		panel.add_child(discard_popup)
+	discard_popup.visible = false
+	discard_popup.z_index = 50
+	discard_popup.custom_minimum_size = Vector2(260, 145)
+	discard_popup.position = Vector2(330, 150)
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.17, 0.27, 0.98)
+	style.border_color = Color(0.95, 0.78, 0.35, 1.0)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(10)
+	discard_popup.add_theme_stylebox_override("panel", style)
+
+	var vbox := discard_popup.get_node_or_null("VBox") as VBoxContainer
+	if not vbox:
+		vbox = VBoxContainer.new()
+		vbox.name = "VBox"
+		discard_popup.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 8)
+
+	discard_title_label = vbox.get_node_or_null("DiscardTitleLabel") as Label
+	if not discard_title_label:
+		discard_title_label = Label.new()
+		discard_title_label.name = "DiscardTitleLabel"
+		vbox.add_child(discard_title_label)
+	discard_title_label.text = "Chọn số lượng vứt bỏ:"
+	discard_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	discard_title_label.add_theme_font_size_override("font_size", 12)
+	discard_title_label.modulate = Color(1.0, 0.85, 0.35)
+
+	var input_hbox := vbox.get_node_or_null("InputHBox") as HBoxContainer
+	if not input_hbox:
+		input_hbox = HBoxContainer.new()
+		input_hbox.name = "InputHBox"
+		vbox.add_child(input_hbox)
+	input_hbox.add_theme_constant_override("separation", 8)
+
+	discard_slider = input_hbox.get_node_or_null("DiscardSlider") as HSlider
+	if not discard_slider:
+		discard_slider = HSlider.new()
+		discard_slider.name = "DiscardSlider"
+		input_hbox.add_child(discard_slider)
+	discard_slider.min_value = 1
+	discard_slider.max_value = 99
+	discard_slider.step = 1
+	discard_slider.value = 1
+	discard_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	discard_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	discard_spin = input_hbox.get_node_or_null("DiscardSpin") as SpinBox
+	if not discard_spin:
+		discard_spin = SpinBox.new()
+		discard_spin.name = "DiscardSpin"
+		input_hbox.add_child(discard_spin)
+	discard_spin.min_value = 1
+	discard_spin.max_value = 99
+	discard_spin.step = 1
+	discard_spin.value = 1
+	discard_spin.custom_minimum_size = Vector2(74, 26)
+
+	discard_slider.value_changed.connect(func(v: float):
+		if int(discard_spin.value) != int(v):
+			discard_spin.value = int(v)
+	)
+	discard_spin.value_changed.connect(func(v: float):
+		if int(discard_slider.value) != int(v):
+			discard_slider.value = int(v)
+	)
+
+	var action_hbox := vbox.get_node_or_null("ActionHBox") as HBoxContainer
+	if not action_hbox:
+		action_hbox = HBoxContainer.new()
+		action_hbox.name = "ActionHBox"
+		vbox.add_child(action_hbox)
+	action_hbox.add_theme_constant_override("separation", 10)
+	action_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+
+	var btn_confirm := action_hbox.get_node_or_null("BtnConfirm") as Button
+	if not btn_confirm:
+		btn_confirm = Button.new()
+		btn_confirm.name = "BtnConfirm"
+		action_hbox.add_child(btn_confirm)
+	btn_confirm.text = "Vứt Bỏ"
+	btn_confirm.custom_minimum_size = Vector2(95, 28)
+	btn_confirm.modulate = Color(1.0, 0.45, 0.45)
+	_apply_gold_slot_style(btn_confirm, false)
+	btn_confirm.pressed.connect(_confirm_discard_amount)
+
+	var btn_cancel := action_hbox.get_node_or_null("BtnCancel") as Button
+	if not btn_cancel:
+		btn_cancel = Button.new()
+		btn_cancel.name = "BtnCancel"
+		action_hbox.add_child(btn_cancel)
+	btn_cancel.text = "Hủy"
+	btn_cancel.custom_minimum_size = Vector2(85, 28)
+	_apply_gold_slot_style(btn_cancel, false)
+	btn_cancel.pressed.connect(func():
+		discard_popup.visible = false
+		discard_target_index = -1
+	)
+
+func setup_class_and_craft_section() -> void:
+	var class_box = panel.get_node_or_null("ClassSection") as VBoxContainer
+	if not class_box:
+		class_box = VBoxContainer.new()
+		class_box.name = "ClassSection"
+		panel.add_child(class_box)
+	class_box.position = Vector2(20, 260)
+	class_box.custom_minimum_size = Vector2(280, 200)
+	class_box.add_theme_constant_override("separation", 6)
+	
+	var top_bar = class_box.get_node_or_null("TopBar") as HBoxContainer
+	if not top_bar:
+		top_bar = HBoxContainer.new()
+		top_bar.name = "TopBar"
+		class_box.add_child(top_bar)
+	top_bar.add_theme_constant_override("separation", 10)
+	
+	var title = top_bar.get_node_or_null("Title") as Label
+	if not title:
+		title = Label.new()
+		title.name = "Title"
+		top_bar.add_child(title)
+	title.text = "Tiên Thiên Thể Chất:"
+	title.add_theme_font_size_override("font_size", 11)
+	title.modulate = Color(1.0, 0.85, 0.35)
+
+	var btn_switch_acc = top_bar.get_node_or_null("BtnSwitchAcc") as Button
+	if not btn_switch_acc:
+		btn_switch_acc = Button.new()
+		btn_switch_acc.name = "BtnSwitchAcc"
+		btn_switch_acc.text = "🔄 Đổi Đạo Hiệu"
+		btn_switch_acc.custom_minimum_size = Vector2(85, 20)
+		btn_switch_acc.add_theme_font_size_override("font_size", 9)
+		btn_switch_acc.focus_mode = Control.FOCUS_NONE
+		btn_switch_acc.modulate = Color(0.7, 0.85, 1.0)
+		btn_switch_acc.pressed.connect(_on_switch_account_pressed)
+		top_bar.add_child(btn_switch_acc)
+	
+	var action_bar = class_box.get_node_or_null("ActionBar") as HBoxContainer
+	if not action_bar:
+		action_bar = HBoxContainer.new()
+		action_bar.name = "ActionBar"
+		class_box.add_child(action_bar)
+	action_bar.add_theme_constant_override("separation", 4)
+	
+	btn_do_kiep = action_bar.get_node_or_null("BtnDoKiep") as Button
+	if not btn_do_kiep:
+		btn_do_kiep = Button.new()
+		btn_do_kiep.name = "BtnDoKiep"
+		action_bar.add_child(btn_do_kiep)
+	btn_do_kiep.text = "Độ Kiếp"
+	btn_do_kiep.custom_minimum_size = Vector2(88, 24)
+	btn_do_kiep.add_theme_font_size_override("font_size", 10)
+	_apply_gold_slot_style(btn_do_kiep, false)
+	btn_do_kiep.pressed.connect(_on_do_kiep_pressed)
+	
+	var craft_configs = [
+		{"label": "Đan", "node": "LoDinhUI", "color": Color(0.4, 1.0, 0.6)},
+		{"label": "Khí", "node": "LuyenKhiUI", "color": Color(1.0, 0.75, 0.35)},
+		{"label": "Trận", "node": "LuyenTranUI", "color": Color(0.4, 0.85, 1.0)}
+	]
+	for cfg in craft_configs:
+		var btn = Button.new()
+		btn.text = cfg["label"]
+		btn.visible = false
+		btn.custom_minimum_size = Vector2(58, 24)
+		btn.add_theme_font_size_override("font_size", 10)
+		btn.modulate = cfg["color"]
+		_apply_gold_slot_style(btn, false)
+		var target_node_name: String = cfg["node"]
+		btn.pressed.connect(func(): _toggle_craft_window(target_node_name))
+		action_bar.add_child(btn)
+
+	tribulation_info_label = class_box.get_node_or_null("TribulationInfoLabel") as Label
+	if not tribulation_info_label:
+		tribulation_info_label = Label.new()
+		tribulation_info_label.name = "TribulationInfoLabel"
+		class_box.add_child(tribulation_info_label)
+	tribulation_info_label.add_theme_font_size_override("font_size", 10)
+	
+	material_summary_label = class_box.get_node_or_null("MaterialSummaryLabel") as Label
+	if not material_summary_label:
+		material_summary_label = Label.new()
+		material_summary_label.name = "MaterialSummaryLabel"
+		class_box.add_child(material_summary_label)
+	material_summary_label.add_theme_font_size_override("font_size", 10)
+	material_summary_label.modulate = Color(0.95, 0.9, 0.65)
+	
+	var grid = class_box.get_node_or_null("ClassGrid") as GridContainer
+	if not grid:
+		grid = GridContainer.new()
+		grid.name = "ClassGrid"
+		class_box.add_child(grid)
+	for ch in grid.get_children():
+		ch.queue_free()
+	class_buttons.clear()
+	grid.columns = 3
+	grid.visible = false
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
+	
+	var all_classes = ["Kiếm Tu", "Pháp Tu", "Thể Tu", "Luyện Đan", "Luyện Khí", "Trận Pháp"]
+	for cls_name in all_classes:
+		var btn = Button.new()
+		btn.text = CLASS_PHYSIQUE_NAMES.get(cls_name, cls_name)
+		btn.custom_minimum_size = Vector2(88, 24)
+		btn.add_theme_font_size_override("font_size", 9)
+		_apply_gold_slot_style(btn, false)
+		btn.pressed.connect(func(): _on_select_class_pressed(cls_name))
+		grid.add_child(btn)
+		class_buttons[cls_name] = btn
+		
+	class_passive_label = class_box.get_node_or_null("ClassPassiveLabel") as Label
+	if not class_passive_label:
+		class_passive_label = Label.new()
+		class_passive_label.name = "ClassPassiveLabel"
+		class_box.add_child(class_passive_label)
+	class_passive_label.visible = false
+	class_passive_label.add_theme_font_size_override("font_size", 10)
+	class_passive_label.modulate = Color(0.6, 0.95, 0.75)
+
+func _on_do_kiep_pressed() -> void:
+	if not player: find_player()
+	var scene := get_tree().current_scene
+	if scene:
+		var altar = scene.find_child("LoiKiepDai", true, false)
+		if altar and altar.get("player_near") == true and altar.has_method("try_start_tribulation"):
+			toggle_ui()
+			altar.try_start_tribulation()
+			return
+	if player and player.has_method("show_floating_text"):
+		var f_pos: Variant = player.global_position if player is Node3D else (player.global_position + Vector2(0, -150))
+		player.show_floating_text(f_pos, "Hãy di chuyển tới Lôi Kiếp Đài để Độ Kiếp!", Color(1.0, 0.85, 0.25))
+
+func _toggle_craft_window(node_name: String) -> void:
+	GameSFX.play("equip", -6.0)
+	var scene := get_tree().current_scene
+	var target_ui = scene.find_child(node_name, true, false) if scene else null
+	if target_ui and target_ui.has_node("Panel"):
+		var p = target_ui.get_node("Panel")
+		p.visible = not p.visible
+		if p.visible and target_ui.has_method("refresh_recipe_ui"):
+			target_ui.refresh_recipe_ui()
+
+func _on_select_class_pressed(cls_name: String) -> void:
+	GameSFX.play("rune", -6.0)
+	if not player: find_player()
+	if player and player.has_method("set_class"):
+		player.set_class(cls_name)
+		update_player_info()
+
+func refresh_class_ui() -> void:
+	var cur_cls = player.selected_class if player else Global.selected_class
+	for cls_name in class_buttons.keys():
+		var btn = class_buttons[cls_name] as Button
+		btn.modulate = Color(1.0, 0.85, 0.25) if cls_name == cur_cls else Color.WHITE
+	if class_passive_label:
+		class_passive_label.text = CLASS_PASSIVES.get(cur_cls, "")
+	update_material_summary()
+
+func update_material_summary() -> void:
+	if not material_summary_label: return
+	var herb_cnt := 0; var ore_cnt := 0; var stone_cnt := 0; var boss_cnt := 0
+	for item in inventory_slots:
+		if item != null:
+			var qty: int = max(1, int(item.get("count", 1)))
+			match item.get("type", ""):
+				"Thảo Dược": herb_cnt += qty
+				"Khoáng Thạch": ore_cnt += qty
+				"Linh Thạch": stone_cnt += qty
+				"Nguyên Liệu Boss": boss_cnt += qty
+	material_summary_label.text = "Kho: Thảo Dược(%d)|Khoáng(%d)|Linh Thạch(%d)|NL Boss(%d)" % [herb_cnt, ore_cnt, stone_cnt, boss_cnt]
+
+func setup_equipment_section() -> void:
+	var equip_sec = panel.get_node_or_null("EquipmentSection")
+	if equip_sec:
+		if not slot_non_mao:
+			slot_non_mao = Button.new()
+			slot_non_mao.name = "SlotNonMao"
+			slot_non_mao.text = "Nón Mão"
+			equip_sec.add_child(slot_non_mao)
+		if not slot_giay:
+			slot_giay = Button.new()
+			slot_giay.name = "SlotGiay"
+			slot_giay.text = "Giày"
+			equip_sec.add_child(slot_giay)
+		if not slot_tran_ban:
+			slot_tran_ban = Button.new()
+			slot_tran_ban.name = "SlotTranBan"
+			slot_tran_ban.text = "Trận Bàn"
+			equip_sec.add_child(slot_tran_ban)
+			
+		slot_cong_phap = equip_sec.get_node_or_null("SlotCongPhap") as Button
+		if not slot_cong_phap:
+			slot_cong_phap = Button.new()
+			slot_cong_phap.name = "SlotCongPhap"
+			slot_cong_phap.text = "Công Pháp"
+			equip_sec.add_child(slot_cong_phap)
+
+		btn_cong_phap_cultivate = equip_sec.get_node_or_null("BtnCongPhapCultivate") as Button
+		if not btn_cong_phap_cultivate:
+			btn_cong_phap_cultivate = Button.new()
+			btn_cong_phap_cultivate.name = "BtnCongPhapCultivate"
+			btn_cong_phap_cultivate.text = "📖 Luyện Công Pháp"
+			btn_cong_phap_cultivate.custom_minimum_size = Vector2(140, 34)
+			btn_cong_phap_cultivate.focus_mode = Control.FOCUS_NONE
+			btn_cong_phap_cultivate.mouse_filter = Control.MOUSE_FILTER_STOP
+			btn_cong_phap_cultivate.add_theme_font_size_override("font_size", 11)
+			UITheme.apply_gold_button(btn_cong_phap_cultivate, true, Color(0.45, 0.95, 1.0))
+			btn_cong_phap_cultivate.pressed.connect(_open_cong_phap_popup)
+			equip_sec.add_child(btn_cong_phap_cultivate)
+
+	var slot_map = {
+		"Pháp Bảo": slot_phap_bao, "Y Phục": slot_y_phuc, "Nón Mão": slot_non_mao,
+		"Phụ Kiện": slot_phu_kien, "Giày": slot_giay, "Trận Bàn": slot_tran_ban, "Công Pháp": slot_cong_phap
+	}
+	for gear_type in slot_map.keys():
+		var btn = slot_map[gear_type]
+		if btn:
+			btn.custom_minimum_size = Vector2(140, 34)
+			btn.add_theme_font_size_override("font_size", 11)
+			btn.clip_text = true
+			btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			_apply_gold_slot_style(btn, true)
+			if not btn.is_connected("pressed", handle_unequip_slot):
+				var captured = gear_type
+				btn.pressed.connect(func(): handle_unequip_slot(captured))
+
+func handle_unequip_slot(type: String) -> void:
+	if not player: find_player()
+	if not player: return
+	
+	var empty_idx = -1
+	for i in range(MAX_SLOTS):
+		if inventory_slots[i] == null:
+			empty_idx = i
+			break
+			
+	if empty_idx == -1: return
+		
+	var unequipped = player.unequip_gear(type)
+	if not unequipped.is_empty():
+		GameSFX.play("equip", -5.0)
+		inventory_slots[empty_idx] = unequipped
+		refresh_equipment_ui()
+		refresh_inventory_ui()
+		update_player_info()
+
+func setup_inventory_slots() -> void:
+	if inventory_grid and inventory_grid.get_child_count() == 0:
+		for i in range(MAX_SLOTS):
+			var slot = Button.new()
+			slot.custom_minimum_size = Vector2(56, 56)
+			slot.clip_text = true 
+			slot.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS 
+			slot.add_theme_font_size_override("font_size", 9)
+			slot.text = ""
+			_apply_gold_slot_style(slot, false)
+			
+			var slot_idx = i
+			slot.gui_input.connect(func(event): _on_slot_gui_input(event, slot_idx))
+			inventory_grid.add_child(slot)
+
+func _on_slot_gui_input(event: InputEvent, index: int) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if discard_popup and discard_popup.visible:
+				discard_popup.visible = false
+			use_item(index)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			discard_item(index)
+
+func _is_perm_stat_pill(item: Dictionary) -> bool:
+	return (
+		item.get("perm_hp", 0) > 0 or item.get("perm_mp", 0) > 0 or
+		item.get("perm_atk", 0) > 0 or item.get("perm_def", 0) > 0 or
+		item.get("perm_atk_speed", 0.0) > 0.0 or item.get("perm_speed", 0.0) > 0.0
+	)
+
+func count_pills_by_stat(stat_key: String) -> int:
+	var total: int = 0
+	for slot_item in inventory_slots:
+		if slot_item is Dictionary and str(slot_item.get("type", "")) == "Đan Dược":
+			if float(slot_item.get(stat_key, 0.0)) > 0.0:
+				total += maxi(1, int(slot_item.get("count", 1)))
+	return total
+
+func quick_consume_pill(stat_key: String, silent_if_missing: bool = false) -> bool:
+	var best_idx: int = -1
+	var best_val: float = -1.0
+	for i in range(inventory_slots.size()):
+		var slot_item = inventory_slots[i]
+		if slot_item is Dictionary and str(slot_item.get("type", "")) == "Đan Dược":
+			var v: float = float(slot_item.get(stat_key, 0.0))
+			if v > best_val and v > 0.0:
+				best_val = v
+				best_idx = i
+	if best_idx >= 0:
+		use_item(best_idx)
+		return true
+	if not silent_if_missing:
+		if not player:
+			find_player()
+		if player and player.has_method("show_floating_text"):
+			var label_txt := "Không có Đan Hồi HP trong túi!" if stat_key == "hp_restore" else "Không có Đan Hồi MP trong túi!"
+			player.show_floating_text(player.global_position, label_txt, Color(1.0, 0.45, 0.35))
+	return false
+
+func use_item(index: int) -> void:
+	var item = inventory_slots[index]
+	if item == null: return
+	if not player: find_player()
+
+	if item["type"] == "Đan Dược":
+		if player:
+			var bal: Dictionary = player.CLASS_BALANCE.get(player.selected_class, {}) if "CLASS_BALANCE" in player else {}
+			var pill_mult: float = float(bal.get("pill_effect_mult", 1.3 if player.selected_class == "Luyện Đan" else 1.0))
+			if _is_perm_stat_pill(item):
+				if player.has_method("consume_perm_stat_pill"):
+					if not player.consume_perm_stat_pill(item, pill_mult): return
+			else:
+				GameSFX.play("heal", -3.0)
+			
+			if item.get("hp_restore", 0) > 0: player.heal_hp(int(item["hp_restore"] * pill_mult))
+			if item.get("mp_restore", 0) > 0: player.heal_mp(int(item["mp_restore"] * pill_mult))
+			if item.get("exp_gain", 0) > 0: player.add_exp(int(item["exp_gain"] * pill_mult))
+
+			var t_crit_c: float = float(item.get("temp_crit_chance", 0.0))
+			var t_crit_d: float = float(item.get("temp_crit_dmg", 0.0))
+			if t_crit_c > 0.0 or t_crit_d > 0.0:
+				var dur: float = float(item.get("crit_duration", 30.0))
+				if player.has_method("apply_temp_crit_pill"):
+					player.apply_temp_crit_pill(t_crit_c * pill_mult, t_crit_d * pill_mult, dur)
+				
+			player.recalculate_stats()
+			player.save_data_to_global()
+			
+			var remain: int = max(1, int(item.get("count", 1))) - 1
+			if remain <= 0: inventory_slots[index] = null
+			else: item["count"] = remain
+				
+			refresh_inventory_ui()
+			update_player_info()
+
+	elif item["type"] in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]:
+		GameSFX.play("equip", -4.0)
+		var old_item = player.equip_gear(item)
+		if not old_item.is_empty(): inventory_slots[index] = old_item
+		else: inventory_slots[index] = null
+			
+		refresh_equipment_ui()
+		refresh_inventory_ui()
+		update_player_info()
+
+func discard_item(index: int) -> void:
+	var item = inventory_slots[index]
+	if item == null: return
+	var cur_qty: int = max(1, int(item.get("count", 1)))
+	if cur_qty <= 1:
+		GameSFX.play("equip", -9.0)
+		inventory_slots[index] = null
+		refresh_inventory_ui()
+		return
+
+	discard_target_index = index
+	discard_title_label.text = "Vứt %s (Hiện có: x%d)" % [item.get("name", "Vật phẩm"), cur_qty]
+	discard_slider.min_value = 1; discard_slider.max_value = cur_qty; discard_slider.value = cur_qty
+	discard_spin.min_value = 1; discard_spin.max_value = cur_qty; discard_spin.value = cur_qty
+	discard_popup.visible = true
+	GameSFX.play("equip", -7.0)
+
+func _confirm_discard_amount() -> void:
+	if discard_target_index < 0 or discard_target_index >= inventory_slots.size():
+		discard_popup.visible = false; return
+	var item = inventory_slots[discard_target_index]
+	if item != null:
+		var cur_qty: int = max(1, int(item.get("count", 1)))
+		var drop_qty: int = clamp(int(discard_spin.value), 1, cur_qty)
+		var remain: int = cur_qty - drop_qty
+		if remain <= 0: inventory_slots[discard_target_index] = null
+		else: item["count"] = remain
+		GameSFX.play("equip", -9.0)
+		refresh_inventory_ui()
+	discard_popup.visible = false
+	discard_target_index = -1
+
+func is_item_stackable(item_data: Dictionary) -> bool:
+	if item_data.get("stackable", true) == false: return false
+	return item_data.get("type", "") in STACKABLE_TYPES
+
+func can_stack_together(slot_item: Dictionary, incoming_item: Dictionary) -> bool:
+	if not is_item_stackable(slot_item) or not is_item_stackable(incoming_item): return false
+	return (
+		slot_item.get("name", "") == incoming_item.get("name", "") and
+		slot_item.get("type", "") == incoming_item.get("type", "") and
+		bool(slot_item.get("is_bound", false)) == bool(incoming_item.get("is_bound", false)) and
+		Global.normalize_quality(slot_item.get("quality", "Hạ phẩm")) == Global.normalize_quality(incoming_item.get("quality", "Hạ phẩm"))
+	)
+
+func _sync_inventory_ref() -> void:
+	if inventory_slots != Global.inventory_slots:
+		inventory_slots = Global.inventory_slots
+
+func add_item(item_data: Dictionary) -> bool:
+	_sync_inventory_ref()
+	var item_copy: Dictionary = item_data.duplicate(true)
+	var skip_gather_count: bool = bool(item_copy.get("_from_gather_node", false)) or bool(item_copy.get("_skip_gather_quest", false))
+	item_copy.erase("_from_gather_node")
+	item_copy.erase("_skip_gather_quest")
+	if item_copy.has("quality"): item_copy["quality"] = Global.normalize_quality(str(item_copy["quality"]))
+	var incoming_count: int = max(1, int(item_copy.get("count", 1)))
+	var item_type: String = str(item_copy.get("type", ""))
+	var added_ok: bool = false
+
+	if is_item_stackable(item_copy):
+		var available_capacity: int = 0
+		for i in range(MAX_SLOTS):
+			var slot_item = inventory_slots[i]
+			if slot_item == null: available_capacity += MAX_STACK
+			elif can_stack_together(slot_item, item_copy):
+				available_capacity += max(0, MAX_STACK - int(slot_item.get("count", 1)))
+				
+		if available_capacity < incoming_count: return false
+		var remaining: int = incoming_count
+		for i in range(MAX_SLOTS):
+			if remaining <= 0: break
+			var slot_item = inventory_slots[i]
+			if slot_item != null and can_stack_together(slot_item, item_copy):
+				var cur_cnt: int = int(slot_item.get("count", 1))
+				if cur_cnt < MAX_STACK:
+					var add_now: int = min(remaining, MAX_STACK - cur_cnt)
+					slot_item["count"] = cur_cnt + add_now
+					remaining -= add_now
+					
+		for i in range(MAX_SLOTS):
+			if remaining <= 0: break
+			if inventory_slots[i] == null:
+				var new_stack: Dictionary = item_copy.duplicate(true)
+				var put_now: int = min(remaining, MAX_STACK)
+				new_stack["count"] = put_now
+				inventory_slots[i] = new_stack
+				remaining -= put_now
+				
+		added_ok = (remaining == 0)
+	else:
+		for i in range(MAX_SLOTS):
+			if inventory_slots[i] == null:
+				var single_item: Dictionary = item_copy.duplicate(true)
+				single_item.erase("count")
+				inventory_slots[i] = single_item
+				added_ok = true
+				break
+
+	if added_ok:
+		if not skip_gather_count and item_type in GATHER_QUEST_TYPES:
+			var qm = get_node_or_null("/root/QuestManager")
+			if qm and qm.has_method("record_gather"):
+				qm.record_gather(item_type)
+		refresh_inventory_ui()
+	return added_ok
+
+func get_total_item_count(item_name: String, quality: String = "") -> int:
+	var total: int = 0
+	var norm_q := Global.normalize_quality(quality) if not quality.is_empty() else ""
+	for item in inventory_slots:
+		if item != null and item.get("name", "") == item_name:
+			if norm_q.is_empty() or Global.normalize_quality(item.get("quality", "")) == norm_q:
+				total += max(1, int(item.get("count", 1)))
+	return total
+
+func consume_stacked_item(item_name: String, amount: int, quality: String = "") -> bool:
+	if get_total_item_count(item_name, quality) < amount: return false
+	var norm_q := Global.normalize_quality(quality) if not quality.is_empty() else ""
+	var need: int = amount
+	for i in range(MAX_SLOTS):
+		if need <= 0: break
+		var item = inventory_slots[i]
+		if item != null and item.get("name", "") == item_name:
+			if norm_q.is_empty() or Global.normalize_quality(item.get("quality", "")) == norm_q:
+				var cur: int = max(1, int(item.get("count", 1)))
+				if cur <= need: need -= cur; inventory_slots[i] = null
+				else: item["count"] = cur - need; need = 0
+	refresh_inventory_ui()
+	return true
+
+# --- HIỂN THỊ CHỈ SỐ TRANG BỊ KÈM ÁP CHẾ GIỚI & ĐỘ BỀN NẾU CÓ ---
+func _format_gear_suppressed_hint(gear_data: Dictionary) -> String:
+	var base_tip := str(gear_data.get("stat_label", ""))
+	if "get_effective_item_stat_scale" in Global and gear_data.has("quality"):
+		var sc: float = float(Global.get_effective_item_stat_scale(str(gear_data["quality"])))
+		if sc < 0.9999:
+			base_tip += "\n[Áp Chế Giới: chỉ số còn %.0f%%]" % (sc * 100.0)
+	if VatPham.is_repairable_equipment(gear_data):
+		var enh_lv: int = VatPham.get_enhance_level(gear_data)
+		if enh_lv > 0:
+			var g_info := VatPham.get_enhance_glow_info(gear_data)
+			var g_tag := (" · ✨ %s" % str(g_info["name"])) if int(g_info["tier"]) > 0 else ""
+			base_tip += "\n✨ Cường Hóa +%d (+%d%% chỉ số%s)" % [enh_lv, enh_lv * 5, g_tag]
+		var dur_txt := VatPham.format_durability_text(gear_data)
+		if not dur_txt.is_empty():
+			base_tip += "\n" + dur_txt
+	elif str(gear_data.get("type", "")) == "Công Pháp":
+		var cp_tier: int = VatPham.get_cong_phap_tier(gear_data)
+		base_tip += "\n📖 Tầng %d/%d (+%d%% chỉ số Công Pháp)" % [cp_tier, VatPham.MAX_CONG_PHAP_TIER, (cp_tier - 1) * 12]
+	return base_tip
+
+func _apply_equip_slot_visual(btn: Button, default_title: String, gear_data: Dictionary) -> void:
+	if not btn: return
+	if gear_data.is_empty():
+		btn.text = default_title
+		btn.icon = null
+		btn.modulate = Color.WHITE
+		btn.tooltip_text = "Ô " + default_title + " (Trống)"
+		_apply_gold_slot_style(btn, true)
+	else:
+		var q := Global.normalize_quality(gear_data.get("quality", "Hạ phẩm"))
+		var disp_name: String = VatPham.get_display_name(gear_data)
+		var col := Global.get_quality_color(q)
+		var glow_info := VatPham.get_enhance_glow_info(gear_data)
+		if int(glow_info.get("tier", 0)) > 0:
+			var g_col: Color = glow_info["color"]
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(g_col.r * 0.18 + 0.08, g_col.g * 0.18 + 0.10, g_col.b * 0.18 + 0.16, 0.96)
+			st.border_color = g_col
+			st.set_border_width_all(3 if int(glow_info["tier"]) >= 3 else 2)
+			st.set_corner_radius_all(6)
+			st.set_content_margin_all(4)
+			st.shadow_color = Color(g_col.r, g_col.g, g_col.b, 0.55 if int(glow_info["tier"]) >= 3 else 0.35)
+			st.shadow_size = 6 if int(glow_info["tier"]) >= 3 else 4
+			btn.add_theme_stylebox_override("normal", st)
+		else:
+			_apply_gold_slot_style(btn, true)
+		if VatPham.is_repairable_equipment(gear_data):
+			var ratio := VatPham.get_durability_ratio(gear_data)
+			var pct := int(round(ratio * 100.0))
+			if ratio <= 0.0:
+				disp_name += "\n[❌ HỎNG 0%]"
+				col = Color(1.0, 0.30, 0.28)
+			elif ratio <= 0.20:
+				disp_name += "\n[⚠ Bền %d%%]" % pct
+				col = Color(1.0, 0.72, 0.24)
+			else:
+				disp_name += "\n[%d%%]" % pct
+		btn.text = disp_name
+		btn.icon = VatPham.get_item_texture(gear_data)
+		btn.expand_icon = true
+		btn.modulate = col
+		btn.tooltip_text = "[%s - %s]\n%s\n%s\n(Click để tháo về kho)" % [default_title, q, gear_data.get("name", ""), _format_gear_suppressed_hint(gear_data)]
+
+func refresh_equipment_ui() -> void:
+	if not player: find_player()
+	if not player: return
+	_apply_equip_slot_visual(slot_phap_bao, "Pháp Bảo", player.equipped_phap_bao)
+	_apply_equip_slot_visual(slot_y_phuc, "Y Phục", player.equipped_y_phuc)
+	_apply_equip_slot_visual(slot_non_mao, "Nón Mão", player.equipped_non_mao)
+	_apply_equip_slot_visual(slot_phu_kien, "Phụ Kiện", player.equipped_phu_kien)
+	_apply_equip_slot_visual(slot_giay, "Giày", player.equipped_giay)
+	_apply_equip_slot_visual(slot_tran_ban, "Trận Bàn", player.equipped_tran_ban)
+	_apply_equip_slot_visual(slot_cong_phap, "Công Pháp", player.active_cong_phap)
+
+func refresh_ui() -> void:
+	_sync_auto_realm_suppression()
+	refresh_inventory_ui()
+	if is_open: update_player_info()
+
+func _item_matches_filter(item: Dictionary, filter_type: String) -> bool:
+	if filter_type == "Tất cả": return true
+	var t: String = item.get("type", "")
+	if filter_type == "Trang bị": return t in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]
+	elif filter_type == "Đan dược": return t == "Đan Dược"
+	elif filter_type == "Nguyên liệu": return t in ["Thảo Dược", "Khoáng Thạch", "Nguyên Liệu Boss", "Linh Thạch"]
+	return true
+
+func refresh_inventory_ui() -> void:
+	_sync_inventory_ref()
+	update_material_summary()
+	if not inventory_grid: return
+	var count_limit: int = min(MAX_SLOTS, inventory_grid.get_child_count())
+	for i in range(count_limit):
+		var slot_btn = inventory_grid.get_child(i) as Button
+		var item = inventory_slots[i]
+		var display_item = (item != null and _item_matches_filter(item, current_inventory_filter))
+			
+		if display_item:
+			var qty: int = max(1, int(item.get("count", 1)))
+			var q := Global.normalize_quality(item.get("quality", "Hạ phẩm"))
+			var disp_name: String = VatPham.get_display_name(item)
+			var item_txt: String = "%s\nx%d" % [disp_name, qty] if qty > 1 else disp_name
+			var item_col: Color = Global.get_quality_color(q)
+			var enh_lv: int = VatPham.get_enhance_level(item)
+			var glow_info: Dictionary = VatPham.get_enhance_glow_info(item)
+			var glow_tier: int = int(glow_info.get("tier", 0))
+			if VatPham.is_repairable_equipment(item):
+				var r_d := VatPham.get_durability_ratio(item)
+				if r_d <= 0.0:
+					item_txt += "\n[❌ HỎNG]"
+					item_col = Color(1.0, 0.30, 0.28)
+				elif r_d <= 0.20:
+					item_txt += "\n[⚠ %d%%]" % int(round(r_d * 100.0))
+			slot_btn.text = item_txt
+			slot_btn.icon = VatPham.get_item_texture(item)
+			slot_btn.expand_icon = true
+
+			# Giữ màu gốc sắc nét của icon 3D; thể hiện phẩm chất & hào quang cường hóa (+5/+9/+12/+15) qua viền + ánh sáng phát quang!
+			slot_btn.modulate = Color.WHITE
+			var border_col: Color = glow_info.get("color", item_col) if glow_tier > 0 else item_col
+			slot_btn.add_theme_color_override("font_color", border_col)
+			slot_btn.add_theme_color_override("font_hover_color", border_col.lightened(0.2))
+			var q_idx: int = VatPham.QUALITY_TIERS.find(q)
+			var st := StyleBoxFlat.new()
+			st.bg_color = Color(border_col.r * 0.18 + 0.05, border_col.g * 0.18 + 0.06, border_col.b * 0.18 + 0.10, 0.94) if (glow_tier > 0 or q_idx >= 4) else Color(0.06, 0.08, 0.14, 0.92)
+			var bw: int = 3 if glow_tier >= 3 else (2 if (glow_tier > 0 or q_idx >= 3) else 1)
+			st.border_width_left = bw; st.border_width_right = bw; st.border_width_top = bw; st.border_width_bottom = bw
+			st.border_color = border_col
+			st.corner_radius_top_left = 6; st.corner_radius_top_right = 6; st.corner_radius_bottom_left = 6; st.corner_radius_bottom_right = 6
+			if glow_tier > 0:
+				st.shadow_color = Color(border_col.r, border_col.g, border_col.b, 0.55 + float(glow_tier) * 0.10)
+				st.shadow_size = 4 + glow_tier * 2
+			elif q_idx >= 4:
+				st.shadow_color = Color(item_col.r, item_col.g, item_col.b, 0.35 + float(q_idx - 4) * 0.10)
+				st.shadow_size = 3 + (q_idx - 4)
+			slot_btn.add_theme_stylebox_override("normal", st)
+
+			var tip = "[%s] %s" % [q, disp_name]
+			if enh_lv > 0:
+				tip += "\n✨ Cường Hóa +%d (+%d%% chỉ số)" % [enh_lv, enh_lv * 5]
+				if glow_tier > 0:
+					tip += " · %s" % str(glow_info.get("name", ""))
+			if is_item_stackable(item): tip += "\nSố lượng: x%d / %d" % [qty, MAX_STACK]
+			if item.has("stat_label") and not str(item["stat_label"]).is_empty(): tip += "\n" + _format_gear_suppressed_hint(item)
+			elif VatPham.is_repairable_equipment(item): tip += "\n" + VatPham.format_durability_text(item)
+			slot_btn.tooltip_text = tip
+			slot_btn.visible = true
+		else:
+			slot_btn.text = ""
+			slot_btn.icon = null
+			slot_btn.tooltip_text = ""
+			slot_btn.modulate = Color.WHITE
+			slot_btn.remove_theme_color_override("font_color")
+			slot_btn.remove_theme_color_override("font_hover_color")
+			_apply_gold_slot_style(slot_btn, false)
+			slot_btn.visible = (current_inventory_filter == "Tất cả" or item == null)
+
+	var scene = get_tree().current_scene
+	if scene:
+		for node_name in ["LoDinhUI", "LuyenDanUI", "LuyenKhiUI", "LuyenTranUI"]:
+			var craft_ui = scene.find_child(node_name, true, false)
+			if craft_ui and craft_ui.has_method("refresh_recipe_ui"): craft_ui.refresh_recipe_ui()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_C or event.keycode == KEY_TAB:
+			toggle_ui()
+
+func toggle_ui() -> void:
+	is_open = not is_open
+	panel.visible = is_open
+	if not is_open and discard_popup:
+		discard_popup.visible = false; discard_target_index = -1
+	if is_open: 
+		GameSFX.play("equip", -7.0)
+		_sync_auto_realm_suppression()
+		refresh_equipment_ui()
+		update_player_info()
+
+func find_player() -> void:
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0: player = players[0]
+
+func _on_switch_account_pressed() -> void:
+	toggle_ui()
+	var scene = get_tree().current_scene
+	if scene:
+		var auth = scene.find_child("AuthCharacterCreation", true, false)
+		if auth and auth.has_method("_show_login"):
+			auth._show_login()
+
+func update_player_info() -> void:
+	if not player: find_player()
+	if player:
+		refresh_class_ui()
+		var full_phys = CLASS_PHYSIQUE_FULL_NAMES.get(player.selected_class, player.selected_class)
+		canh_gioi_label.text = "Cảnh Giới: " + str(player.CANH_GIOI) + " (" + full_phys + ")"
+		
+		if btn_do_kiep and tribulation_info_label:
+			var r_idx: int = player.realm_index
+			var strikes_cnt: int = 9 if (r_idx == 4 or r_idx == 9) else 3
+			var loai_kiep: String = "Kiếp Phi Thăng (9 đạo)" if strikes_cnt == 9 else "Kiếp Thường (3 đạo)"
+			if player.get("is_ready_for_tribulation") == true:
+				btn_do_kiep.disabled = false
+				btn_do_kiep.text = "Tới Lôi Đài"
+				btn_do_kiep.modulate = Color(1.0, 0.85, 0.25)
+				tribulation_info_label.text = "VIÊN MÃN! Tới Lôi Kiếp Đài vượt %s" % loai_kiep
+				tribulation_info_label.modulate = Color(1.0, 0.85, 0.25)
+			else:
+				btn_do_kiep.disabled = true
+				btn_do_kiep.text = "Độ Kiếp"
+				btn_do_kiep.modulate = Color(0.6, 0.6, 0.6)
+				tribulation_info_label.text = "Đạt Tầng 9 đầy Tu Vi để tới Lôi Kiếp Đài (%s)" % loai_kiep
+				tribulation_info_label.modulate = Color(0.75, 0.85, 0.95)
+		
+		var quota_str := ""
+		if player.has_method("get_perm_pill_quota_text"):
+			quota_str = "\nĐan Vĩnh Viễn: " + player.get_perm_pill_quota_text()
+
+		# --- HIỂN THỊ CHÍ MẠNG, TỰ ĐỘNG ÁP CHẾ GIỚI & SUY YẾU 120S ---
+		var extra_lines := ""
+		if player.has_method("get_total_crit_chance") and player.has_method("get_total_crit_multiplier"):
+			var c_pct: float = float(player.call("get_total_crit_chance")) * 100.0
+			var cd_pct: float = float(player.call("get_total_crit_multiplier")) * 100.0
+			extra_lines += "\nChí Mạng: %.1f%% | ST Chí Mạng: %.0f%%" % [c_pct, cd_pct]
+		var sup_now: String = _sync_auto_realm_suppression()
+		if not sup_now.is_empty():
+			extra_lines += "\nÁp Chế Thiên Đạo: Tự động áp chế (%s)" % sup_now
+		var weak_rem: float = float(player.get("crit_weakened_timer")) if player.get("crit_weakened_timer") != null else 0.0
+		if weak_rem > 0.0:
+			extra_lines += "\n[SUY YẾU: %.0fs - Cấm hồi MP]" % ceil(weak_rem)
+			
+		var fly_speed_txt := str(int(player.get_total_fly_speed()))
+		if int(player.get("realm_index")) < 1:
+			fly_speed_txt += " (Cần Trúc Cơ)"
+		stats_label.text = "Máu (HP): " + str(player.current_hp) + "/" + str(player.MAX_HP) + \
+						   "\nMana (MP): " + str(int(player.current_mp)) + "/" + str(player.MAX_MP) + \
+						   "\nSát Thương (ATK): " + str(player.get_total_atk()) + \
+						   "\nPhòng Thủ (DEF): " + str(player.get_total_def()) + \
+						   "\nTốc Đánh (ATK_SPD): " + str(snapped(player.get_total_atk_speed(), 0.01)) + \
+						   "\nTốc Độ: Đất " + str(int(player.get_total_move_speed())) + " | Bay " + fly_speed_txt + \
+						   "\nTu Vi (EXP): " + str(player.current_exp) + "/" + str(player.max_exp) + quota_str + extra_lines
+
+# ==============================================================================
+# HỆ THỐNG LĨNH NGỘ & ĐỘT PHÁ TẦNG CÔNG PHÁP (TẦNG 1 -> TẦNG 9)
+# ==============================================================================
+func setup_cong_phap_cultivation_popup() -> void:
+	cong_phap_popup = PanelContainer.new()
+	cong_phap_popup.name = "CongPhapCultivationPopup"
+	cong_phap_popup.custom_minimum_size = Vector2(460, 290)
+	cong_phap_popup.set_anchors_preset(Control.PRESET_CENTER)
+	cong_phap_popup.offset_left = -230
+	cong_phap_popup.offset_right = 230
+	cong_phap_popup.offset_top = -145
+	cong_phap_popup.offset_bottom = 145
+	cong_phap_popup.z_index = 100
+	cong_phap_popup.visible = false
+	cong_phap_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	cong_phap_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 14))
+	UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 16.0, true)
+	panel.add_child(cong_phap_popup)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	cong_phap_popup.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	vb.add_child(hdr)
+
+	cp_title_lbl = Label.new()
+	cp_title_lbl.text = "📖 LĨNH NGỘ & ĐỘT PHÁ CÔNG PHÁP"
+	cp_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cp_title_lbl.add_theme_font_size_override("font_size", 14)
+	cp_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	hdr.add_child(cp_title_lbl)
+
+	var btn_x := Button.new()
+	btn_x.text = "✕"
+	btn_x.custom_minimum_size = Vector2(28, 26)
+	btn_x.pressed.connect(func(): cong_phap_popup.visible = false)
+	hdr.add_child(btn_x)
+
+	cp_tier_lbl = Label.new()
+	cp_tier_lbl.text = "Chưa trang bị Công Pháp"
+	cp_tier_lbl.add_theme_font_size_override("font_size", 12)
+	cp_tier_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+	vb.add_child(cp_tier_lbl)
+
+	cp_bonus_lbl = Label.new()
+	cp_bonus_lbl.text = ""
+	cp_bonus_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cp_bonus_lbl.add_theme_font_size_override("font_size", 11)
+	cp_bonus_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 0.88))
+	vb.add_child(cp_bonus_lbl)
+
+	cp_prog_bar = ProgressBar.new()
+	cp_prog_bar.custom_minimum_size = Vector2(0, 22)
+	cp_prog_bar.show_percentage = false
+	vb.add_child(cp_prog_bar)
+
+	cp_prog_lbl = Label.new()
+	cp_prog_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cp_prog_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cp_prog_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cp_prog_lbl.add_theme_font_size_override("font_size", 11)
+	cp_prog_lbl.add_theme_color_override("font_color", Color.WHITE)
+	cp_prog_bar.add_child(cp_prog_lbl)
+
+	var btn_hb := HBoxContainer.new()
+	btn_hb.add_theme_constant_override("separation", 10)
+	vb.add_child(btn_hb)
+
+	cp_btn_study = Button.new()
+	cp_btn_study.text = "📖 Lĩnh Ngộ (+50 Ngộ Tính · 25 LT)"
+	cp_btn_study.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cp_btn_study.custom_minimum_size = Vector2(0, 36)
+	cp_btn_study.add_theme_font_size_override("font_size", 11)
+	UITheme.apply_gold_button(cp_btn_study, false, Color(0.45, 0.92, 1.0))
+	cp_btn_study.pressed.connect(func(): study_active_cong_phap())
+	btn_hb.add_child(cp_btn_study)
+
+	cp_btn_breakthrough = Button.new()
+	cp_btn_breakthrough.text = "⚡ Đột Phá Tầng"
+	cp_btn_breakthrough.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cp_btn_breakthrough.custom_minimum_size = Vector2(0, 36)
+	cp_btn_breakthrough.add_theme_font_size_override("font_size", 11)
+	UITheme.apply_gold_button(cp_btn_breakthrough, true, Color(1.0, 0.85, 0.30))
+	cp_btn_breakthrough.pressed.connect(func(): breakthrough_active_cong_phap())
+	btn_hb.add_child(cp_btn_breakthrough)
+
+	cp_feedback_lbl = Label.new()
+	cp_feedback_lbl.text = "Mỗi tầng Công Pháp tăng +12% toàn bộ chỉ số của Công Pháp (Tối đa Tầng 9 = +96%)."
+	cp_feedback_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cp_feedback_lbl.add_theme_font_size_override("font_size", 10)
+	cp_feedback_lbl.add_theme_color_override("font_color", Color(0.85, 0.90, 0.98))
+	vb.add_child(cp_feedback_lbl)
+
+func _open_cong_phap_popup() -> void:
+	if not player:
+		find_player()
+	if not is_instance_valid(cong_phap_popup):
+		setup_cong_phap_cultivation_popup()
+	GameSFX.play("equip", -6.0)
+	refresh_cong_phap_popup()
+	if is_instance_valid(cong_phap_popup):
+		cong_phap_popup.visible = true
+		cong_phap_popup.move_to_front()
+
+func refresh_cong_phap_popup() -> void:
+	if not is_instance_valid(cong_phap_popup):
+		return
+	var cp: Dictionary = player.active_cong_phap if (player and "active_cong_phap" in player) else Global.active_cong_phap
+	var total_lt: int = Global.count_all_linh_thach()
+	if cp.is_empty():
+		cp_tier_lbl.text = "⚠ Bạn chưa trang bị Công Pháp nào! (Hãy đeo bí tịch từ Túi Đồ)"
+		cp_bonus_lbl.text = "Linh Thạch hiện có: %d LT" % total_lt
+		cp_prog_bar.max_value = 100
+		cp_prog_bar.value = 0
+		cp_prog_lbl.text = "0 / 100"
+		cp_btn_study.disabled = true
+		cp_btn_breakthrough.disabled = true
+		return
+
+	var tier: int = VatPham.get_cong_phap_tier(cp)
+	var exp_cur: int = VatPham.get_cong_phap_exp(cp)
+	var exp_req: int = VatPham.get_cong_phap_req_exp(tier)
+	var is_max: bool = tier >= VatPham.MAX_CONG_PHAP_TIER
+	var pct_bonus: int = (tier - 1) * 12
+
+	cp_tier_lbl.text = "✦ %s  |  Tầng %d / %d (+%d%% Chỉ số Công Pháp)" % [str(cp.get("name", "Công Pháp")), tier, VatPham.MAX_CONG_PHAP_TIER, pct_bonus]
+	cp_bonus_lbl.text = "%s\n💎 Linh Thạch hiện có: %d LT" % [str(cp.get("stat_label", "")), total_lt]
+	cp_prog_bar.max_value = exp_req
+	cp_prog_bar.value = exp_req if is_max else mini(exp_cur, exp_req)
+	cp_prog_lbl.text = "✦ VIÊN MÃN TẦNG 9 ✦" if is_max else ("Ngộ Tính: %d / %d" % [exp_cur, exp_req])
+
+	var study_cost: int = 25 * tier
+	cp_btn_study.text = "📖 Lĩnh Ngộ (+50 · %d LT)" % study_cost
+	cp_btn_study.disabled = is_max or (exp_cur >= exp_req) or (total_lt < study_cost)
+	cp_btn_breakthrough.text = "✦ Đã Viên Mãn" if is_max else ("⚡ Đột Phá Tầng %d" % (tier + 1))
+	cp_btn_breakthrough.disabled = is_max or (exp_cur < exp_req)
+
+func study_active_cong_phap() -> Dictionary:
+	if not player:
+		find_player()
+	var cp: Dictionary = player.active_cong_phap if (player and "active_cong_phap" in player) else Global.active_cong_phap
+	if cp.is_empty():
+		return {"success": false}
+	var tier: int = VatPham.get_cong_phap_tier(cp)
+	if tier >= VatPham.MAX_CONG_PHAP_TIER:
+		return {"success": false}
+	var exp_cur: int = VatPham.get_cong_phap_exp(cp)
+	var exp_req: int = VatPham.get_cong_phap_req_exp(tier)
+	if exp_cur >= exp_req:
+		if is_instance_valid(cp_feedback_lbl):
+			cp_feedback_lbl.text = "⚡ Đã đầy Ngộ Tính! Hãy bấm nút Đột Phá Tầng."
+		refresh_cong_phap_popup()
+		return {"success": false}
+	var cost: int = 25 * tier
+	if not Global.spend_linh_thach(cost):
+		if is_instance_valid(cp_feedback_lbl):
+			cp_feedback_lbl.text = "❌ Không đủ Linh Thạch! Cần %d LT để lĩnh ngộ." % cost
+		return {"success": false}
+	cp["cong_phap_exp"] = VatPham.get_cong_phap_exp(cp) + 50
+	GameSFX.play("rune", -4.0)
+	if is_instance_valid(cp_feedback_lbl):
+		cp_feedback_lbl.text = "✦ Lĩnh ngộ thành công (+50 Ngộ Tính, -%d LT)!" % cost
+	if player and player.has_method("save_data_to_global"):
+		player.call("save_data_to_global")
+	refresh_cong_phap_popup()
+	refresh_inventory_ui()
+	return {"success": true, "exp": int(cp["cong_phap_exp"])}
+
+func breakthrough_active_cong_phap() -> Dictionary:
+	if not player:
+		find_player()
+	var cp: Dictionary = player.active_cong_phap if (player and "active_cong_phap" in player) else Global.active_cong_phap
+	if cp.is_empty():
+		return {"success": false}
+	var tier: int = VatPham.get_cong_phap_tier(cp)
+	var exp_cur: int = VatPham.get_cong_phap_exp(cp)
+	var exp_req: int = VatPham.get_cong_phap_req_exp(tier)
+	if tier >= VatPham.MAX_CONG_PHAP_TIER or exp_cur < exp_req:
+		return {"success": false}
+	cp["cong_phap_tier"] = tier + 1
+	cp["cong_phap_exp"] = maxi(0, exp_cur - exp_req)
+	GameSFX.play("craft", -1.0)
+	if player and player is Node3D and player.get_parent():
+		SkillVFX3D.spawn_explosion(player.get_parent(), (player as Node3D).global_position, Color(0.45, 0.95, 1.0), 3.0)
+	if player:
+		if player.has_method("recalculate_stats"):
+			player.call("recalculate_stats")
+		if player.has_method("save_data_to_global"):
+			player.call("save_data_to_global")
+	if is_instance_valid(cp_feedback_lbl):
+		cp_feedback_lbl.text = "⚡ Đột phá thành công [%s] lên Tầng %d (+%d%% chỉ số)!" % [str(cp.get("name", "Công Pháp")), tier + 1, tier * 12]
+	refresh_equipment_ui()
+	update_player_info()
+	refresh_cong_phap_popup()
+	return {"success": true, "tier": tier + 1}

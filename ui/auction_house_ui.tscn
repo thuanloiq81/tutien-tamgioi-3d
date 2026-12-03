@@ -1,0 +1,399 @@
+[gd_scene format=3 uid="uid://kh55knl15ije"]
+
+[ext_resource type="Script" path="res://ui/auction_house_ui.gd" id="1_aucui"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_window"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.06, 0.08, 0.12, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.9, 0.75, 0.35, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_active"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.18, 0.16, 0.1, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_inactive"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.08, 0.1, 0.15, 0.8)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.45, 0.6, 0.5)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.09, 0.12, 0.18, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.45, 0.65, 0.6)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_gold"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.2, 0.16, 0.08, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.95, 0.8, 0.3, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_blue"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.08, 0.15, 0.25, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.4, 0.75, 1, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="AuctionHouseUI" type="CanvasLayer" unique_id=987114401]
+layer = 60
+visible = false
+script = ExtResource("1_aucui")
+
+[node name="DarkOverlay" type="ColorRect" parent="." unique_id=987114402]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.55)
+
+[node name="MainWindow" type="Panel" parent="." unique_id=987114403]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -440.0
+offset_top = -280.0
+offset_right = 440.0
+offset_bottom = 280.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_window")
+
+[node name="VBox" type="VBoxContainer" parent="MainWindow" unique_id=987114404]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderBar" type="HBoxContainer" parent="MainWindow/VBox" unique_id=987114405]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MainWindow/VBox/HeaderBar" unique_id=987114406]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
+theme_override_font_sizes/font_size = 17
+text = "✦ NHÀ ĐẤU GIÁ VẠN GIỚI — THIÊN CƠ PHƯỜNG THỊ ✦"
+
+[node name="PlayerLTCounter" type="Label" parent="MainWindow/VBox/HeaderBar" unique_id=987114407]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Linh Thạch: 0"
+
+[node name="BtnClose" type="Button" parent="MainWindow/VBox/HeaderBar" unique_id=987114408]
+custom_minimum_size = Vector2(34, 28)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "✕"
+
+[node name="TabBar" type="HBoxContainer" parent="MainWindow/VBox" unique_id=987114409]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnTabMarket" type="Button" parent="MainWindow/VBox/TabBar" unique_id=987114410]
+custom_minimum_size = Vector2(170, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
+text = "✦ Thị Trường Đấu Giá"
+
+[node name="BtnTabSell" type="Button" parent="MainWindow/VBox/TabBar" unique_id=987114411]
+custom_minimum_size = Vector2(170, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+text = "✦ Treo Bán Vật Phẩm"
+
+[node name="BtnTabMyListings" type="Button" parent="MainWindow/VBox/TabBar" unique_id=987114412]
+custom_minimum_size = Vector2(170, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+text = "✦ Gian Hàng Của Tôi"
+
+[node name="ContentStack" type="Control" parent="MainWindow/VBox" unique_id=987114413]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MarketPanel" type="VBoxContainer" parent="MainWindow/VBox/ContentStack" unique_id=987114414]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="FilterBar" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/MarketPanel" unique_id=987114415]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SearchInput" type="LineEdit" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114416]
+custom_minimum_size = Vector2(200, 30)
+layout_mode = 2
+placeholder_text = "🔍 Tìm kiếm vật phẩm..."
+
+[node name="TypeFilterOption" type="OptionButton" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114417]
+custom_minimum_size = Vector2(130, 30)
+layout_mode = 2
+
+[node name="QualityFilterOption" type="OptionButton" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114418]
+custom_minimum_size = Vector2(130, 30)
+layout_mode = 2
+
+[node name="BtnRefreshMarket" type="Button" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114419]
+custom_minimum_size = Vector2(90, 30)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_blue")
+text = "Làm Mới"
+
+[node name="ScrollMarket" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/MarketPanel" unique_id=987114420]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MarketListVBox" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/MarketPanel/ScrollMarket" unique_id=987114421]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="SellPanel" type="HBoxContainer" parent="MainWindow/VBox/ContentStack" unique_id=987114422]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="InventorySide" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel" unique_id=987114423]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="LblInvTitle" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/InventorySide" unique_id=987114424]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+text = "Chọn vật phẩm trong túi đồ để treo bán:"
+
+[node name="ScrollInv" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/SellPanel/InventorySide" unique_id=987114425]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="InvListVBox" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/InventorySide/ScrollInv" unique_id=987114426]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ConfigSide" type="Panel" parent="MainWindow/VBox/ContentStack/SellPanel" unique_id=987114427]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBoxConfig" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide" unique_id=987114428]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="LblConfigTitle" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114429]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 14
+text = "✦ THIẾT LẬP TREO BÁN ✦"
+horizontal_alignment = 1
+
+[node name="LblSelectedItem" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114430]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "Chưa chọn vật phẩm"
+autowrap_mode = 2
+
+[node name="HBoxQty" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114431]
+layout_mode = 2
+
+[node name="LblQty" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxQty" unique_id=987114432]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Số lượng bán:"
+
+[node name="SpinQty" type="SpinBox" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxQty" unique_id=987114433]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 999.0
+value = 1.0
+
+[node name="HBoxPrice" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114434]
+layout_mode = 2
+
+[node name="LblPrice" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxPrice" unique_id=987114435]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Khởi điểm (LT):"
+
+[node name="SpinPrice" type="SpinBox" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxPrice" unique_id=987114436]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 1.0
+max_value = 9999999.0
+value = 50.0
+
+[node name="LblPriceRange" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114452]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.75, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+text = "Khoảng giá sàn quy định: 1 ~ 999.999 LT"
+
+[node name="HBoxDuration" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114449]
+layout_mode = 2
+
+[node name="LblDuration" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxDuration" unique_id=987114450]
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+text = "Thời gian:"
+
+[node name="OptionDuration" type="OptionButton" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxDuration" unique_id=987114451]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="HSeparator" type="HSeparator" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114437]
+layout_mode = 2
+
+[node name="LblTaxEstimate" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114438]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.85, 1)
+theme_override_font_sizes/font_size = 12
+text = "Tổng thu dự tính: 50 LT\nPhí sàn (5%): 3 LT\nThực nhận: 47 LT"
+
+[node name="BtnConfirmList" type="Button" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114439]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "✦ Đăng Bán Lên Sàn Đấu Giá ✦"
+
+[node name="MyListingsPanel" type="VBoxContainer" parent="MainWindow/VBox/ContentStack" unique_id=987114440]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="RevenueBox" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel" unique_id=987114441]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LblPendingRevenue" type="Label" parent="MainWindow/VBox/ContentStack/MyListingsPanel/RevenueBox" unique_id=987114442]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "Lợi nhuận bán hàng chờ nhận: 0 Linh Thạch (Đã khấu trừ 5% thuế sàn)"
+
+[node name="BtnClaimRevenue" type="Button" parent="MainWindow/VBox/ContentStack/MyListingsPanel/RevenueBox" unique_id=987114443]
+custom_minimum_size = Vector2(170, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "✦ Nhận Linh Thạch ✦"
+
+[node name="ScrollMyListings" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel" unique_id=987114444]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MyListingsVBox" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel/ScrollMyListings" unique_id=987114445]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="FooterBar" type="HBoxContainer" parent="MainWindow/VBox" unique_id=987114446]
+layout_mode = 2
+
+[node name="LblRuleNote" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114447]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.8, 0.65, 0.45, 1)
+theme_override_font_sizes/font_size = 11
+text = "✦ Quy chế Vạn Giới: Mọi giao dịch giữa các tu sĩ đều phải qua Nhà Đấu Giá. Nghiêm cấm giao dịch cá nhân. Phí sàn 5%."
+
+[node name="LblStatus" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114448]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = "Sẵn sàng"

@@ -1,0 +1,1672 @@
+extends CanvasLayer
+# Giao diện chiến đấu & sinh tồn 3D Tiên Hiệp (Combat HUD 3D Toàn Diện)
+# Tích hợp: Thanh Cảnh Giới/Tu Vi/HP/MP, Virtual Joystick, 24 Kỹ Năng 6 Phái,
+# Khóa chiêu theo cảnh giới + Nút bật/tắt "Chế độ Test Mở Full Chiêu [F10]",
+# Tọa Thiền [Z], Tương Tác/Khai Thác [E] và Phím tắt Túi Đồ/Luyện Chế.
+
+var player: CharacterBody3D = null
+var current_cached_class: String = ""
+
+var btn_attack: Button = null
+var btn_skill1: Button = null
+var btn_skill2: Button = null
+var btn_skill3: Button = null
+var btn_skill4: Button = null
+var btn_fly: Button = null
+var btn_meditate: Button = null
+var btn_interact: Button = null
+var btn_jump: Button = null
+var btn_test_unlock: Button = null
+var btn_vfx_quality: Button = null
+var btn_pk_mode: Button = null
+var btn_mount_panel: Button = null
+var btn_bag_quick: Button = null
+var btn_quest_quick: Button = null
+var _pk_icon_lbl: Label = null
+var _pk_hint_lbl: Label = null
+var mount_panel: PanelContainer = null
+var mount_list_vbox: VBoxContainer = null
+
+var cd_overlay_s1: Panel = null
+var cd_overlay_s2: Panel = null
+var cd_overlay_s3: Panel = null
+var cd_overlay_s4: Panel = null
+
+var cd_label_s1: Label = null
+var cd_label_s2: Label = null
+var cd_label_s3: Label = null
+var cd_label_s4: Label = null
+
+var lock_overlay_s2: Panel = null
+var lock_overlay_s3: Panel = null
+var lock_overlay_s4: Panel = null
+
+var evo_badge_s1: Label = null
+var evo_badge_s2: Label = null
+var evo_badge_s3: Label = null
+var evo_badge_s4: Label = null
+var _cached_evo_levels: Array[int] = [-1, -1, -1, -1]
+
+# Nhấn giữ ô kỹ năng để xem thông số chi tiết (Tap < 0.28s = Xuất chiêu, Hold >= 0.28s = Xem chi tiết)
+const HOLD_INSPECT_THRESHOLD: float = 0.28
+var _hold_slot: int = -1
+var _hold_elapsed: float = 0.0
+var _hold_popup_shown: bool = false
+var skill_detail_panel: PanelContainer = null
+var skill_detail_icon: TextureRect = null
+var skill_detail_title_lbl: Label = null
+var skill_detail_tier_lbl: Label = null
+var skill_detail_stats_lbl: RichTextLabel = null
+var skill_detail_desc_lbl: RichTextLabel = null
+var skill_detail_evo_lbl: Label = null
+
+var class_title_label: Label = null
+
+# Thanh trạng thái Sinh Tồn & Tu Vi (Top-Center)
+var realm_banner_lbl: Label = null
+var hp_bar: ProgressBar = null
+var hp_lbl: Label = null
+var mp_bar: ProgressBar = null
+var mp_lbl: Label = null
+var exp_bar: ProgressBar = null
+var exp_lbl: Label = null
+
+# Khung Mục Tiêu Đang Chỉ Định (Quái / Boss Vương / Người Chơi)
+var target_hud_panel: PanelContainer = null
+var target_name_lbl: Label = null
+var target_info_lbl: Label = null
+var target_hp_bar: ProgressBar = null
+var target_hp_lbl: Label = null
+
+# Phím tắt Đan Dược Nhanh [F1]/[F2], Ngăn Công Cụ Test, Quest Tracker & Minimap Radar
+var btn_quick_hp: Button = null
+var btn_quick_mp: Button = null
+var btn_auto_battle: Button = null
+var lbl_quick_hp_cnt: Label = null
+var lbl_quick_mp_cnt: Label = null
+var test_drawer_panel: PanelContainer = null
+var quest_tracker_panel: PanelContainer = null
+var quest_tracker_title_lbl: Label = null
+var quest_tracker_prog_lbl: Label = null
+var quest_tracker_claim_btn: Button = null
+var quest_tracker_nav_btn: Button = null
+var _tracked_quest_id: String = ""
+var _tracked_quest_dict: Dictionary = {}
+var minimap_radar: MinimapRadar3D = null
+var minimap_coord_lbl: Label = null
+
+# Virtual Joystick (Bottom-Left)
+var joy_base: Panel = null
+var joy_knob: Panel = null
+var joy_center: Vector2 = Vector2.ZERO
+var joy_radius: float = 58.0
+var joy_dragging: bool = false
+var joy_touch_idx: int = -1
+
+const CLASS_SKILLS_INFO: Dictionary = {
+	"Kiếm Tu": {
+		"color": Color(0.3, 0.85, 1.0),
+		"s1": {"name": "Phi Kiếm", "icon": "res://Assets/icons/skill_kt_phi_kiem.png"},
+		"s2": {"name": "Đa Trọng Kiếm", "icon": "res://Assets/icons/skill_kt_da_trong.png"},
+		"s3": {"name": "Kiếm Trận", "icon": "res://Assets/icons/skill_kt_kiem_tran.png"},
+		"s4": {"name": "Khai Thiên Môn", "icon": "res://Assets/icons/skill_kt_khai_thien.png"}
+	},
+	"Pháp Tu": {
+		"color": Color(0.75, 0.35, 1.0),
+		"s1": {"name": "Dẫn Lôi", "icon": "res://Assets/icons/skill_pt_dan_loi.png"},
+		"s2": {"name": "Băng Sương", "icon": "res://Assets/icons/skill_pt_bang_suong.png"},
+		"s3": {"name": "Bát Quái Hỏa", "icon": "res://Assets/icons/skill_pt_bat_quai_hoa.png"},
+		"s4": {"name": "Thái Cổ Lôi", "icon": "res://Assets/icons/skill_pt_thai_co_loi.png"}
+	},
+	"Thể Tu": {
+		"color": Color(1.0, 0.55, 0.15),
+		"s1": {"name": "Phách Sơn Côn", "icon": "res://Assets/icons/skill_tt_phach_son.png"},
+		"s2": {"name": "Kim Cang Thể", "icon": "res://Assets/icons/skill_tt_kim_cang.png"},
+		"s3": {"name": "Man Hoang Xung", "icon": "res://Assets/icons/skill_tt_man_hoang.png"},
+		"s4": {"name": "Định Hải Châm", "icon": "res://Assets/icons/skill_tt_dinh_hai.png"}
+	},
+	"Luyện Đan": {
+		"color": Color(0.25, 0.95, 0.55),
+		"s1": {"name": "Chân Hỏa", "icon": "res://Assets/icons/skill_ld_chan_hoa.png"},
+		"s2": {"name": "Liệt Hỏa Đỉnh", "icon": "res://Assets/icons/skill_ld_bao_dinh.png"},
+		"s3": {"name": "Cuồng Bạo Ấn", "icon": "res://Assets/icons/skill_ld_cuong_bao.png"},
+		"s4": {"name": "Vạn Linh Sen", "icon": "res://Assets/icons/skill_ld_van_linh.png"}
+	},
+	"Luyện Khí": {
+		"color": Color(1.0, 0.75, 0.25),
+		"s1": {"name": "Phi Chùy", "icon": "res://Assets/icons/skill_lk_phi_chuy.png"},
+		"s2": {"name": "Lôi Thần Búa", "icon": "res://Assets/icons/skill_lk_loi_bua.png"},
+		"s3": {"name": "Giáp Hộ Thân", "icon": "res://Assets/icons/skill_lk_giap_ho_than.png"},
+		"s4": {"name": "Vạn Binh Tông", "icon": "res://Assets/icons/skill_lk_van_binh.png"}
+	},
+	"Trận Pháp": {
+		"color": Color(0.25, 0.90, 0.80),
+		"s1": {"name": "Trận Ấn", "icon": "res://Assets/icons/skill_tp_tran_an.png"},
+		"s2": {"name": "Định Thân Trận", "icon": "res://Assets/icons/skill_tp_dinh_than.png"},
+		"s3": {"name": "Tụ Linh Trận", "icon": "res://Assets/icons/skill_tp_tu_linh.png"},
+		"s4": {"name": "Cửu Cung Sát", "icon": "res://Assets/icons/skill_tp_cuu_cung.png"}
+	},
+	"Đan Tu": {
+		"color": Color(0.25, 0.95, 0.55),
+		"s1": {"name": "Chân Hỏa", "icon": "res://Assets/icons/skill_hoa_cau.png"},
+		"s2": {"name": "Liệt Hỏa Đỉnh", "icon": "res://Assets/icons/item_noi_dan_boss.png"},
+		"s3": {"name": "Cuồng Bạo Ấn", "icon": "res://Assets/icons/skill_cuong_bao.png"},
+		"s4": {"name": "Vạn Linh Sen", "icon": "res://Assets/icons/thao_u_lan_hoa.png"}
+	},
+	"Khí Tu": {
+		"color": Color(1.0, 0.75, 0.25),
+		"s1": {"name": "Phi Chùy", "icon": "res://Assets/icons/khoang_huyen_thiet.png"},
+		"s2": {"name": "Lôi Thần Búa", "icon": "res://Assets/icons/khoang_thanh_dong.png"},
+		"s3": {"name": "Giáp Hộ Thân", "icon": "res://Assets/icons/item_dao_bao.png"},
+		"s4": {"name": "Vạn Binh Tông", "icon": "res://Assets/icons/item_bao_kiem.png"}
+	},
+	"Trận Tu": {
+		"color": Color(0.25, 0.90, 0.80),
+		"s1": {"name": "Trận Ấn", "icon": "res://Assets/icons/item_tran_ban.png"},
+		"s2": {"name": "Định Thân Trận", "icon": "res://Assets/icons/item_tran_ban.png"},
+		"s3": {"name": "Tụ Linh Trận", "icon": "res://Assets/icons/khoang_linh_thach.png"},
+		"s4": {"name": "Cửu Cung Sát", "icon": "res://Assets/icons/item_tran_ban.png"}
+	}
+}
+
+func _ready() -> void:
+	layer = 15
+	_create_hud_elements()
+	if get_viewport() and not get_viewport().size_changed.is_connected(_relayout_responsive_hud):
+		get_viewport().size_changed.connect(_relayout_responsive_hud)
+	_relayout_responsive_hud()
+	_find_player.call_deferred()
+	var hub := get_node_or_null("/root/OnlineHubUI")
+	if hub and hub.has_method("apply_saved_hud_layout"):
+		hub.call_deferred("apply_saved_hud_layout")
+
+func _find_player() -> void:
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and players[0] is CharacterBody3D:
+		player = players[0] as CharacterBody3D
+	else:
+		var scene = get_tree().current_scene
+		if scene:
+			player = scene.get_node_or_null("Player3D") as CharacterBody3D
+	_refresh_class_ui()
+	_refresh_test_mode_button()
+
+func _make_round_style(diameter: int, bg_color: Color, border_color: Color, border_w: int = 3) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg_color
+	st.border_color = border_color
+	st.set_border_width_all(maxi(2, border_w))
+	st.set_corner_radius_all(int(float(diameter) / 2.0))
+	st.shadow_color = Color(border_color.r * 0.85, border_color.g * 0.75, border_color.b * 0.35, 0.28)
+	st.shadow_size = 4
+	st.anti_aliasing = true
+	return st
+
+func _make_bar_style(bg_col: Color, border_col: Color, corner: int = 7, border_w: int = 2) -> StyleBoxFlat:
+	var st := StyleBoxFlat.new()
+	st.bg_color = bg_col
+	st.border_color = border_col
+	st.set_border_width_all(border_w)
+	st.set_corner_radius_all(corner)
+	st.content_margin_left = 7
+	st.content_margin_right = 7
+	st.content_margin_top = 4
+	st.content_margin_bottom = 4
+	st.shadow_color = Color(border_col.r * 0.8, border_col.g * 0.7, border_col.b * 0.3, 0.20)
+	st.shadow_size = 3
+	st.anti_aliasing = true
+	return st
+
+func _create_hud_elements() -> void:
+	var root := Control.new()
+	root.name = "CombatBarRoot"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+
+	# =========================================================================
+	# A. BẢNG ĐẠO HIỆU, CẢNH GIỚI & TU VI CỔ PHONG (TOP-CENTER)
+	# =========================================================================
+	var status_panel := PanelContainer.new()
+	status_panel.name = "TopStatusPanel"
+	status_panel.custom_minimum_size = Vector2(480, 62)
+	status_panel.anchor_left = 0.5
+	status_panel.anchor_right = 0.5
+	status_panel.offset_left = -310.0
+	status_panel.offset_right = 170.0
+	status_panel.offset_top = 8.0
+	status_panel.offset_bottom = 70.0
+	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 9, 9))
+	UITheme.decorate_xianxia_panel(status_panel, UITheme.GOLD_BRIGHT, 15.0, true)
+	root.add_child(status_panel)
+
+	var status_vbox := VBoxContainer.new()
+	status_vbox.add_theme_constant_override("separation", 4)
+	status_panel.add_child(status_vbox)
+
+	realm_banner_lbl = Label.new()
+	realm_banner_lbl.text = "✦ Đạo Hữu · Kiếm Tu · Luyện Khí Tầng 1 ✦"
+	realm_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	realm_banner_lbl.clip_text = true
+	realm_banner_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	realm_banner_lbl.custom_minimum_size = Vector2(456, 0)
+	realm_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	realm_banner_lbl.add_theme_font_size_override("font_size", 12)
+	realm_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44))
+	realm_banner_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	realm_banner_lbl.add_theme_constant_override("outline_size", 3)
+	status_vbox.add_child(realm_banner_lbl)
+
+	# Thanh Tu Vi (EXP)
+	var exp_data := _create_progress_bar(Color(0.90, 0.72, 0.18, 0.98), "Tu Vi: 0/100 (0%)")
+	exp_bar = exp_data[0]
+	exp_lbl = exp_data[1]
+	exp_bar.custom_minimum_size = Vector2(456, 18)
+	status_vbox.add_child(exp_bar)
+
+	# =========================================================================
+	# B. CỤM 4 NÚT TIỆN ÍCH TRÒN ĐẶT NGAY TRÊN HÀNG [Space] [E] [Z] [V]
+	# =========================================================================
+	btn_bag_quick = _create_round_utility_btn(root, 50, "🎒", "Túi [C]", "Mở Túi Đồ & Nhân Vật [C]", Color(1.0, 0.88, 0.42), func():
+		_toggle_scene_ui("CharacterUI", "res://ui/character_ui.tscn")
+	)
+	btn_quest_quick = _create_round_utility_btn(root, 50, "📜", "NV [Q]", "Mở Sổ Nhiệm Vụ [Q]", Color(0.98, 0.84, 0.48), func():
+		var qm := get_node_or_null("/root/QuestManager")
+		if qm and qm.has_method("toggle_quest_ui"):
+			qm.call("toggle_quest_ui")
+	)
+	btn_mount_panel = _create_round_utility_btn(root, 50, "🐉", "Thú [M]", "Mở Bảng Thú Cưỡi & Linh Sủng [M]", Color(0.45, 0.96, 1.0), _toggle_mount_panel)
+	btn_pk_mode = _create_round_utility_btn(root, 50, "🛡", "H.Bình", "Chuyển Trạng Thái PK / Hòa Bình", Color(0.45, 0.95, 0.72), func():
+		if is_instance_valid(player) and player.has_method("toggle_pk_mode"):
+			player.call("toggle_pk_mode")
+			_refresh_pk_button()
+	)
+	_pk_icon_lbl = btn_pk_mode.get_node_or_null("UtilIcon") as Label
+	_pk_hint_lbl = btn_pk_mode.get_node_or_null("UtilHint") as Label
+
+	# =========================================================================
+	# B2. BẢNG THEO DÕI NHIỆM VỤ DUY NHẤT (TOP-LEFT) & LA BÀN ĐỊA HÌNH (TOP-RIGHT)
+	# =========================================================================
+	quest_tracker_panel = PanelContainer.new()
+	quest_tracker_panel.name = "QuestTrackerHUD"
+	quest_tracker_panel.offset_left = 12.0
+	quest_tracker_panel.offset_top = 54.0
+	quest_tracker_panel.offset_right = 294.0
+	quest_tracker_panel.offset_bottom = 136.0
+	quest_tracker_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 8, 9))
+	UITheme.decorate_xianxia_panel(quest_tracker_panel, UITheme.GOLD_BRIGHT, 12.0, false)
+	root.add_child(quest_tracker_panel)
+
+	var qt_vbox := VBoxContainer.new()
+	qt_vbox.add_theme_constant_override("separation", 4)
+	quest_tracker_panel.add_child(qt_vbox)
+
+	quest_tracker_title_lbl = Label.new()
+	quest_tracker_title_lbl.text = "📜 Nhiệm Vụ Chính"
+	quest_tracker_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quest_tracker_title_lbl.add_theme_font_size_override("font_size", 11)
+	quest_tracker_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	quest_tracker_title_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	quest_tracker_title_lbl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	quest_tracker_title_lbl.tooltip_text = "Nhấp để mở Sổ Nhiệm Vụ Chính Tuyến & Tông Môn [Q]"
+	quest_tracker_title_lbl.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			var qm := get_node_or_null("/root/QuestManager")
+			if qm and qm.has_method("toggle_quest_ui"):
+				qm.call("toggle_quest_ui")
+	)
+	qt_vbox.add_child(quest_tracker_title_lbl)
+
+	var qt_row := HBoxContainer.new()
+	qt_row.add_theme_constant_override("separation", 6)
+	qt_vbox.add_child(qt_row)
+
+	quest_tracker_prog_lbl = Label.new()
+	quest_tracker_prog_lbl.text = "Tiến độ: 0/0"
+	quest_tracker_prog_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	quest_tracker_prog_lbl.add_theme_font_size_override("font_size", 11)
+	quest_tracker_prog_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0))
+	qt_row.add_child(quest_tracker_prog_lbl)
+
+	quest_tracker_claim_btn = Button.new()
+	quest_tracker_claim_btn.text = "🎁 Nhận"
+	quest_tracker_claim_btn.custom_minimum_size = Vector2(72, 24)
+	quest_tracker_claim_btn.focus_mode = Control.FOCUS_NONE
+	quest_tracker_claim_btn.visible = false
+	quest_tracker_claim_btn.add_theme_font_size_override("font_size", 11)
+	quest_tracker_claim_btn.add_theme_color_override("font_color", Color(0.35, 1.0, 0.62))
+	UITheme.apply_gold_button(quest_tracker_claim_btn, true, Color(0.35, 0.95, 0.62))
+	quest_tracker_claim_btn.pressed.connect(func():
+		var qm := get_node_or_null("/root/QuestManager")
+		if qm and not _tracked_quest_id.is_empty() and qm.has_method("claim_reward"):
+			qm.call("claim_reward", _tracked_quest_id)
+	)
+	qt_row.add_child(quest_tracker_claim_btn)
+
+	quest_tracker_nav_btn = Button.new()
+	quest_tracker_nav_btn.text = "🧭 Đi"
+	quest_tracker_nav_btn.custom_minimum_size = Vector2(56, 24)
+	quest_tracker_nav_btn.focus_mode = Control.FOCUS_NONE
+	quest_tracker_nav_btn.tooltip_text = "Tự động dẫn đường tới mục tiêu nhiệm vụ hiện tại"
+	quest_tracker_nav_btn.add_theme_font_size_override("font_size", 11)
+	quest_tracker_nav_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	UITheme.apply_gold_button(quest_tracker_nav_btn, false, Color(1.0, 0.85, 0.35))
+	quest_tracker_nav_btn.pressed.connect(func():
+		if is_instance_valid(player) and player.has_method("start_quest_auto_path"):
+			player.call("start_quest_auto_path", _tracked_quest_dict)
+	)
+	qt_row.add_child(quest_tracker_nav_btn)
+
+	# La Bàn Địa Hình Đảo Thật (Top-Right, duy nhất toàn hệ thống)
+	var mini_box := VBoxContainer.new()
+	mini_box.name = "MinimapRadarBox"
+	mini_box.anchor_left = 1.0
+	mini_box.anchor_right = 1.0
+	mini_box.offset_left = -160.0
+	mini_box.offset_right = -12.0
+	mini_box.offset_top = 8.0
+	mini_box.offset_bottom = 186.0
+	mini_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini_box.add_theme_constant_override("separation", 3)
+	root.add_child(mini_box)
+
+	minimap_radar = MinimapRadar3D.new()
+	mini_box.add_child(minimap_radar)
+
+	var coord_plaque := PanelContainer.new()
+	coord_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coord_plaque.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, UITheme.BG_INK_DARK, 2, 6, 3))
+	mini_box.add_child(coord_plaque)
+
+	minimap_coord_lbl = Label.new()
+	minimap_coord_lbl.text = "✦ Tiên Thành (0, 0) [N] ✦"
+	minimap_coord_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	minimap_coord_lbl.add_theme_font_size_override("font_size", 10)
+	minimap_coord_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
+	minimap_coord_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	minimap_coord_lbl.add_theme_constant_override("outline_size", 3)
+	coord_plaque.add_child(minimap_coord_lbl)
+
+	# =========================================================================
+	# C. VIRTUAL JOYSTICK DI CHUYỂN 3D (BOTTOM-LEFT)
+	# =========================================================================
+	joy_center = Vector2(118.0, vp_size.y - 118.0)
+	joy_base = Panel.new()
+	joy_base.name = "VirtualJoystickBase"
+	var base_d: int = int(joy_radius * 2.0)
+	joy_base.size = Vector2(base_d, base_d)
+	joy_base.position = joy_center - Vector2(joy_radius, joy_radius)
+	joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_base.add_theme_stylebox_override("panel", _make_round_style(base_d, Color(0.06, 0.10, 0.16, 0.52), Color(0.85, 0.72, 0.35, 0.65), 2))
+	root.add_child(joy_base)
+
+	var knob_d: int = 46
+	joy_knob = Panel.new()
+	joy_knob.name = "VirtualJoystickKnob"
+	joy_knob.size = Vector2(knob_d, knob_d)
+	joy_knob.position = Vector2(joy_radius - knob_d * 0.5, joy_radius - knob_d * 0.5)
+	joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	joy_knob.add_theme_stylebox_override("panel", _make_round_style(knob_d, Color(0.95, 0.80, 0.32, 0.85), Color(1.0, 0.96, 0.75, 0.95), 2))
+	joy_base.add_child(joy_knob)
+
+	# =========================================================================
+	# D. CỤM NÚT KỸ NĂNG CHIẾN ĐẤU & HÀNH ĐỘNG (BOTTOM-RIGHT)
+	# =========================================================================
+	var center_x: float = vp_size.x - 110.0
+	var center_y: float = vp_size.y - 110.0
+	var atk_pos := Vector2(center_x, center_y)
+
+	# 1. NÚT ĐÁNH THƯỜNG [J / Chuột Trái] (Nhấn nhanh = Đánh · Nhấn giữ = Xem thông số)
+	btn_attack = _create_action_btn(root, atk_pos, 78, "res://Assets/icons/skill_danh_thuong.png", "J", Color(1.0, 0.85, 0.35, 1.0), 3)
+	_bind_skill_hold_inspect(btn_attack, 0)
+
+	# 2. VÒNG KỸ NĂNG VÒNG CUNG (Skill 1 -> 4)
+	var arc_radius: float = 125.0
+	var arc_angles := [180.0, 148.0, 116.0, 84.0]
+
+	# Skill 1: [1 / U] - Mở sẵn từ Luyện Khí
+	var s1_pos: Vector2 = atk_pos + Vector2(cos(deg_to_rad(arc_angles[0])), -sin(deg_to_rad(arc_angles[0]))) * arc_radius
+	btn_skill1 = _create_action_btn(root, s1_pos, 60, "res://Assets/icons/skill_kt_phi_kiem.png", "1", Color(0.4, 0.85, 1.0, 1.0), 2)
+	var s1_data := _add_cooldown_overlay(btn_skill1, 60)
+	cd_overlay_s1 = s1_data[0]
+	cd_label_s1 = s1_data[1]
+	evo_badge_s1 = _add_evo_rank_badge(btn_skill1, 60)
+	_bind_skill_hold_inspect(btn_skill1, 1)
+
+	# Skill 2: [2 / I] - Yêu cầu Trúc Cơ
+	var s2_pos: Vector2 = atk_pos + Vector2(cos(deg_to_rad(arc_angles[1])), -sin(deg_to_rad(arc_angles[1]))) * arc_radius
+	btn_skill2 = _create_action_btn(root, s2_pos, 60, "res://Assets/icons/skill_kt_da_trong.png", "2", Color(1.0, 0.85, 0.3, 1.0), 2)
+	var s2_data := _add_cooldown_overlay(btn_skill2, 60)
+	cd_overlay_s2 = s2_data[0]
+	cd_label_s2 = s2_data[1]
+	lock_overlay_s2 = _add_lock_overlay(btn_skill2, 60, "Trúc Cơ")
+	evo_badge_s2 = _add_evo_rank_badge(btn_skill2, 60)
+	_bind_skill_hold_inspect(btn_skill2, 2)
+
+	# Skill 3: [3 / O] - Yêu cầu Kim Đan
+	var s3_pos: Vector2 = atk_pos + Vector2(cos(deg_to_rad(arc_angles[2])), -sin(deg_to_rad(arc_angles[2]))) * arc_radius
+	btn_skill3 = _create_action_btn(root, s3_pos, 60, "res://Assets/icons/skill_kt_kiem_tran.png", "3", Color(0.3, 0.95, 0.75, 1.0), 2)
+	var s3_data := _add_cooldown_overlay(btn_skill3, 60)
+	cd_overlay_s3 = s3_data[0]
+	cd_label_s3 = s3_data[1]
+	lock_overlay_s3 = _add_lock_overlay(btn_skill3, 60, "Kim Đan")
+	evo_badge_s3 = _add_evo_rank_badge(btn_skill3, 60)
+	_bind_skill_hold_inspect(btn_skill3, 3)
+
+	# Skill 4: [4 / P] - Đại Chiêu (Yêu cầu Nguyên Anh)
+	var s4_pos: Vector2 = atk_pos + Vector2(cos(deg_to_rad(arc_angles[3])), -sin(deg_to_rad(arc_angles[3]))) * arc_radius
+	btn_skill4 = _create_action_btn(root, s4_pos, 70, "res://Assets/icons/skill_kt_khai_thien.png", "4", Color(1.0, 0.3, 0.15, 1.0), 3)
+	var s4_data := _add_cooldown_overlay(btn_skill4, 70)
+	cd_overlay_s4 = s4_data[0]
+	cd_label_s4 = s4_data[1]
+	lock_overlay_s4 = _add_lock_overlay(btn_skill4, 70, "N.Anh")
+	evo_badge_s4 = _add_evo_rank_badge(btn_skill4, 70)
+	_bind_skill_hold_inspect(btn_skill4, 4)
+
+	# 3. Nút Cưỡi Mây [V]
+	btn_fly = _create_action_btn(root, atk_pos + Vector2(-195.0, 30.0), 52, "res://Assets/icons/skill_cuoi_may.png", "V", Color(0.4, 0.9, 1.0, 0.9), 2)
+	btn_fly.tooltip_text = "Đằng Vân Giá Vụ [V]"
+	btn_fly.button_down.connect(func():
+		if is_instance_valid(player) and player.has_method("toggle_flight"):
+			player.call("toggle_flight")
+	)
+
+	# 4. Nút Tọa Thiền Tu Luyện [Z]
+	btn_meditate = _create_action_btn(root, atk_pos + Vector2(-255.0, 30.0), 52, "res://Assets/icons/skill_toa_thien.png", "Z", Color(0.4, 1.0, 0.65, 0.9), 2)
+	btn_meditate.tooltip_text = "Tọa Thiền Tu Luyện [Z]"
+	btn_meditate.button_down.connect(func():
+		if is_instance_valid(player) and player.has_method("toggle_meditation"):
+			player.call("toggle_meditation")
+	)
+
+	# 5. Nút Thu Thập / Tương Tác [E]
+	btn_interact = _create_action_btn(root, atk_pos + Vector2(-315.0, 30.0), 52, "res://Assets/icons/skill_thu_thap.png", "E", Color(1.0, 0.85, 0.35, 0.9), 2)
+	btn_interact.tooltip_text = "Khai Thác / Trò Chuyện / Độ Kiếp [E]"
+	btn_interact.button_down.connect(_trigger_nearby_interaction)
+
+	# 6. Nút Khinh Công Nhảy / Nhảy Đúp [Space]
+	btn_jump = _create_action_btn(root, atk_pos + Vector2(-375.0, 30.0), 52, "res://Assets/icons/item_giay_ngoa.png", "Space", Color(0.55, 0.95, 1.0, 0.92), 3)
+	btn_jump.tooltip_text = "Khinh Công Nhảy / Bấm Lần 2 Trên Không Để Nhảy Đúp [Space]"
+	btn_jump.button_down.connect(func():
+		if is_instance_valid(player) and player.has_method("perform_jump"):
+			player.call("perform_jump")
+	)
+
+	# 7. Hai Hồ Lô Đan Dược Nhanh [F1] Đan HP & [F2] Đan MP ngay cạnh thanh công cụ chiến đấu
+	btn_quick_hp = _create_action_btn(root, atk_pos + Vector2(-442.0, 30.0), 50, "res://Assets/icons/dan_hoi_huyet.png", "F1", Color(1.0, 0.36, 0.34, 0.96), 3)
+	btn_quick_hp.tooltip_text = "Uống Nhanh Đan Hồi Sinh Lực (HP) [F1]"
+	btn_quick_hp.button_down.connect(func(): _trigger_quick_pill("hp_restore"))
+	lbl_quick_hp_cnt = _add_pill_count_badge(btn_quick_hp, 50, "❤0", Color(1.0, 0.52, 0.48))
+
+	btn_quick_mp = _create_action_btn(root, atk_pos + Vector2(-502.0, 30.0), 50, "res://Assets/icons/dan_hoi_khi.png", "F2", Color(0.34, 0.80, 1.0, 0.96), 3)
+	btn_quick_mp.tooltip_text = "Uống Nhanh Đan Hồi Linh Lực (MP) [F2]"
+	btn_quick_mp.button_down.connect(func(): _trigger_quick_pill("mp_restore"))
+	lbl_quick_mp_cnt = _add_pill_count_badge(btn_quick_mp, 50, "💧0", Color(0.45, 0.88, 1.0))
+
+	# 8. Nút Tự Động Chiến Đấu / Treo Máy [R] + Tự Uống Đan HP/MP
+	btn_auto_battle = _create_action_btn(root, atk_pos + Vector2(-562.0, 30.0), 50, "res://Assets/icons/skill_danh_thuong.png", "Auto", Color(0.95, 0.82, 0.38, 0.95), 3)
+	btn_auto_battle.tooltip_text = "Bật/Tắt Tự Động Chiến Đấu (Treo Máy) & Tự Uống Đan HP/MP [F3]"
+	btn_auto_battle.button_down.connect(func():
+		if is_instance_valid(player) and player.has_method("toggle_auto_battle"):
+			player.call("toggle_auto_battle")
+			_refresh_auto_battle_button()
+	)
+
+	# Ẩn nhãn môn phái rời rạc góc phải (đã gộp gọn lên bảng Đạo Hiệu trung tâm để không đè lên Chiêu 3 & 4)
+	class_title_label = Label.new()
+	class_title_label.visible = false
+	root.add_child(class_title_label)
+
+	_build_mount_stable_panel(root)
+	_build_target_hud_panel(root)
+	_build_skill_detail_popup(root)
+
+func _place_btn_at_center(btn: Button, c_pos: Vector2) -> void:
+	if is_instance_valid(btn):
+		btn.position = c_pos - btn.size * 0.5
+
+func _relayout_responsive_hud() -> void:
+	var vp := get_viewport()
+	if not vp:
+		return
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	if vp_size.x < 320.0 or vp_size.y < 240.0:
+		return
+
+	# Tự động cân chỉnh biên an toàn cho màn hình tỷ lệ rộng (19.5:9 / 20:9 / PC)
+	var extra_x: float = clampf((vp_size.x - 1280.0) * 0.14, 0.0, 48.0)
+	var bottom_pad: float = clampf(vp_size.y * 0.145, 92.0, 126.0)
+
+	joy_center = Vector2(114.0 + extra_x, vp_size.y - bottom_pad)
+	if is_instance_valid(joy_base):
+		joy_base.position = joy_center - Vector2(joy_radius, joy_radius)
+
+	var atk_pos := Vector2(vp_size.x - (108.0 + extra_x), vp_size.y - bottom_pad)
+	_place_btn_at_center(btn_attack, atk_pos)
+
+	var arc_radius: float = 125.0
+	var arc_angles := [180.0, 148.0, 116.0, 84.0]
+	var skill_btns: Array[Button] = [btn_skill1, btn_skill2, btn_skill3, btn_skill4]
+	for i in range(4):
+		var sp := atk_pos + Vector2(cos(deg_to_rad(arc_angles[i])), -sin(deg_to_rad(arc_angles[i]))) * arc_radius
+		_place_btn_at_center(skill_btns[i], sp)
+
+	# Thanh nút phụ co giãn đều theo bề rộng khả dụng giữa Joystick và cụm Skill
+	var available_w: float = maxf(240.0, (atk_pos.x - 175.0) - (joy_center.x + joy_radius + 32.0))
+	var step_x: float = clampf(available_w / 6.6, 46.0, 60.0)
+	var row_y: float = atk_pos.y + 30.0
+	var start_x: float = atk_pos.x - 192.0
+	_place_btn_at_center(btn_fly, Vector2(start_x, row_y))
+	_place_btn_at_center(btn_meditate, Vector2(start_x - step_x, row_y))
+	_place_btn_at_center(btn_interact, Vector2(start_x - step_x * 2.0, row_y))
+	_place_btn_at_center(btn_jump, Vector2(start_x - step_x * 3.0, row_y))
+	var row2_y: float = row_y - 58.0
+	_place_btn_at_center(btn_pk_mode, Vector2(start_x, row2_y))
+	_place_btn_at_center(btn_mount_panel, Vector2(start_x - step_x, row2_y))
+	_place_btn_at_center(btn_quest_quick, Vector2(start_x - step_x * 2.0, row2_y))
+	_place_btn_at_center(btn_bag_quick, Vector2(start_x - step_x * 3.0, row2_y))
+	_place_btn_at_center(btn_quick_hp, Vector2(start_x - step_x * 4.08, row_y))
+	_place_btn_at_center(btn_quick_mp, Vector2(start_x - step_x * 5.08, row_y))
+	_place_btn_at_center(btn_auto_battle, Vector2(start_x - step_x * 6.08, row_y))
+
+func _refresh_auto_battle_button() -> void:
+	if not is_instance_valid(btn_auto_battle) or not is_instance_valid(player):
+		return
+	var is_on: bool = (player.get("auto_battle_enabled") == true)
+	var border_col := Color(0.32, 1.0, 0.58, 1.0) if is_on else Color(0.95, 0.82, 0.38, 0.92)
+	var bg_col := Color(0.08, 0.28, 0.16, 0.96) if is_on else Color(0.06, 0.10, 0.16, 0.94)
+	btn_auto_battle.add_theme_stylebox_override("normal", _make_round_style(50, bg_col, border_col, 3))
+
+func _add_pill_count_badge(btn: Button, d: int, init_txt: String, col: Color) -> Label:
+	var lbl := Label.new()
+	lbl.text = init_txt
+	lbl.position = Vector2(0, 3.0)
+	lbl.size = Vector2(d, 16.0)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 3)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(lbl)
+	return lbl
+
+func _build_target_hud_panel(root: Control) -> void:
+	target_hud_panel = PanelContainer.new()
+	target_hud_panel.name = "TargetHudPanel"
+	target_hud_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	target_hud_panel.offset_left = -170
+	target_hud_panel.offset_right = 170
+	target_hud_panel.offset_top = 78
+	target_hud_panel.offset_bottom = 144
+	target_hud_panel.visible = false
+	target_hud_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(1.0, 0.48, 0.30, 0.95), Color(0.07, 0.05, 0.11, 0.94), 3, 8, 8))
+	UITheme.decorate_xianxia_panel(target_hud_panel, Color(1.0, 0.65, 0.35, 0.9), 11.0, false)
+	root.add_child(target_hud_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	target_hud_panel.add_child(vb)
+
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 6)
+	vb.add_child(top_hb)
+
+	target_name_lbl = Label.new()
+	target_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	target_name_lbl.text = "🎯 Mục tiêu"
+	target_name_lbl.add_theme_font_size_override("font_size", 12)
+	target_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
+	top_hb.add_child(target_name_lbl)
+
+	var btn_clr := Button.new()
+	btn_clr.text = "✕"
+	btn_clr.custom_minimum_size = Vector2(22, 20)
+	btn_clr.focus_mode = Control.FOCUS_NONE
+	btn_clr.tooltip_text = "Bỏ chỉ định mục tiêu [Esc]"
+	btn_clr.pressed.connect(func():
+		if is_instance_valid(player) and player.has_method("clear_target"):
+			player.call("clear_target")
+	)
+	top_hb.add_child(btn_clr)
+
+	var hp_pair := _create_progress_bar(Color(0.92, 0.22, 0.22, 0.96), "HP")
+	target_hp_bar = hp_pair[0]
+	target_hp_bar.custom_minimum_size = Vector2(280, 15)
+	target_hp_lbl = hp_pair[1]
+	vb.add_child(target_hp_bar)
+
+	target_info_lbl = Label.new()
+	target_info_lbl.text = ""
+	target_info_lbl.add_theme_font_size_override("font_size", 10)
+	target_info_lbl.add_theme_color_override("font_color", Color(0.80, 0.88, 0.95))
+	vb.add_child(target_info_lbl)
+
+func _bind_skill_hold_inspect(btn: Button, slot: int) -> void:
+	if not btn:
+		return
+	var cap_slot: int = slot
+	btn.button_down.connect(func():
+		_hold_slot = cap_slot
+		_hold_elapsed = 0.0
+		_hold_popup_shown = false
+	)
+	btn.button_up.connect(func():
+		var should_cast: bool = (_hold_slot == cap_slot) and (not _hold_popup_shown)
+		_end_hold_inspect()
+		if should_cast and is_instance_valid(player):
+			match cap_slot:
+				0:
+					if player.has_method("perform_attack"):
+						player.call("perform_attack")
+				1:
+					if player.has_method("cast_skill_1"):
+						player.call("cast_skill_1")
+				2:
+					if player.has_method("cast_skill_2"):
+						player.call("cast_skill_2")
+				3:
+					if player.has_method("cast_skill_3"):
+						player.call("cast_skill_3")
+				4:
+					if player.has_method("cast_skill_4"):
+						player.call("cast_skill_4")
+	)
+
+func _end_hold_inspect() -> void:
+	_hold_slot = -1
+	_hold_elapsed = 0.0
+	_hold_popup_shown = false
+	if is_instance_valid(skill_detail_panel):
+		skill_detail_panel.visible = false
+
+func _build_skill_detail_popup(root: Control) -> void:
+	skill_detail_panel = PanelContainer.new()
+	skill_detail_panel.name = "SkillDetailPopup"
+	skill_detail_panel.anchor_left = 1.0
+	skill_detail_panel.anchor_right = 1.0
+	skill_detail_panel.anchor_top = 1.0
+	skill_detail_panel.anchor_bottom = 1.0
+	skill_detail_panel.offset_left = -368.0
+	skill_detail_panel.offset_right = -14.0
+	skill_detail_panel.offset_top = -478.0
+	skill_detail_panel.offset_bottom = -254.0
+	skill_detail_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	skill_detail_panel.z_index = 25
+	skill_detail_panel.visible = false
+	skill_detail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skill_detail_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 11))
+	UITheme.decorate_xianxia_panel(skill_detail_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+	root.add_child(skill_detail_panel)
+
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_theme_constant_override("separation", 6)
+	skill_detail_panel.add_child(vb)
+
+	# Dòng 1: Icon + Tên Chiêu + Huy hiệu Bậc / Khóa
+	var hdr := HBoxContainer.new()
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_theme_constant_override("separation", 8)
+	vb.add_child(hdr)
+
+	skill_detail_icon = TextureRect.new()
+	skill_detail_icon.custom_minimum_size = Vector2(36, 36)
+	skill_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	skill_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	skill_detail_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(skill_detail_icon)
+
+	var title_vb := VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_vb.add_theme_constant_override("separation", 2)
+	hdr.add_child(title_vb)
+
+	skill_detail_title_lbl = Label.new()
+	skill_detail_title_lbl.text = "✦ Kỹ Năng"
+	skill_detail_title_lbl.add_theme_font_size_override("font_size", 14)
+	skill_detail_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+	skill_detail_title_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	skill_detail_title_lbl.add_theme_constant_override("outline_size", 3)
+	skill_detail_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_vb.add_child(skill_detail_title_lbl)
+
+	skill_detail_tier_lbl = Label.new()
+	skill_detail_tier_lbl.text = "Bậc I"
+	skill_detail_tier_lbl.add_theme_font_size_override("font_size", 11)
+	skill_detail_tier_lbl.add_theme_color_override("font_color", Color(0.68, 0.94, 1.0))
+	skill_detail_tier_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_vb.add_child(skill_detail_tier_lbl)
+
+	var sep := HSeparator.new()
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(sep)
+
+	# Dòng 2: Thông số thực chiến (Sát thương, MP, Hồi chiêu, Phạm vi)
+	skill_detail_stats_lbl = RichTextLabel.new()
+	skill_detail_stats_lbl.bbcode_enabled = true
+	skill_detail_stats_lbl.fit_content = true
+	skill_detail_stats_lbl.scroll_active = false
+	skill_detail_stats_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skill_detail_stats_lbl.add_theme_font_size_override("normal_font_size", 11)
+	vb.add_child(skill_detail_stats_lbl)
+
+	# Dòng 3: Mô tả chiêu thức & hiệu ứng
+	skill_detail_desc_lbl = RichTextLabel.new()
+	skill_detail_desc_lbl.bbcode_enabled = true
+	skill_detail_desc_lbl.fit_content = true
+	skill_detail_desc_lbl.scroll_active = false
+	skill_detail_desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	skill_detail_desc_lbl.add_theme_font_size_override("normal_font_size", 11)
+	vb.add_child(skill_detail_desc_lbl)
+
+	# Dòng 4: Bậc tiến hóa kế tiếp
+	skill_detail_evo_lbl = Label.new()
+	skill_detail_evo_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	skill_detail_evo_lbl.add_theme_font_size_override("font_size", 10)
+	skill_detail_evo_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.38))
+	skill_detail_evo_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(skill_detail_evo_lbl)
+
+	var hint_lbl := Label.new()
+	hint_lbl.text = "✦ Thả tay để đóng · Nhấn nhanh để xuất chiêu"
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_lbl.add_theme_font_size_override("font_size", 9)
+	hint_lbl.add_theme_color_override("font_color", Color(0.68, 0.76, 0.86, 0.85))
+	hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(hint_lbl)
+
+func _show_skill_detail_popup(slot: int) -> void:
+	if not is_instance_valid(skill_detail_panel) or not is_instance_valid(player):
+		return
+	if not player.has_method("get_skill_detail_info"):
+		return
+	var info: Dictionary = player.call("get_skill_detail_info", slot)
+	if info.is_empty():
+		return
+
+	var btns: Array[Button] = [btn_attack, btn_skill1, btn_skill2, btn_skill3, btn_skill4]
+	var s_idx: int = clampi(slot, 0, 4)
+	if btns[s_idx] and btns[s_idx].icon:
+		skill_detail_icon.texture = btns[s_idx].icon
+
+	var keys_hint: Array[String] = ["J", "1", "2", "3", "4"]
+	var unlocked: bool = bool(info.get("unlocked", true))
+	var evo_lvl: int = clampi(int(info.get("evo_lvl", 0)), 0, 2)
+	var roman: Array[String] = ["I", "II", "III"]
+	var title_txt: String = str(info.get("title", "Kỹ Năng"))
+	var cls_txt: String = str(info.get("class_name", "Kiếm Tu"))
+
+	skill_detail_title_lbl.text = "%s [%s]" % [title_txt, keys_hint[s_idx]]
+	if s_idx == 0:
+		skill_detail_tier_lbl.text = "✦ Đánh Thường · %s" % cls_txt
+		skill_detail_tier_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	elif not unlocked:
+		skill_detail_tier_lbl.text = "🔒 Chưa mở khóa · Cần đạt [%s]" % str(info.get("unlock_req", "Trúc Cơ"))
+		skill_detail_tier_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+	else:
+		var evo_bonus: int = int(info.get("evo_bonus_pct", 0))
+		var bonus_tag := (" (+%d%% ST Tiến Hóa)" % evo_bonus) if evo_bonus > 0 else " (Cơ Bản)"
+		skill_detail_tier_lbl.text = "✦ %s · Bậc %s%s" % [cls_txt, roman[evo_lvl], bonus_tag]
+		var tier_cols := [Color(0.70, 0.94, 1.0), Color(1.0, 0.88, 0.34), Color(1.0, 0.48, 0.30)]
+		skill_detail_tier_lbl.add_theme_color_override("font_color", tier_cols[evo_lvl])
+
+	var est_dmg: int = int(info.get("damage", 0))
+	var atk_pct: int = int(info.get("atk_ratio_pct", 100))
+	var mp_cost: int = int(info.get("mp_cost", 0))
+	var cd_sec: float = float(info.get("cd_sec", 1.0))
+	var range_txt: String = str(info.get("range_text", ""))
+
+	skill_detail_stats_lbl.text = (
+		"[color=#ff8a65]⚔ Sát thương:[/color] [color=#fff3c4]~%d[/color] [color=#b0c4de](%d%% Công)[/color]   " +
+		"[color=#4fc3f7]💧 MP:[/color] [color=#e1f5fe]%d[/color]\n" +
+		"[color=#ffd54f]⏱ Hồi chiêu:[/color] [color=#fff8e1]%.1fs[/color]   " +
+		"[color=#80cbc4]🎯 Phạm vi:[/color] [color=#e0f2f1]%s[/color]"
+	) % [est_dmg, atk_pct, mp_cost, cd_sec, range_txt]
+
+	skill_detail_desc_lbl.text = "[color=#e8edf5]%s[/color]" % str(info.get("effect_text", ""))
+	skill_detail_evo_lbl.text = "⬆ " + str(info.get("next_evo_text", ""))
+	skill_detail_panel.visible = true
+
+func _build_mount_stable_panel(root: Control) -> void:
+	mount_panel = PanelContainer.new()
+	mount_panel.name = "MountStablePanel"
+	mount_panel.custom_minimum_size = Vector2(650, 485)
+	mount_panel.set_anchors_preset(Control.PRESET_CENTER)
+	mount_panel.offset_left = -325
+	mount_panel.offset_right = 325
+	mount_panel.offset_top = -242
+	mount_panel.offset_bottom = 243
+	mount_panel.visible = false
+	mount_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 14))
+	UITheme.decorate_xianxia_panel(mount_panel, UITheme.GOLD_BRIGHT, 18.0, true)
+	root.add_child(mount_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	mount_panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	vb.add_child(hdr)
+
+	var t_lbl := Label.new()
+	t_lbl.text = "🐉 KHO LINH THÚ & THÚ CƯỠI TAM GIỚI (Nhấn [G] cưỡi nhanh · [V] Bay · [Space] Nhảy)"
+	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t_lbl.add_theme_font_size_override("font_size", 13)
+	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	hdr.add_child(t_lbl)
+
+	var btn_x := Button.new()
+	btn_x.text = "✕"
+	btn_x.custom_minimum_size = Vector2(30, 26)
+	btn_x.pressed.connect(func(): mount_panel.visible = false)
+	hdr.add_child(btn_x)
+
+	var top_bar := HBoxContainer.new()
+	top_bar.add_theme_constant_override("separation", 8)
+	vb.add_child(top_bar)
+
+	var btn_cloud := _create_menu_pill_btn(top_bar, "☁ Dùng Đám Mây Mặc Định", Color(0.55, 0.95, 1.0), func():
+		Global.active_mount_id = ""
+		if is_instance_valid(player) and player.has_method("dismount_beast"):
+			player.call("dismount_beast", false)
+		_refresh_mount_panel()
+	)
+	btn_cloud.custom_minimum_size = Vector2(185, 30)
+
+	var btn_dismount := _create_menu_pill_btn(top_bar, "⬇ Xuống Thú", Color(1.0, 0.62, 0.45), func():
+		if is_instance_valid(player) and player.has_method("dismount_beast"):
+			player.call("dismount_beast", false)
+		_refresh_mount_panel()
+	)
+	btn_dismount.custom_minimum_size = Vector2(115, 30)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(sc)
+
+	mount_list_vbox = VBoxContainer.new()
+	mount_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mount_list_vbox.add_theme_constant_override("separation", 6)
+	sc.add_child(mount_list_vbox)
+
+func _toggle_mount_panel() -> void:
+	if not mount_panel:
+		return
+	mount_panel.visible = not mount_panel.visible
+	if mount_panel.visible:
+		_refresh_mount_panel()
+
+func _refresh_mount_panel() -> void:
+	if not mount_list_vbox:
+		return
+	for c in mount_list_vbox.get_children():
+		c.queue_free()
+
+	var test_mode: bool = is_instance_valid(player) and (player.get("test_unlock_all_skills") == true)
+	var cur_riding_id: String = str(player.get("active_mount_id")) if (is_instance_valid(player) and (player.get("is_mounted_beast") == true)) else ""
+
+	for mid in BiCanhConfig.MOUNT_ORDER:
+		var cfg := BiCanhConfig.get_mount_info(mid)
+		if cfg.is_empty():
+			continue
+		var owned: bool = mid in Global.unlocked_mounts
+		var unlocked: bool = owned or test_mode
+		var lv: int = int(Global.mount_upgrade_levels.get(mid, 1)) if owned else 1
+		var tier: String = str(cfg.get("tier", "Hạ Giới"))
+		var tier_col: Color = BiCanhConfig.get_realm_rule(tier).get("badge_color", Color.WHITE)
+		var can_fly: bool = bool(cfg.get("can_fly", false))
+		var tame_pct: int = int(round(float(cfg.get("tame_rate", 0.10)) * 100.0))
+
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _make_bar_style(Color(0.08, 0.12, 0.18, 0.92), tier_col if unlocked else Color(0.35, 0.35, 0.40, 0.65), 6, 1))
+		mount_list_vbox.add_child(row)
+
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		row.add_child(hb)
+
+		var info_vb := VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(info_vb)
+
+		var title_l := Label.new()
+		var fly_badge := " ✦ [BAY + ĐẠP VÂN]" if bool(cfg.get("hoof_clouds", false)) else (" ✦ [THẦN THÚ BAY]" if can_fly else " · [Chạy + Nhảy]")
+		var lv_tag := (" (Cấp %d)" % lv) if owned else (" [Mở Test]" if test_mode else " [Chưa thu phục]")
+		title_l.text = "%s [%s]%s%s" % [str(cfg["name"]), tier, fly_badge, lv_tag]
+		title_l.add_theme_font_size_override("font_size", 12)
+		title_l.add_theme_color_override("font_color", tier_col if unlocked else Color(0.60, 0.64, 0.70))
+		info_vb.add_child(title_l)
+
+		var sub_l := Label.new()
+		var g_pct := int(round((float(cfg.get("ground_speed_mult", 1.45)) - 1.0) * 100.0))
+		var f_txt := (" | Bay +%d%%" % int(round((float(cfg.get("fly_speed_mult", 1.35)) - 1.0) * 100.0))) if can_fly else ""
+		sub_l.text = "Tốc chạy +%d%%%s | Đánh & Xuất Chiêu Trên Lưng Thú | Rơi từ Boss Vương Thú %s: %d%%" % [g_pct, f_txt, tier, tame_pct]
+		sub_l.add_theme_font_size_override("font_size", 10)
+		sub_l.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92))
+		info_vb.add_child(sub_l)
+
+		var stat_b: Dictionary = BiCanhConfig.get_mount_stat_bonuses(mid, lv, Global.active_realm_suppression)
+		var sup_note := " [Áp Chế %s]" % Global.active_realm_suppression if (not Global.active_realm_suppression.is_empty() and float(stat_b.get("suppression_scale", 1.0)) < 0.999) else ""
+		var stat_l := Label.new()
+		stat_l.text = "✦ Cộng chỉ số khi cưỡi: +%d HP · +%d MP · +%d Công · +%d Thủ · +%d Tốc%s" % [
+			int(stat_b.get("hp", 0)),
+			int(stat_b.get("mp", 0)),
+			int(stat_b.get("atk", 0)),
+			int(stat_b.get("def", 0)),
+			int(round(float(stat_b.get("speed", 0.0)))),
+			sup_note
+		]
+		stat_l.add_theme_font_size_override("font_size", 10)
+		stat_l.add_theme_color_override("font_color", Color(0.55, 1.0, 0.72) if unlocked else Color(0.55, 0.65, 0.60))
+		info_vb.add_child(stat_l)
+
+		var captured_id: String = mid
+		var act_vb := VBoxContainer.new()
+		act_vb.add_theme_constant_override("separation", 4)
+		hb.add_child(act_vb)
+
+		var row1 := HBoxContainer.new()
+		row1.add_theme_constant_override("separation", 4)
+		act_vb.add_child(row1)
+
+		var btn_ride := Button.new()
+		btn_ride.custom_minimum_size = Vector2(86, 28)
+		btn_ride.disabled = not unlocked
+		btn_ride.add_theme_font_size_override("font_size", 11)
+		btn_ride.text = "✓ Đang Cưỡi" if cur_riding_id == mid else ("Cưỡi Ngay" if unlocked else "Chưa Có")
+		btn_ride.pressed.connect(func():
+			if is_instance_valid(player) and player.has_method("mount_beast"):
+				player.call("mount_beast", captured_id, false)
+				mount_panel.visible = false
+		)
+		row1.add_child(btn_ride)
+
+		if can_fly:
+			var btn_fly_m := Button.new()
+			btn_fly_m.custom_minimum_size = Vector2(74, 28)
+			btn_fly_m.disabled = not unlocked
+			btn_fly_m.add_theme_font_size_override("font_size", 11)
+			btn_fly_m.text = "Bay Ngay"
+			btn_fly_m.pressed.connect(func():
+				if is_instance_valid(player) and player.has_method("mount_beast"):
+					player.call("mount_beast", captured_id, true)
+					mount_panel.visible = false
+			)
+			row1.add_child(btn_fly_m)
+
+		var row2 := HBoxContainer.new()
+		row2.add_theme_constant_override("separation", 4)
+		act_vb.add_child(row2)
+
+		var btn_upg := Button.new()
+		btn_upg.custom_minimum_size = Vector2(86, 26)
+		btn_upg.add_theme_font_size_override("font_size", 10)
+		var upg_cost: int = Global.get_mount_upgrade_cost(mid)
+		if lv >= 10:
+			btn_upg.text = "✦ MAX C10"
+			btn_upg.disabled = true
+		else:
+			btn_upg.text = "⬆ Nâng (%d)" % upg_cost
+			btn_upg.disabled = (not owned) or (Global.count_all_linh_thach() < upg_cost)
+			btn_upg.pressed.connect(func():
+				var res := Global.feed_upgrade_mount(captured_id)
+				if bool(res.get("success", false)):
+					GameSFX.play("craft", -2.0)
+					if is_instance_valid(player) and player.has_method("recalculate_stats"):
+						player.call("recalculate_stats")
+						player.call("save_data_to_global")
+					_refresh_mount_panel()
+			)
+		row2.add_child(btn_upg)
+
+		var cur_pet_id: String = str(player.get("companion_pet_id")) if is_instance_valid(player) else ""
+		var btn_pet := Button.new()
+		btn_pet.custom_minimum_size = Vector2(74, 26)
+		btn_pet.add_theme_font_size_override("font_size", 10)
+		btn_pet.disabled = not unlocked
+		btn_pet.text = "✕ Thu Hồi" if cur_pet_id == mid else "🐾 Trợ Chiến"
+		btn_pet.pressed.connect(func():
+			if is_instance_valid(player):
+				if str(player.get("companion_pet_id")) == captured_id and player.has_method("dismiss_companion_pet"):
+					player.call("dismiss_companion_pet")
+				elif player.has_method("summon_companion_pet"):
+					player.call("summon_companion_pet", captured_id)
+				_refresh_mount_panel()
+		)
+		row2.add_child(btn_pet)
+
+func _refresh_pk_button() -> void:
+	if not is_instance_valid(btn_pk_mode):
+		return
+	var col_border := Color(0.45, 0.95, 0.72)
+	var col_bg := Color(0.06, 0.18, 0.14, 0.94)
+	var icon_txt := "🛡"
+	var hint_txt := "H.Bình"
+	if not Global.is_in_safe_zone:
+		if Global.pk_mode_enabled:
+			col_border = Color(1.0, 0.32, 0.25)
+			col_bg = Color(0.28, 0.08, 0.08, 0.95)
+			icon_txt = "⚔"
+			hint_txt = "PK Bật"
+		else:
+			col_border = Color(0.95, 0.78, 0.35)
+			col_bg = Color(0.14, 0.14, 0.20, 0.94)
+			icon_txt = "⚔"
+			hint_txt = "PK Tắt"
+	btn_pk_mode.add_theme_stylebox_override("normal", _make_round_style(50, col_bg, col_border, 2))
+	if is_instance_valid(_pk_icon_lbl):
+		_pk_icon_lbl.text = icon_txt
+		_pk_icon_lbl.add_theme_color_override("font_color", col_border)
+	if is_instance_valid(_pk_hint_lbl):
+		_pk_hint_lbl.text = hint_txt
+		_pk_hint_lbl.add_theme_color_override("font_color", col_border)
+
+func _create_progress_bar(fill_col: Color, init_text: String) -> Array:
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(180, 18)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.show_percentage = false
+	bar.max_value = 100
+	bar.value = 100
+	bar.add_theme_stylebox_override("background", _make_bar_style(Color(0.04, 0.06, 0.10, 0.92), Color(0.35, 0.35, 0.42, 0.8), 4, 1))
+	bar.add_theme_stylebox_override("fill", _make_bar_style(fill_col, Color(1, 1, 1, 0.25), 4, 0))
+
+	var lbl := Label.new()
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.text = init_text
+	lbl.add_theme_font_size_override("font_size", 11)
+	lbl.add_theme_color_override("font_color", Color.WHITE)
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 3)
+	bar.add_child(lbl)
+	return [bar, lbl]
+
+func _create_menu_pill_btn(parent: Control, txt: String, col: Color, cb: Callable) -> Button:
+	var btn := Button.new()
+	btn.text = txt
+	btn.custom_minimum_size = Vector2(72, 28)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_size_override("font_size", 11)
+	btn.add_theme_color_override("font_color", col)
+	UITheme.apply_gold_button(btn, false, col)
+	btn.pressed.connect(cb)
+	parent.add_child(btn)
+	return btn
+
+func _toggle_scene_ui(node_name: String, scene_path: String) -> void:
+	var scene := get_tree().current_scene
+	if not scene:
+		return
+	var ui = scene.get_node_or_null(node_name)
+	if not ui:
+		ui = scene.find_child(node_name, true, false)
+	if not ui and ResourceLoader.exists(scene_path):
+		var packed := load(scene_path) as PackedScene
+		if packed:
+			ui = packed.instantiate()
+			ui.name = node_name
+			scene.add_child(ui)
+	if not ui:
+		return
+
+	if ui.has_method("toggle_ui"):
+		ui.call("toggle_ui")
+	elif ui.has_method("toggle_panel"):
+		ui.call("toggle_panel")
+	elif ui.has_node("Panel"):
+		var p: Control = ui.get_node("Panel")
+		p.visible = not p.visible
+		if p.visible and ui.has_method("refresh_recipe_ui"):
+			ui.call("refresh_recipe_ui")
+		elif p.visible and ui.has_method("refresh_ui"):
+			ui.call("refresh_ui")
+	elif ui.has_method("open_ui"):
+		ui.call("open_ui")
+
+func _trigger_nearby_interaction() -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = KEY_E
+	ev.physical_keycode = KEY_E
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	var ev_up := InputEventKey.new()
+	ev_up.keycode = KEY_E
+	ev_up.physical_keycode = KEY_E
+	ev_up.pressed = false
+	Input.parse_input_event(ev_up)
+
+func _create_round_utility_btn(parent: Control, d: int, emoji_icon: String, hint_txt: String, tip: String, border_col: Color, cb: Callable) -> Button:
+	var btn := _create_action_btn(parent, Vector2.ZERO, d, "", "", border_col, 2)
+	btn.tooltip_text = tip
+	btn.button_down.connect(cb)
+
+	var ic := Label.new()
+	ic.name = "UtilIcon"
+	ic.text = emoji_icon
+	ic.position = Vector2(0, 4)
+	ic.size = Vector2(d, 26)
+	ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ic.add_theme_font_size_override("font_size", 18)
+	ic.add_theme_color_override("font_color", border_col)
+	ic.add_theme_color_override("font_outline_color", Color.BLACK)
+	ic.add_theme_constant_override("outline_size", 3)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(ic)
+
+	var hl := Label.new()
+	hl.name = "UtilHint"
+	hl.text = hint_txt
+	hl.position = Vector2(0, d - 19)
+	hl.size = Vector2(d, 16)
+	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hl.add_theme_font_size_override("font_size", 9)
+	hl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
+	hl.add_theme_color_override("font_outline_color", Color.BLACK)
+	hl.add_theme_constant_override("outline_size", 3)
+	hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(hl)
+	return btn
+
+func _create_action_btn(parent: Control, center_pos: Vector2, d: int, icon_path: String, key_hint: String, border_col: Color, border_w: int) -> Button:
+	var btn := Button.new()
+	btn.size = Vector2(d, d)
+	btn.custom_minimum_size = Vector2(d, d)
+	btn.position = center_pos - Vector2(d, d) * 0.5
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.flat = true
+	btn.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var normal_st := _make_round_style(d, Color(0.06, 0.10, 0.16, 0.94), border_col, maxi(3, border_w))
+	var hover_st := _make_round_style(d, Color(0.13, 0.20, 0.31, 0.97), Color(1.0, 0.94, 0.58, 1.0), maxi(3, border_w) + 1)
+	btn.add_theme_stylebox_override("normal", normal_st)
+	btn.add_theme_stylebox_override("hover", hover_st)
+	btn.add_theme_stylebox_override("pressed", hover_st)
+
+	# Vòng chỉ kim tuyến nội tâm tạo hiệu ứng ngọc bội viền kép Tu Tiên
+	var inner_d: int = maxi(16, d - 10)
+	var inner_ring := Panel.new()
+	inner_ring.position = Vector2(5, 5)
+	inner_ring.size = Vector2(inner_d, inner_d)
+	inner_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ir_st := StyleBoxFlat.new()
+	ir_st.bg_color = Color(0, 0, 0, 0)
+	ir_st.border_color = Color(border_col.r, border_col.g, border_col.b, 0.38)
+	ir_st.set_border_width_all(1)
+	ir_st.set_corner_radius_all(int(float(inner_d) * 0.5))
+	inner_ring.add_theme_stylebox_override("panel", ir_st)
+	btn.add_child(inner_ring)
+
+	if ResourceLoader.exists(icon_path):
+		btn.icon = load(icon_path)
+		btn.expand_icon = true
+
+	if not key_hint.is_empty():
+		var hint_lbl := Label.new()
+		hint_lbl.text = "[%s]" % key_hint
+		hint_lbl.position = Vector2(0, d - 18.0)
+		hint_lbl.size = Vector2(d, 16.0)
+		hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint_lbl.add_theme_font_size_override("font_size", 10)
+		hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
+		hint_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+		hint_lbl.add_theme_constant_override("outline_size", 3)
+		btn.add_child(hint_lbl)
+
+	parent.add_child(btn)
+	return btn
+
+func _add_cooldown_overlay(btn: Button, d: int) -> Array:
+	var overlay := Panel.new()
+	overlay.name = "CDOverlay"
+	overlay.position = Vector2.ZERO
+	overlay.size = Vector2(d, d)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_theme_stylebox_override("panel", _make_round_style(d, Color(0.04, 0.05, 0.08, 0.82), Color(0, 0, 0, 0), 0))
+	overlay.visible = false
+	btn.add_child(overlay)
+
+	var lbl := Label.new()
+	lbl.name = "CDLabel"
+	lbl.position = Vector2.ZERO
+	lbl.size = Vector2(d, d)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2))
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 4)
+	overlay.add_child(lbl)
+
+	return [overlay, lbl]
+
+func _add_lock_overlay(btn: Button, d: int, req_realm_txt: String) -> Panel:
+	var overlay := Panel.new()
+	overlay.name = "LockOverlay"
+	overlay.position = Vector2.ZERO
+	overlay.size = Vector2(d, d)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_theme_stylebox_override("panel", _make_round_style(d, Color(0.03, 0.04, 0.06, 0.86), Color(0.45, 0.45, 0.52, 0.8), 1))
+	overlay.visible = false
+	btn.add_child(overlay)
+
+	var lbl := Label.new()
+	lbl.text = "🔒\n" + req_realm_txt
+	lbl.position = Vector2.ZERO
+	lbl.size = Vector2(d, d)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.65, 0.55))
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 3)
+	overlay.add_child(lbl)
+	return overlay
+
+func _refresh_vfx_quality_button() -> void:
+	if not btn_vfx_quality:
+		return
+	match SkillVFX3D.vfx_quality_level:
+		0:
+			btn_vfx_quality.text = "⚡ VFX: Nhẹ"
+			btn_vfx_quality.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
+			btn_vfx_quality.add_theme_stylebox_override("normal", _make_bar_style(Color(0.08, 0.22, 0.14, 0.94), Color(0.40, 0.95, 0.55), 6, 1))
+		1:
+			btn_vfx_quality.text = "✨ VFX: Vừa"
+			btn_vfx_quality.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+			btn_vfx_quality.add_theme_stylebox_override("normal", _make_bar_style(Color(0.22, 0.16, 0.06, 0.94), Color(0.95, 0.78, 0.28), 6, 1))
+		_:
+			btn_vfx_quality.text = "✨ VFX: Cao"
+			btn_vfx_quality.add_theme_color_override("font_color", Color(0.48, 0.94, 1.0))
+			btn_vfx_quality.add_theme_stylebox_override("normal", _make_bar_style(Color(0.06, 0.18, 0.26, 0.94), Color(0.35, 0.85, 1.0), 6, 1))
+
+func _refresh_test_mode_button() -> void:
+	if not btn_test_unlock:
+		return
+	var is_on: bool = true
+	if is_instance_valid(player):
+		is_on = (player.get("test_unlock_all_skills") == true)
+	if is_on:
+		btn_test_unlock.text = "🔓 Full Chiêu: BẬT [F10]"
+		btn_test_unlock.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60))
+		btn_test_unlock.add_theme_stylebox_override("normal", _make_bar_style(Color(0.08, 0.22, 0.14, 0.94), Color(0.40, 0.95, 0.55), 6, 1))
+	else:
+		btn_test_unlock.text = "🔒 Chiêu Chuẩn [F10]"
+		btn_test_unlock.add_theme_color_override("font_color", Color(1.0, 0.82, 0.38))
+		btn_test_unlock.add_theme_stylebox_override("normal", _make_bar_style(Color(0.22, 0.14, 0.08, 0.94), Color(0.95, 0.72, 0.30), 6, 1))
+
+func _refresh_class_ui() -> void:
+	if not is_instance_valid(player):
+		return
+	var p_class := str(player.get("character_class"))
+	if p_class == current_cached_class:
+		return
+	current_cached_class = p_class
+
+	var base_class := "Kiếm Tu"
+	if player.has_method("get_base_class"):
+		base_class = player.call("get_base_class")
+
+	var info: Dictionary = CLASS_SKILLS_INFO.get(base_class, CLASS_SKILLS_INFO["Kiếm Tu"])
+	var col: Color = info["color"]
+
+	if class_title_label:
+		class_title_label.text = "Môn Phái: %s" % p_class
+		class_title_label.add_theme_color_override("font_color", col)
+
+	_apply_skill_btn_info(btn_skill1, info["s1"], col, 60, 2, 1)
+	_apply_skill_btn_info(btn_skill2, info["s2"], col, 60, 2, 2)
+	_apply_skill_btn_info(btn_skill3, info["s3"], col, 60, 2, 3)
+	_apply_skill_btn_info(btn_skill4, info["s4"], Color(1.0, 0.35, 0.15), 70, 3, 4)
+
+func _apply_skill_btn_info(btn: Button, s_data: Dictionary, col: Color, d: int, w: int, slot: int = 1) -> void:
+	if not btn:
+		return
+	var path: String = s_data["icon"]
+	if ResourceLoader.exists(path):
+		btn.icon = load(path)
+	var skill_title: String = s_data["name"]
+	if is_instance_valid(player) and player.has_method("get_current_skill_name"):
+		skill_title = str(player.call("get_current_skill_name", slot))
+	btn.tooltip_text = skill_title
+	btn.add_theme_stylebox_override("normal", _make_round_style(d, Color(0.08, 0.12, 0.18, 0.92), col, w))
+
+func _add_evo_rank_badge(btn: Button, d: int) -> Label:
+	var lbl := Label.new()
+	lbl.name = "EvoRankBadge"
+	lbl.text = "I"
+	lbl.position = Vector2(float(d) - 24.0, -2.0)
+	lbl.size = Vector2(24.0, 16.0)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 10)
+	lbl.add_theme_color_override("font_color", Color(0.75, 0.96, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	lbl.add_theme_constant_override("outline_size", 3)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.05, 0.08, 0.15, 0.90)
+	st.border_color = Color(0.55, 0.88, 1.0, 0.92)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(6)
+	lbl.add_theme_stylebox_override("normal", st)
+	btn.add_child(lbl)
+	return lbl
+
+func _sync_evolved_skill_tooltips() -> void:
+	if not is_instance_valid(player) or not player.has_method("get_current_skill_name"):
+		return
+	var btns: Array[Button] = [btn_skill1, btn_skill2, btn_skill3, btn_skill4]
+	var badges: Array[Label] = [evo_badge_s1, evo_badge_s2, evo_badge_s3, evo_badge_s4]
+	var roman := ["I", "II", "III"]
+	var tier_desc := [
+		"Bậc I (Cơ Bản)",
+		"Bậc II (+35% ST · Đa Đòn / Tăng Hiệu Ứng)",
+		"Bậc III (+70% ST · Tiên Quang Tối Thượng)"
+	]
+	var tier_cols := [
+		Color(0.74, 0.95, 1.0),
+		Color(1.0, 0.88, 0.34),
+		Color(1.0, 0.45, 0.28)
+	]
+	for i in range(4):
+		var slot: int = i + 1
+		var unlocked: bool = bool(player.call("is_skill_unlocked", slot)) if player.has_method("is_skill_unlocked") else true
+		var evo_lvl: int = clampi(int(player.call("get_skill_evolution_level", slot)), 0, 2) if (unlocked and player.has_method("get_skill_evolution_level")) else 0
+		var s_name: String = str(player.call("get_current_skill_name", slot))
+		if btns[i]:
+			btns[i].tooltip_text = ("%s\n✦ %s" % [s_name, tier_desc[evo_lvl]]) if unlocked else s_name
+		var b: Label = badges[i]
+		if b:
+			b.visible = unlocked
+			if unlocked and _cached_evo_levels[i] != evo_lvl:
+				_cached_evo_levels[i] = evo_lvl
+				b.text = roman[evo_lvl]
+				var col: Color = tier_cols[evo_lvl]
+				b.add_theme_color_override("font_color", col)
+				var st := StyleBoxFlat.new()
+				st.bg_color = Color(0.18, 0.05, 0.05, 0.94) if evo_lvl == 2 else (Color(0.16, 0.12, 0.04, 0.94) if evo_lvl == 1 else Color(0.05, 0.09, 0.16, 0.90))
+				st.border_color = col
+				st.set_border_width_all(1 if evo_lvl == 0 else 2)
+				st.set_corner_radius_all(6)
+				b.add_theme_stylebox_override("normal", st)
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var chat_node = get_node_or_null("/root/ChatSystem")
+		var typing: bool = chat_node != null and (chat_node.get("is_typing") == true)
+		if not typing:
+			if event.keycode == KEY_M:
+				_toggle_mount_panel()
+				return
+			elif event.keycode == KEY_Q:
+				var qm := get_node_or_null("/root/QuestManager")
+				if qm and qm.has_method("toggle_quest_ui"):
+					qm.call("toggle_quest_ui")
+				return
+			elif event.keycode == KEY_F1:
+				_trigger_quick_pill("hp_restore")
+				return
+			elif event.keycode == KEY_F2:
+				_trigger_quick_pill("mp_restore")
+				return
+			elif event.keycode == KEY_F3:
+				if is_instance_valid(player) and player.has_method("toggle_auto_battle"):
+					player.call("toggle_auto_battle")
+					_refresh_auto_battle_button()
+				return
+			elif event.keycode == KEY_ESCAPE and mount_panel and mount_panel.visible:
+				mount_panel.visible = false
+				return
+	# Thả chuột / thả cảm ứng ở bất kỳ đâu trên màn hình đều đóng khung xem chi tiết kỹ năng
+	if event is InputEventScreenTouch and not (event as InputEventScreenTouch).pressed and _hold_popup_shown:
+		_end_hold_inspect()
+	elif event is InputEventMouseButton and not (event as InputEventMouseButton).pressed and _hold_popup_shown:
+		_end_hold_inspect()
+	# Xử lý kéo Virtual Joystick bằng chuột hoặc cảm ứng
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed and st.position.distance_to(joy_center) <= joy_radius * 1.45:
+			joy_dragging = true
+			joy_touch_idx = st.index
+			_update_joystick(st.position)
+		elif not st.pressed and st.index == joy_touch_idx:
+			_reset_joystick()
+	elif event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		if joy_dragging and sd.index == joy_touch_idx:
+			_update_joystick(sd.position)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and mb.position.distance_to(joy_center) <= joy_radius * 1.35:
+				joy_dragging = true
+				_update_joystick(mb.position)
+			elif not mb.pressed and joy_dragging:
+				_reset_joystick()
+	elif event is InputEventMouseMotion and joy_dragging:
+		var mm := event as InputEventMouseMotion
+		_update_joystick(mm.position)
+
+func _update_joystick(touch_pos: Vector2) -> void:
+	var diff: Vector2 = touch_pos - joy_center
+	var clamped: Vector2 = diff.limit_length(joy_radius)
+	if joy_knob:
+		var knob_r: float = joy_knob.size.x * 0.5
+		joy_knob.position = Vector2(joy_radius - knob_r, joy_radius - knob_r) + clamped
+	if is_instance_valid(player):
+		player.set("mobile_move_input", clamped / joy_radius)
+
+func _reset_joystick() -> void:
+	joy_dragging = false
+	joy_touch_idx = -1
+	if joy_knob:
+		var knob_r: float = joy_knob.size.x * 0.5
+		joy_knob.position = Vector2(joy_radius - knob_r, joy_radius - knob_r)
+	if is_instance_valid(player):
+		player.set("mobile_move_input", Vector2.ZERO)
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(player):
+		_find_player()
+		return
+
+	if _hold_slot >= 0 and not _hold_popup_shown:
+		_hold_elapsed += delta
+		if _hold_elapsed >= HOLD_INSPECT_THRESHOLD:
+			_hold_popup_shown = true
+			_show_skill_detail_popup(_hold_slot)
+
+	var p_class := str(player.get("character_class"))
+	if p_class != current_cached_class:
+		_refresh_class_ui()
+
+	_refresh_test_mode_button()
+	_refresh_pk_button()
+	_refresh_auto_battle_button()
+	_sync_evolved_skill_tooltips()
+	_update_status_bars()
+	_update_target_hud()
+	_update_skill_locks()
+	_update_quick_pills_and_tracker_and_minimap()
+
+	_update_cd_display(cd_overlay_s1, cd_label_s1, float(player.get("cd_skill1_timer")))
+	_update_cd_display(cd_overlay_s2, cd_label_s2, float(player.get("cd_skill2_timer")))
+	_update_cd_display(cd_overlay_s3, cd_label_s3, float(player.get("cd_skill3_timer")))
+	_update_cd_display(cd_overlay_s4, cd_label_s4, float(player.get("cd_skill4_timer")))
+
+func _update_target_hud() -> void:
+	if not is_instance_valid(target_hud_panel) or not is_instance_valid(player):
+		return
+	var tgt = player.get("current_target")
+	if not is_instance_valid(tgt) or not (tgt is Node3D) or not tgt.is_inside_tree() or not tgt.visible or tgt.get("current_state") == 6:
+		target_hud_panel.visible = false
+		return
+	var t3 := tgt as Node3D
+	var cur_hp: int = int(t3.get("current_hp")) if t3.get("current_hp") != null else 1
+	var max_h: int = maxi(1, int(t3.get("max_hp")) if t3.get("max_hp") != null else (int(t3.get("MAX_HP")) if t3.get("MAX_HP") != null else cur_hp))
+	if cur_hp <= 0:
+		target_hud_panel.visible = false
+		return
+
+	target_hud_panel.visible = true
+	var t_name: String = str(player.call("get_target_display_name", t3)) if player.has_method("get_target_display_name") else str(t3.name)
+	var is_p: bool = t3.is_in_group("remote_player") or t3.is_in_group("player")
+	var is_king: bool = (t3.get("is_corner_king") == true)
+	var is_wb: bool = (t3.get("is_world_boss") == true)
+	var is_boss: bool = is_king or is_wb
+	var dist_m: float = t3.global_position.distance_to(player.global_position)
+
+	var icon := "⚔ " if is_p else ("👑 " if is_boss else "🎯 ")
+	target_name_lbl.text = "%s%s" % [icon, t_name]
+	var border_col := Color(1.0, 0.30, 0.62, 0.95) if is_p else (Color(1.0, 0.84, 0.22, 0.98) if is_boss else Color(1.0, 0.42, 0.28, 0.92))
+	target_hud_panel.add_theme_stylebox_override("panel", _make_bar_style(Color(0.08, 0.06, 0.12, 0.92), border_col, 8, 2))
+	target_name_lbl.add_theme_color_override("font_color", border_col)
+
+	target_hp_bar.max_value = max_h
+	target_hp_bar.value = clampi(cur_hp, 0, max_h)
+	target_hp_lbl.text = "%d / %d HP" % [cur_hp, max_h]
+
+	if is_p:
+		var r_txt := str(t3.get("realm_name")) if t3.get("realm_name") != null else ""
+		var c_txt := str(t3.get("player_class")) if t3.get("player_class") != null else ""
+		var pvp_txt := "🛡 Hòa Bình" if Global.is_in_safe_zone else "⚔ Có thể PK"
+		target_info_lbl.text = "Đạo Hữu [%s · %s] | Khoảng cách: %.1fm | %s | [Esc] Bỏ chọn" % [c_txt, r_txt, dist_m, pvp_txt]
+	else:
+		var tier_txt := str(t3.get("realm_tier")) if t3.get("realm_tier") != null else ""
+		var role_txt := "Boss Vương Thú (Rơi Thú Cưỡi)" if is_king else ("Boss Thế Giới" if is_wb else "Quái Bí Cảnh")
+		target_info_lbl.text = "%s [%s] | Khoảng cách: %.1fm | [Tab] Đổi · [Esc] Bỏ chọn" % [role_txt, tier_txt, dist_m]
+
+func _update_status_bars() -> void:
+	var cur_hp: int = int(player.get("current_hp"))
+	var max_h: int = maxi(1, int(player.get("MAX_HP")))
+	var cur_mp: int = int(player.get("current_mp"))
+	var max_m: int = maxi(1, int(player.get("MAX_MP")))
+	var cur_exp: int = int(player.get("current_exp"))
+	var max_e: int = maxi(1, int(player.get("max_exp")))
+	var ready_trib: bool = (player.get("is_ready_for_tribulation") == true)
+
+	if hp_bar and hp_lbl:
+		hp_bar.max_value = max_h
+		hp_bar.value = cur_hp
+		hp_lbl.text = "HP: %d / %d" % [cur_hp, max_h]
+
+	if mp_bar and mp_lbl:
+		mp_bar.max_value = max_m
+		mp_bar.value = cur_mp
+		mp_lbl.text = "MP: %d / %d" % [cur_mp, max_m]
+
+	if exp_bar and exp_lbl:
+		exp_bar.max_value = max_e
+		exp_bar.value = cur_exp
+		if ready_trib:
+			exp_lbl.text = "⚡ VIÊN MÃN! Tới Lôi Kiếp Đài [E] Độ Kiếp ⚡"
+		else:
+			var pct: int = int(round(float(cur_exp) * 100.0 / float(max_e)))
+			exp_lbl.text = "Tu Vi: %d / %d (%d%%)" % [cur_exp, max_e, pct]
+
+	if realm_banner_lbl:
+		var dao_hieu: String = Global.player_name if not Global.player_name.strip_edges().is_empty() else "Đạo Hữu"
+		var cls_str: String = str(player.get("selected_class")) if is_instance_valid(player) else Global.selected_class
+		var realm_str: String = Global.get_realm_display_name()
+		var lt_cnt: int = Global.count_all_linh_thach()
+		realm_banner_lbl.text = "✦ %s · %s · %s | 💎 %d LT ✦" % [dao_hieu, cls_str, realm_str, lt_cnt]
+
+func _update_skill_locks() -> void:
+	var s2_unlocked: bool = player.call("is_skill_unlocked", 2) if player.has_method("is_skill_unlocked") else true
+	var s3_unlocked: bool = player.call("is_skill_unlocked", 3) if player.has_method("is_skill_unlocked") else true
+	var s4_unlocked: bool = player.call("is_skill_unlocked", 4) if player.has_method("is_skill_unlocked") else true
+
+	if lock_overlay_s2:
+		lock_overlay_s2.visible = not s2_unlocked
+	if lock_overlay_s3:
+		lock_overlay_s3.visible = not s3_unlocked
+	if lock_overlay_s4:
+		lock_overlay_s4.visible = not s4_unlocked
+
+func _update_cd_display(overlay: Panel, label: Label, cd: float) -> void:
+	if not overlay or not label:
+		return
+	if cd > 0.05:
+		overlay.visible = true
+		label.text = "%.1fs" % cd
+	else:
+		overlay.visible = false
+
+func _get_character_ui() -> Node:
+	var sc := get_tree().current_scene
+	if not sc:
+		return null
+	var ui := sc.get_node_or_null("CharacterUI")
+	if not ui:
+		ui = sc.find_child("CharacterUI", true, false)
+	return ui
+
+func _trigger_quick_pill(stat_key: String) -> void:
+	var ui := _get_character_ui()
+	if ui and ui.has_method("quick_consume_pill"):
+		ui.call("quick_consume_pill", stat_key)
+
+func _update_quick_pills_and_tracker_and_minimap() -> void:
+	var ui := _get_character_ui()
+	if ui and ui.has_method("count_pills_by_stat"):
+		var hp_cnt: int = int(ui.call("count_pills_by_stat", "hp_restore"))
+		var mp_cnt: int = int(ui.call("count_pills_by_stat", "mp_restore"))
+		if is_instance_valid(lbl_quick_hp_cnt):
+			lbl_quick_hp_cnt.text = "❤ %d" % hp_cnt
+		if is_instance_valid(lbl_quick_mp_cnt):
+			lbl_quick_mp_cnt.text = "💧 %d" % mp_cnt
+
+	# Cập nhật Quest Tracker nhanh
+	var qm := get_node_or_null("/root/QuestManager")
+	if qm and is_instance_valid(quest_tracker_panel):
+		var prog_dict: Dictionary = qm.get("quest_progress") if qm.get("quest_progress") is Dictionary else {}
+		var active_q: Dictionary = {}
+		for q in QuestManagerNode.STORY_QUESTS:
+			var st: Dictionary = prog_dict.get(q["id"], {"current": 0, "claimed": false})
+			if not bool(st.get("claimed", false)):
+				active_q = q
+				break
+		if active_q.is_empty():
+			quest_tracker_panel.visible = false
+			_tracked_quest_id = ""
+			_tracked_quest_dict = {}
+		else:
+			quest_tracker_panel.visible = true
+			_tracked_quest_id = str(active_q["id"])
+			_tracked_quest_dict = active_q
+			var st_a: Dictionary = prog_dict.get(_tracked_quest_id, {"current": 0, "claimed": false})
+			var cur_v: int = int(st_a.get("current", 0))
+			var tgt_v: int = int(active_q.get("target", 1))
+			quest_tracker_title_lbl.text = "📜 %s" % str(active_q.get("name", "Nhiệm Vụ Chính"))
+			if cur_v >= tgt_v:
+				quest_tracker_prog_lbl.text = "✦ Hoàn thành (%d/%d)!" % [cur_v, tgt_v]
+				quest_tracker_prog_lbl.add_theme_color_override("font_color", Color(0.35, 1.0, 0.52))
+				quest_tracker_claim_btn.visible = true
+			else:
+				quest_tracker_prog_lbl.text = "Tiến độ: %d / %d" % [cur_v, tgt_v]
+				quest_tracker_prog_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0))
+				quest_tracker_claim_btn.visible = false
+
+	# Cập nhật Minimap Radar 2D & tọa độ
+	if is_instance_valid(minimap_radar):
+		minimap_radar.player_ref = player
+	if is_instance_valid(minimap_coord_lbl) and is_instance_valid(player):
+		var sc := get_tree().current_scene
+		var map_lbl := "Tiên Thành"
+		if sc and not sc.scene_file_path.is_empty():
+			match BiCanhConfig.scene_path_to_island_id(sc.scene_file_path):
+				"plains": map_lbl = "Đồng Bằng"
+				"forest": map_lbl = "Rừng Rậm"
+				"swamp": map_lbl = "Đầm Lầy"
+				"desert": map_lbl = "Sa Mạc"
+				"boss": map_lbl = "Đảo Boss"
+				_: map_lbl = "Tiên Thành"
+		minimap_coord_lbl.text = "✦ %s (%d, %d) [N] ✦" % [map_lbl, int(round(player.global_position.x)), int(round(player.global_position.z))]

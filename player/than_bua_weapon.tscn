@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets_3d/than_bua.glb" id="1_mesh"]
+
+[node name="ThanBuaWeapon" type="Node3D"]
+
+[node name="MeshModel" parent="." instance=ExtResource("1_mesh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)

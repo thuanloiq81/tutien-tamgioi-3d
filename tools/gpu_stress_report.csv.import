@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cy87uyiy87wf1"
+
+[deps]
+
+files=["res://tools/gpu_stress_report.phase.translation", "res://tools/gpu_stress_report.vfx.translation", "res://tools/gpu_stress_report.fps.translation", "res://tools/gpu_stress_report.draw.translation", "res://tools/gpu_stress_report.primitives.translation", "res://tools/gpu_stress_report.active.translation", "res://tools/gpu_stress_report.active.translation", "res://tools/gpu_stress_report.ram.translation", "res://tools/gpu_stress_report.objects.translation", "res://tools/gpu_stress_report.orphans.translation"]
+
+source_file="res://tools/gpu_stress_report.csv"
+dest_files=["res://tools/gpu_stress_report.phase.translation", "res://tools/gpu_stress_report.vfx.translation", "res://tools/gpu_stress_report.fps.translation", "res://tools/gpu_stress_report.draw.translation", "res://tools/gpu_stress_report.primitives.translation", "res://tools/gpu_stress_report.active.translation", "res://tools/gpu_stress_report.active.translation", "res://tools/gpu_stress_report.ram.translation", "res://tools/gpu_stress_report.objects.translation", "res://tools/gpu_stress_report.orphans.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

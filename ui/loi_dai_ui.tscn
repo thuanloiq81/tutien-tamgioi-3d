@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://cv1xxqn66pd4r"]
+
+[ext_resource type="Script" uid="uid://cv74f7jbxu5fl" path="res://ui/loi_dai_ui.gd" id="1_dw7ix"]
+
+[node name="LoiDaiUI" type="CanvasLayer" unique_id=1763465301]
+script = ExtResource("1_dw7ix")
+
+[node name="LoiDaiPanel" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(720, 500)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -250.0
+offset_right = 360.0
+offset_bottom = 250.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RootVBox" type="VBoxContainer" parent="LoiDaiPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="LoiDaiPanel/RootVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="LoiDaiPanel/RootVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.88, 0.38, 1)
+theme_override_font_sizes/font_size = 16
+text = "✦ LÔI ĐÀI LUẬN KIẾM ✦"
+
+[node name="BtnTabPvE" type="Button" parent="LoiDaiPanel/RootVBox/TopBar"]
+custom_minimum_size = Vector2(142, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Tháp 42 Tầng (PvE)"
+
+[node name="BtnTabPvP" type="Button" parent="LoiDaiPanel/RootVBox/TopBar"]
+custom_minimum_size = Vector2(142, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Đấu Pháp Đài (PvP)"
+
+[node name="BtnActionAux" type="Button" parent="LoiDaiPanel/RootVBox/TopBar"]
+custom_minimum_size = Vector2(138, 30)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Lọc: Tất Cả (42)"
+
+[node name="BtnClose" type="Button" parent="LoiDaiPanel/RootVBox/TopBar"]
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 2
+text = "✕"
+
+[node name="HeaderInfoLabel" type="Label" parent="LoiDaiPanel/RootVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Tháp Thí Luyện"
+
+[node name="Scroll" type="ScrollContainer" parent="LoiDaiPanel/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StageListVBox" type="VBoxContainer" parent="LoiDaiPanel/RootVBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

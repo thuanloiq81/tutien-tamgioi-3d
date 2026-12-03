@@ -1,0 +1,179 @@
+extends CharacterBody3D
+class_name RemotePlayer3D
+
+# Avatar đại diện cho Người Chơi khác trên mạng (có thể bấm chỉ định mục tiêu & PK trong Bí Cảnh / khi bật PK)
+var peer_id: int = 0
+var player_name: String = "Đạo Hữu"
+var player_class: String = "Kiếm Tu"
+var realm_name: String = "Luyện Khí Tầng 1"
+var current_hp: int = 200
+var max_hp: int = 200
+var current_state: int = 0 # 6 = DEAD (đồng bộ quy ước với Monster3D)
+
+var overhead_label: Label3D = null
+var _target_pos: Vector3 = Vector3.ZERO
+var _target_rot_y: float = 0.0
+var _has_target_transform: bool = false
+var _current_anim: String = ""
+var _last_skill_tag: String = ""
+var _vfx_received_count: int = 0
+var _remote_anim_player: AnimationPlayer = null
+
+func _ready() -> void:
+	add_to_group("remote_player")
+	collision_layer = 2
+	collision_mask = 0
+	if not has_node("ClickCollision3D"):
+		var col := CollisionShape3D.new()
+		col.name = "ClickCollision3D"
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.55
+		cap.height = 1.9
+		col.shape = cap
+		col.position = Vector3(0.0, 0.95, 0.0)
+		add_child(col)
+	_target_pos = global_position
+	_target_rot_y = rotation.y
+
+func _physics_process(delta: float) -> void:
+	if _has_target_transform:
+		global_position = global_position.lerp(_target_pos, minf(1.0, delta * 14.0))
+		rotation.y = lerp_angle(rotation.y, _target_rot_y, minf(1.0, delta * 14.0))
+
+func apply_network_transform(pos: Vector3, rot_y: float, anim_name: String) -> void:
+	_target_pos = pos
+	_target_rot_y = rot_y
+	if not _has_target_transform:
+		global_position = pos
+		rotation.y = rot_y
+		_has_target_transform = true
+	play_remote_animation(anim_name)
+
+const REMOTE_ANIM_MAP: Dictionary = {
+	"idle": "Short_Breathe_and_Look_Around",
+	"run": "Running",
+	"walk": "Walking",
+	"slash": "Right_Hand_Sword_Slash",
+	"spell_cast": "mage_soell_cast_7",
+	"meditate": "custom/meditate_upright",
+	"mine": "Attack",
+	"gather": "Collect_Object",
+	"hit": "Hit_Reaction_1",
+	"death": "Dead",
+	"palm_push": "custom/palm_push",
+	"sword_point": "custom/sword_point",
+	"overhead_slam": "custom/overhead_slam",
+	"spin_sweep": "custom/spin_sweep",
+	"power_up_buff": "custom/power_up_buff",
+	"savage_charge": "custom/savage_charge",
+	"sky_summon_ult": "custom/sky_summon_ult",
+	"fly_cloud": "custom/fly_cloud",
+	"jump": "custom/jump"
+}
+
+func play_remote_animation(anim_name: String) -> void:
+	var clean: String = anim_name.strip_edges()
+	if clean.is_empty():
+		return
+	if _current_anim == clean:
+		return
+	_current_anim = clean
+	if not is_instance_valid(_remote_anim_player):
+		var model := get_node_or_null("RemoteModel3D")
+		if model:
+			_remote_anim_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if not is_instance_valid(_remote_anim_player):
+		return
+	var target_anim: String = REMOTE_ANIM_MAP.get(clean, clean)
+	if _remote_anim_player.has_animation(target_anim):
+		_remote_anim_player.play(target_anim, 0.1)
+	elif _remote_anim_player.has_animation(clean):
+		_remote_anim_player.play(clean, 0.1)
+
+func play_remote_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
+	_last_skill_tag = skill_tag
+	_vfx_received_count += 1
+	var is_ult: bool = ("4" in skill_tag) or ("ult" in skill_tag)
+	if not SkillVFX3D.should_spawn_remote_vfx(is_ult):
+		return
+	var parent_node := get_parent()
+	if not is_instance_valid(parent_node):
+		return
+	var fwd: Vector3 = forward.normalized() if forward.length_squared() > 0.001 else Vector3.FORWARD
+	match skill_tag:
+		"kiem_0", "sword_slash":
+			SkillVFX3D.spawn_sword_slash(parent_node, origin, fwd, Color(1.0, 0.88, 0.25), 2.0)
+		"kiem_1":
+			SkillVFX3D.spawn_flying_sword(parent_node, origin, fwd, Color(0.2, 0.8, 1.0), 14.0, 9.0, 0, null, null, 0)
+		"kiem_2":
+			SkillVFX3D.spawn_fan_swords(parent_node, origin, fwd, Color(1.0, 0.85, 0.25), null, 0, null, 0)
+		"kiem_3":
+			SkillVFX3D.spawn_sword_array(parent_node, target_pos, 3.0, 3.5, 0, Color(0.2, 0.85, 0.7), 0, null)
+		"kiem_4", "ult":
+			SkillVFX3D.spawn_colossal_greatsword(parent_node, target_pos, 4.0, 0, Color(1.0, 0.45, 0.15), 0)
+		"phap_1":
+			SkillVFX3D.spawn_lightning_strike(parent_node, target_pos, 0, null, 1.0, 0)
+		"phap_2":
+			SkillVFX3D.spawn_frost_burst(parent_node, target_pos, 0, 0)
+		"phap_4":
+			SkillVFX3D.spawn_ancient_thunder(parent_node, target_pos, 0, 0)
+		"the_1":
+			SkillVFX3D.spawn_ground_slam(parent_node, origin, fwd, 0, 0)
+		"the_4":
+			SkillVFX3D.spawn_colossal_staff(parent_node, target_pos, 0, 0)
+		"dan_2":
+			SkillVFX3D.spawn_exploding_cauldron(parent_node, target_pos, 0, 0)
+		"dan_4":
+			SkillVFX3D.spawn_medicine_lotus(parent_node, target_pos, 0, 0)
+		"khi_1":
+			SkillVFX3D.spawn_flying_hammer(parent_node, origin, fwd, null, 0, null, 9.0, 13.5, 0)
+		"khi_4":
+			SkillVFX3D.spawn_thousand_weapons(parent_node, target_pos, 0, 0)
+		"tran_2":
+			SkillVFX3D.spawn_binding_cage(parent_node, target_pos, 0, 0)
+		"tran_4":
+			SkillVFX3D.spawn_nine_pillars(parent_node, target_pos, 0, 0)
+		_:
+			SkillVFX3D.spawn_explosion(parent_node, target_pos, Color(0.35, 0.85, 1.0), 1.8, false)
+
+func setup_remote_info(p_id: int, p_name: String, p_class: String, p_realm: String, hp_val: int = 200, max_hp_val: int = 200) -> void:
+	peer_id = p_id
+	player_name = p_name if not p_name.is_empty() else "Đạo Hữu"
+	player_class = p_class if not p_class.is_empty() else "Kiếm Tu"
+	realm_name = p_realm if not p_realm.is_empty() else "Luyện Khí"
+	max_hp = maxi(1, max_hp_val)
+	current_hp = clampi(hp_val, 0, max_hp)
+	current_state = 6 if current_hp <= 0 else 0
+	_update_overhead()
+
+func _update_overhead() -> void:
+	if not is_instance_valid(overhead_label):
+		overhead_label = get_node_or_null("RemoteOverheadLabel3D") as Label3D
+	if is_instance_valid(overhead_label):
+		overhead_label.text = "✦ %s ✦\n[%s · %s] (%d/%d HP)" % [player_name, player_class, realm_name, current_hp, max_hp]
+
+func take_damage(amount: int, attacker: Node = null) -> void:
+	if current_state == 6:
+		return
+	# Khóa Hòa Bình tại Tiên Thành (cấm PvP)
+	if Global.is_in_safe_zone:
+		return
+	# Không đánh đồng đội trong Tổ Đội
+	var pm = get_node_or_null("/root/PartyManager")
+	if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
+		return
+
+	var dmg: int = maxi(1, amount)
+	current_hp = maxi(0, current_hp - dmg)
+	if current_hp <= 0:
+		current_state = 6
+	_update_overhead()
+
+	var p_parent := get_parent()
+	if p_parent:
+		SkillVFX3D.spawn_damage_text(p_parent, global_position + Vector3(0.0, 1.55, 0.0), dmg, false)
+
+	# Gửi sát thương PvP lên Server nếu đang kết nối mạng
+	var net := get_node_or_null("/root/NetworkManager")
+	if net and net.has_method("send_pvp_damage") and peer_id > 0:
+		net.call("send_pvp_damage", peer_id, dmg)

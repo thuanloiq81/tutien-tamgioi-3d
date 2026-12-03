@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://c3xhn3lfdnicf"]
+
+[ext_resource type="Script" uid="uid://dxdfo2v7oqc76" path="res://player/player_3d.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://bv83mepk54jle" path="res://player/CelestialCloudMount.tscn" id="4_cloud"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_1"]
+radius = 0.4
+height = 1.8
+
+[node name="Player3D" type="CharacterBody3D" unique_id=713397431 groups=["player"]]
+script = ExtResource("1_script")
+meditate_hips_pitch = 30.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1742922340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_1")
+
+[node name="CelestialCloudMount" parent="." unique_id=1064011095 instance=ExtResource("4_cloud")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0.08, 0)
+visible = false

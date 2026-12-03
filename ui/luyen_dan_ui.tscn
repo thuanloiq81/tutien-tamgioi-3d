@@ -1,0 +1,128 @@
+[gd_scene format=3 uid="uid://btg5wgpuep177"]
+
+[ext_resource type="Script" uid="uid://cyf23ph7svbac" path="res://ui/luyen_dan_ui.gd" id="1_i05gc"]
+[ext_resource type="Texture2D" uid="uid://bs33r8dx8l0hm" path="res://Assets/Bộ khung luyện đan thần bí tám bước.png" id="2_ypcfx"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n61sc"]
+atlas = ExtResource("2_ypcfx")
+region = Rect2(0, 0, 384, 497)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ydfvb"]
+atlas = ExtResource("2_ypcfx")
+region = Rect2(768, 0, 384, 497)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5eur5"]
+atlas = ExtResource("2_ypcfx")
+region = Rect2(1152, 0, 384, 497)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_wbaf1"]
+atlas = ExtResource("2_ypcfx")
+region = Rect2(0, 527, 384, 497)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_b6tgg"]
+atlas = ExtResource("2_ypcfx")
+region = Rect2(384, 527, 384, 497)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g3ymi"]
+atlas = ExtResource("2_ypcfx")
+region = Rect2(768, 527, 384, 497)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_u0ya7"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n61sc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ydfvb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5eur5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_wbaf1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_b6tgg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_g3ymi")
+}],
+"loop": 0,
+"name": &"luyendan",
+"speed": 5.0
+}]
+
+[node name="luyen_dan_ui" type="CanvasLayer" unique_id=1872039774]
+script = ExtResource("1_i05gc")
+
+[node name="Panel" type="Panel" parent="." unique_id=1543884531]
+offset_right = 800.0
+offset_bottom = 600.0
+
+[node name="TitleLabel" type="Label" parent="Panel" unique_id=2068748849]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+text = "LÔ ĐỈNH LUYỆN ĐAN"
+
+[node name="BtnLuyenDan" type="Button" parent="Panel" unique_id=346005619]
+layout_mode = 0
+offset_top = 20.0
+offset_right = 297.0
+offset_bottom = 51.0
+text = "Khai Lô Luyện Đan (Cần 1 Thảo Dược)"
+
+[node name="CraftAnim" type="AnimatedSprite2D" parent="Panel" unique_id=918124304]
+position = Vector2(300, 80)
+sprite_frames = SubResource("SpriteFrames_u0ya7")
+animation = &"luyendan"
+centered = false
+
+[node name="BtnClose" type="Button" parent="Panel" unique_id=194073720]
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 0
+offset_left = 654.0
+offset_top = 12.0
+offset_right = 686.0
+offset_bottom = 40.0
+text = "✕"
+
+[node name="RecipeBox" type="VBoxContainer" parent="Panel" unique_id=1503805531]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 52.0
+offset_right = 376.0
+offset_bottom = 250.0
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Panel/RecipeBox" unique_id=904556839]
+modulate = Color(1, 0.88, 0.42, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Chọn Đan Phương (Tiên Phẩm+ cần Tiên Thảo + NL Boss):"
+
+[node name="Grid" type="GridContainer" parent="Panel/RecipeBox" unique_id=1998698850]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="StatusLabel" type="Label" parent="Panel" unique_id=751215967]
+modulate = Color(0.55, 0.95, 0.75, 1)
+custom_minimum_size = Vector2(354, 70)
+layout_mode = 0
+offset_left = 22.0
+offset_top = 322.0
+offset_right = 376.0
+offset_bottom = 392.0
+theme_override_font_sizes/font_size = 11
+text = "Sẵn sàng khai lò luyện đan..."
+autowrap_mode = 3
+
+[node name="AnimFrame" type="Panel" parent="Panel" unique_id=1868319369]
+layout_mode = 0
+offset_left = 400.0
+offset_top = 52.0
+offset_right = 676.0
+offset_bottom = 432.0

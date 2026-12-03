@@ -1,0 +1,821 @@
+class_name QuestManagerNode
+extends CanvasLayer
+
+signal quest_updated(quest_id: String)
+signal quest_completed(quest_id: String)
+signal quest_claimed(quest_id: String)
+
+const STORY_QUESTS: Array[Dictionary] = [
+	# ================= CHƯƠNG I: HẠ GIỚI — LỤC ĐẢO TRẤN MA (Luyện Khí -> Hóa Thần) =================
+	{
+		"id": "story_1",
+		"name": "[Chương I.1] Khởi Đầu Tiên Đồ — Thảo Nguyên Thử Kiếm",
+		"desc": "Qua cầu đá phía Nam tới Đại Đảo Đồng Bằng, trảm diệt 5 Thanh Nguyên Yêu Lang để rèn luyện đạo tâm.",
+		"type": "kill_monster",
+		"target": 5,
+		"exp_reward": 220,
+		"stone_reward": 65,
+		"item_reward": {"name": "Hạ phẩm Tụ Nguyên Đan", "type": "Đan Dược", "quality": "Hạ phẩm", "count": 3, "hp_restore": 50, "exp_gain": 50}
+	},
+	{
+		"id": "story_2",
+		"name": "[Chương I.2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương",
+		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo Vệ Tinh.",
+		"type": "gather",
+		"target": 4,
+		"exp_reward": 380,
+		"stone_reward": 120,
+		"item_reward": {"name": "Trung phẩm Tụ Nguyên Đan", "type": "Đan Dược", "quality": "Trung phẩm", "count": 2, "hp_restore": 90, "exp_gain": 150}
+	},
+	{
+		"id": "story_3",
+		"name": "[Chương I.3] Trúc Cơ Nhập Đạo — Cửu Thiên Dẫn Lôi",
+		"desc": "Tọa thiền tại Quảng Trường Tiên Thành (x2 Tu Vi) đạt Tầng 9 rồi tới Lôi Kiếp Đài [E] đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2 & Đằng Vân [V]).",
+		"type": "realm",
+		"target": 1,
+		"exp_reward": 850,
+		"stone_reward": 260,
+		"item_reward": {"name": "Thượng phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Thượng phẩm", "stat_type": "atk_bonus", "atk_bonus": 30, "stat_label": "+30 ATK"}
+	},
+	{
+		"id": "story_4",
+		"name": "[Chương I.4] Tứ Góc Yêu Vương — Bình Định Rừng & Sa Mạc",
+		"desc": "Tiến sâu vào 4 góc Đại Đảo Đồng Bằng, Rừng Rậm hoặc Sa Mạc, trảm sát 2 Yêu Vương Trấn Góc.",
+		"type": "kill_boss",
+		"target": 2,
+		"exp_reward": 1600,
+		"stone_reward": 480,
+		"item_reward": {"name": "Thượng phẩm Đạo Y", "type": "Y Phục", "quality": "Thượng phẩm", "stat_type": "hp_bonus", "hp_bonus": 240, "stat_label": "+240 MAX_HP"}
+	},
+	{
+		"id": "story_5",
+		"name": "[Chương I.5] Bách Nghệ Tiên Thành — Khai Lò Luyện Chế",
+		"desc": "Tới gặp Dược Lão [R], Thiết Tâm Chân Nhân [T] hoặc Huyền Cơ Trưởng Lão [Y] tại Tiên Thành luyện chế thành công 3 lần.",
+		"type": "craft",
+		"target": 3,
+		"exp_reward": 2200,
+		"stone_reward": 600,
+		"item_reward": {"name": "Thượng phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Thượng phẩm", "count": 2, "perm_atk": 6, "exp_gain": 450}
+	},
+	{
+		"id": "story_6",
+		"name": "[Chương I.6] Kim Đan Đại Đạo — Bát Quái Thần Thông",
+		"desc": "Vượt Lôi Kiếp đột phá Kim Đan Kỳ tại Tiên Thành (Mở khóa Chiêu 3 của 6 Đại Môn Phái).",
+		"type": "realm",
+		"target": 2,
+		"exp_reward": 3600,
+		"stone_reward": 1000,
+		"item_reward": {"name": "Cực phẩm Sát Thần Trận Bàn", "type": "Trận Bàn", "quality": "Cực phẩm", "stat_type": "atk_bonus", "atk_bonus": 56, "stat_label": "+56 ATK"}
+	},
+	{
+		"id": "story_7",
+		"name": "[Chương I.7] Đầm Lầy Trừ Tà — Quét Sạch Độc Yêu",
+		"desc": "Băng qua cầu đá phía Bắc tiến vào Đại Đảo Đầm Lầy, tiêu diệt 20 yêu thú để mở đường lên Đảo Boss Cực Bắc.",
+		"type": "kill_monster",
+		"target": 20,
+		"exp_reward": 5200,
+		"stone_reward": 1400,
+		"item_reward": {"name": "Cực phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Cực phẩm", "stat_type": "atk_bonus", "atk_bonus": 70, "stat_label": "+70 ATK"}
+	},
+	{
+		"id": "story_8",
+		"name": "[Chương I.8] Nguyên Anh Xuất Khiếu — Quyết Chiến Thiên Ma Đảo",
+		"desc": "Đột phá Nguyên Anh Kỳ (Mở khóa Đại Chiêu 4) và chinh phạt 4 Yêu Vương / Ma Quân trên Đảo Boss Cực Bắc.",
+		"type": "kill_boss",
+		"target": 4,
+		"exp_reward": 8500,
+		"stone_reward": 2200,
+		"item_reward": {"name": "Cực phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Cực phẩm", "count": 2, "perm_atk": 14, "exp_gain": 1200}
+	},
+	{
+		"id": "story_9",
+		"name": "[Chương I.9] Cửu Tiêu Thần Lôi — Phi Thăng Thượng Giới",
+		"desc": "Tu luyện viên mãn Hóa Thần, vượt 9 đạo Cửu Tiêu Thần Lôi đột phá Luyện Hư Kỳ rồi mở Đại Truyền Tống Trận chuyển quần đảo sang Thượng Giới!",
+		"type": "realm",
+		"target": 5,
+		"exp_reward": 15000,
+		"stone_reward": 4000,
+		"item_reward": {"name": "Tiên phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Tiên phẩm", "stat_type": "atk_bonus", "atk_bonus": 175, "stat_label": "+175 ATK"}
+	},
+
+	# ================= CHƯƠNG II: THƯỢNG GIỚI — LINH GIỚI TRANH HÙNG (Luyện Hư -> Tán Tiên) =================
+	{
+		"id": "story_10",
+		"name": "[Chương II.1] Uy Áp Thượng Giới — Trảm Yêu Luyện Hư",
+		"desc": "Chuyển Đại Truyền Tống Trận sang Thượng Giới và tiêu diệt 35 yêu thú Thượng Giới trên 5 Đại Đảo.",
+		"type": "kill_monster",
+		"target": 35,
+		"exp_reward": 24000,
+		"stone_reward": 6000,
+		"item_reward": {"name": "Tiên phẩm Đạo Y", "type": "Y Phục", "quality": "Tiên phẩm", "stat_type": "hp_bonus", "hp_bonus": 1400, "stat_label": "+1400 MAX_HP"}
+	},
+	{
+		"id": "story_11",
+		"name": "[Chương II.2] Tầm Bảo Thượng Giới — Khai Thác Tiên Mạch",
+		"desc": "Khai thác 10 mỏ Linh Thạch, Tiên Thảo hoặc Tinh Thiết tại Thượng Giới.",
+		"type": "gather",
+		"target": 10,
+		"exp_reward": 32000,
+		"stone_reward": 8000,
+		"item_reward": {"name": "Tiên phẩm Yêu Hoàng Nội Đan", "type": "Nguyên Liệu Boss", "quality": "Tiên phẩm", "count": 2}
+	},
+	{
+		"id": "story_12",
+		"name": "[Chương II.3] Thần Công Hợp Luyện — Chế Tạo Tiên Phẩm",
+		"desc": "Kết hợp Tiên Thảo/Tiên Khoáng với Nguyên Liệu Boss để luyện chế thành công 6 vật phẩm.",
+		"type": "craft",
+		"target": 6,
+		"exp_reward": 45000,
+		"stone_reward": 11000,
+		"item_reward": {"name": "Tiên phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Tiên phẩm", "count": 2, "perm_atk": 35, "exp_gain": 4000}
+	},
+	{
+		"id": "story_13",
+		"name": "[Chương II.4] Đại Thừa Đạo Quả — Trảm Thập Nhị Yêu Vương",
+		"desc": "Tiêu diệt tổng cộng 8 Yêu Vương Trấn Góc hoặc Ma Quân tại Thượng Giới.",
+		"type": "kill_boss",
+		"target": 8,
+		"exp_reward": 68000,
+		"stone_reward": 16000,
+		"item_reward": {"name": "Hậu Thiên Linh Bảo Bảo Kiếm", "type": "Pháp Bảo", "quality": "Hậu Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 425, "stat_label": "+425 ATK"}
+	},
+	{
+		"id": "story_14",
+		"name": "[Chương II.5] Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới",
+		"desc": "Tu luyện đạt Tán Tiên Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp tại Lôi Kiếp Đài để tấn thăng Chân Tiên Kỳ và mở khóa Tiên Giới!",
+		"type": "realm",
+		"target": 10,
+		"exp_reward": 120000,
+		"stone_reward": 30000,
+		"item_reward": {"name": "Hậu Thiên Linh Bảo Đạo Y", "type": "Y Phục", "quality": "Hậu Thiên Linh Bảo", "stat_type": "hp_bonus", "hp_bonus": 3400, "stat_label": "+3400 MAX_HP"}
+	},
+
+	# ================= CHƯƠNG III: TIÊN GIỚI — CHỨNG ĐẠO THÁNH NHÂN (Chân Tiên -> Thánh Nhân) =================
+	{
+		"id": "story_15",
+		"name": "[Chương III.1] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giới",
+		"desc": "Chuyển Đại Truyền Tống Trận sang Tiên Giới, tiêu diệt 60 hung thú Tiên Giới trên các Đại Đảo.",
+		"type": "kill_monster",
+		"target": 60,
+		"exp_reward": 200000,
+		"stone_reward": 50000,
+		"item_reward": {"name": "Tiên Thiên Linh Bảo Bảo Kiếm", "type": "Pháp Bảo", "quality": "Tiên Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 1050, "stat_label": "+1050 ATK"}
+	},
+	{
+		"id": "story_16",
+		"name": "[Chương III.2] Thái Cổ Tiên Mạch — Thu Thập Thần Tài",
+		"desc": "Khai thác 18 mỏ Hỗn Độn Thần Thiết, Bất Tử Thần Dược và Tiên Tinh Thạch tại Tiên Giới.",
+		"type": "gather",
+		"target": 18,
+		"exp_reward": 280000,
+		"stone_reward": 75000,
+		"item_reward": {"name": "Tiên Thiên Linh Bảo Chân Long Tinh Huyết", "type": "Nguyên Liệu Boss", "quality": "Tiên Thiên Linh Bảo", "count": 3}
+	},
+	{
+		"id": "story_17",
+		"name": "[Chương III.3] Vạn Cổ Ma Vương — Thống Lĩnh Tam Giới",
+		"desc": "Trảm sát 15 Yêu Vương / Thái Cổ Ma Vương tại Tiên Giới.",
+		"type": "kill_boss",
+		"target": 15,
+		"exp_reward": 420000,
+		"stone_reward": 120000,
+		"item_reward": {"name": "Thánh Khí Bảo Kiếm", "type": "Pháp Bảo", "quality": "Thánh Khí", "stat_type": "atk_bonus", "atk_bonus": 2600, "stat_label": "+2600 ATK"}
+	},
+	{
+		"id": "story_18",
+		"name": "[Chương III.4] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt",
+		"desc": "Đột phá cảnh giới tối cao Thánh Nhân Kỳ, độc bá Thiên Đạo Quần Đảo!",
+		"type": "realm",
+		"target": 13,
+		"exp_reward": 1000000,
+		"stone_reward": 300000,
+		"item_reward": {"name": "Thánh Khí Hồng Mông Khai Thiên Điển", "type": "Công Pháp", "quality": "Thánh Khí", "atk_bonus": 1040, "hp_bonus": 13000, "hp_regen": 58, "mp_regen": 140, "exp_regen": 48, "stat_label": "+1040 ATK, +13000 HP | Hồi 58 HP, 140 MP, 48 EXP/s"}
+	}
+]
+
+# Nhiệm Vụ Tông Môn (Đồng bộ phần thưởng Cống Hiến + Linh Thạch + Tu Vi)
+const BOUNTY_QUESTS: Array[Dictionary] = [
+	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 15, "reward_stone_qual": "Hạ phẩm", "reward_exp": 150, "reward_contrib": 15},
+	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 45, "reward_stone_qual": "Trung phẩm", "reward_exp": 500, "reward_contrib": 35},
+	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 100, "reward_stone_qual": "Thượng phẩm", "reward_exp": 2500, "reward_contrib": 60},
+	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 250, "reward_stone_qual": "Cực phẩm", "reward_exp": 6000, "reward_contrib": 120},
+	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 500, "reward_stone_qual": "Tiên phẩm", "reward_exp": 20000, "reward_contrib": 200},
+	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 1200, "reward_stone_qual": "Tiên phẩm", "reward_exp": 50000, "reward_contrib": 400}
+]
+
+var quest_progress: Dictionary = {}
+
+# Scene Node References (từ quest_manager.tscn)
+@onready var tracker_panel: PanelContainer = $TrackerPanel
+@onready var tracker_vbox: VBoxContainer = $TrackerPanel/TrackerVBox
+@onready var tracker_title_btn: Button = $TrackerPanel/TrackerVBox/HeaderHBox/TitleBtn
+@onready var tracker_collapse_btn: Button = $TrackerPanel/TrackerVBox/HeaderHBox/CollapseBtn
+@onready var tracker_content: VBoxContainer = $TrackerPanel/TrackerVBox/TrackerContent
+@onready var story_track_lbl: Label = $TrackerPanel/TrackerVBox/TrackerContent/StoryTrackLabel
+@onready var sect_track_lbl: Label = $TrackerPanel/TrackerVBox/TrackerContent/SectTrackLabel
+@onready var bounty_track_lbl: Label = $TrackerPanel/TrackerVBox/TrackerContent/BountyTrackLabel
+
+@onready var ui_panel: PanelContainer = $QuestWindow
+@onready var btn_close: Button = $QuestWindow/MainVBox/HeaderHBox/CloseBtn
+@onready var btn_tab_story: Button = $QuestWindow/MainVBox/TabHBox/BtnTabStory
+@onready var btn_tab_bounty: Button = $QuestWindow/MainVBox/TabHBox/BtnTabBounty
+@onready var list_vbox: VBoxContainer = $QuestWindow/MainVBox/ScrollList/QuestListVBox
+
+var is_ui_open: bool = false
+var current_tab: String = "story" # "story", "bounty"
+var is_tracker_collapsed: bool = false
+
+func _ready() -> void:
+	layer = 46
+	_load_quest_data()
+	_setup_scene_connections()
+	if is_instance_valid(tracker_panel):
+		tracker_panel.visible = false
+	if is_instance_valid(ui_panel):
+		ui_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 16))
+		UITheme.decorate_xianxia_panel(ui_panel, UITheme.GOLD_BRIGHT, 18.0, true)
+	sync_retroactive_progress(true)
+	_update_tracker_display()
+
+func _setup_scene_connections() -> void:
+	if is_instance_valid(btn_close):
+		btn_close.pressed.connect(close_quest_ui)
+	if is_instance_valid(tracker_title_btn):
+		tracker_title_btn.pressed.connect(toggle_quest_ui)
+	if is_instance_valid(tracker_collapse_btn):
+		tracker_collapse_btn.pressed.connect(_toggle_tracker_collapse)
+	if is_instance_valid(btn_tab_story):
+		btn_tab_story.pressed.connect(func(): _switch_tab("story"))
+	if is_instance_valid(btn_tab_bounty):
+		btn_tab_bounty.text = "⛩ Nhiệm Vụ Tông Môn"
+		btn_tab_bounty.pressed.connect(func(): _switch_tab("bounty"))
+
+func _load_quest_data() -> void:
+	quest_progress = {}
+	if Global.has_meta("quest_data"):
+		var data = Global.get_meta("quest_data")
+		if data is Dictionary:
+			quest_progress = (data.get("progress", {}) as Dictionary).duplicate(true)
+
+	for q in STORY_QUESTS:
+		if not quest_progress.has(q["id"]):
+			quest_progress[q["id"]] = {"current": 0, "claimed": false}
+
+func reload_quest_data() -> void:
+	_load_quest_data()
+	sync_retroactive_progress(true)
+	_update_tracker_display()
+	if is_ui_open:
+		_refresh_quest_list()
+
+func sync_retroactive_progress(silent: bool = false) -> void:
+	var changed: bool = false
+	var bag_gather_count: int = 0
+	for slot_item in Global.inventory_slots:
+		if slot_item is Dictionary:
+			var t := str((slot_item as Dictionary).get("type", ""))
+			if t in ["Thảo Dược", "Khoáng Thạch", "herb", "ore"]:
+				bag_gather_count += maxi(1, int((slot_item as Dictionary).get("count", 1)))
+
+	for q in STORY_QUESTS:
+		var q_id: String = str(q["id"])
+		var st: Dictionary = quest_progress.get(q_id, {"current": 0, "claimed": false})
+		if bool(st.get("claimed", false)):
+			continue
+		var target_val: int = int(q["target"])
+		var cur_val: int = int(st.get("current", 0))
+		if q["type"] == "realm" and Global.realm_index >= target_val and cur_val < target_val:
+			st["current"] = target_val
+			quest_progress[q_id] = st
+			changed = true
+			quest_updated.emit(q_id)
+		elif q_id == "story_2" and cur_val < target_val and bag_gather_count > cur_val:
+			st["current"] = mini(target_val, bag_gather_count)
+			quest_progress[q_id] = st
+			changed = true
+			quest_updated.emit(q_id)
+			if st["current"] >= target_val:
+				quest_completed.emit(q_id)
+				if not silent:
+					_on_quest_ready_to_claim(q)
+
+	if changed:
+		_save_quest_data()
+
+func _is_quest_valid_for_current_realm(q: Dictionary) -> bool:
+	var q_id: String = str(q.get("id", ""))
+	var q_type: String = str(q.get("type", ""))
+	var cur_tier: String = str(Global.current_bi_canh_realm)
+	# Chương II (story_10..14): yêu cầu Thượng Giới / Tiên Giới cho nhiệm vụ đánh quái / thu thập
+	if q_id in ["story_10", "story_11", "story_13"] and q_type in ["kill_monster", "kill_boss", "gather"]:
+		return cur_tier in ["Thượng Giới", "Tiên Giới"]
+	# Chương III (story_15..18): yêu cầu Tiên Giới cho nhiệm vụ đánh quái / thu thập
+	if q_id in ["story_15", "story_16", "story_17"] and q_type in ["kill_monster", "kill_boss", "gather"]:
+		return cur_tier == "Tiên Giới"
+	return true
+
+func _save_quest_data() -> void:
+	var data = {
+		"progress": quest_progress.duplicate(true)
+	}
+	Global.set_meta("quest_data", data)
+
+func record_monster_kill(_monster_name: String = "", is_boss: bool = false) -> void:
+	if is_boss:
+		_add_progress_by_type("kill_boss", 1)
+	else:
+		_add_progress_by_type("kill_monster", 1)
+
+func record_boss_kill(_boss_name: String = "", is_world_boss: bool = false) -> void:
+	_add_progress_by_type("kill_boss", 1)
+	if is_world_boss:
+		_add_progress_by_type("kill_world_boss", 1)
+
+func record_world_boss_kill() -> void:
+	_add_progress_by_type("kill_world_boss", 1)
+	_add_progress_by_type("kill_boss", 1)
+
+func record_gather(_res_type: String = "") -> void:
+	_add_progress_by_type("gather", 1)
+
+func record_craft(_craft_type: String = "") -> void:
+	_add_progress_by_type("craft", 1)
+
+func record_realm_breakthrough(realm_idx: int) -> void:
+	for q in STORY_QUESTS:
+		if q["type"] == "realm":
+			if realm_idx >= q["target"]:
+				var st = quest_progress.get(q["id"], {"current": 0, "claimed": false})
+				st["current"] = q["target"]
+				quest_progress[q["id"]] = st
+				quest_updated.emit(q["id"])
+	_save_quest_data()
+	_update_tracker_display()
+	if is_ui_open:
+		_refresh_quest_list()
+
+func _add_progress_by_type(target_type: String, amount: int) -> void:
+	var sect_mgr: Node = get_node_or_null("/root/SectManager")
+	if sect_mgr != null and sect_mgr.has_method("on_progress"):
+		sect_mgr.on_progress(target_type, amount)
+
+	var changed = false
+	for q in STORY_QUESTS:
+		if q["type"] == target_type and _is_quest_valid_for_current_realm(q):
+			var q_id = q["id"]
+			var st = quest_progress.get(q_id, {"current": 0, "claimed": false})
+			if not st.get("claimed", false) and st.get("current", 0) < q["target"]:
+				st["current"] = min(q["target"], st.get("current", 0) + amount)
+				quest_progress[q_id] = st
+				changed = true
+				quest_updated.emit(q_id)
+				if st["current"] >= q["target"]:
+					quest_completed.emit(q_id)
+					_on_quest_ready_to_claim(q)
+
+	if changed:
+		_save_quest_data()
+		_update_tracker_display()
+		if is_ui_open:
+			_refresh_quest_list()
+
+func _get_active_player() -> Node:
+	var players = get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		return players[0]
+	var scene = get_tree().current_scene
+	return scene.find_child("player", true, false) if scene else null
+
+func _notify_player_floating(p: Node, msg: String, col: Color) -> void:
+	if not is_instance_valid(p) or not p.has_method("show_floating_text"):
+		return
+	var pos: Variant = p.global_position if p is Node3D else (p.global_position + Vector2(0, -170))
+	p.show_floating_text(pos, msg, col)
+
+func _on_quest_ready_to_claim(q: Dictionary) -> void:
+	GameSFX.play("rune", -3.0)
+	var p = _get_active_player()
+	_notify_player_floating(p, "✦ Hoàn thành: " + q["name"] + "!", Color(1.0, 0.9, 0.3))
+
+func claim_reward(quest_id: String) -> bool:
+	var q = _find_quest_by_id(quest_id)
+	if q.is_empty():
+		return false
+
+	var st = quest_progress.get(quest_id, {})
+	if st.get("current", 0) < q["target"] or st.get("claimed", false):
+		return false
+
+	st["claimed"] = true
+	quest_progress[quest_id] = st
+	_save_quest_data()
+
+	# Give exp
+	var exp_reward = q.get("exp_reward", 0)
+	var stone_reward = q.get("stone_reward", 0)
+	var p = _get_active_player()
+
+	if exp_reward > 0 and p and p.has_method("add_exp"):
+		p.add_exp(exp_reward)
+
+	# Give linh thach
+	if stone_reward > 0:
+		var stone_item = {
+			"name": "Linh Thạch",
+			"type": "Linh Thạch",
+			"quality": "Hạ phẩm",
+			"count": stone_reward,
+			"stackable": true
+		}
+		if p and p.has_method("collect_item"):
+			p.collect_item(stone_item)
+		elif Global.has_method("add_item_to_inventory"):
+			Global.add_item_to_inventory(stone_item)
+
+	# Give special item
+	if q.has("item_reward") and not q["item_reward"].is_empty():
+		var it = q["item_reward"].duplicate(true)
+		if p and p.has_method("collect_item"):
+			p.collect_item(it)
+		elif Global.has_method("add_item_to_inventory"):
+			Global.add_item_to_inventory(it)
+
+	GameSFX.play("heal", -2.0)
+	_notify_player_floating(p, "✦ Nhận thưởng: +" + str(exp_reward) + " Tu Vi, +" + str(stone_reward) + " Linh Thạch!", Color(0.4, 1.0, 0.6))
+
+	quest_claimed.emit(quest_id)
+	_update_tracker_display()
+	_refresh_quest_list()
+	return true
+
+func _find_quest_by_id(q_id: String) -> Dictionary:
+	for q in STORY_QUESTS:
+		if q["id"] == q_id: return q
+	return {}
+
+# ==============================================================================
+# UI XÂY DỰNG: CỬA SỔ NHIỆM VỤ TIÊN HIỆP (GẮN LIỀN VỚI quest_manager.tscn)
+# ==============================================================================
+func toggle_quest_ui() -> void:
+	if is_ui_open:
+		close_quest_ui()
+	else:
+		open_quest_ui()
+
+func open_quest_ui() -> void:
+	is_ui_open = true
+	sync_retroactive_progress(true)
+	_update_tracker_display()
+	if is_instance_valid(ui_panel):
+		ui_panel.visible = true
+		_refresh_quest_list()
+	GameSFX.play("equip", -6.0)
+
+func close_quest_ui() -> void:
+	is_ui_open = false
+	if is_instance_valid(ui_panel):
+		ui_panel.visible = false
+	GameSFX.play("equip", -8.0)
+
+func _switch_tab(tab_name: String) -> void:
+	current_tab = tab_name
+	if is_instance_valid(btn_tab_story):
+		btn_tab_story.add_theme_color_override("font_color", Color(1.0, 0.90, 0.40) if tab_name == "story" else Color(0.70, 0.80, 0.90))
+	if is_instance_valid(btn_tab_bounty):
+		btn_tab_bounty.add_theme_color_override("font_color", Color(1.0, 0.80, 0.35) if tab_name == "bounty" else Color(0.70, 0.80, 0.90))
+	_refresh_quest_list()
+
+func _refresh_quest_list() -> void:
+	if not is_instance_valid(list_vbox):
+		return
+	for child in list_vbox.get_children():
+		child.queue_free()
+
+	if current_tab == "bounty":
+		_build_bounty_list_rows()
+		return
+
+	for q in STORY_QUESTS:
+		var q_id = q["id"]
+		var st = quest_progress.get(q_id, {"current": 0, "claimed": false})
+		var cur = st.get("current", 0)
+		var target = q["target"]
+		var claimed = st.get("claimed", false)
+		var completed = cur >= target
+
+		var card = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_bg = StyleBoxFlat.new()
+		card_bg.bg_color = Color(0.10, 0.14, 0.20, 0.90)
+		card_bg.border_color = Color(0.85, 0.75, 0.35, 0.5) if not completed else Color(0.35, 1.0, 0.65, 0.8)
+		card_bg.set_border_width_all(1)
+		card_bg.set_corner_radius_all(6)
+		card_bg.content_margin_left = 12
+		card_bg.content_margin_right = 12
+		card_bg.content_margin_top = 8
+		card_bg.content_margin_bottom = 8
+		card.add_theme_stylebox_override("panel", card_bg)
+		list_vbox.add_child(card)
+
+		var hbox = HBoxContainer.new()
+		hbox.set("theme_override_constants/separation", 14)
+		card.add_child(hbox)
+
+		var info_vbox = VBoxContainer.new()
+		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hbox.add_child(info_vbox)
+
+		# Name & Status
+		var name_lbl = Label.new()
+		name_lbl.text = q["name"]
+		name_lbl.add_theme_font_size_override("font_size", 15)
+		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45) if not completed else Color(0.45, 1.0, 0.7))
+		info_vbox.add_child(name_lbl)
+
+		var desc_lbl = Label.new()
+		desc_lbl.text = q["desc"]
+		desc_lbl.add_theme_font_size_override("font_size", 12)
+		desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.90))
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vbox.add_child(desc_lbl)
+
+		# Progress Bar
+		var prog_bar = ProgressBar.new()
+		prog_bar.custom_minimum_size = Vector2(260, 14)
+		prog_bar.max_value = target
+		prog_bar.value = cur
+		prog_bar.show_percentage = false
+		info_vbox.add_child(prog_bar)
+
+		var prog_lbl = Label.new()
+		prog_lbl.text = "Tiến độ: %d / %d" % [cur, target]
+		prog_lbl.add_theme_font_size_override("font_size", 11)
+		prog_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 1.0))
+		info_vbox.add_child(prog_lbl)
+
+		# Rewards info
+		var reward_str = "Thưởng: +%d Tu Vi, +%d Linh Thạch" % [q.get("exp_reward", 0), q.get("stone_reward", 0)]
+		if q.has("item_reward") and not q["item_reward"].is_empty():
+			reward_str += " | %s (%s)" % [q["item_reward"]["name"], q["item_reward"].get("quality", "Hạ phẩm")]
+		var reward_lbl = Label.new()
+		reward_lbl.text = reward_str
+		reward_lbl.add_theme_font_size_override("font_size", 11)
+		reward_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+		info_vbox.add_child(reward_lbl)
+
+		# Action Button
+		var btn_act = Button.new()
+		btn_act.custom_minimum_size = Vector2(140, 42)
+		btn_act.focus_mode = Control.FOCUS_NONE
+		if claimed:
+			btn_act.text = "✓ Đã Nhận"
+			btn_act.disabled = true
+			_style_gold_button(btn_act, Color(0.4, 0.4, 0.4))
+		elif completed:
+			btn_act.text = "✦ Nhận Thưởng"
+			_style_gold_button(btn_act, Color(0.95, 0.75, 0.2))
+			var captured_id = q_id
+			btn_act.pressed.connect(func(): claim_reward(captured_id))
+		else:
+			btn_act.text = "Đang Làm..."
+			btn_act.disabled = true
+			_style_gold_button(btn_act, Color(0.25, 0.35, 0.45))
+		hbox.add_child(btn_act)
+
+func _build_bounty_list_rows() -> void:
+	var b_state = Global.get_meta("bounty_state", {}) if Global.has_meta("bounty_state") else {}
+	var player_realm: int = Global.realm_index
+	for q in BOUNTY_QUESTS:
+		var q_id = q["id"]
+		var unlocked: bool = player_realm >= int(q.get("min_realm", 0))
+		var st = b_state.get(q_id, {"status": "available", "kills": 0})
+		var q_status: String = str(st.get("status", "available"))
+		var cur_kills: int = int(st.get("kills", 0))
+		var target_kills: int = int(q["target_kills"])
+		var completed: bool = (q_status == "active" and cur_kills >= target_kills)
+
+		var card = PanelContainer.new()
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_bg = StyleBoxFlat.new()
+		card_bg.bg_color = Color(0.10, 0.14, 0.20, 0.90)
+		card_bg.border_color = Color(0.35, 1.0, 0.65, 0.8) if completed else (Color(0.85, 0.75, 0.35, 0.5) if unlocked else Color(0.4, 0.4, 0.4, 0.4))
+		card_bg.set_border_width_all(1)
+		card_bg.set_corner_radius_all(6)
+		card_bg.content_margin_left = 12
+		card_bg.content_margin_right = 12
+		card_bg.content_margin_top = 8
+		card_bg.content_margin_bottom = 8
+		card.add_theme_stylebox_override("panel", card_bg)
+		list_vbox.add_child(card)
+
+		var hbox = HBoxContainer.new()
+		hbox.set("theme_override_constants/separation", 14)
+		card.add_child(hbox)
+
+		var info_vbox = VBoxContainer.new()
+		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hbox.add_child(info_vbox)
+
+		var name_lbl = Label.new()
+		name_lbl.text = "[Tông Môn %s] %s" % [q["tab"], q["title"]]
+		name_lbl.add_theme_font_size_override("font_size", 15)
+		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45) if unlocked else Color(0.6, 0.6, 0.6))
+		info_vbox.add_child(name_lbl)
+
+		var desc_lbl = Label.new()
+		desc_lbl.text = q["desc"]
+		desc_lbl.add_theme_font_size_override("font_size", 12)
+		desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.90))
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_vbox.add_child(desc_lbl)
+
+		var prog_bar = ProgressBar.new()
+		prog_bar.custom_minimum_size = Vector2(260, 14)
+		prog_bar.max_value = target_kills
+		prog_bar.value = cur_kills if q_status == "active" else 0
+		prog_bar.show_percentage = false
+		info_vbox.add_child(prog_bar)
+
+		var prog_lbl = Label.new()
+		prog_lbl.text = "Tiến độ: %d / %d" % [cur_kills if q_status == "active" else 0, target_kills]
+		prog_lbl.add_theme_font_size_override("font_size", 11)
+		prog_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 1.0))
+		info_vbox.add_child(prog_lbl)
+
+		var reward_lbl = Label.new()
+		reward_lbl.text = "Thưởng: +%d Cống Hiến, +%d %s Linh Thạch & +%d Tu Vi" % [int(q.get("reward_contrib", 25)), q["reward_stones"], q["reward_stone_qual"], q["reward_exp"]]
+		reward_lbl.add_theme_font_size_override("font_size", 11)
+		reward_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
+		info_vbox.add_child(reward_lbl)
+
+		var btn_act = Button.new()
+		btn_act.custom_minimum_size = Vector2(140, 42)
+		btn_act.focus_mode = Control.FOCUS_NONE
+		var captured_q: Dictionary = q
+		if not unlocked:
+			btn_act.text = "Chưa Mở Khóa"
+			btn_act.disabled = true
+			_style_gold_button(btn_act, Color(0.4, 0.4, 0.4))
+		elif q_status == "available":
+			btn_act.text = "Nhận Nhiệm Vụ"
+			_style_gold_button(btn_act, Color(0.4, 0.8, 1.0))
+			btn_act.pressed.connect(func():
+				_accept_bounty_from_manager(captured_q)
+			)
+		elif q_status == "active":
+			if cur_kills >= target_kills:
+				btn_act.text = "✦ Nhận Thưởng"
+				_style_gold_button(btn_act, Color(0.45, 1.0, 0.55))
+				btn_act.pressed.connect(func():
+					_claim_bounty_from_manager(captured_q)
+				)
+			else:
+				btn_act.text = "Đang Làm..."
+				btn_act.disabled = true
+				_style_gold_button(btn_act, Color(0.25, 0.35, 0.45))
+		hbox.add_child(btn_act)
+
+func _accept_bounty_from_manager(q: Dictionary) -> void:
+	if not Global.has_meta("bounty_state"):
+		Global.set_meta("bounty_state", {})
+	var state = Global.get_meta("bounty_state")
+	state[q["id"]] = {"status": "active", "kills": 0}
+	GameSFX.play("equip", -6.0)
+	var p = _get_active_player()
+	_notify_player_floating(p, "Đã nhận ủy thác: " + q["title"], Color(0.45, 0.9, 1.0))
+	_update_tracker_display()
+	_refresh_quest_list()
+
+func _claim_bounty_from_manager(q: Dictionary) -> void:
+	if not Global.has_meta("bounty_state"): return
+	var state = Global.get_meta("bounty_state")
+	state[q["id"]] = {"status": "available", "kills": 0}
+
+	var p = _get_active_player()
+
+	# Add exp & Sect Contribution
+	if p and p.has_method("add_exp"):
+		p.add_exp(int(q["reward_exp"]))
+	var sm = get_node_or_null("/root/SectManager")
+	if sm and sm.has_method("add_contribution"):
+		sm.call("add_contribution", int(q.get("reward_contrib", 25)))
+
+	# Add Linh Thach (Khóa - chống dồn tiền acc phụ)
+	var stone_item := {
+		"type": "Linh Thạch",
+		"name": q["reward_stone_qual"] + " Linh Thạch (Khóa)",
+		"quality": q["reward_stone_qual"],
+		"count": int(q["reward_stones"]),
+		"is_bound": true,
+		"stackable": true,
+		"description": "Linh thạch nhận từ nhiệm vụ [Khóa - Không thể giao dịch]."
+	}
+	if p and p.has_method("collect_item"):
+		p.collect_item(stone_item)
+	elif Global.has_method("add_item_to_inventory"):
+		Global.add_item_to_inventory(stone_item)
+
+	GameSFX.play("craft", -3.0)
+	_notify_player_floating(p, "✦ Hoàn thành: +%d Linh Thạch & +%d Tu Vi!" % [q["reward_stones"], q["reward_exp"]], Color(0.45, 1.0, 0.55))
+
+	_update_tracker_display()
+	_refresh_quest_list()
+
+# ==============================================================================
+# UI: QUEST TRACKER MINI TRÊN MÀN HÌNH HUD (TỰ ĐỘNG THU PHÓNG KÍCH THƯỚC)
+# ==============================================================================
+func _toggle_tracker_collapse() -> void:
+	is_tracker_collapsed = not is_tracker_collapsed
+	if is_instance_valid(tracker_content):
+		tracker_content.visible = not is_tracker_collapsed
+	if is_instance_valid(tracker_collapse_btn):
+		tracker_collapse_btn.text = "+" if is_tracker_collapsed else "—"
+	_update_tracker_size()
+
+func _update_tracker_size() -> void:
+	if not is_instance_valid(tracker_panel):
+		return
+	if is_instance_valid(tracker_vbox):
+		tracker_vbox.reset_size()
+	tracker_panel.reset_size()
+	# Ép offset_bottom co sát với chiều cao nội dung tối thiểu thực tế
+	var min_h = tracker_panel.get_combined_minimum_size().y
+	tracker_panel.offset_bottom = tracker_panel.offset_top + min_h
+
+func refresh_bounty_tracker() -> void:
+	_update_tracker_display()
+	if is_ui_open and current_tab == "bounty":
+		_refresh_quest_list()
+
+func refresh_sect_tracker() -> void:
+	_update_tracker_display()
+
+func _update_tracker_display() -> void:
+	# Story Quest Tracker
+	var active_story: Dictionary = {}
+	for q in STORY_QUESTS:
+		var st = quest_progress.get(q["id"], {})
+		if not st.get("claimed", false):
+			active_story = q
+			break
+	if is_instance_valid(story_track_lbl):
+		if not active_story.is_empty():
+			var cur = quest_progress.get(active_story["id"], {}).get("current", 0)
+			var status = " (Đủ nhận!)" if cur >= active_story["target"] else " (%d/%d)" % [cur, active_story["target"]]
+			story_track_lbl.text = "• " + active_story["name"] + status
+		else:
+			story_track_lbl.text = "• Cốt truyện: Đã viên mãn!"
+
+	# Sect Mission Tracker
+	var sect_mgr: Node = get_node_or_null("/root/SectManager")
+	if is_instance_valid(sect_track_lbl):
+		if sect_mgr != null and sect_mgr.has_method("get_tracker_mission_info") and sect_mgr.has_method("is_in_sect") and sect_mgr.is_in_sect():
+			var s_info: Dictionary = sect_mgr.get_tracker_mission_info()
+			if not s_info.is_empty():
+				sect_track_lbl.visible = true
+				if s_info.get("all_done", false):
+					sect_track_lbl.text = "• [Tông Môn] Đã xong hết!"
+					sect_track_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
+				elif s_info.get("ready", false):
+					sect_track_lbl.text = "• [Tông Môn] %s (Đủ nhận!)" % str(s_info["name"])
+					sect_track_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
+				else:
+					sect_track_lbl.text = "• [Tông Môn] %s (%d/%d)" % [str(s_info["name"]), int(s_info["current"]), int(s_info["target"])]
+					sect_track_lbl.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
+			else:
+				sect_track_lbl.visible = false
+		else:
+			sect_track_lbl.visible = false
+
+	# Phường Thị Bounty Tracker
+	var bounty_state: Dictionary = Global.get_meta("bounty_state", {}) if Global.has_meta("bounty_state") else {}
+	var active_bounty: Dictionary = {}
+	var active_bounty_kills: int = 0
+	for b in BOUNTY_QUESTS:
+		var b_id = b["id"]
+		if bounty_state.has(b_id) and bounty_state[b_id].get("status") == "active":
+			active_bounty = b
+			active_bounty_kills = int(bounty_state[b_id].get("kills", 0))
+			break
+
+	if is_instance_valid(bounty_track_lbl):
+		if not active_bounty.is_empty():
+			bounty_track_lbl.visible = true
+			var b_target = int(active_bounty["target_kills"])
+			var status = " (Đủ nhận!)" if active_bounty_kills >= b_target else " (%d/%d)" % [active_bounty_kills, b_target]
+			bounty_track_lbl.text = "• [Ủy Thác] " + active_bounty["title"] + status
+			bounty_track_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65) if active_bounty_kills >= b_target else Color(1.0, 0.82, 0.35))
+		else:
+			bounty_track_lbl.visible = false
+
+	_update_tracker_size()
+
+func _style_gold_button(btn: Button, accent_col: Color) -> void:
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.12, 0.18, 0.95)
+	sb.border_color = accent_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_color_override("font_color", accent_col.lerp(Color.WHITE, 0.3))
+	btn.add_theme_font_size_override("font_size", 13)

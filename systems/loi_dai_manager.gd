@@ -1,0 +1,565 @@
+extends Node3D
+class_name LoiDaiManager
+
+signal arena_started(stage_data: Dictionary)
+signal arena_ended(won: bool, stage_data: Dictionary, reward_text: String)
+
+@export var arena_radius: float = 10.5
+const ARENA_CENTER_3D: Vector3 = Vector3(13.5, 0.08, -6.5)
+const MONSTER_3D_SCENE: PackedScene = preload("res://combat/Monster3D.tscn")
+
+const REALMS: Array[String] = [
+	"Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần",
+	"Luyện Hư", "Hợp Thể", "Đại Thừa", "Độ Kiếp", "Tán Tiên",
+	"Chân Tiên", "Kim Tiên", "Đại La Kim Tiên", "Thánh Nhân"
+]
+
+const CLASSES: Array[String] = ["Kiếm Tu", "Pháp Tu", "Thể Tu", "Luyện Đan", "Luyện Khí", "Trận Pháp"]
+
+const NPC_TITLES: Array[String] = [
+	"Tán Tu Vô Danh", "Đệ Tử Ngoại Môn", "Chấp Sự Đường", "Nội Môn Tinh Anh",
+	"Chân Truyền Đệ Tử", "Hộ Pháp Trưởng Lão", "Phong Chủ Nhất Mạch", "Thái Thượng Trưởng Lão"
+]
+
+const TOP100_HERO_NAMES: Array[String] = [
+	"Độc Cô Cầu Bại", "Hoang Thiên Đế · Thạch Hạo", "Diệp Thiên Đế · Diệp Phàm",
+	"Viêm Đế · Tiêu Viêm", "Hàn Thiên Tôn · Hàn Lập", "Vương Lâm · Đạp Thiên",
+	"Mạnh Hạo · Chí Tôn", "Bạch Tiểu Thuần · Vĩnh Hằng", "Tần Vũ · Hồng Mông",
+	"Lâm Động · Vũ Tổ", "Tô Minh · Mặc Thổ", "Lý Thất Dạ · Đế Bá",
+	"Trần Bắc Huyền", "Phương Hàn · Vĩnh Sinh", "La Phong · Thôn Phệ",
+	"Cổ Nguyệt Phương Nguyên", "Từ Khuyết · Tạc Thiên", "Ninh Khuyết · Thư Viện",
+	"Kỷ Ninh · Mãng Hoang", "Tần Mục · Mục Thần"
+]
+
+var stages: Array[Dictionary] = []
+var pvp_opponents: Array[Dictionary] = []
+var top100_leaderboard: Array[Dictionary] = []
+var is_match_running: bool = false
+var is_pvp_match: bool = false
+var current_stage: Dictionary = {}
+var current_opponent_3d: Node3D = null
+var active_player_3d: Node3D = null
+var arena_ring_mesh: MeshInstance3D = null
+var pre_match_hp: int = 100
+var pre_match_mp: int = 100
+
+func _ready() -> void:
+	add_to_group("loi_dai_manager")
+	_build_3d_arena_ring()
+	_generate_42_stages()
+	_generate_top100_leaderboard()
+	refresh_pvp_opponents()
+
+func _build_3d_arena_ring() -> void:
+	arena_ring_mesh = MeshInstance3D.new()
+	arena_ring_mesh.name = "LoiDai3DRing"
+	var torus := TorusMesh.new()
+	torus.inner_radius = 6.2
+	torus.outer_radius = 6.55
+	arena_ring_mesh.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.82, 0.25, 0.75)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.78, 0.22)
+	mat.emission_energy_multiplier = 1.6
+	arena_ring_mesh.material_override = mat
+	add_child(arena_ring_mesh)
+	arena_ring_mesh.global_position = ARENA_CENTER_3D
+	arena_ring_mesh.visible = false
+
+func _process(_delta: float) -> void:
+	if not is_match_running:
+		return
+	if is_instance_valid(active_player_3d):
+		var cur_hp: int = int(active_player_3d.get("current_hp"))
+		var cur_st: int = int(active_player_3d.get("current_state"))
+		if cur_hp <= 0 or cur_st == 9:
+			# Người chơi bại trận trên Lôi Đài -> Hồi phục ngay không để chết ngoài map
+			active_player_3d.set("current_hp", maxi(1, pre_match_hp))
+			active_player_3d.set("current_mp", maxi(1, pre_match_mp))
+			active_player_3d.set("current_state", 0)
+			active_player_3d.set("is_busy", false)
+			_finish_3d_arena_match(false)
+
+func _generate_42_stages() -> void:
+	stages.clear()
+	var sub_layers: Array[int] = [3, 6, 9]
+	var tier_names: Array[String] = ["Sơ Kỳ", "Trung Kỳ", "Đỉnh Phong"]
+	var diff_mults: Array[float] = [0.85, 1.0, 1.22]
+
+	var pill_pool: Array[Dictionary] = [
+		{"sub_name": "Cuồng Lực Đan", "stat": "perm_atk",       "base": 1.0},
+		{"sub_name": "Kim Cang Đan",  "stat": "perm_def",       "base": 1.0},
+		{"sub_name": "Tụ Khí Đan",    "stat": "perm_atk_speed", "base": 0.02},
+		{"sub_name": "Thần Hành Đan", "stat": "perm_speed",     "base": 5.0}
+	]
+	var exp_map: Dictionary = {
+		"Hạ phẩm": 50, "Trung phẩm": 150, "Thượng phẩm": 450, "Cực phẩm": 1200,
+		"Tiên phẩm": 4000, "Hậu Thiên Linh Bảo": 12000, "Tiên Thiên Linh Bảo": 36000, "Thánh Khí": 100000
+	}
+
+	var stage_id: int = 1
+	for r_idx in range(REALMS.size()):
+		var stage_realm: String = "Hạ Giới" if r_idx <= 4 else ("Thượng Giới" if r_idx <= 8 else "Tiên Giới")
+		var q_idx: int = clampi(int(round(float(r_idx) * float(Global.QUALITY_TIERS.size() - 1) / float(REALMS.size() - 1))), 0, Global.QUALITY_TIERS.size() - 1)
+		var realm_quality: String = Global.clamp_quality_to_realm(Global.QUALITY_TIERS[q_idx], stage_realm)
+
+		for t_idx in range(3):
+			var cls: String = CLASSES[(stage_id - 1) % CLASSES.size()]
+			var sub_l: int = sub_layers[t_idx]
+			var title_idx: int = mini(int(floor(float(r_idx) / 2.0)), NPC_TITLES.size() - 1)
+			var title_prefix: String = NPC_TITLES[title_idx]
+			var stone_reward: int = (stage_id * 35) + int(pow(r_idx + 1, 2) * 25)
+			var exp_reward: int = (stage_id * 45) + int(pow(r_idx + 1, 2) * 30)
+
+			var perm_reward: Dictionary = {}
+			var cong_phap_reward: Dictionary = {}
+			if t_idx == 2:
+				var pill_cfg: Dictionary = pill_pool[r_idx % pill_pool.size()]
+				var stat_key: String = pill_cfg["stat"]
+				var mult: float = Global.CRAFT_STAT_SCALES.get(realm_quality, 1.0)
+				var raw_val: float = float(pill_cfg["base"]) * mult
+				var final_val: Variant
+				if stat_key == "perm_atk_speed":
+					final_val = snappedf(raw_val, 0.01)
+				else:
+					final_val = int(round(raw_val))
+				var pill_exp: int = exp_map.get(realm_quality, 50)
+
+				var stat_desc: String = ""
+				match stat_key:
+					"perm_atk": stat_desc = "+%d ATK vĩnh viễn & +%d Tu Vi" % [int(final_val), pill_exp]
+					"perm_def": stat_desc = "+%d DEF vĩnh viễn & +%d Tu Vi" % [int(final_val), pill_exp]
+					"perm_atk_speed": stat_desc = "+%.2f Tốc Đánh vĩnh viễn & +%d Tu Vi" % [float(final_val), pill_exp]
+					"perm_speed": stat_desc = "+%d Tốc Chạy vĩnh viễn & +%d Tu Vi" % [int(final_val), pill_exp]
+
+				perm_reward = {
+					"type": "Đan Dược",
+					"name": "%s %s" % [realm_quality, pill_cfg["sub_name"]],
+					"quality": realm_quality,
+					"exp_gain": pill_exp,
+					"stat_label": stat_desc,
+					stat_key: final_val
+				}
+				cong_phap_reward = VatPham.create_cong_phap(realm_quality, "", stage_realm)
+
+			stages.append({
+				"id": stage_id,
+				"floor_name": "Tầng %d - %s (%s)" % [stage_id, REALMS[r_idx], tier_names[t_idx]],
+				"name": "%s · %s" % [title_prefix, cls],
+				"class": cls,
+				"realm_index": r_idx,
+				"sub_layer": sub_l,
+				"realm_text": "%s Tầng %d" % [REALMS[r_idx], sub_l],
+				"diff_mult": diff_mults[t_idx],
+				"reward_quality": realm_quality,
+				"stone_reward": stone_reward,
+				"exp_reward": exp_reward,
+				"perm_item": perm_reward,
+				"cong_phap_item": cong_phap_reward
+			})
+			stage_id += 1
+
+# Xây dựng Bảng Xếp Hạng Top 100 Đấu Pháp Đài với phần thưởng Linh Thạch tăng dần từ Hạng 100 -> Hạng 1
+func _generate_top100_leaderboard() -> void:
+	top100_leaderboard.clear()
+	for rank_num in range(1, 101):
+		var step: int = 101 - rank_num # 1..100
+		var r_idx: int = clampi(int(floor(float(step - 1) * float(REALMS.size()) / 100.0)), 0, REALMS.size() - 1)
+		var sub_l: int = clampi(1 + ((step - 1) % 9), 1, 9)
+		var cls: String = CLASSES[rank_num % CLASSES.size()]
+		var hero_name: String
+		if rank_num <= TOP100_HERO_NAMES.size():
+			hero_name = TOP100_HERO_NAMES[rank_num - 1]
+		else:
+			var t_idx: int = clampi(int(floor(float(r_idx) / 2.0)), 0, NPC_TITLES.size() - 1)
+			hero_name = "%s · Đạo Hiệu #%d" % [NPC_TITLES[t_idx], rank_num]
+
+		var reward_info: Dictionary = Global.get_top100_rank_reward(rank_num)
+		var opp_pts: int = 1000 + step * 25
+		var diff: float = 0.80 + float(step) * 0.018
+
+		var entry: Dictionary = {
+			"id": 1000 + rank_num,
+			"is_pvp": true,
+			"top_rank": rank_num,
+			"is_player_snapshot": false,
+			"floor_name": "%s · %d Danh Vọng" % [reward_info["title"], opp_pts],
+			"name": hero_name,
+			"class": cls,
+			"character_class": cls,
+			"realm_index": r_idx,
+			"sub_layer": sub_l,
+			"realm_text": "%s Tầng %d" % [REALMS[r_idx], sub_l],
+			"diff_mult": diff,
+			"pvp_points": opp_pts,
+			"win_points": 20 + int(floor(float(step) / 4.0)),
+			"lose_points": 12,
+			"reward_quality": reward_info["quality"],
+			"stone_reward": reward_info["match_stones"],
+			"daily_stone_reward": reward_info["daily_stones"],
+			"exp_reward": 100 + step * 35
+		}
+
+		# Nếu Hạng này đã bị Người Chơi đánh thắng và chiếm giữ, thay thế bằng thông tin & chỉ số lúc chiến thắng
+		if Global.pvp_top100_records.has(str(rank_num)):
+			var snap: Dictionary = Global.pvp_top100_records[str(rank_num)]
+			entry["is_player_snapshot"] = true
+			entry["name"] = str(snap.get("holder_name", Global.player_name))
+			entry["class"] = str(snap.get("class", cls))
+			entry["character_class"] = str(snap.get("character_class", entry["class"]))
+			entry["model_path"] = str(snap.get("model_path", ""))
+			entry["realm_index"] = int(snap.get("realm_index", r_idx))
+			entry["sub_layer"] = int(snap.get("sub_layer", sub_l))
+			entry["realm_text"] = str(snap.get("realm_text", entry["realm_text"]))
+			entry["snapshot_max_hp"] = int(snap.get("snapshot_max_hp", 0))
+			entry["snapshot_atk"] = int(snap.get("snapshot_atk", 0))
+			entry["snapshot_def"] = int(snap.get("snapshot_def", 0))
+			entry["snapshot_atk_speed"] = float(snap.get("snapshot_atk_speed", 1.0))
+			entry["pvp_points"] = int(snap.get("pvp_points", opp_pts))
+			entry["captured_time"] = str(snap.get("captured_time", ""))
+			entry["floor_name"] = "%s · Đài Chủ Trấn Giữ (%d Danh Vọng)" % [reward_info["title"], int(entry["pvp_points"])]
+
+		top100_leaderboard.append(entry)
+
+# Tạo danh sách 6 đối thủ PvP trong Top 100 ngay phía trên thứ hạng hiện tại để người chơi leo hạng nhận thưởng tăng dần
+func refresh_pvp_opponents() -> void:
+	_generate_top100_leaderboard()
+	pvp_opponents.clear()
+	var my_rank: int = clampi(Global.pvp_top_rank, 1, 100)
+	var candidate_ranks: Array[int] = []
+	var offsets: Array[int] = [1, 3, 6, 10, 15, 22]
+	for off in offsets:
+		var target_r: int = maxi(1, my_rank - off)
+		if not (target_r in candidate_ranks):
+			candidate_ranks.append(target_r)
+	# Bổ sung nếu ở gần Top 1
+	for r_fill in [1, 2, 3, 4, 5, 6]:
+		if candidate_ranks.size() < 6 and not (r_fill in candidate_ranks):
+			candidate_ranks.append(r_fill)
+	candidate_ranks.sort()
+	candidate_ranks.reverse() # Hiển thị từ hạng dễ tới hạng cao
+
+	for r_num in candidate_ranks:
+		var entry: Dictionary = top100_leaderboard[clampi(r_num - 1, 0, top100_leaderboard.size() - 1)].duplicate(true)
+		pvp_opponents.append(entry)
+
+func start_top100_rank_challenge(rank_num: int) -> void:
+	if is_match_running:
+		return
+	_generate_top100_leaderboard()
+	var idx: int = clampi(rank_num - 1, 0, top100_leaderboard.size() - 1)
+	is_pvp_match = true
+	_begin_arena_match(top100_leaderboard[idx])
+
+func can_claim_daily_top100_reward() -> bool:
+	var today: String = Time.get_date_string_from_system()
+	return Global.pvp_daily_top100_claimed_date != today
+
+func claim_daily_top100_reward() -> Dictionary:
+	if not can_claim_daily_top100_reward():
+		return {"ok": false, "msg": "Hôm nay bạn đã nhận Bổng Lộc Top 100 rồi! Hãy quay lại vào ngày mai."}
+	var info: Dictionary = Global.get_top100_rank_reward(Global.pvp_top_rank)
+	var stones: int = int(info["daily_stones"])
+	var qual: String = str(info["quality"])
+	var added: bool = _give_reward_item({
+		"name": "%s Linh Thạch" % qual,
+		"type": "Linh Thạch",
+		"quality": qual,
+		"count": stones,
+		"stackable": true,
+		"stat_label": "Bổng lộc BXH Top 100 Đấu Pháp Đài (Hạng #%d)." % int(info["rank"])
+	})
+	if not added:
+		return {"ok": false, "msg": "Túi đồ đã đầy! Hãy dọn túi trước khi nhận Bổng Lộc Top 100."}
+	Global.pvp_daily_top100_claimed_date = Time.get_date_string_from_system()
+	GameSFX.play("heal", -1.0)
+	return {
+		"ok": true,
+		"msg": "✦ Đã nhận Bổng Lộc Top 100 (Hạng #%d): +%d %s Linh Thạch! ✦" % [int(info["rank"]), stones, qual]
+	}
+
+func get_stage_reward_preview(stage_data: Dictionary) -> Dictionary:
+	var q: String = str(stage_data.get("reward_quality", "Hạ phẩm"))
+	var stones: int = int(stage_data.get("stone_reward", 50))
+	var exp_val: int = int(stage_data.get("exp_reward", 50))
+	var perm: Dictionary = stage_data.get("perm_item", {})
+	var cong_phap: Dictionary = stage_data.get("cong_phap_item", {})
+
+	var first_text: String = "Lần đầu: %d Linh Thạch [%s] + %d Tu Vi" % [stones, q, exp_val]
+	if not perm.is_empty():
+		first_text += "\n★ Đan Dược: %s (%s)" % [perm.get("name", ""), perm.get("stat_label", "")]
+	if not cong_phap.is_empty():
+		first_text += "\n📜 Công Pháp Tầng Lớn: %s (%s)" % [cong_phap.get("name", ""), cong_phap.get("stat_label", "")]
+
+	var repeat_text: String = "Đánh lại: %d Linh Thạch [%s] + %d Tu Vi" % [int(stones * 0.45), q, int(exp_val * 0.45)]
+	return {
+		"quality": q,
+		"first_clear_text": first_text,
+		"repeat_clear_text": repeat_text,
+		"has_perm_pill": not perm.is_empty() or not cong_phap.is_empty()
+	}
+
+func get_highest_cleared() -> int:
+	return Global.arena_highest_cleared
+
+func get_daily_attempts() -> int:
+	var today: String = Time.get_date_string_from_system()
+	if Global.arena_last_reset_date != today:
+		Global.arena_last_reset_date = today
+		Global.arena_daily_attempts = 3
+	return Global.arena_daily_attempts
+
+func start_challenge(stage_id: int) -> void:
+	if is_match_running: return
+	var is_repeat: bool = stage_id <= get_highest_cleared()
+	if is_repeat and get_daily_attempts() <= 0:
+		return
+
+	var idx: int = clampi(stage_id - 1, 0, stages.size() - 1)
+	is_pvp_match = false
+	_begin_arena_match(stages[idx])
+
+func start_pvp_challenge(pvp_idx: int) -> void:
+	if is_match_running or pvp_opponents.is_empty(): return
+	var idx: int = clampi(pvp_idx, 0, pvp_opponents.size() - 1)
+	is_pvp_match = true
+	_begin_arena_match(pvp_opponents[idx])
+
+func _begin_arena_match(stage_dict: Dictionary) -> void:
+	current_stage = stage_dict
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty(): return
+	var p_node: Node = players[0]
+	if p_node is Node3D:
+		_spawn_3d_arena_opponent_and_duel(p_node as Node3D, stage_dict)
+
+func _give_reward_item(item_dict: Dictionary) -> bool:
+	var scene := get_tree().current_scene
+	var char_ui = scene.find_child("CharacterUI", true, false) if scene else null
+	if char_ui and char_ui.has_method("add_item"):
+		return char_ui.add_item(item_dict)
+	return Global.add_item_to_inventory(item_dict)
+
+# Triệu hồi trực tiếp NPC Tu Sĩ Thủ Đài 3D lên Lôi Đài để giao chiến thực tế với người chơi
+func _spawn_3d_arena_opponent_and_duel(player3d: Node3D, stage_dict: Dictionary) -> void:
+	var scene := get_tree().current_scene
+	if not scene or not MONSTER_3D_SCENE:
+		return
+
+	if is_instance_valid(current_opponent_3d):
+		current_opponent_3d.queue_free()
+		current_opponent_3d = null
+
+	is_match_running = true
+	active_player_3d = player3d
+	pre_match_hp = maxi(1, int(player3d.get("current_hp")))
+	pre_match_mp = maxi(1, int(player3d.get("current_mp")))
+
+	# Đưa người chơi vào Lôi Đài Tiên Thành và hồi đầy HP/MP trước khi khai chiến
+	if player3d.get("is_flying") == true and player3d.has_method("toggle_flight"):
+		player3d.call("toggle_flight")
+	if player3d.get("is_meditating") == true and player3d.has_method("stop_meditation"):
+		player3d.call("stop_meditation")
+
+	player3d.set("is_in_arena", true)
+	player3d.set("current_hp", int(player3d.get("MAX_HP")))
+	player3d.set("current_mp", int(player3d.get("MAX_MP")))
+	var player_duel_pos: Vector3 = ARENA_CENTER_3D + Vector3(-2.6, 0.15, 1.4)
+	var opp_duel_pos: Vector3 = ARENA_CENTER_3D + Vector3(2.8, 0.15, -1.6)
+	player3d.global_position = player_duel_pos
+	if player3d.has_method("face_target_pos"):
+		player3d.call("face_target_pos", opp_duel_pos)
+
+	if is_instance_valid(arena_ring_mesh):
+		arena_ring_mesh.global_position = ARENA_CENTER_3D
+		arena_ring_mesh.visible = true
+
+	var opp := MONSTER_3D_SCENE.instantiate() as CharacterBody3D
+	opp.name = "ArenaOpponent3D"
+	scene.add_child(opp)
+	opp.global_position = opp_duel_pos
+	opp.set("spawn_pos", opp_duel_pos)
+	if opp.has_method("setup_as_arena_opponent"):
+		opp.call("setup_as_arena_opponent", stage_dict)
+	if opp.has_signal("arena_opponent_defeated"):
+		opp.connect("arena_opponent_defeated", _on_3d_opponent_defeated, CONNECT_ONE_SHOT)
+
+	current_opponent_3d = opp
+	player3d.set("current_target", opp)
+	SkillVFX3D.spawn_explosion(scene, opp_duel_pos + Vector3(0, 1.0, 0), Color(1.0, 0.82, 0.25), 2.5)
+
+	arena_started.emit(stage_dict)
+	GameSFX.play("sword", -2.0)
+
+	if player3d.has_method("show_floating_text"):
+		player3d.call(
+			"show_floating_text",
+			player3d.global_position + Vector3(0, 2.5, 0),
+			"⚔ LÔI ĐÀI KHAI CHIẾN: Hãy xuất chiêu đánh bại %s! ⚔" % str(stage_dict.get("name", "Thủ Đài Tu Sĩ")),
+			Color(1.0, 0.88, 0.35)
+		)
+
+func _capture_player_combat_snapshot(player3d: Node3D, rank_num: int) -> Dictionary:
+	var r_idx: int = clampi(int(player3d.get("realm_index")) if is_instance_valid(player3d) else Global.realm_index, 0, REALMS.size() - 1)
+	var sub_l: int = clampi(int(player3d.get("sub_layer")) if is_instance_valid(player3d) else Global.sub_layer, 1, 9)
+	var char_cls_full: String = str(player3d.get("character_class")) if is_instance_valid(player3d) else Global.selected_class
+	var base_cls: String = str(player3d.call("get_base_class")) if (is_instance_valid(player3d) and player3d.has_method("get_base_class")) else Global.selected_class
+	var snap_hp: int = maxi(100, int(player3d.get("MAX_HP")) if is_instance_valid(player3d) else 250)
+	var snap_atk: int = maxi(15, int(player3d.call("get_total_atk")) if (is_instance_valid(player3d) and player3d.has_method("get_total_atk")) else 30)
+	var snap_def: int = maxi(5, int(player3d.call("get_total_def")) if (is_instance_valid(player3d) and player3d.has_method("get_total_def")) else 12)
+	var snap_spd: float = snappedf(float(player3d.call("get_total_atk_speed")) if (is_instance_valid(player3d) and player3d.has_method("get_total_atk_speed")) else 1.0, 0.01)
+
+	return {
+		"rank": rank_num,
+		"is_player_snapshot": true,
+		"holder_name": Global.player_name if not Global.player_name.is_empty() else "Đạo Hữu",
+		"class": base_cls,
+		"character_class": char_cls_full,
+		"realm_index": r_idx,
+		"sub_layer": sub_l,
+		"realm_text": "%s Tầng %d" % [REALMS[r_idx], sub_l],
+		"snapshot_max_hp": snap_hp,
+		"snapshot_atk": snap_atk,
+		"snapshot_def": snap_def,
+		"snapshot_atk_speed": snap_spd,
+		"pvp_points": Global.pvp_points,
+		"captured_time": Time.get_datetime_string_from_system()
+	}
+
+func _on_3d_opponent_defeated(_opp: Node3D) -> void:
+	if not is_match_running:
+		return
+	_finish_3d_arena_match(true)
+
+func on_player_defeated() -> void:
+	if not is_match_running:
+		return
+	_finish_3d_arena_match(false)
+
+func _finish_3d_arena_match(won: bool) -> void:
+	if not is_match_running:
+		return
+	is_match_running = false
+	if is_instance_valid(arena_ring_mesh):
+		arena_ring_mesh.visible = false
+	if is_instance_valid(current_opponent_3d) and not won:
+		current_opponent_3d.queue_free()
+	current_opponent_3d = null
+
+	var player3d: Node3D = active_player_3d
+	if not is_instance_valid(player3d):
+		var players := get_tree().get_nodes_in_group("player")
+		if not players.is_empty() and players[0] is Node3D:
+			player3d = players[0] as Node3D
+
+	if is_instance_valid(player3d):
+		player3d.set("is_in_arena", false)
+		if not won:
+			player3d.set("current_state", 0)
+			player3d.set("current_hp", maxi(1, int(player3d.get("MAX_HP"))))
+			player3d.set("current_mp", maxi(1, int(player3d.get("MAX_MP"))))
+			if player3d.has_method("update_player_overhead_ui"):
+				player3d.call("update_player_overhead_ui")
+			if player3d.has_method("save_data_to_global"):
+				player3d.call("save_data_to_global")
+
+	var stage_dict: Dictionary = current_stage
+	if is_pvp_match:
+		if won:
+			GameSFX.play("heal", -1.0)
+			var opp_rank: int = clampi(int(stage_dict.get("top_rank", Global.pvp_top_rank)), 1, 100)
+			var old_rank: int = Global.pvp_top_rank
+			var gain_pts: int = int(stage_dict.get("win_points", 25))
+			Global.pvp_points += gain_pts
+			Global.pvp_wins += 1
+
+			if opp_rank < Global.pvp_top_rank:
+				Global.pvp_top_rank = opp_rank
+
+			# Lưu chỉ số sức mạnh tại thời điểm chiến thắng và thay thế vào đúng Hạng vừa đánh bại (VD: Hạng 50)
+			var snap_record: Dictionary = _capture_player_combat_snapshot(player3d, opp_rank)
+			Global.record_pvp_top100_occupation(opp_rank, snap_record)
+
+			var rank_reward: Dictionary = Global.get_top100_rank_reward(Global.pvp_top_rank)
+			var stones: int = int(rank_reward["match_stones"])
+			var reward_q: String = str(rank_reward["quality"])
+			var exp_gain_pvp: int = int(stage_dict.get("exp_reward", 150))
+
+			_give_reward_item({
+				"name": reward_q + " Linh Thạch",
+				"type": "Linh Thạch",
+				"quality": reward_q,
+				"count": stones,
+				"stackable": true,
+				"stat_label": "Phần thưởng Top 100 Đấu Pháp Đài (Hạng #%d)." % Global.pvp_top_rank
+			})
+			if is_instance_valid(player3d) and player3d.has_method("add_exp"):
+				player3d.call("add_exp", exp_gain_pvp)
+			if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
+				player3d.call("save_data_to_global")
+
+			var rank_up_str: String = " (Chiếm Đài Hạng #%d!)" % opp_rank if opp_rank <= old_rank else " (Hạng #%d)" % Global.pvp_top_rank
+			var msg := "👑 ĐẮC THẮNG PVP%s [Lưu Phân Thân HP:%d · ATK:%d · DEF:%d] | +%d %s Linh Thạch" % [
+				rank_up_str, int(snap_record["snapshot_max_hp"]), int(snap_record["snapshot_atk"]), int(snap_record["snapshot_def"]),
+				stones, reward_q
+			]
+			if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
+				player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), msg, Color(0.35, 1.0, 0.75))
+			refresh_pvp_opponents()
+			arena_ended.emit(true, stage_dict, msg)
+			return
+		else:
+			GameSFX.play("slam", -3.0)
+			var loss_pts: int = int(stage_dict.get("lose_points", 12))
+			Global.pvp_points = max(800, Global.pvp_points - loss_pts)
+			Global.pvp_losses += 1
+			var msg := "Thất bại PvP! -%d Danh Vọng (Hãy nâng cấp cảnh giới hoặc trang bị)" % loss_pts
+			if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
+				player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), msg, Color(1.0, 0.35, 0.35))
+			arena_ended.emit(false, stage_dict, msg)
+		refresh_pvp_opponents()
+		return
+
+	if won:
+		GameSFX.play("heal", -1.0)
+		var cleared: int = get_highest_cleared()
+		var stage_id: int = int(stage_dict.get("id", 1))
+		var is_first_clear: bool = stage_id > cleared
+		var stones: int = int(stage_dict.get("stone_reward", 50))
+		var exp_gain: int = int(stage_dict.get("exp_reward", 50))
+		if not is_first_clear:
+			stones = int(stones * 0.45)
+			exp_gain = int(exp_gain * 0.45)
+			Global.arena_daily_attempts = max(0, get_daily_attempts() - 1)
+		else:
+			Global.arena_highest_cleared = stage_id
+
+		var reward_q: String = str(stage_dict.get("reward_quality", "Hạ phẩm"))
+		if stones > 0:
+			_give_reward_item({"name": reward_q + " Linh Thạch", "type": "Linh Thạch", "quality": reward_q, "count": stones, "stackable": true})
+		if is_instance_valid(player3d) and player3d.has_method("add_exp"):
+			player3d.call("add_exp", exp_gain)
+
+		var perm_item: Dictionary = stage_dict.get("perm_item", {})
+		if is_first_clear and not perm_item.is_empty():
+			var pill_to_add: Dictionary = perm_item.duplicate(true)
+			pill_to_add["count"] = 1
+			pill_to_add["stackable"] = true
+			_give_reward_item(pill_to_add)
+
+		var cong_phap: Dictionary = stage_dict.get("cong_phap_item", {})
+		if is_first_clear and not cong_phap.is_empty():
+			_give_reward_item(cong_phap.duplicate(true))
+
+		var summary := "VƯỢT TẦNG %d! +%d %s Linh Thạch, +%d Tu Vi" % [stage_id, stones, reward_q, exp_gain]
+		if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
+			player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), summary, Color.GOLD)
+		arena_ended.emit(true, stage_dict, summary)
+	else:
+		GameSFX.play("slam", -3.0)
+		var summary := "Khiêu chiến Tầng %d thất bại! Hãy nâng cấp Tu Vi & Pháp Bảo." % int(stage_dict.get("id", 1))
+		if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
+			player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), summary, Color(1.0, 0.35, 0.35))
+		arena_ended.emit(false, stage_dict, summary)

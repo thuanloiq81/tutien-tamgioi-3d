@@ -1,0 +1,16 @@
+.git/
+.godot/
+.env
+.env.*
+.tmp.driveupload/
+.tmp.drivedownload/
+_backup_2d_old/
+export/
+export_templates/
+tools/net_qa_logs/
+*.apk
+*.exe
+*.blend
+*.blend1
+*.tmp
+*.log

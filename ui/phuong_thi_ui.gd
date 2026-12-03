@@ -1,0 +1,817 @@
+extends CanvasLayer
+
+@export var open_hotkey: Key = KEY_M
+
+@onready var panel: Panel = $Panel
+@onready var title_label: Label = $Panel/VBoxContainer/Header/TitleLabel
+@onready var btn_close: Button = $Panel/VBoxContainer/Header/BtnClose
+@onready var header_info_label: Label = $Panel/VBoxContainer/InfoLabel
+@onready var mode_bar: HBoxContainer = $Panel/VBoxContainer/ModeBar
+@onready var btn_mode_shop: Button = $Panel/VBoxContainer/ModeBar/BtnModeShop
+@onready var btn_mode_bounty: Button = $Panel/VBoxContainer/ModeBar/BtnModeBounty
+@onready var btn_sell_junk: Button = $Panel/VBoxContainer/ModeBar/BtnSellJunk
+@onready var btn_realm_ha: Button = $Panel/VBoxContainer/RealmBar/BtnRealmHa
+@onready var btn_realm_thuong: Button = $Panel/VBoxContainer/RealmBar/BtnRealmThuong
+@onready var btn_realm_tien: Button = $Panel/VBoxContainer/RealmBar/BtnRealmTien
+@onready var list_container: VBoxContainer = $Panel/VBoxContainer/ScrollContainer/ListContainer
+@onready var status_label: Label = $Panel/VBoxContainer/StatusLabel
+
+const SHOP_ITEMS: Array[Dictionary] = VatPham.SHOP_ITEMS
+
+const BOUNTY_QUESTS: Array[Dictionary] = [
+	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 40, "reward_stone_qual": "Hạ phẩm", "reward_exp": 300},
+	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 130, "reward_stone_qual": "Trung phẩm", "reward_exp": 1000},
+	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 280, "reward_stone_qual": "Thượng phẩm", "reward_exp": 4500},
+	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 750, "reward_stone_qual": "Cực phẩm", "reward_exp": 12000},
+	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 1500, "reward_stone_qual": "Tiên phẩm", "reward_exp": 40000},
+	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 3600, "reward_stone_qual": "Tiên phẩm", "reward_exp": 100000}
+]
+
+var mode_buttons: Dictionary = {}
+var realm_buttons: Dictionary = {}
+var current_mode: String = "shop"
+var current_realm_tab: String = "Hạ Giới"
+var is_npc_locked_mode: bool = false
+const REFRESH_SHOP_COST: int = 50
+const MAX_SELL_SLOTS: int = 12
+const SELL_BASE_PRICES: Dictionary = {
+	"Hạ phẩm": 10,
+	"Trung phẩm": 28,
+	"Thượng phẩm": 75,
+	"Cực phẩm": 210,
+	"Tiên phẩm": 580,
+	"Hậu Thiên Linh Bảo": 1300,
+	"Tiên Thiên Linh Bảo": 2900,
+	"Thánh Khí": 6500
+}
+var staged_sell_indices: Array[int] = []
+var dynamic_cong_phap_stock: Dictionary = {"Hạ Giới": [], "Thượng Giới": [], "Tiên Giới": []}
+var btn_refresh_shop: Button = null
+
+func _ready() -> void:
+	visible = true
+	panel.visible = false
+	mode_buttons = {"shop": btn_mode_shop, "bounty": btn_mode_bounty, "sell": btn_sell_junk}
+	realm_buttons = {"Hạ Giới": btn_realm_ha, "Thượng Giới": btn_realm_thuong, "Tiên Giới": btn_realm_tien}
+
+	apply_ancient_ui_styling()
+
+	if btn_close: btn_close.pressed.connect(close_panel)
+	if btn_mode_shop: btn_mode_shop.pressed.connect(func(): current_mode = "shop"; staged_sell_indices.clear(); GameSFX.play("equip", -7.0); refresh_ui())
+	if btn_mode_bounty: btn_mode_bounty.pressed.connect(func(): current_mode = "bounty"; staged_sell_indices.clear(); GameSFX.play("equip", -7.0); refresh_ui())
+	if btn_sell_junk:
+		btn_sell_junk.text = "💰 Bán Đồ Cho NPC"
+		btn_sell_junk.pressed.connect(func():
+			current_mode = "sell"
+			GameSFX.play("equip", -7.0)
+			refresh_ui()
+		)
+
+	if mode_bar:
+		var btn_ex := mode_bar.get_node_or_null("BtnExchangeJade") as Button
+		if not btn_ex:
+			btn_ex = Button.new()
+			btn_ex.name = "BtnExchangeJade"
+			mode_bar.add_child(btn_ex)
+		btn_ex.text = "💎 Đổi Tiên Ngọc"
+		btn_ex.custom_minimum_size = Vector2(145, 36)
+		_apply_gold_button_style(btn_ex, false)
+		btn_ex.pressed.connect(func():
+			current_mode = "exchange"
+			GameSFX.play("equip", -7.0)
+			refresh_ui()
+		)
+		mode_buttons["exchange"] = btn_ex
+
+		btn_refresh_shop = mode_bar.get_node_or_null("BtnRefreshShop") as Button
+		if not btn_refresh_shop:
+			btn_refresh_shop = Button.new()
+			btn_refresh_shop.name = "BtnRefreshShop"
+			mode_bar.add_child(btn_refresh_shop)
+		btn_refresh_shop.text = "Làm Mới Sạp (%d LT)" % REFRESH_SHOP_COST
+		btn_refresh_shop.custom_minimum_size = Vector2(170, 36)
+		_apply_gold_button_style(btn_refresh_shop, false)
+		btn_refresh_shop.pressed.connect(func():
+			if _count_all_linh_thach() < REFRESH_SHOP_COST:
+				GameSFX.play("slam", -6.0)
+				status_label.text = "Không đủ %d Linh Thạch để làm mới sạp!" % REFRESH_SHOP_COST
+				status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+				return
+			_spend_linh_thach(REFRESH_SHOP_COST)
+			refresh_cong_phap_stock()
+			GameSFX.play("craft", -4.0)
+			refresh_ui()
+			status_label.text = "Đã tiêu %d Linh Thạch để làm mới ngẫu nhiên sạp Công Pháp!" % REFRESH_SHOP_COST
+			status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.6))
+		)
+
+	refresh_cong_phap_stock()
+
+	for r_tab in realm_buttons.keys():
+		var btn: Button = realm_buttons[r_tab]
+		if btn:
+			var captured: String = r_tab
+			btn.pressed.connect(func(): current_realm_tab = captured; GameSFX.play("equip", -7.0); refresh_ui())
+
+func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
+	UITheme.apply_gold_button(btn, is_primary)
+
+func _make_card_style(border_col: Color, border_w: int = 1) -> StyleBoxFlat:
+	return UITheme.make_card_style(border_col, border_w)
+
+func apply_ancient_ui_styling() -> void:
+	UITheme.apply_ancient_window(panel, Vector2(720, 500))
+
+	var vbox = panel.get_node_or_null("VBoxContainer") as VBoxContainer
+	if vbox:
+		vbox.add_theme_constant_override("separation", 8)
+
+	if title_label:
+		title_label.text = "✦ THIÊN CƠ PHƯỜNG THỊ ✦"
+		title_label.add_theme_font_size_override("font_size", 16)
+		title_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+
+	if btn_close:
+		btn_close.text = "✕"
+		btn_close.custom_minimum_size = Vector2(32, 28)
+		UITheme.apply_gold_button(btn_close, false)
+
+	if header_info_label:
+		header_info_label.add_theme_font_size_override("font_size", 12)
+		header_info_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+
+	for b in [btn_mode_shop, btn_mode_bounty, btn_sell_junk, btn_realm_ha, btn_realm_thuong, btn_realm_tien]:
+		if b:
+			b.custom_minimum_size = Vector2(120, 32)
+			b.add_theme_font_size_override("font_size", 11)
+			_apply_gold_button_style(b, b == btn_sell_junk)
+
+	if list_container:
+		list_container.add_theme_constant_override("separation", 6)
+
+	if status_label:
+		status_label.add_theme_font_size_override("font_size", 12)
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+
+func _get_bounty_state() -> Dictionary:
+	if not Global.has_meta("bounty_state"):
+		Global.set_meta("bounty_state", {})
+	return Global.get_meta("bounty_state")
+
+static func record_monster_kill() -> void:
+	Global.record_monster_kill()
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if open_hotkey != KEY_NONE and event.keycode == open_hotkey:
+			is_npc_locked_mode = false
+			toggle_panel()
+		elif panel.visible and event.keycode == KEY_ESCAPE:
+			close_panel()
+
+func open_for_npc(mode: String, realm_tab: String) -> void:
+	is_npc_locked_mode = true
+	current_mode = mode
+	current_realm_tab = realm_tab
+	panel.visible = true
+	if get_node_or_null("/root/GameSFX"):
+		GameSFX.play("equip", -6.0)
+	refresh_ui()
+
+func close_panel() -> void:
+	panel.visible = false
+	is_npc_locked_mode = false
+	staged_sell_indices.clear()
+
+func toggle_panel() -> void:
+	panel.visible = not panel.visible
+	if panel.visible:
+		if get_node_or_null("/root/GameSFX"):
+			GameSFX.play("equip", -6.0)
+		refresh_ui()
+	else:
+		is_npc_locked_mode = false
+		staged_sell_indices.clear()
+
+func _update_mode_visibility() -> void:
+	if is_instance_valid(btn_refresh_shop):
+		btn_refresh_shop.visible = (current_mode == "shop")
+	var realm_bar := panel.get_node_or_null("VBoxContainer/RealmBar") as Control
+	if realm_bar:
+		realm_bar.visible = (current_mode != "sell" and current_mode != "exchange")
+
+	if is_npc_locked_mode:
+		if current_mode == "shop" or current_mode == "sell":
+			if title_label:
+				title_label.text = "✦ THƯƠNG HỘI GIAO DỊCH — QUẦY THU MUA ✦" if current_mode == "sell" else "✦ THƯƠNG HỘI GIAO DỊCH ✦"
+			if mode_bar:
+				mode_bar.visible = true
+			if btn_mode_shop:
+				btn_mode_shop.visible = true
+			if btn_mode_bounty:
+				btn_mode_bounty.visible = false
+			if btn_sell_junk:
+				btn_sell_junk.visible = true
+			if status_label and current_mode == "shop":
+				status_label.text = "Chào mừng đạo hữu đến với Thương Hội Giao Dịch!"
+		else:
+			if title_label:
+				title_label.text = "✦ BẢNG TREO THƯỞNG ✦"
+			if mode_bar:
+				mode_bar.visible = false
+			if status_label:
+				status_label.text = "Nhận ủy thác trừ yêu để nhận Linh Thạch và Tu Vi!"
+	else:
+		if title_label:
+			title_label.text = "✦ THIÊN CƠ PHƯỜNG THỊ — QUẦY THU MUA ✦" if current_mode == "sell" else "✦ THIÊN CƠ PHƯỜNG THỊ ✦"
+		if mode_bar:
+			mode_bar.visible = true
+		if btn_mode_shop:
+			btn_mode_shop.visible = true
+		if btn_mode_bounty:
+			btn_mode_bounty.visible = true
+		if btn_sell_junk:
+			btn_sell_junk.visible = true
+
+func refresh_ui() -> void:
+	_update_mode_visibility()
+
+	var realm_idx: int = clamp(Global.realm_index, 0, Global.REALM_NAMES.size() - 1)
+	var bd: Dictionary = Global.get_linh_thach_breakdown()
+	header_info_label.text = "Cảnh giới: %s (Tầng %d)  |  💎 Tiên Ngọc: %d  |  💠 Không Khóa: %d  |  🔒 Khóa: %d" % [
+		Global.REALM_NAMES[realm_idx], Global.sub_layer, int(bd["tien_ngoc"]), int(bd["unbound"]), int(bd["bound"])
+	]
+	for m_key in mode_buttons.keys():
+		if mode_buttons[m_key]:
+			mode_buttons[m_key].modulate = Color(1.0, 0.85, 0.25) if m_key == current_mode else Color.WHITE
+	for r_key in realm_buttons.keys():
+		if realm_buttons[r_key]:
+			realm_buttons[r_key].modulate = Color(0.45, 0.95, 1.0) if r_key == current_realm_tab else Color.WHITE
+
+	for c in list_container.get_children():
+		c.queue_free()
+
+	if current_mode == "shop":
+		_build_shop_rows()
+	elif current_mode == "sell":
+		_build_npc_sell_counter()
+	elif current_mode == "exchange":
+		_build_tien_ngoc_exchange_ui()
+	else:
+		_build_bounty_rows()
+
+func _build_tien_ngoc_exchange_ui() -> void:
+	var intro := Label.new()
+	intro.text = "💎 QUẦY ĐỔI TIÊN NGỌC → LINH THẠCH KHÔNG KHÓA (Đổi 1 chiều · Tỷ lệ: 1 Tiên Ngọc = 10 Hạ phẩm = 1 Trung phẩm LT)"
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.add_theme_font_size_override("font_size", 12)
+	intro.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+	list_container.add_child(intro)
+
+	var packs: Array[Dictionary] = [
+		{"jade": 1,    "reward": "1 Trung phẩm Linh Thạch (Không Khóa)", "color": Color(0.75, 0.92, 1.0)},
+		{"jade": 10,   "reward": "1 Thượng phẩm Linh Thạch (Không Khóa)", "color": Color(0.35, 0.96, 0.55)},
+		{"jade": 100,  "reward": "1 Cực phẩm Linh Thạch (Không Khóa)", "color": Color(0.30, 0.80, 1.0)},
+		{"jade": 1000, "reward": "1 Tiên phẩm Linh Thạch (Không Khóa)", "color": Color(0.88, 0.42, 1.0)},
+	]
+	for pk in packs:
+		var jade_cost: int = int(pk["jade"])
+		var col: Color = pk["color"]
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _make_card_style(col, 1))
+		list_container.add_child(row)
+
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		row.add_child(hb)
+
+		var lbl := Label.new()
+		lbl.text = "💎 %d Tiên Ngọc  →  💠 %s" % [jade_cost, str(pk["reward"])]
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 13)
+		lbl.modulate = col
+		hb.add_child(lbl)
+
+		var btn := Button.new()
+		btn.text = "Đổi Ngay"
+		btn.custom_minimum_size = Vector2(115, 38)
+		btn.disabled = (Global.tien_ngoc < jade_cost)
+		_apply_gold_button_style(btn, true)
+		var cap_jade: int = jade_cost
+		btn.pressed.connect(func():
+			var res: Dictionary = Global.exchange_tien_ngoc_to_linh_thach(cap_jade)
+			if res.get("success") == true:
+				GameSFX.play("craft", -3.0)
+				status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60))
+			else:
+				GameSFX.play("slam", -6.0)
+				status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+			status_label.text = str(res.get("message", ""))
+			refresh_ui()
+		)
+		hb.add_child(btn)
+
+func refresh_cong_phap_stock() -> void:
+	dynamic_cong_phap_stock["Hạ Giới"] = _generate_realm_cong_phap_stock("Hạ Giới")
+	dynamic_cong_phap_stock["Thượng Giới"] = _generate_realm_cong_phap_stock("Thượng Giới")
+	dynamic_cong_phap_stock["Tiên Giới"] = _generate_realm_cong_phap_stock("Tiên Giới")
+
+func _generate_realm_cong_phap_stock(realm: String) -> Array[Dictionary]:
+	var stock: Array[Dictionary] = []
+	var pool_qualities: Array[String] = []
+	var min_realm_req: int = 0
+
+	match realm:
+		"Hạ Giới":
+			pool_qualities = ["Hạ phẩm", "Trung phẩm", "Thượng phẩm", "Cực phẩm"]
+			min_realm_req = 0
+		"Thượng Giới":
+			pool_qualities = ["Thượng phẩm", "Cực phẩm", "Tiên phẩm", "Hậu Thiên Linh Bảo"]
+			min_realm_req = 5
+		"Tiên Giới":
+			pool_qualities = ["Tiên phẩm", "Hậu Thiên Linh Bảo", "Tiên Thiên Linh Bảo", "Thánh Khí"]
+			min_realm_req = 10
+
+	var price_map: Dictionary = {
+		"Hạ phẩm": 40,
+		"Trung phẩm": 100,
+		"Thượng phẩm": 300,
+		"Cực phẩm": 800,
+		"Tiên phẩm": 2000,
+		"Hậu Thiên Linh Bảo": 5000,
+		"Tiên Thiên Linh Bảo": 10000,
+		"Thánh Khí": 25000
+	}
+
+	for i in range(3):
+		var raw_q: String = pool_qualities[randi() % pool_qualities.size()]
+		var safe_q: String = VatPham.clamp_quality_to_realm(raw_q, realm)
+		var cp: Dictionary = VatPham.create_cong_phap(safe_q, "", realm)
+		var cost: int = int(price_map.get(safe_q, 100))
+		stock.append({
+			"tab": realm,
+			"min_realm": min_realm_req,
+			"cost": cost,
+			"desc": "Công pháp tu luyện: " + cp.get("stat_label", ""),
+			"item": cp,
+			"is_dynamic": true
+		})
+	return stock
+
+func _build_shop_rows() -> void:
+	var player_realm: int = Global.realm_index
+	for entry in SHOP_ITEMS:
+		if entry["tab"] != current_realm_tab: continue
+		_render_shop_entry(entry, player_realm)
+
+	var dyn_list: Array = dynamic_cong_phap_stock.get(current_realm_tab, [])
+	for entry in dyn_list:
+		_render_shop_entry(entry, player_realm)
+
+func _render_shop_entry(entry: Dictionary, player_realm: int) -> void:
+	var item_dict: Dictionary = entry["item"]
+	var cost: int = int(entry["cost"])
+	var req_realm: int = int(entry["min_realm"])
+	var req_name: String = Global.REALM_NAMES[clamp(req_realm, 0, Global.REALM_NAMES.size() - 1)]
+	var unlocked: bool = player_realm >= req_realm
+	var q_color: Color = Global.get_quality_color(str(item_dict.get("quality", "Hạ phẩm")))
+
+	var row := PanelContainer.new()
+	row.add_theme_stylebox_override("panel", _make_card_style(q_color if unlocked else Color(0.45, 0.40, 0.35, 0.7), 1))
+	list_container.add_child(row)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	row.add_child(hbox)
+
+	var info_vb := VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 3)
+	hbox.add_child(info_vb)
+
+	var lbl_name := Label.new()
+	lbl_name.text = "[%s] %s — Giá: %s" % [item_dict["type"], item_dict["name"], VatPham.format_linh_thach_price(cost)]
+	lbl_name.add_theme_font_size_override("font_size", 13)
+	lbl_name.modulate = q_color if unlocked else Color(1.0, 0.45, 0.45)
+	info_vb.add_child(lbl_name)
+
+	var lbl_desc := Label.new()
+	lbl_desc.text = "%s (Yêu cầu: %s)" % [entry["desc"], req_name]
+	lbl_desc.add_theme_font_size_override("font_size", 11)
+	lbl_desc.modulate = Color(0.82, 0.88, 0.96)
+	info_vb.add_child(lbl_desc)
+
+	var btn_buy := Button.new()
+	btn_buy.custom_minimum_size = Vector2(120, 42)
+	btn_buy.add_theme_font_size_override("font_size", 11)
+	_apply_gold_button_style(btn_buy, unlocked)
+	if not unlocked:
+		btn_buy.text = "Chưa Đủ\nCảnh Giới"
+		btn_buy.disabled = true
+	else:
+		btn_buy.text = "Mua (%d LT)" % cost
+		var captured: Dictionary = entry
+		btn_buy.pressed.connect(func(): _on_buy_item(captured))
+	hbox.add_child(btn_buy)
+
+func _build_bounty_rows() -> void:
+	var player_realm: int = Global.realm_index
+	var state := _get_bounty_state()
+	for q in BOUNTY_QUESTS:
+		if q["tab"] != current_realm_tab: continue
+		var q_id: String = q["id"]
+		var target_kills: int = int(q["target_kills"])
+		var unlocked: bool = player_realm >= int(q["min_realm"])
+		var q_prog: Dictionary = state.get(q_id, {"status": "available", "kills": 0})
+		var q_status: String = q_prog.get("status", "available")
+		var cur_kills: int = int(q_prog.get("kills", 0))
+
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", _make_card_style(Color(0.85, 0.68, 0.28, 0.85) if unlocked else Color(0.45, 0.40, 0.35, 0.7), 1))
+		list_container.add_child(row)
+
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 10)
+		row.add_child(hbox)
+
+		var info_vb := VBoxContainer.new()
+		info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info_vb.add_theme_constant_override("separation", 3)
+		hbox.add_child(info_vb)
+
+		var lbl_title := Label.new()
+		lbl_title.text = "%s (Tiến độ: %d/%d)" % [q["title"], min(cur_kills, target_kills), target_kills]
+		lbl_title.add_theme_font_size_override("font_size", 13)
+		lbl_title.modulate = Color(1.0, 0.88, 0.42) if unlocked else Color(0.75, 0.75, 0.78)
+		info_vb.add_child(lbl_title)
+
+		var lbl_desc := Label.new()
+		lbl_desc.text = "%s | Thưởng: +%d %s Linh Thạch & +%d Tu Vi" % [q["desc"], q["reward_stones"], q["reward_stone_qual"], q["reward_exp"]]
+		lbl_desc.add_theme_font_size_override("font_size", 11)
+		lbl_desc.modulate = Color(0.82, 0.88, 0.96)
+		info_vb.add_child(lbl_desc)
+
+		var btn_act := Button.new()
+		btn_act.custom_minimum_size = Vector2(125, 42)
+		btn_act.add_theme_font_size_override("font_size", 11)
+		_apply_gold_button_style(btn_act, unlocked)
+		var captured_q: Dictionary = q
+		if not unlocked:
+			btn_act.text = "Chưa Mở Khóa"
+			btn_act.disabled = true
+		elif q_status == "available":
+			btn_act.text = "Nhận Nhiệm Vụ"
+			btn_act.pressed.connect(func():
+				state[q_id] = {"status": "active", "kills": 0}
+				GameSFX.play("equip", -6.0)
+				refresh_ui()
+				var qm = get_node_or_null("/root/QuestManager")
+				if qm and qm.has_method("refresh_bounty_tracker"):
+					qm.refresh_bounty_tracker()
+				status_label.text = "Đã nhận ủy thác: " + captured_q["title"]
+				status_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+			)
+		elif q_status == "active":
+			if cur_kills >= target_kills:
+				btn_act.text = "Nhận Thưởng!"
+				btn_act.modulate = Color(0.45, 1.0, 0.5)
+				btn_act.pressed.connect(func(): _claim_bounty_reward(captured_q))
+			else:
+				btn_act.text = "Đang Làm (%d/%d)" % [cur_kills, target_kills]
+				btn_act.disabled = true
+		hbox.add_child(btn_act)
+
+func _on_buy_item(entry: Dictionary) -> void:
+	var cost: int = int(entry["cost"])
+	var item_copy: Dictionary = entry["item"].duplicate(true)
+	item_copy["_skip_gather_quest"] = true
+	if _count_all_linh_thach() < cost:
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Không đủ %s!" % VatPham.format_linh_thach_price(cost)
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+		return
+	if not _give_item(item_copy):
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Túi đồ đã đầy (49/49 ô)!"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+		return
+	_spend_linh_thach(cost)
+	if entry.get("is_dynamic") == true:
+		var stock: Array = dynamic_cong_phap_stock.get(current_realm_tab, [])
+		stock.erase(entry)
+	GameSFX.play("craft", -4.0)
+	refresh_ui()
+	status_label.text = "Đã mua: %s (-%s)" % [item_copy["name"], VatPham.format_linh_thach_price(cost)]
+	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
+
+func _claim_bounty_reward(q: Dictionary) -> void:
+	var stone_item := {
+		"type": "Linh Thạch",
+		"name": q["reward_stone_qual"] + " Linh Thạch (Khóa)",
+		"quality": q["reward_stone_qual"],
+		"count": int(q["reward_stones"]),
+		"is_bound": true,
+		"stackable": true,
+		"description": "Linh thạch nhận từ Bảng Treo Thưởng [Khóa - Không thể giao dịch]."
+	}
+	if not _give_item(stone_item):
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Túi đồ đầy (49/49 ô), không thể nhận thưởng!"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+		return
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and players[0].has_method("add_exp"):
+		players[0].add_exp(int(q["reward_exp"]))
+	_get_bounty_state()[q["id"]] = {"status": "available", "kills": 0}
+	GameSFX.play("craft", -3.0)
+	refresh_ui()
+	var qm = get_node_or_null("/root/QuestManager")
+	if qm and qm.has_method("refresh_bounty_tracker"):
+		qm.refresh_bounty_tracker()
+	status_label.text = "Hoàn thành! Nhận +%d Linh Thạch & +%d Tu Vi" % [q["reward_stones"], q["reward_exp"]]
+	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
+
+func _get_live_inventory() -> Array:
+	var scene := get_tree().current_scene
+	if scene:
+		var ui = scene.find_child("CharacterUI", true, false)
+		if ui and "inventory_slots" in ui:
+			return ui.inventory_slots
+	return Global.inventory_slots
+
+func _is_item_sellable(item: Variant) -> bool:
+	if not (item is Dictionary) or item.is_empty():
+		return false
+	var t := str(item.get("type", ""))
+	if t == "Linh Thạch":
+		return false
+	return true
+
+func get_item_sell_price(item: Dictionary) -> int:
+	if not _is_item_sellable(item):
+		return 0
+	var norm_q := Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
+	var base_p: int = int(SELL_BASE_PRICES.get(norm_q, 10))
+	var t := str(item.get("type", ""))
+	var is_gear: bool = t in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]
+	var unit_p: int = base_p if is_gear else maxi(5, int(round(float(base_p) * 0.5)))
+	var qty: int = maxi(1, int(item.get("count", 1)))
+	return unit_p * qty
+
+func stage_item_for_sell(inv_idx: int) -> bool:
+	var inv := _get_live_inventory()
+	if inv_idx < 0 or inv_idx >= inv.size():
+		return false
+	if inv_idx in staged_sell_indices:
+		return false
+	if staged_sell_indices.size() >= MAX_SELL_SLOTS:
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Quầy thu mua NPC đã đầy (%d/%d ô)! Hãy bấm Xác Nhận Bán trước." % [MAX_SELL_SLOTS, MAX_SELL_SLOTS]
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.35))
+		return false
+	if not _is_item_sellable(inv[inv_idx]):
+		return false
+	staged_sell_indices.append(inv_idx)
+	GameSFX.play("equip", -7.0)
+	refresh_ui()
+	return true
+
+func unstage_item_for_sell(inv_idx: int) -> void:
+	if inv_idx in staged_sell_indices:
+		staged_sell_indices.erase(inv_idx)
+		GameSFX.play("equip", -8.0)
+		refresh_ui()
+
+func stage_low_tier_items() -> int:
+	var inv := _get_live_inventory()
+	var added: int = 0
+	for i in range(inv.size()):
+		if staged_sell_indices.size() >= MAX_SELL_SLOTS:
+			break
+		if i in staged_sell_indices:
+			continue
+		var item = inv[i]
+		if _is_item_sellable(item) and str(item.get("type", "")) != "Nguyên Liệu Boss" and Global.normalize_quality(str(item.get("quality", ""))) == "Hạ phẩm":
+			staged_sell_indices.append(i)
+			added += 1
+	if added > 0:
+		GameSFX.play("equip", -6.0)
+		status_label.text = "Đã đặt nhanh %d món Hạ phẩm lên quầy NPC! Kiểm tra rồi bấm Xác Nhận Bán." % added
+		status_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
+	else:
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Không còn đồ Hạ phẩm nào để đặt thêm (hoặc quầy đã đầy)."
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.35))
+	refresh_ui()
+	return added
+
+func confirm_sell_staged_items() -> Dictionary:
+	var inv := _get_live_inventory()
+	var total_lt: int = 0
+	var sold_slots: int = 0
+	var valid_indices: Array[int] = []
+	for idx in staged_sell_indices:
+		if idx >= 0 and idx < inv.size() and _is_item_sellable(inv[idx]):
+			total_lt += get_item_sell_price(inv[idx])
+			valid_indices.append(idx)
+	if valid_indices.is_empty():
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Hãy chọn trang bị từ túi bên trái đặt vào ô thu mua của NPC trước!"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.35))
+		return {"success": false, "sold": 0, "lt": 0}
+
+	for idx in valid_indices:
+		inv[idx] = null
+		sold_slots += 1
+	staged_sell_indices.clear()
+
+	_give_item({"type": "Linh Thạch", "name": "Hạ phẩm Linh Thạch", "quality": "Hạ phẩm", "count": total_lt, "stackable": true})
+	var scene := get_tree().current_scene
+	if scene:
+		var ui = scene.find_child("CharacterUI", true, false)
+		if ui and ui.has_method("refresh_inventory_ui"):
+			ui.call("refresh_inventory_ui")
+	GameSFX.play("craft", -3.0)
+	refresh_ui()
+	status_label.text = "✦ Giao dịch thành công! Đã bán %d món cho NPC Thương Hội (+%d Linh Thạch)!" % [sold_slots, total_lt]
+	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.58))
+	return {"success": true, "sold": sold_slots, "lt": total_lt}
+
+func _build_npc_sell_counter() -> void:
+	var inv := _get_live_inventory()
+	# Lọc bỏ các chỉ số đã bị xóa khỏi túi
+	var cleaned: Array[int] = []
+	for idx in staged_sell_indices:
+		if idx >= 0 and idx < inv.size() and _is_item_sellable(inv[idx]):
+			cleaned.append(idx)
+	staged_sell_indices = cleaned
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 12)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_container.add_child(cols)
+
+	# === CỘT TRÁI: TÚI TRANG BỊ CỦA NGƯỜI CHƠI (CLICK ĐỂ ĐẶT VÀO Ô NPC MUA) ===
+	var left_panel := PanelContainer.new()
+	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.55, 0.85, 1.0, 0.78), 2))
+	cols.add_child(left_panel)
+
+	var left_vb := VBoxContainer.new()
+	left_vb.add_theme_constant_override("separation", 6)
+	left_panel.add_child(left_vb)
+
+	var l_hdr := Label.new()
+	l_hdr.text = "🎒 Túi Đồ Của Bạn (Nhấp chọn để đặt lên quầy bán)"
+	l_hdr.add_theme_font_size_override("font_size", 11)
+	l_hdr.add_theme_color_override("font_color", Color(0.62, 0.92, 1.0))
+	left_vb.add_child(l_hdr)
+
+	var bag_grid := GridContainer.new()
+	bag_grid.columns = 3
+	bag_grid.add_theme_constant_override("h_separation", 5)
+	bag_grid.add_theme_constant_override("v_separation", 5)
+	left_vb.add_child(bag_grid)
+
+	var shown_bag: int = 0
+	for i in range(inv.size()):
+		if i in staged_sell_indices:
+			continue
+		var item = inv[i]
+		if not _is_item_sellable(item):
+			continue
+		shown_bag += 1
+		var price: int = get_item_sell_price(item)
+		var q_col: Color = Global.get_quality_color(str(item.get("quality", "Hạ phẩm")))
+		var qty: int = maxi(1, int(item.get("count", 1)))
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(98, 56)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 9)
+		b.clip_text = true
+		b.text = "%s%s\n+%d LT" % [str(item.get("name", "Vật Phẩm")), (" x%d" % qty) if qty > 1 else "", price]
+		b.icon = VatPham.get_item_texture(item)
+		b.expand_icon = true
+		b.modulate = q_col
+		b.tooltip_text = "[%s] %s\nGiá thu mua: +%d Linh Thạch\n(Nhấp để đặt vào quầy NPC)" % [str(item.get("quality", "")), str(item.get("name", "")), price]
+		UITheme.apply_gold_button(b, false, q_col)
+		var cap_i: int = i
+		b.pressed.connect(func(): stage_item_for_sell(cap_i))
+		bag_grid.add_child(b)
+
+	if shown_bag == 0:
+		var empty_l := Label.new()
+		empty_l.text = "Không có trang bị/vật phẩm nào có thể bán trong túi."
+		empty_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_l.add_theme_font_size_override("font_size", 11)
+		empty_l.add_theme_color_override("font_color", Color(0.75, 0.80, 0.86))
+		left_vb.add_child(empty_l)
+
+	# === CỘT PHẢI: 12 Ô THU MUA PHÍA NPC THƯƠNG HỘI ===
+	var right_panel := PanelContainer.new()
+	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_panel.add_theme_stylebox_override("panel", _make_card_style(UITheme.GOLD_BRIGHT, 2))
+	cols.add_child(right_panel)
+
+	var right_vb := VBoxContainer.new()
+	right_vb.add_theme_constant_override("separation", 6)
+	right_panel.add_child(right_vb)
+
+	var r_hdr := Label.new()
+	r_hdr.text = "🏪 Quầy Thu Mua Của NPC (%d/%d ô · Nhấp ô để lấy lại)" % [staged_sell_indices.size(), MAX_SELL_SLOTS]
+	r_hdr.add_theme_font_size_override("font_size", 11)
+	r_hdr.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	right_vb.add_child(r_hdr)
+
+	var npc_grid := GridContainer.new()
+	npc_grid.columns = 3
+	npc_grid.add_theme_constant_override("h_separation", 6)
+	npc_grid.add_theme_constant_override("v_separation", 6)
+	right_vb.add_child(npc_grid)
+
+	var total_preview_lt: int = 0
+	for slot_i in range(MAX_SELL_SLOTS):
+		var slot_btn := Button.new()
+		slot_btn.custom_minimum_size = Vector2(98, 56)
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		slot_btn.add_theme_font_size_override("font_size", 9)
+		slot_btn.clip_text = true
+		if slot_i < staged_sell_indices.size():
+			var inv_idx: int = staged_sell_indices[slot_i]
+			var item: Dictionary = inv[inv_idx]
+			var price: int = get_item_sell_price(item)
+			total_preview_lt += price
+			var q_col: Color = Global.get_quality_color(str(item.get("quality", "Hạ phẩm")))
+			slot_btn.text = "%s\n+%d LT" % [str(item.get("name", "")), price]
+			slot_btn.icon = VatPham.get_item_texture(item)
+			slot_btn.expand_icon = true
+			slot_btn.modulate = q_col
+			slot_btn.tooltip_text = "Đang đặt bán: %s (+%d LT)\n(Nhấp để rút về túi)" % [str(item.get("name", "")), price]
+			UITheme.apply_gold_button(slot_btn, true, q_col)
+			var cap_idx: int = inv_idx
+			slot_btn.pressed.connect(func(): unstage_item_for_sell(cap_idx))
+		else:
+			slot_btn.text = "Ô Trống"
+			slot_btn.disabled = true
+			slot_btn.modulate = Color(0.65, 0.70, 0.78, 0.75)
+			UITheme.apply_gold_button(slot_btn, false, Color(0.45, 0.48, 0.56, 0.6))
+		npc_grid.add_child(slot_btn)
+
+	var sum_lbl := Label.new()
+	sum_lbl.text = "💎 Tổng Linh Thạch NPC Trả: +%d LT (%d món)" % [total_preview_lt, staged_sell_indices.size()]
+	sum_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sum_lbl.add_theme_font_size_override("font_size", 12)
+	sum_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
+	right_vb.add_child(sum_lbl)
+
+	var act_hb := HBoxContainer.new()
+	act_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	act_hb.add_theme_constant_override("separation", 6)
+	right_vb.add_child(act_hb)
+
+	var btn_quick_low := Button.new()
+	btn_quick_low.text = "⚡ Đặt Hạ Phẩm"
+	btn_quick_low.custom_minimum_size = Vector2(102, 32)
+	btn_quick_low.focus_mode = Control.FOCUS_NONE
+	btn_quick_low.add_theme_font_size_override("font_size", 10)
+	UITheme.apply_gold_button(btn_quick_low, false, Color(0.65, 0.90, 1.0))
+	btn_quick_low.pressed.connect(func(): stage_low_tier_items())
+	act_hb.add_child(btn_quick_low)
+
+	var btn_clear := Button.new()
+	btn_clear.text = "↩ Rút Hết"
+	btn_clear.custom_minimum_size = Vector2(78, 32)
+	btn_clear.focus_mode = Control.FOCUS_NONE
+	btn_clear.add_theme_font_size_override("font_size", 10)
+	btn_clear.disabled = staged_sell_indices.is_empty()
+	UITheme.apply_gold_button(btn_clear, false, Color(1.0, 0.65, 0.45))
+	btn_clear.pressed.connect(func(): staged_sell_indices.clear(); GameSFX.play("equip", -8.0); refresh_ui())
+	act_hb.add_child(btn_clear)
+
+	var btn_confirm := Button.new()
+	btn_confirm.text = "💰 Xác Nhận Bán (+%d LT)" % total_preview_lt
+	btn_confirm.custom_minimum_size = Vector2(142, 32)
+	btn_confirm.focus_mode = Control.FOCUS_NONE
+	btn_confirm.add_theme_font_size_override("font_size", 10)
+	btn_confirm.disabled = staged_sell_indices.is_empty()
+	UITheme.apply_gold_button(btn_confirm, not staged_sell_indices.is_empty(), Color(0.38, 0.96, 0.62))
+	btn_confirm.pressed.connect(func(): confirm_sell_staged_items())
+	act_hb.add_child(btn_confirm)
+
+func _on_sell_low_tier_items() -> void:
+	current_mode = "sell"
+	stage_low_tier_items()
+
+func _count_all_linh_thach() -> int:
+	return Global.count_all_linh_thach()
+
+func _spend_linh_thach(amount: int) -> bool:
+	return Global.spend_linh_thach(amount)
+
+func _give_item(item_data: Dictionary) -> bool:
+	var scene := get_tree().current_scene
+	if scene:
+		var ui = scene.find_child("CharacterUI", true, false)
+		if ui and ui.has_method("add_item"):
+			return ui.add_item(item_data)
+	return Global.add_item_to_inventory(item_data)

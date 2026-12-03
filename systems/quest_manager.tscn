@@ -1,0 +1,200 @@
+[gd_scene format=3 uid="uid://b7qnm81yvxeq2"]
+
+[ext_resource type="Script" uid="uid://paceroob2w7l" path="res://systems/quest_manager.gd" id="1_qm001"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tracker"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.09, 0.14, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.75, 0.35, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_window"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+bg_color = Color(0.07, 0.1, 0.16, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.88, 0.75, 0.38, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_active"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.16, 0.22, 0.32, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.3, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_inactive"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.09, 0.12, 0.18, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.45, 0.55, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+
+[node name="QuestManager" type="CanvasLayer" unique_id=267220232]
+layer = 46
+script = ExtResource("1_qm001")
+
+[node name="TrackerPanel" type="PanelContainer" parent="." unique_id=770564143]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -238.0
+offset_top = 198.0
+offset_right = -12.0
+offset_bottom = 278.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_tracker")
+
+[node name="TrackerVBox" type="VBoxContainer" parent="TrackerPanel" unique_id=200019717]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HeaderHBox" type="HBoxContainer" parent="TrackerPanel/TrackerVBox" unique_id=1618652387]
+layout_mode = 2
+
+[node name="TitleBtn" type="Button" parent="TrackerPanel/TrackerVBox/HeaderHBox" unique_id=184028379]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.88, 0.45, 1)
+theme_override_font_sizes/font_size = 11
+text = "📜 [Nhiệm Vụ]"
+flat = true
+alignment = 0
+
+[node name="CollapseBtn" type="Button" parent="TrackerPanel/TrackerVBox/HeaderHBox" unique_id=993292045]
+custom_minimum_size = Vector2(24, 20)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 11
+text = "—"
+flat = true
+
+[node name="TrackerContent" type="VBoxContainer" parent="TrackerPanel/TrackerVBox" unique_id=951175034]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="StoryTrackLabel" type="Label" parent="TrackerPanel/TrackerVBox/TrackerContent" unique_id=694071250]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.75, 1)
+theme_override_font_sizes/font_size = 10
+text = "• Cốt truyện: Đang tải..."
+text_overrun_behavior = 3
+
+[node name="SectTrackLabel" type="Label" parent="TrackerPanel/TrackerVBox/TrackerContent" unique_id=739182046]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 10
+text = "• Tông Môn: Đang tải..."
+text_overrun_behavior = 3
+
+[node name="BountyTrackLabel" type="Label" parent="TrackerPanel/TrackerVBox/TrackerContent" unique_id=98328118]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 10
+text = "• Ủy Thác: Đang tải..."
+text_overrun_behavior = 3
+
+[node name="QuestWindow" type="PanelContainer" parent="." unique_id=2017768848]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -240.0
+offset_right = 380.0
+offset_bottom = 240.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_window")
+
+[node name="MainVBox" type="VBoxContainer" parent="QuestWindow" unique_id=580040024]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderHBox" type="HBoxContainer" parent="QuestWindow/MainVBox" unique_id=1665703072]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="QuestWindow/MainVBox/HeaderHBox" unique_id=378378570]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 17
+text = "✦ TIÊN LỘ THIÊN THƯ - NHIỆM VỤ ✦"
+horizontal_alignment = 1
+
+[node name="CloseBtn" type="Button" parent="QuestWindow/MainVBox/HeaderHBox" unique_id=1231615971]
+custom_minimum_size = Vector2(30, 26)
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.5, 0.5, 1)
+theme_override_font_sizes/font_size = 13
+text = "✕"
+
+[node name="TabHBox" type="HBoxContainer" parent="QuestWindow/MainVBox" unique_id=415970600]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BtnTabStory" type="Button" parent="QuestWindow/MainVBox/TabHBox" unique_id=692594078]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
+text = "📜 Cốt Truyện Cảnh Giới"
+
+[node name="BtnTabBounty" type="Button" parent="QuestWindow/MainVBox/TabHBox" unique_id=352978499]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
+text = "💰 Ủy Thác Phường Thị"
+
+[node name="ScrollList" type="ScrollContainer" parent="QuestWindow/MainVBox" unique_id=798337868]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="QuestListVBox" type="VBoxContainer" parent="QuestWindow/MainVBox/ScrollList" unique_id=242944244]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8

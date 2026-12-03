@@ -1,0 +1,53 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="game2D"
+run/main_scene="res://world/maps/map_tien_thanh.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+run/max_fps=60
+config/icon="res://icon.svg"
+
+[autoload]
+
+Global="*uid://cr8lclqnse8nt"
+ChatSystem="*uid://rb3t55dey8ok"
+NetworkManager="*uid://nw7gloc6qjh3"
+PartyManager="*uid://c5qri5vu87c3m"
+PartyHUB="*uid://d2gar58kr5q1i"
+QuestManager="*res://systems/quest_manager.tscn"
+WorldBossManager="*res://systems/world_boss_manager.tscn"
+SectManager="*res://systems/sect_manager.tscn"
+AuthCharacterCreation="*res://systems/auth_character_creation.tscn"
+AuctionManager="*res://core/auction_manager.gd"
+SocialManager="*res://core/social_manager.gd"
+OnlineSystemsManager="*res://core/online_systems_manager.gd"
+OnlineHubUI="*res://ui/online_hub_ui.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation="sensor_landscape"
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

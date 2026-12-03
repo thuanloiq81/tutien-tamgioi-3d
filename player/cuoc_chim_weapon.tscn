@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Wood"]
+albedo_color = Color(0.38, 0.22, 0.1, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="Mesh_Handle"]
+material = SubResource("Mat_Wood")
+top_radius = 0.022
+bottom_radius = 0.018
+height = 0.85
+radial_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="Mat_Gold"]
+albedo_color = Color(0.88, 0.72, 0.25, 1)
+metallic = 0.75
+roughness = 0.3
+
+[sub_resource type="CylinderMesh" id="Mesh_Pommel"]
+material = SubResource("Mat_Gold")
+top_radius = 0.026
+bottom_radius = 0.028
+height = 0.06
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="Mesh_Collar"]
+material = SubResource("Mat_Gold")
+size = Vector3(0.08, 0.1, 0.065)
+
+[sub_resource type="CylinderMesh" id="Mesh_TopSpike"]
+material = SubResource("Mat_Gold")
+top_radius = 0.002
+bottom_radius = 0.02
+height = 0.09
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="Mat_JadeBlade"]
+albedo_color = Color(0.25, 0.82, 0.92, 1)
+metallic = 0.6
+roughness = 0.2
+emission_enabled = true
+emission = Color(0.08, 0.45, 0.6, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="PrismMesh" id="Mesh_BladeTip"]
+material = SubResource("Mat_JadeBlade")
+size = Vector3(0.065, 0.26, 0.038)
+
+[node name="CuocChimWeapon" type="Node3D"]
+
+[node name="MeshModel" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+
+[node name="Handle" type="MeshInstance3D" parent="MeshModel"]
+mesh = SubResource("Mesh_Handle")
+
+[node name="Pommel" type="MeshInstance3D" parent="MeshModel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.42, 0)
+mesh = SubResource("Mesh_Pommel")
+
+[node name="GripRing" type="MeshInstance3D" parent="MeshModel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.22, 0)
+mesh = SubResource("Mesh_Pommel")
+
+[node name="HeadCollar" type="MeshInstance3D" parent="MeshModel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+mesh = SubResource("Mesh_Collar")
+
+[node name="TopSpike" type="MeshInstance3D" parent="MeshModel"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, 0)
+mesh = SubResource("Mesh_TopSpike")
+
+[node name="PickBladeFront" type="MeshInstance3D" parent="MeshModel"]
+transform = Transform3D(-4.2222e-08, 0.965926, 0.258819, -1, -4.37114e-08, 0, 1.13133e-08, -0.258819, 0.965926, 0.16, 0.33, 0)
+mesh = SubResource("Mesh_BladeTip")
+
+[node name="PickBladeBack" type="MeshInstance3D" parent="MeshModel"]
+transform = Transform3D(4.2222e-08, -0.965926, -0.258819, 1, -4.37114e-08, 0, -1.13133e-08, -0.258819, 0.965926, -0.16, 0.33, 0)
+mesh = SubResource("Mesh_BladeTip")

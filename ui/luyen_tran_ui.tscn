@@ -1,0 +1,144 @@
+[gd_scene format=3 uid="uid://nubjbyhr3ehj"]
+
+[ext_resource type="Texture2D" uid="uid://dt7a2oiiy1ftd" path="res://Assets/tranphap.png" id="1_45wgy"]
+[ext_resource type="Script" uid="uid://ccq2hv5bq63tp" path="res://ui/luyen_tran_ui.gd" id="1_tm2ei"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tm2ei"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(0, 0, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7knje"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(688, 0, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_beo0j"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(1376, 0, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2haa4"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(2064, 0, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hd8rm"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(0, 768, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_d0n24"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(688, 768, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_hcjye"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(1376, 768, 688, 768)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_khni4"]
+atlas = ExtResource("1_45wgy")
+region = Rect2(2064, 768, 688, 768)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_u0ya7"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tm2ei")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7knje")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_beo0j")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2haa4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hd8rm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_d0n24")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_hcjye")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_khni4")
+}],
+"loop": 0,
+"name": &"CraftAnim",
+"speed": 5.0
+}]
+
+[node name="LuyenTranUI" type="CanvasLayer" unique_id=272494095]
+script = ExtResource("1_tm2ei")
+
+[node name="Panel" type="Panel" parent="." unique_id=946192813]
+visible = false
+offset_right = 800.0
+offset_bottom = 600.0
+
+[node name="TitleLabel" type="Label" parent="Panel" unique_id=1390306826]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+text = "LUYỆN TRẬN"
+
+[node name="BtnLuyenTran" type="Button" parent="Panel" unique_id=1980977069]
+layout_mode = 0
+offset_top = 20.0
+offset_right = 241.0
+offset_bottom = 51.0
+text = "Luyện Trận (Cần 1 Linh Thạch)"
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Panel" unique_id=95327037]
+position = Vector2(300, 60)
+scale = Vector2(0.7, 0.7)
+sprite_frames = SubResource("SpriteFrames_u0ya7")
+animation = &"CraftAnim"
+centered = false
+
+[node name="BtnClose" type="Button" parent="Panel"]
+custom_minimum_size = Vector2(32, 28)
+layout_mode = 0
+offset_left = 654.0
+offset_top = 12.0
+offset_right = 686.0
+offset_bottom = 40.0
+text = "✕"
+
+[node name="RecipeBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 0
+offset_left = 22.0
+offset_top = 52.0
+offset_right = 376.0
+offset_bottom = 250.0
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Panel/RecipeBox"]
+modulate = Color(1, 0.88, 0.42, 1)
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+text = "Chọn Trận Đồ (Tiên Phẩm+ cần Tiên Thạch + NL Boss):"
+
+[node name="Grid" type="GridContainer" parent="Panel/RecipeBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="StatusLabel" type="Label" parent="Panel"]
+modulate = Color(0.45, 0.9, 1, 1)
+custom_minimum_size = Vector2(354, 70)
+layout_mode = 0
+offset_left = 22.0
+offset_top = 322.0
+offset_right = 376.0
+offset_bottom = 392.0
+theme_override_font_sizes/font_size = 11
+text = "Sẵn sàng khắc họa trận văn linh lực..."
+autowrap_mode = 3
+
+[node name="AnimFrame" type="Panel" parent="Panel"]
+layout_mode = 0
+offset_left = 400.0
+offset_top = 52.0
+offset_right = 676.0
+offset_bottom = 432.0

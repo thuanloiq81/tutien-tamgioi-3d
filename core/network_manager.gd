@@ -1,0 +1,869 @@
+extends Node
+
+signal connection_succeeded
+signal connection_failed
+signal player_data_loaded
+signal login_rejected(reason: String)
+signal mail_rejected(reason: String)
+signal remote_skill_vfx_received(peer_id: int, skill_tag: String)
+
+const DEFAULT_PORT: int = 8910
+const MAX_CLIENTS: int = 200
+
+var is_server: bool = false
+# Kênh phòng chơi hiện tại (Tiên Thành chung 1 kênh; 12 Bí Cảnh tách riêng 3 giới Hạ/Thượng/Tiên)
+var current_map_channel: String = "tien_thanh_tam_gioi"
+# Lưu dữ liệu tài khoản đang online trên Server: { peer_id: { "account_id": String, "auth_hash": String, "channel": String, "name": String, "class": String, "realm": String, "pos": Vector3, "data": Dictionary, ... } }
+var connected_players: Dictionary = {}
+# Quản lý tổ đội trên Server: { party_id: { "leader": peer_id, "members": Array[int] } }
+var active_parties: Dictionary = {}
+
+# Lưu trữ vĩnh viễn trên Cloud qua Firebase Firestore REST API (đọc từ biến môi trường Server)
+var firebase_project_id: String = ""
+var firebase_api_key: String = ""
+var firebase_collection: String = "accounts"
+var _server_autosave_accum: float = 0.0
+
+func _ready() -> void:
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+
+	# Tự động khởi chạy chế độ Server nếu mở bằng lệnh --server hoặc bản build dedicated server
+	var all_args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
+	if "--server" in all_args or OS.has_feature("dedicated_server"):
+		var custom_port: int = DEFAULT_PORT
+		var env_port: String = OS.get_environment("PORT").strip_edges()
+		if not env_port.is_empty() and int(env_port) > 0:
+			custom_port = clampi(int(env_port), 1024, 65535)
+		for arg in all_args:
+			if arg.begins_with("--port="):
+				custom_port = clampi(int(arg.split("=")[1]), 1024, 65535)
+		start_server(custom_port)
+
+static func _looks_like_ipv4(host: String) -> bool:
+	var parts := host.split(".")
+	if parts.size() != 4:
+		return false
+	for part in parts:
+		if part.is_empty() or not part.is_valid_int():
+			return false
+		var n: int = int(part)
+		if n < 0 or n > 255:
+			return false
+	return true
+
+static func normalize_server_url(raw_addr: String, fallback_port: int = DEFAULT_PORT) -> String:
+	var s: String = raw_addr.strip_edges()
+	if s.ends_with("/"):
+		s = s.substr(0, s.length() - 1)
+	if s.is_empty():
+		return "ws://127.0.0.1:%d" % fallback_port
+	if s.begins_with("wss://") or s.begins_with("ws://"):
+		return s
+	if s.begins_with("https://"):
+		return "wss://" + s.substr(8)
+	if s.begins_with("http://"):
+		return "ws://" + s.substr(7)
+	if ":" in s:
+		return "ws://" + s
+	if s == "localhost" or _looks_like_ipv4(s):
+		return "ws://%s:%d" % [s, fallback_port]
+	return "wss://" + s
+
+# ================= KHỞI TẠO SERVER & CLIENT (WEBSOCKET CLOUD-READY) =================
+func start_server(port: int = DEFAULT_PORT) -> void:
+	firebase_project_id = OS.get_environment("FIREBASE_PROJECT_ID").strip_edges()
+	firebase_api_key = OS.get_environment("FIREBASE_API_KEY").strip_edges()
+	var peer := WebSocketMultiplayerPeer.new()
+	var err := peer.create_server(port, "0.0.0.0")
+	if err != OK:
+		push_error("Không thể khởi tạo WebSocket Server tại cổng %d (Mã lỗi: %d)" % [port, err])
+		return
+	multiplayer.multiplayer_peer = peer
+	is_server = true
+	print("[SERVER] WebSocket Server đang lắng nghe tại cổng %d - Sẵn sàng đón đạo hữu!" % port)
+	if _is_firestore_enabled():
+		print("[SERVER] Đã bật lưu dữ liệu vĩnh viễn Firebase Firestore (project=%s)" % firebase_project_id)
+
+func _process(delta: float) -> void:
+	if not is_server or connected_players.is_empty():
+		return
+	_server_autosave_accum += delta
+	if _server_autosave_accum >= 60.0:
+		_server_autosave_accum = 0.0
+		for pid in connected_players.keys():
+			_save_player_to_disk(int(pid))
+
+func connect_to_server(ip_or_url: String, port: int = DEFAULT_PORT) -> void:
+	var url: String = normalize_server_url(ip_or_url, port)
+	var peer := WebSocketMultiplayerPeer.new()
+	var err := peer.create_client(url)
+	if err != OK:
+		connection_failed.emit()
+		return
+	multiplayer.multiplayer_peer = peer
+	is_server = false
+
+func _on_connected_to_server() -> void:
+	connection_succeeded.emit()
+
+func _on_connection_failed() -> void:
+	connection_failed.emit()
+
+func _on_peer_connected(id: int) -> void:
+	if is_server:
+		print("[SERVER] Đạo hữu kết nối: peer_id = %d" % id)
+
+func _on_peer_disconnected(id: int) -> void:
+	if is_server:
+		_save_player_to_disk(id)
+		_leave_party_server(id)
+		connected_players.erase(id)
+		for pid in connected_players.keys():
+			rpc_id(int(pid), "rpc_remove_remote_player", id)
+		print("[SERVER] Đạo hữu thoát: peer_id = %d" % id)
+	else:
+		remove_remote_player(id)
+
+# ================= ĐĂNG NHẬP & ĐỒNG BỘ DỮ LIỆU =================
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_login(account_id: String, password_hash: String) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	var clean_acc: String = account_id.strip_edges().validate_filename()
+	if clean_acc.is_empty():
+		rpc_id(sender_id, "rpc_login_result", false, {}, "Tên tài khoản không hợp lệ!")
+		return
+
+	for pid in connected_players.keys():
+		if int(pid) != sender_id and str(connected_players[pid].get("account_id", "")) == clean_acc:
+			rpc_id(sender_id, "rpc_login_result", false, {}, "Tài khoản đang đăng nhập ở nơi khác!")
+			return
+
+	var save_data: Dictionary = {}
+	if _is_firestore_enabled():
+		save_data = await _firestore_load_account(clean_acc, password_hash)
+		if not is_online_connected() or not (sender_id in multiplayer.get_peers()):
+			return
+	else:
+		save_data = _load_player_from_disk(clean_acc, password_hash)
+	if save_data.is_empty():
+		rpc_id(sender_id, "rpc_login_result", false, {}, "Sai tài khoản hoặc mật khẩu!")
+		return
+
+	var st: Dictionary = save_data.get("stats", {})
+	var p_name: String = str(st.get("name", clean_acc))
+	var p_class: String = str(st.get("selected_class", "Kiếm Tu"))
+	var p_realm_idx: int = int(st.get("realm_index", 0))
+	var p_realm: String = Global.REALM_NAMES[clampi(p_realm_idx, 0, Global.REALM_NAMES.size() - 1)]
+	var stored_hash: String = str(save_data.get("_auth_hash", password_hash))
+
+	connected_players[sender_id] = {
+		"account_id": clean_acc,
+		"auth_hash": stored_hash,
+		"channel": current_map_channel,
+		"name": p_name,
+		"class": p_class,
+		"realm": p_realm,
+		"pos": Vector3.ZERO,
+		"data": save_data.duplicate(true),
+		"last_pvp_ms": 0,
+		"last_boss_ms": 0,
+		"last_auction_ms": 0,
+		"last_chat_ms": 0,
+		"last_vfx_ms": 0
+	}
+	_save_player_to_disk(sender_id)
+
+	var client_payload: Dictionary = save_data.duplicate(true)
+	client_payload.erase("_auth_hash")
+	rpc_id(sender_id, "rpc_login_result", true, client_payload, "Đăng nhập thành công!")
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void:
+	if success:
+		Global.import_save_data(save_data)
+		player_data_loaded.emit()
+	else:
+		push_warning("Đăng nhập thất bại: " + msg)
+		login_rejected.emit(msg)
+
+func request_sync_player_snapshot() -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data())
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
+	if not is_server or snapshot.is_empty():
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var entry: Dictionary = connected_players[sender_id]
+	var cur_data: Dictionary = entry.get("data", {})
+	var cur_stats: Dictionary = cur_data.get("stats", {})
+	var new_stats: Dictionary = snapshot.get("stats", {}) if snapshot.get("stats") is Dictionary else {}
+
+	# Kiểm duyệt server-side chống sửa file save / nhảy cấp / bơm tiền phi lý
+	var old_realm: int = int(cur_stats.get("realm_index", 0))
+	var req_realm: int = int(new_stats.get("realm_index", old_realm))
+	var safe_realm: int = clampi(req_realm, old_realm, mini(Global.REALM_NAMES.size() - 1, old_realm + 1))
+
+	var old_exp: int = int(cur_stats.get("exp", 0))
+	var req_exp: int = int(new_stats.get("exp", old_exp))
+	var safe_exp: int = maxi(0, mini(req_exp, old_exp + 200000))
+
+	var old_ngoc: int = int(cur_data.get("tien_ngoc", 0))
+	var req_ngoc: int = int(snapshot.get("tien_ngoc", old_ngoc))
+	var safe_ngoc: int = maxi(0, mini(req_ngoc, old_ngoc + 1000))
+
+	var merged: Dictionary = snapshot.duplicate(true)
+	merged.erase("_auth_hash")
+	if not new_stats.is_empty():
+		var ms: Dictionary = merged.get("stats", {})
+		ms["realm_index"] = safe_realm
+		ms["exp"] = safe_exp
+		merged["stats"] = ms
+		var new_name: String = str(ms.get("name", entry.get("name", "Đạo Hữu"))).strip_edges()
+		if not new_name.is_empty():
+			entry["name"] = new_name
+		entry["class"] = str(ms.get("selected_class", entry.get("class", "Kiếm Tu")))
+		entry["realm"] = Global.REALM_NAMES[clampi(safe_realm, 0, Global.REALM_NAMES.size() - 1)]
+	merged["tien_ngoc"] = safe_ngoc
+	merged["_auth_hash"] = str(entry.get("auth_hash", ""))
+	entry["data"] = merged
+	_save_player_to_disk(sender_id)
+
+# ================= TỔ ĐỘI (PARTY SYSTEM) =================
+func request_create_party() -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_create_party")
+
+func request_join_party(party_id: String) -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_join_party", party_id)
+
+func request_leave_party() -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_leave_party")
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_create_party() -> void:
+	if not is_server:
+		return
+	var leader_id: int = multiplayer.get_remote_sender_id()
+	_leave_party_server(leader_id)
+	var party_id: String = "party_%d" % leader_id
+	active_parties[party_id] = {
+		"leader": leader_id,
+		"members": [leader_id]
+	}
+	_sync_party_to_members(party_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_join_party(party_id: String) -> void:
+	if not is_server or not active_parties.has(party_id):
+		return
+	var peer_id: int = multiplayer.get_remote_sender_id()
+	var members: Array = active_parties[party_id]["members"]
+	if members.size() >= 4 or peer_id in members:
+		return
+	_leave_party_server(peer_id)
+	members.append(peer_id)
+	_sync_party_to_members(party_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_leave_party() -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	_leave_party_server(sender_id)
+	if connected_players.has(sender_id):
+		rpc_id(sender_id, "rpc_party_updated", "", 0, [])
+
+func _are_peers_in_same_party(peer_a: int, peer_b: int) -> bool:
+	for pid in active_parties.keys():
+		var members: Array = active_parties[pid]["members"]
+		if (peer_a in members) and (peer_b in members):
+			return true
+	return false
+
+func _get_peer_party_id(peer_id: int) -> String:
+	for pid in active_parties.keys():
+		if peer_id in active_parties[pid]["members"]:
+			return str(pid)
+	return ""
+
+func _leave_party_server(peer_id: int) -> void:
+	for pid in active_parties.keys():
+		var members: Array = active_parties[pid]["members"]
+		if peer_id in members:
+			members.erase(peer_id)
+			if members.is_empty():
+				active_parties.erase(pid)
+			else:
+				if active_parties[pid]["leader"] == peer_id:
+					active_parties[pid]["leader"] = members[0]
+				_sync_party_to_members(pid)
+			break
+
+func _sync_party_to_members(party_id: String) -> void:
+	if not active_parties.has(party_id):
+		return
+	var p_data: Dictionary = active_parties[party_id]
+	var leader_id: int = int(p_data.get("leader", 0))
+	var member_list: Array = []
+	for m_id in p_data["members"]:
+		var info: Dictionary = connected_players.get(int(m_id), {})
+		var st: Dictionary = info.get("data", {}).get("stats", {})
+		member_list.append({
+			"id": int(m_id),
+			"name": str(info.get("name", st.get("name", "Đạo Hữu %d" % int(m_id)))),
+			"class": str(info.get("class", st.get("selected_class", "Kiếm Tu"))),
+			"realm": str(info.get("realm", "Luyện Khí")),
+			"realm_index": int(st.get("realm_index", 0)),
+			"sub_layer": int(st.get("sub_layer", 1)),
+			"hp": int(st.get("hp", 200)),
+			"max_hp": maxi(100, int(st.get("hp", 200))),
+			"is_bot": false
+		})
+	for m_id in p_data["members"]:
+		rpc_id(int(m_id), "rpc_party_updated", party_id, leader_id, member_list)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_party_updated(party_id: String, leader_id: int, member_list: Array) -> void:
+	var pm := get_node_or_null("/root/PartyManager")
+	if pm and pm.has_method("apply_network_party_update"):
+		pm.call("apply_network_party_update", party_id, leader_id, member_list)
+
+func send_party_exp_share(exp_amount: int) -> void:
+	if exp_amount <= 0:
+		return
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_share_party_exp", exp_amount)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_share_party_exp(exp_amount: int) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	var party_id: String = _get_peer_party_id(sender_id)
+	if party_id.is_empty() or not active_parties.has(party_id):
+		return
+	var safe_exp: int = clampi(exp_amount, 1, 50000)
+	var sender_info: Dictionary = connected_players.get(sender_id, {})
+	var sender_name: String = str(sender_info.get("name", "Đồng Đội"))
+	var sender_ch: String = str(sender_info.get("channel", ""))
+	for m_id in active_parties[party_id]["members"]:
+		var target_pid: int = int(m_id)
+		if target_pid == sender_id or not connected_players.has(target_pid):
+			continue
+		if str(connected_players[target_pid].get("channel", "")) == sender_ch:
+			rpc_id(target_pid, "rpc_receive_party_exp", sender_name, safe_exp)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_receive_party_exp(sender_name: String, exp_amount: int) -> void:
+	var pm := get_node_or_null("/root/PartyManager")
+	if pm and pm.has_method("apply_network_party_exp"):
+		pm.call("apply_network_party_exp", exp_amount, sender_name)
+
+# ================= LƯU TRỮ TRÊN SERVER (JSON) =================
+func _load_player_from_disk(account_id: String, password_hash: String) -> Dictionary:
+	DirAccess.make_dir_recursive_absolute("user://accounts")
+	var clean_acc: String = account_id.validate_filename()
+	if clean_acc.is_empty():
+		return {}
+	var path := "user://accounts/%s.json" % clean_acc
+	if not FileAccess.file_exists(path):
+		var fresh: Dictionary = Global.export_save_data()
+		fresh["_auth_hash"] = password_hash
+		var w_file := FileAccess.open(path, FileAccess.WRITE)
+		if w_file:
+			w_file.store_string(JSON.stringify(fresh, "\t"))
+		return fresh
+	var file := FileAccess.open(path, FileAccess.READ)
+	if not file:
+		return {}
+	var parsed = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return {}
+	if parsed.has("_auth_hash"):
+		if str(parsed["_auth_hash"]) != password_hash:
+			return {}
+	else:
+		parsed["_auth_hash"] = password_hash
+	return parsed
+
+func _save_player_to_disk(peer_id: int) -> void:
+	if not connected_players.has(peer_id):
+		return
+	DirAccess.make_dir_recursive_absolute("user://accounts")
+	var acc_id: String = str(connected_players[peer_id].get("account_id", "")).validate_filename()
+	if acc_id.is_empty():
+		return
+	var save_dict: Dictionary = connected_players[peer_id].get("data", {}).duplicate(true)
+	if not str(connected_players[peer_id].get("auth_hash", "")).is_empty():
+		save_dict["_auth_hash"] = str(connected_players[peer_id]["auth_hash"])
+	var path := "user://accounts/%s.json" % acc_id
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(save_dict, "\t"))
+	if _is_firestore_enabled():
+		_firestore_save_account(acc_id, save_dict)
+
+# ================= LƯU TRỮ CLOUD VĨNH VIỄN (FIREBASE FIRESTORE REST) =================
+func _is_firestore_enabled() -> bool:
+	return is_server and not firebase_project_id.is_empty()
+
+func _firestore_doc_url(account_id: String) -> String:
+	var doc_id: String = account_id.validate_filename()
+	var url: String = "https://firestore.googleapis.com/v1/projects/%s/databases/(default)/documents/%s/%s" % [
+		firebase_project_id, firebase_collection, doc_id
+	]
+	if not firebase_api_key.is_empty():
+		url += "?key=" + firebase_api_key
+	return url
+
+func _firestore_load_account(account_id: String, password_hash: String) -> Dictionary:
+	var http := HTTPRequest.new()
+	http.timeout = 8.0
+	add_child(http)
+	var err := http.request(_firestore_doc_url(account_id), ["Content-Type: application/json"], HTTPClient.METHOD_GET)
+	if err != OK:
+		http.queue_free()
+		return _load_player_from_disk(account_id, password_hash)
+
+	var res: Array = await http.request_completed
+	http.queue_free()
+	var result_code: int = int(res[0])
+	var http_code: int = int(res[1])
+	var body_bytes: PackedByteArray = res[3]
+	var body_txt: String = body_bytes.get_string_from_utf8()
+
+	if result_code != HTTPRequest.RESULT_SUCCESS:
+		push_warning("[FIRESTORE] Lỗi mạng khi tải %s (res=%d), dùng cache cục bộ." % [account_id, result_code])
+		return _load_player_from_disk(account_id, password_hash)
+
+	if http_code == 404:
+		var fresh: Dictionary = Global.export_save_data()
+		fresh["_auth_hash"] = password_hash
+		_firestore_save_account(account_id, fresh)
+		return fresh
+
+	if http_code != 200:
+		push_warning("[FIRESTORE] HTTP %d khi tải %s: %s" % [http_code, account_id, body_txt.substr(0, 180)])
+		return _load_player_from_disk(account_id, password_hash)
+
+	var parsed = JSON.parse_string(body_txt)
+	if not (parsed is Dictionary):
+		return {}
+	var fields: Dictionary = parsed.get("fields", {})
+	var save_json_str: String = str((fields.get("save_json", {}) as Dictionary).get("stringValue", ""))
+	if save_json_str.is_empty():
+		return {}
+	var save_dict = JSON.parse_string(save_json_str)
+	if not (save_dict is Dictionary):
+		return {}
+	if save_dict.has("_auth_hash"):
+		if str(save_dict["_auth_hash"]) != password_hash:
+			return {}
+	else:
+		save_dict["_auth_hash"] = password_hash
+	return save_dict
+
+func _firestore_save_account(account_id: String, save_dict: Dictionary) -> void:
+	if not _is_firestore_enabled():
+		return
+	var st: Dictionary = save_dict.get("stats", {}) if save_dict.get("stats") is Dictionary else {}
+	var payload: Dictionary = {
+		"fields": {
+			"account_id": {"stringValue": account_id},
+			"player_name": {"stringValue": str(st.get("name", "Đạo Hữu"))},
+			"realm_index": {"integerValue": str(int(st.get("realm_index", 0)))},
+			"save_json": {"stringValue": JSON.stringify(save_dict)},
+			"updated_at": {"integerValue": str(int(Time.get_unix_time_from_system()))}
+		}
+	}
+	var http := HTTPRequest.new()
+	http.timeout = 8.0
+	add_child(http)
+	http.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, b: PackedByteArray):
+		if code >= 400:
+			push_warning("[FIRESTORE] Lưu %s thất bại (HTTP %d): %s" % [account_id, code, b.get_string_from_utf8().substr(0, 160)])
+		http.queue_free()
+	, CONNECT_ONE_SHOT)
+	var err := http.request(_firestore_doc_url(account_id), ["Content-Type: application/json"], HTTPClient.METHOD_PATCH, JSON.stringify(payload))
+	if err != OK:
+		http.queue_free()
+
+# ================= QUẢN LÝ KÊNH PHÒNG CHƠI 3 GIỚI & AVATAR TỪ XA =================
+func set_map_channel(channel_id: String) -> void:
+	current_map_channel = channel_id
+	if multiplayer.multiplayer_peer != null and not is_server and multiplayer.get_unique_id() > 1:
+		rpc_id(1, "rpc_switch_channel", channel_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_switch_channel(channel_id: String) -> void:
+	if not is_server:
+		return
+	var sender_id := multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		connected_players[sender_id] = {"account_id": "guest_%d" % sender_id, "data": {}}
+	var old_ch: String = str(connected_players[sender_id].get("channel", ""))
+	connected_players[sender_id]["channel"] = channel_id
+	# Xóa avatar khỏi kênh cũ và đồng bộ sang kênh mới (tách riêng 3 giới cho 12 Bí Cảnh!)
+	for pid in connected_players.keys():
+		if pid == sender_id:
+			continue
+		var peer_ch: String = str(connected_players[pid].get("channel", ""))
+		if peer_ch == old_ch and old_ch != channel_id:
+			rpc_id(pid, "rpc_remove_remote_player", sender_id)
+			rpc_id(sender_id, "rpc_remove_remote_player", pid)
+		elif peer_ch == channel_id:
+			var s_info: Dictionary = connected_players[sender_id]
+			var p_info: Dictionary = connected_players[pid]
+			rpc_id(pid, "rpc_spawn_remote_player", sender_id, s_info.get("name", "Đạo Hữu"), s_info.get("class", "Kiếm Tu"), s_info.get("realm", "Luyện Khí"), _to_vec2_pos(s_info.get("pos", Vector3.ZERO)))
+			rpc_id(sender_id, "rpc_spawn_remote_player", pid, p_info.get("name", "Đạo Hữu"), p_info.get("class", "Kiếm Tu"), p_info.get("realm", "Luyện Khí"), _to_vec2_pos(p_info.get("pos", Vector3.ZERO)))
+
+func _to_vec2_pos(p: Variant) -> Vector2:
+	if p is Vector3:
+		return Vector2((p as Vector3).x, (p as Vector3).z)
+	if p is Vector2:
+		return p as Vector2
+	return Vector2.ZERO
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_request_join_map(p_name: String, p_class: String, p_realm: String, pos: Vector2, channel_id: String = "tien_thanh_tam_gioi") -> void:
+	var sender_id := multiplayer.get_remote_sender_id()
+	if not is_server:
+		return
+	if not connected_players.has(sender_id):
+		connected_players[sender_id] = {
+			"account_id": "guest_%d" % sender_id,
+			"auth_hash": "",
+			"data": {},
+			"last_pvp_ms": 0,
+			"last_boss_ms": 0,
+			"last_auction_ms": 0,
+			"last_chat_ms": 0,
+			"last_vfx_ms": 0
+		}
+	connected_players[sender_id]["name"] = p_name
+	connected_players[sender_id]["class"] = p_class
+	connected_players[sender_id]["realm"] = p_realm
+	connected_players[sender_id]["pos"] = Vector3(pos.x, 0.0, pos.y)
+	connected_players[sender_id]["channel"] = channel_id
+
+	# Chỉ đồng bộ avatar với những người chơi cùng Kênh Giới Vực / Bí Cảnh
+	for pid in connected_players.keys():
+		if pid != sender_id and str(connected_players[pid].get("channel", "tien_thanh_tam_gioi")) == channel_id:
+			rpc_id(pid, "rpc_spawn_remote_player", sender_id, p_name, p_class, p_realm, pos)
+			var old_info = connected_players[pid]
+			rpc_id(sender_id, "rpc_spawn_remote_player", pid, old_info.get("name", "Đạo Hữu"), old_info.get("class", "Kiếm Tu"), old_info.get("realm", "Luyện Khí"), _to_vec2_pos(old_info.get("pos", Vector3.ZERO)))
+
+func send_transform_update(pos: Vector3, rot_y: float, anim_name: String) -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_update_transform", pos, rot_y, anim_name)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func rpc_update_transform(pos: Vector3, rot_y: float, anim_name: String) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	connected_players[sender_id]["pos"] = pos
+	var s_ch: String = str(connected_players[sender_id].get("channel", ""))
+	for pid in connected_players.keys():
+		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
+			rpc_id(int(pid), "rpc_remote_transform", sender_id, pos, rot_y, anim_name)
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func rpc_remote_transform(peer_id: int, pos: Vector3, rot_y: float, anim_name: String) -> void:
+	var scene_root := get_tree().current_scene
+	if not scene_root:
+		return
+	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
+	if is_instance_valid(remote_node) and remote_node.has_method("apply_network_transform"):
+		remote_node.call("apply_network_transform", pos, rot_y, anim_name)
+
+func send_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
+	if skill_tag.strip_edges().is_empty():
+		return
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_broadcast_skill_vfx", skill_tag, origin, forward, target_pos)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_broadcast_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
+	if not is_server or skill_tag.strip_edges().is_empty():
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	var last_ms: int = int(connected_players[sender_id].get("last_vfx_ms", 0))
+	if now_ms - last_ms < 120:
+		return
+	connected_players[sender_id]["last_vfx_ms"] = now_ms
+	var s_ch: String = str(connected_players[sender_id].get("channel", ""))
+	for pid in connected_players.keys():
+		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
+			rpc_id(int(pid), "rpc_remote_skill_vfx", sender_id, skill_tag, origin, forward, target_pos)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_remote_skill_vfx(peer_id: int, skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
+	remote_skill_vfx_received.emit(peer_id, skill_tag)
+	var scene_root := get_tree().current_scene
+	if not scene_root:
+		return
+	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
+	if is_instance_valid(remote_node) and remote_node.has_method("play_remote_skill_vfx"):
+		remote_node.call("play_remote_skill_vfx", skill_tag, origin, forward, target_pos)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_spawn_remote_player(peer_id: int, p_name: String, p_class: String, p_realm: String, pos: Vector2) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		return
+	spawn_remote_player_avatar(peer_id, p_name, p_class, p_realm, pos)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_remove_remote_player(peer_id: int) -> void:
+	remove_remote_player(peer_id)
+
+func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p_realm: String, pos: Variant) -> Node3D:
+	var scene_root := get_tree().current_scene
+	if not scene_root:
+		return null
+	var node_name := "remote_player_%d" % peer_id
+	var existing = scene_root.find_child(node_name, true, false)
+	if is_instance_valid(existing) and existing is Node3D:
+		return existing as Node3D
+
+	var avatar_root := RemotePlayer3D.new()
+	avatar_root.name = node_name
+	scene_root.add_child(avatar_root)
+
+	if pos is Vector3:
+		avatar_root.global_position = pos
+	elif pos is Vector2:
+		avatar_root.global_position = Vector3(pos.x, 0.0, pos.y)
+
+	var model_map: Dictionary = {
+		"Kiếm Tu": "res://assets_3d/kiem_tu_nam.glb",
+		"Pháp Tu": "res://assets_3d/phap_tu_nu.glb",
+		"Thể Tu": "res://assets_3d/the_tu_nam.glb",
+		"Luyện Đan": "res://assets_3d/dan_tu_nam.glb",
+		"Luyện Khí": "res://assets_3d/khi_tu_nam.glb",
+		"Trận Pháp": "res://assets_3d/tran_tu_nam.glb"
+	}
+	var glb_path: String = model_map.get(p_class, "res://assets_3d/kiem_tu_nam.glb")
+	if ResourceLoader.exists(glb_path):
+		var packed := load(glb_path) as PackedScene
+		if packed:
+			var model_inst := packed.instantiate()
+			model_inst.name = "RemoteModel3D"
+			avatar_root.add_child(model_inst)
+			var r_ap := model_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			var r_skel := model_inst.find_child("Skeleton3D", true, false) as Skeleton3D
+			if r_ap and r_skel:
+				CustomAnimations3D.install_custom_animations(r_ap, r_skel)
+
+	var lbl := Label3D.new()
+	lbl.name = "RemoteOverheadLabel3D"
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.position = Vector3(0, 2.35, 0)
+	lbl.font_size = 22
+	lbl.outline_size = 6
+	lbl.modulate = Color(0.55, 0.95, 1.0)
+	lbl.outline_modulate = Color.BLACK
+	avatar_root.add_child(lbl)
+	avatar_root.setup_remote_info(peer_id, p_name, p_class, p_realm, 300, 300)
+	return avatar_root
+
+func send_pvp_damage(target_peer_id: int, damage: int) -> void:
+	if target_peer_id <= 0 or damage <= 0:
+		return
+	if is_online_connected() and not is_server and multiplayer.get_unique_id() != 1:
+		rpc_id(1, "rpc_pvp_damage", target_peer_id, damage)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_pvp_damage(target_peer_id: int, damage: int) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if sender_id == target_peer_id or not connected_players.has(target_peer_id) or not connected_players.has(sender_id):
+		return
+	var s_ch: String = str(connected_players.get(sender_id, {}).get("channel", ""))
+	var t_ch: String = str(connected_players.get(target_peer_id, {}).get("channel", ""))
+	# Cấm PvP tại Tiên Thành, khác kênh Bí Cảnh hoặc cùng Tổ Đội
+	if s_ch == "tien_thanh_tam_gioi" or s_ch != t_ch or _are_peers_in_same_party(sender_id, target_peer_id):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	var last_ms: int = int(connected_players[sender_id].get("last_pvp_ms", 0))
+	if now_ms - last_ms < 150:
+		return
+	connected_players[sender_id]["last_pvp_ms"] = now_ms
+	rpc_id(target_peer_id, "rpc_apply_pvp_damage", sender_id, clampi(damage, 1, 50000))
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_apply_pvp_damage(attacker_peer_id: int, damage: int) -> void:
+	if Global.is_in_safe_zone:
+		return
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("take_damage"):
+		var scene_root := get_tree().current_scene
+		var attacker_node: Node = scene_root.find_child("remote_player_%d" % attacker_peer_id, true, false) if scene_root else null
+		players[0].call("take_damage", damage, attacker_node)
+
+func remove_remote_player(peer_id: int) -> void:
+	var scene_root := get_tree().current_scene
+	if not scene_root:
+		return
+	var node_name := "remote_player_%d" % peer_id
+	var existing = scene_root.find_child(node_name, true, false)
+	if is_instance_valid(existing):
+		existing.queue_free()
+
+# ==============================================================================
+# ĐỒNG BỘ ONLINE SERVER THỰC TẾ: THƯ, ĐẤU GIÁ, KẾT BẠN & BOSS THẾ GIỚI
+# ==============================================================================
+func is_online_connected() -> bool:
+	return multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer) and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+func _find_peer_by_player_name(target_name: String) -> int:
+	var low_target: String = target_name.strip_edges().to_lower()
+	if low_target.is_empty():
+		return -1
+	for pid in connected_players.keys():
+		var direct_name: String = str(connected_players[pid].get("name", "")).strip_edges().to_lower()
+		if direct_name == low_target:
+			return int(pid)
+		var pdata: Dictionary = connected_players[pid].get("data", {})
+		var st_name: String = str(pdata.get("stats", {}).get("name", pdata.get("player_name", ""))).strip_edges().to_lower()
+		if st_name == low_target:
+			return int(pid)
+	return -1
+
+func _count_server_linh_thach(pdata: Dictionary) -> int:
+	var total: int = 0
+	var slots = pdata.get("inventory_slots", [])
+	if slots is Array:
+		for item in slots:
+			if item is Dictionary and str(item.get("type", "")) == "Linh Thạch":
+				var qual: String = str(item.get("quality", "Hạ phẩm"))
+				var unit_val: int = int(Global.LINH_THACH_VALUES.get(qual, 1))
+				var qty: int = int(item.get("count", item.get("quantity", 1)))
+				total += unit_val * qty
+	return total
+
+# 1. ĐỒNG BỘ THƯ & GỬI LINH THẠCH ONLINE (SERVER AUTHORITATIVE)
+func send_online_mail(recipient: String, subject: String, body: String, attach_lt: int = 0) -> bool:
+	if not is_online_connected() or is_server:
+		return false
+	rpc_id(1, "rpc_route_mail", Global.player_name, recipient, subject, body, attach_lt)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_route_mail(_sender_name: String, recipient: String, subject: String, body: String, attach_lt: int) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var real_sender: String = str(connected_players[sender_id].get("name", "Đạo Hữu"))
+	var safe_lt: int = clampi(attach_lt, 0, 9999999)
+	if safe_lt > 0:
+		var s_data: Dictionary = connected_players[sender_id].get("data", {})
+		if _count_server_linh_thach(s_data) < safe_lt:
+			rpc_id(sender_id, "rpc_mail_rejected", "Không đủ Linh Thạch hợp lệ trên Server!")
+			return
+	var target_pid: int = _find_peer_by_player_name(recipient)
+	if target_pid > 0:
+		rpc_id(target_pid, "rpc_receive_mail", real_sender, subject, body, safe_lt)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_mail_rejected(reason: String) -> void:
+	push_warning("[SERVER] Thư bị từ chối: " + reason)
+	mail_rejected.emit(reason)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_receive_mail(sender_name: String, subject: String, body: String, attach_lt: int) -> void:
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("add_mail"):
+		sm.call("add_mail", sender_name, subject, body, attach_lt, [])
+
+# 2. ĐỒNG BỘ SÀN ĐẤU GIÁ LIÊN SERVER (ĐĂNG BÁN / ĐẤU GIÁ / MUA NGAY)
+func send_auction_event(action: String, payload: Dictionary) -> bool:
+	if not is_online_connected() or is_server:
+		return false
+	rpc_id(1, "rpc_server_auction_event", action, payload)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_server_auction_event(action: String, payload: Dictionary) -> void:
+	if not is_server:
+		return
+	if not (action in ["create", "list", "bid", "buyout", "cancel"]):
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	var last_ms: int = int(connected_players[sender_id].get("last_auction_ms", 0))
+	if now_ms - last_ms < 300:
+		return
+	connected_players[sender_id]["last_auction_ms"] = now_ms
+
+	var real_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu"))
+	var clean_payload: Dictionary = payload.duplicate(true)
+	if action in ["create", "list"] and clean_payload.get("listing") is Dictionary:
+		clean_payload["listing"]["seller"] = real_name
+	elif action == "bid":
+		clean_payload["bidder"] = real_name
+	elif action == "buyout":
+		clean_payload["buyer"] = real_name
+	clean_payload["actor_name"] = real_name
+
+	for pid in connected_players.keys():
+		if int(pid) != sender_id:
+			rpc_id(int(pid), "rpc_client_auction_event", action, clean_payload)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_client_auction_event(action: String, payload: Dictionary) -> void:
+	var am := get_node_or_null("/root/AuctionManager")
+	if am and am.has_method("apply_remote_auction_event"):
+		am.call("apply_remote_auction_event", action, payload)
+
+# 3. ĐỒNG BỘ SÁT THƯƠNG BOSS THẾ GIỚI LIÊN SERVER
+func send_world_boss_damage(player_name: String, damage: int) -> bool:
+	if not is_online_connected() or is_server or damage <= 0:
+		return false
+	rpc_id(1, "rpc_server_world_boss_damage", player_name, damage)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_server_world_boss_damage(_player_name: String, damage: int) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	var last_ms: int = int(connected_players[sender_id].get("last_boss_ms", 0))
+	if now_ms - last_ms < 150:
+		return
+	connected_players[sender_id]["last_boss_ms"] = now_ms
+	var real_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu"))
+	var safe_dmg: int = clampi(damage, 1, 50000)
+	for pid in connected_players.keys():
+		if int(pid) != sender_id:
+			rpc_id(int(pid), "rpc_client_world_boss_damage", real_name, safe_dmg)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_client_world_boss_damage(player_name: String, damage: int) -> void:
+	var wbm := get_node_or_null("/root/WorldBossManager")
+	if wbm and wbm.has_method("apply_remote_boss_damage"):
+		wbm.call("apply_remote_boss_damage", player_name, damage)

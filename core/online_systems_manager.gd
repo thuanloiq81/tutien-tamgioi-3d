@@ -1,0 +1,505 @@
+extends Node
+# ==============================================================================
+# ONLINE SYSTEMS MANAGER — Bảng Xếp Hạng, Phúc Lợi/Điểm Danh, Danh Hiệu & Thành Tựu,
+# Chế Độ PK & Tỷ Thí 1-1, Cài Đặt (Settings)
+# ==============================================================================
+
+signal title_changed(title_id: String)
+signal pk_mode_changed(mode: int)
+signal welfare_updated
+signal settings_changed
+signal duel_state_changed(active: bool, text: String)
+
+const SAVE_FILE := "user://online_systems_data.json"
+
+# --- 1. CHẾ ĐỘ PK & TỶ THÍ 1-1 ---
+enum PKMode { PEACE, GUILD, SLAUGHTER }
+var pk_mode: int = PKMode.PEACE
+var duel_active: bool = false
+var duel_opponent_name: String = ""
+var duel_wins: int = 0
+var duel_npc: Node = null
+
+# --- 2. CÀI ĐẶT (SETTINGS) ---
+var bgm_volume: float = 0.70
+var sfx_volume: float = 0.85
+var shadows_enabled: bool = true
+var show_overhead_names: bool = true
+
+# --- 3. PHÚC LỢI & ĐIỂM DANH HÀNG NGÀY ---
+var checkin_days_claimed: int = 0 # 0..7
+var last_checkin_date: String = ""
+var online_seconds_today: float = 0.0
+var online_date: String = ""
+var online_milestones_claimed: Array[int] = []
+var newbie_goals_claimed: Array[String] = []
+
+const CHECKIN_7_REWARDS: Array[Dictionary] = [
+	{"day": 1, "label": "Ngày 1: 80 Linh Thạch", "lt": 80, "item": {}},
+	{"day": 2, "label": "Ngày 2: 3 Hồi Linh Thảo", "lt": 60, "item": {"name": "Hạ phẩm Hồi Linh Thảo", "type": "Thảo Dược", "quality": "Hạ phẩm", "count": 3}},
+	{"day": 3, "label": "Ngày 3: 180 Linh Thạch", "lt": 180, "item": {}},
+	{"day": 4, "label": "Ngày 4: 2 Tụ Nguyên Đan (Trung)", "lt": 120, "item": {"name": "Trung phẩm Tụ Nguyên Đan", "type": "Đan Dược", "quality": "Trung phẩm", "count": 2, "hp_restore": 88, "exp_gain": 150}},
+	{"day": 5, "label": "Ngày 5: 350 Linh Thạch", "lt": 350, "item": {}},
+	{"day": 6, "label": "Ngày 6: 5 Huyền Thiết (Thượng)", "lt": 200, "item": {"name": "Thượng phẩm Huyền Thiết", "type": "Khoáng Thạch", "quality": "Thượng phẩm", "count": 5}},
+	{"day": 7, "label": "Ngày 7: 800 LT + Cuồng Lực Đan", "lt": 800, "item": {"name": "Cực phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Cực phẩm", "count": 1, "perm_atk": 14, "exp_gain": 1200}},
+]
+
+const ONLINE_MILESTONES: Array[Dictionary] = [
+	{"mins": 1, "label": "Online 1 phút: 50 LT", "lt": 50},
+	{"mins": 5, "label": "Online 5 phút: 120 LT", "lt": 120},
+	{"mins": 15, "label": "Online 15 phút: 250 LT", "lt": 250},
+	{"mins": 30, "label": "Online 30 phút: 500 LT", "lt": 500},
+]
+
+# --- 4. DANH HIỆU & THÀNH TỰU (TITLES & ACHIEVEMENTS) ---
+var unlocked_titles: Array[String] = ["tien_dao_so_thanh"]
+var equipped_title_id: String = "tien_dao_so_thanh"
+var pills_crafted_count: int = 0
+
+const TITLES_DB: Array[Dictionary] = [
+	{
+		"id": "tien_dao_so_thanh",
+		"name": "✦ Tiên Đạo Sơ Thành ✦",
+		"desc": "Bước chân vào con đường tu tiên trường sinh.",
+		"condition": "Mở khóa mặc định",
+		"color": Color(0.55, 0.95, 1.0),
+		"glow": Color(0.15, 0.65, 0.95),
+		"bonus_atk": 5, "bonus_hp": 20, "bonus_def": 2,
+		"stat_text": "+5 ATK · +20 HP · +2 DEF"
+	},
+	{
+		"id": "vuot_thien_kiep",
+		"name": "⚡ Vượt Thiên Kiếp ⚡",
+		"desc": "Nghịch thiên cải mệnh, vượt qua Lôi Kiếp tiến vào Trúc Cơ trở lên.",
+		"condition": "Đạt cảnh giới Trúc Cơ trở lên",
+		"color": Color(1.0, 0.90, 0.30),
+		"glow": Color(1.0, 0.65, 0.08),
+		"bonus_atk": 25, "bonus_hp": 120, "bonus_def": 10,
+		"stat_text": "+25 ATK · +120 HP · +10 DEF"
+	},
+	{
+		"id": "sat_than_loi_dai",
+		"name": "⚔ Sát Thần Lôi Đài ⚔",
+		"desc": "Bất bại trên Lôi Đài & Tỷ Thí, uy danh chấn động tứ phương.",
+		"condition": "Thắng ít nhất 1 trận Lôi Đài hoặc Tỷ Thí",
+		"color": Color(1.0, 0.32, 0.28),
+		"glow": Color(0.95, 0.12, 0.12),
+		"bonus_atk": 45, "bonus_hp": 150, "bonus_def": 12,
+		"stat_text": "+45 ATK · +150 HP · +12 DEF"
+	},
+	{
+		"id": "de_nhat_luyen_dan",
+		"name": "🔥 Đệ Nhất Luyện Đan Sư 🔥",
+		"desc": "Hỏa hầu lô hỏa thuần thanh, luyện đan chấn động đan giới.",
+		"condition": "Chọn phái Luyện Đan hoặc luyện thành công 1 viên Đan",
+		"color": Color(0.32, 1.0, 0.58),
+		"glow": Color(0.10, 0.80, 0.35),
+		"bonus_atk": 20, "bonus_hp": 100, "bonus_def": 15,
+		"stat_text": "+20 ATK · +100 HP · +15 DEF"
+	},
+	{
+		"id": "thien_ha_de_nhat_bang",
+		"name": "👑 Thiên Hạ Đệ Nhất Bang 👑",
+		"desc": "Khai sơn lập phái, thống lĩnh quần hùng Tiên Giới.",
+		"condition": "Thành lập hoặc gia nhập một Thế Lực (Bang Phái)",
+		"color": Color(0.88, 0.45, 1.0),
+		"glow": Color(0.62, 0.18, 0.95),
+		"bonus_atk": 35, "bonus_hp": 180, "bonus_def": 15,
+		"stat_text": "+35 ATK · +180 HP · +15 DEF"
+	},
+	{
+		"id": "phu_kha_dich_quoc",
+		"name": "💎 Phú Khả Địch Quốc 💎",
+		"desc": "Tài phú ngập trời, Linh Thạch chất cao như núi.",
+		"condition": "Sở hữu từ 3,000 Linh Thạch trở lên",
+		"color": Color(1.0, 0.84, 0.25),
+		"glow": Color(0.90, 0.62, 0.05),
+		"bonus_atk": 18, "bonus_hp": 80, "bonus_def": 20,
+		"stat_text": "+18 ATK · +80 HP · +20 DEF"
+	},
+	{
+		"id": "van_nhan_me",
+		"name": "🌸 Đạo Hữu Khắp Thiên Hạ 🌸",
+		"desc": "Kết giao rộng rãi, đi tới đâu cũng có bằng hữu tương trợ.",
+		"condition": "Có ít nhất 3 Đạo Hữu trong danh sách Kết Bạn",
+		"color": Color(1.0, 0.60, 0.82),
+		"glow": Color(0.95, 0.28, 0.58),
+		"bonus_atk": 15, "bonus_hp": 90, "bonus_def": 12,
+		"stat_text": "+15 ATK · +90 HP · +12 DEF"
+	},
+	{
+		"id": "kim_dan_dai_dao",
+		"name": "🐉 Kim Đan Đại Đạo 🐉",
+		"desc": "Ngưng tụ Kim Đan, thoát thai hoán cốt bước lên hàng cường giả.",
+		"condition": "Đạt cảnh giới Kim Đan trở lên",
+		"color": Color(1.0, 0.58, 0.18),
+		"glow": Color(1.0, 0.35, 0.05),
+		"bonus_atk": 70, "bonus_hp": 300, "bonus_def": 28,
+		"stat_text": "+70 ATK · +300 HP · +28 DEF"
+	}
+]
+
+var _ach_check_timer: float = 2.0
+
+func _ready() -> void:
+	load_data()
+	var today := Time.get_date_string_from_system()
+	if online_date != today:
+		online_date = today
+		online_seconds_today = 0.0
+		online_milestones_claimed.clear()
+	apply_settings()
+	call_deferred("check_all_achievements")
+
+func _process(delta: float) -> void:
+	online_seconds_today += delta
+	_ach_check_timer -= delta
+	if _ach_check_timer <= 0.0:
+		_ach_check_timer = 3.0
+		check_all_achievements()
+
+# ==============================================================================
+# 1. DANH HIỆU & THÀNH TỰU
+# ==============================================================================
+func get_title_info(title_id: String) -> Dictionary:
+	for t in TITLES_DB:
+		if str(t["id"]) == title_id:
+			return t
+	return {}
+
+func get_equipped_title_info() -> Dictionary:
+	if equipped_title_id.is_empty():
+		return {}
+	return get_title_info(equipped_title_id)
+
+func equip_title(title_id: String) -> void:
+	if not title_id.is_empty() and not unlocked_titles.has(title_id):
+		return
+	equipped_title_id = title_id
+	save_data()
+	title_changed.emit(equipped_title_id)
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and players[0].has_method("recalculate_stats"):
+		players[0].call("recalculate_stats")
+
+func unlock_title(title_id: String) -> void:
+	if unlocked_titles.has(title_id):
+		return
+	var info := get_title_info(title_id)
+	if info.is_empty():
+		return
+	unlocked_titles.append(title_id)
+	save_data()
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.has_method("announce_world_event"):
+		cs.announce_world_event("👑 Chúc mừng %s mở khóa Danh Hiệu [%s]!" % [Global.player_name, str(info["name"])])
+	title_changed.emit(equipped_title_id)
+
+func check_all_achievements() -> void:
+	if Global.realm_index >= 1:
+		unlock_title("vuot_thien_kiep")
+	if Global.realm_index >= 2:
+		unlock_title("kim_dan_dai_dao")
+	if Global.pvp_wins >= 1 or duel_wins >= 1 or Global.arena_highest_cleared >= 1:
+		unlock_title("sat_than_loi_dai")
+	if Global.selected_class == "Luyện Đan" or pills_crafted_count >= 1:
+		unlock_title("de_nhat_luyen_dan")
+	if Global.count_all_linh_thach() >= 3000:
+		unlock_title("phu_kha_dich_quoc")
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm:
+		if sm.has_method("has_guild") and sm.has_guild():
+			unlock_title("thien_ha_de_nhat_bang")
+		var fr = sm.get("friends")
+		if fr is Array and fr.size() >= 3:
+			unlock_title("van_nhan_me")
+
+# ==============================================================================
+# 2. CHẾ ĐỘ PK & TỶ THÍ 1-1
+# ==============================================================================
+func cycle_pk_mode() -> void:
+	pk_mode = (pk_mode + 1) % 3
+	save_data()
+	pk_mode_changed.emit(pk_mode)
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.has_method("add_system_message"):
+		cs.add_system_message("Đã chuyển chế độ PK sang: [b]%s[/b]" % get_pk_mode_name())
+
+func get_pk_mode_name() -> String:
+	match pk_mode:
+		PKMode.PEACE: return "Hòa Bình"
+		PKMode.GUILD: return "Bang Phái"
+		PKMode.SLAUGHTER: return "Đồ Sát"
+	return "Hòa Bình"
+
+func get_pk_mode_color() -> Color:
+	match pk_mode:
+		PKMode.PEACE: return Color(0.32, 0.95, 0.50)
+		PKMode.GUILD: return Color(0.35, 0.78, 1.0)
+		PKMode.SLAUGHTER: return Color(1.0, 0.28, 0.28)
+	return Color.WHITE
+
+func start_duel(opponent_name: String) -> String:
+	if duel_active:
+		return "Bạn đang trong trận Tỷ Thí với %s!" % duel_opponent_name
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty() or not (players[0] is Node3D):
+		return "Không tìm thấy nhân vật!"
+	var p := players[0] as Node3D
+	var monster_scene := load("res://combat/Monster3D.tscn") as PackedScene
+	if not monster_scene:
+		return "Không tải được đối thủ Tỷ Thí."
+	duel_active = true
+	duel_opponent_name = opponent_name
+	var opp := monster_scene.instantiate() as Node3D
+	opp.name = "DuelOpponent3D"
+	var base_hp: int = maxi(180, int(p.get("MAX_HP")) * 2)
+	var base_dmg: int = maxi(10, int(float(Global.realm_index + 1) * 14.0))
+	opp.set("monster_type", "⚔ Tỷ Thí: " + opponent_name)
+	opp.set("max_hp", base_hp)
+	opp.set("attack_damage", base_dmg)
+	opp.set("respawn_time", 99999.0)
+	opp.set("exp_reward", 50)
+	var spawn_pos: Vector3 = p.global_position + Vector3(5.0, 0.2, 0.0)
+	get_tree().current_scene.add_child(opp)
+	opp.global_position = spawn_pos
+	duel_npc = opp
+	opp.tree_exiting.connect(_on_duel_opponent_defeated, CONNECT_ONE_SHOT)
+	duel_state_changed.emit(true, "⚔ Đang Tỷ Thí 1-1 với %s (Không rơi đồ)!" % opponent_name)
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.has_method("announce_world_event"):
+		cs.announce_world_event("⚔ %s đã gửi chiến thư Tỷ Thí 1-1 tới %s! Trận đấu bắt đầu!" % [Global.player_name, opponent_name])
+	return "Trận Tỷ Thí với %s đã bắt đầu ngay trước mặt bạn!" % opponent_name
+
+func _on_duel_opponent_defeated() -> void:
+	if not duel_active:
+		return
+	var opp_name := duel_opponent_name
+	var hp_val: Variant = duel_npc.get("current_hp") if is_instance_valid(duel_npc) else null
+	var valid_win: bool = is_instance_valid(duel_npc) and (duel_npc.get("is_dead") == true or (hp_val != null and int(hp_val) <= 0))
+	duel_active = false
+	duel_opponent_name = ""
+	duel_npc = null
+	duel_state_changed.emit(false, "")
+	if not valid_win:
+		return
+	duel_wins += 1
+	save_data()
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.has_method("announce_world_event"):
+		cs.announce_world_event("🏆 %s đã chiến thắng áp đảo %s trong trận Tỷ Thí 1-1!" % [Global.player_name, opp_name])
+	check_all_achievements()
+
+# ==============================================================================
+# 3. PHÚC LỢI & ĐIỂM DANH
+# ==============================================================================
+func can_claim_daily_checkin() -> bool:
+	var today := Time.get_date_string_from_system()
+	return last_checkin_date != today and checkin_days_claimed < 7
+
+func claim_daily_checkin() -> String:
+	var today := Time.get_date_string_from_system()
+	if last_checkin_date == today:
+		return "Hôm nay bạn đã điểm danh rồi!"
+	if checkin_days_claimed >= 7:
+		checkin_days_claimed = 0
+	var r: Dictionary = CHECKIN_7_REWARDS[checkin_days_claimed]
+	checkin_days_claimed += 1
+	last_checkin_date = today
+	var lt: int = int(r.get("lt", 0))
+	if lt > 0:
+		Global.add_linh_thach(lt, "Hạ phẩm", true)
+	var it: Dictionary = r.get("item", {})
+	if not it.is_empty():
+		var it_gift: Dictionary = it.duplicate(true)
+		it_gift["_skip_gather_quest"] = true
+		Global.add_item_to_inventory(it_gift)
+	save_data()
+	welfare_updated.emit()
+	return "Điểm danh thành công! Nhận %s" % str(r["label"])
+
+func can_claim_online_milestone(mins: int) -> bool:
+	return (online_seconds_today >= float(mins * 60)) and not online_milestones_claimed.has(mins)
+
+func claim_online_milestone(mins: int) -> String:
+	if online_milestones_claimed.has(mins):
+		return "Đã nhận mốc này rồi!"
+	if online_seconds_today < float(mins * 60):
+		return "Chưa đủ thời gian online (%d phút)!" % mins
+	for m in ONLINE_MILESTONES:
+		if int(m["mins"]) == mins:
+			online_milestones_claimed.append(mins)
+			Global.add_linh_thach(int(m["lt"]), "Hạ phẩm", true)
+			save_data()
+			welfare_updated.emit()
+			return "Nhận quà Online %d phút: +%d Linh Thạch!" % [mins, int(m["lt"])]
+	return "Mốc không hợp lệ."
+
+func get_newbie_goals() -> Array[Dictionary]:
+	var sm := get_node_or_null("/root/SocialManager")
+	var has_f: bool = sm != null and (sm.get("friends") as Array).size() >= 1
+	var has_g: bool = sm != null and sm.has_method("has_guild") and sm.has_guild()
+	return [
+		{"id": "goal_friend", "title": "Kết giao 1 Đạo Hữu", "done": has_f, "claimed": newbie_goals_claimed.has("goal_friend"), "lt": 200},
+		{"id": "goal_guild", "title": "Gia nhập / Lập Thế Lực", "done": has_g, "claimed": newbie_goals_claimed.has("goal_guild"), "lt": 500},
+		{"id": "goal_truc_co", "title": "Đột phá Trúc Cơ", "done": Global.realm_index >= 1, "claimed": newbie_goals_claimed.has("goal_truc_co"), "lt": 800},
+		{"id": "goal_duel", "title": "Thắng 1 trận Lôi Đài / Tỷ Thí", "done": (Global.pvp_wins >= 1 or duel_wins >= 1), "claimed": newbie_goals_claimed.has("goal_duel"), "lt": 600},
+	]
+
+func claim_newbie_goal(goal_id: String) -> String:
+	for g in get_newbie_goals():
+		if str(g["id"]) == goal_id:
+			if bool(g["claimed"]): return "Đã nhận thưởng mục tiêu này!"
+			if not bool(g["done"]): return "Chưa hoàn thành mục tiêu!"
+			newbie_goals_claimed.append(goal_id)
+			Global.add_linh_thach(int(g["lt"]), "Hạ phẩm", true)
+			save_data()
+			welfare_updated.emit()
+			return "Hoàn thành [%s]! Nhận +%d Linh Thạch!" % [str(g["title"]), int(g["lt"])]
+	return "Không tìm thấy mục tiêu."
+
+func get_claimable_welfare_count() -> int:
+	var c := 0
+	if can_claim_daily_checkin(): c += 1
+	for m in ONLINE_MILESTONES:
+		if can_claim_online_milestone(int(m["mins"])): c += 1
+	for g in get_newbie_goals():
+		if bool(g["done"]) and not bool(g["claimed"]): c += 1
+	return c
+
+# ==============================================================================
+# 4. BẢNG XẾP HẠNG (LEADERBOARD — 5 TAB)
+# ==============================================================================
+func get_player_combat_power() -> int:
+	var p_hp: int = Global.player_hp
+	var p_atk: int = 25 + Global.realm_index * 45 + Global.sub_layer * 8
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		p_hp = int(players[0].get("MAX_HP"))
+		if players[0].has_method("get_total_atk"):
+			p_atk = int(players[0].call("get_total_atk"))
+	return p_hp * 2 + p_atk * 18 + Global.realm_index * 4500 + Global.sub_layer * 350
+
+func get_leaderboard(tab_id: String) -> Array[Dictionary]:
+	var sm := get_node_or_null("/root/SocialManager")
+	var rows: Array[Dictionary] = []
+	if tab_id == "guild":
+		if sm:
+			for rg in sm.get("rival_guilds"):
+				rows.append({"name": rg["name"], "sub": "Bang Chủ: " + str(rg["leader"]), "val": int(rg["power"]), "val_str": "⚔ %d" % int(rg["power"]), "is_me": false})
+			if sm.has_method("has_guild") and sm.has_guild():
+				var gd: Dictionary = sm.get("guild_data")
+				var gpow: int = 15000 + int(gd.get("level", 1)) * 22000 + get_player_combat_power()
+				rows.append({"name": str(gd["name"]), "sub": "Cấp %d · %s" % [int(gd.get("level", 1)), str(gd.get("territory", ""))], "val": gpow, "val_str": "⚔ %d" % gpow, "is_me": true})
+	else:
+		var my_row := {
+			"name": Global.player_name,
+			"sub": Global.get_realm_display_name() + " · " + Global.selected_class,
+			"realm_score": Global.realm_index * 100 + Global.sub_layer,
+			"power": get_player_combat_power(),
+			"pvp": Global.pvp_points,
+			"lt": Global.count_all_linh_thach(),
+			"is_me": true
+		}
+		var pool: Array[Dictionary] = [my_row]
+		if sm:
+			for c in sm.SAMPLE_CULTIVATORS:
+				pool.append({
+					"name": c["name"],
+					"sub": str(c["realm"]) + " · " + str(c["class"]),
+					"realm_score": int(c["realm_index"]) * 100 + 3,
+					"power": int(c["power"]),
+					"pvp": 1050 + int(c["realm_index"]) * 180,
+					"lt": int(c["linh_thach"]),
+					"is_me": false
+				})
+		for item in pool:
+			var v: int = 0
+			var vs: String = ""
+			match tab_id:
+				"realm":
+					v = int(item["realm_score"])
+					vs = str(item["sub"]).split(" · ")[0]
+				"power":
+					v = int(item["power"])
+					vs = "⚔ %d" % v
+				"pvp":
+					v = int(item["pvp"])
+					vs = "🏆 %d điểm" % v
+				"wealth":
+					v = int(item["lt"])
+					vs = "💎 %d LT" % v
+			rows.append({"name": item["name"], "sub": item["sub"], "val": v, "val_str": vs, "is_me": item["is_me"]})
+
+	rows.sort_custom(func(a, b): return int(a["val"]) > int(b["val"]))
+	return rows
+
+# ==============================================================================
+# 5. CÀI ĐẶT (SETTINGS)
+# ==============================================================================
+func apply_settings() -> void:
+	GameSFX.set_bgm_volume(bgm_volume)
+	GameSFX.set_sfx_volume(sfx_volume)
+	var scene := get_tree().current_scene if get_tree() else null
+	if scene:
+		var sun := scene.get_node_or_null("SunLight")
+		if sun and sun is DirectionalLight3D:
+			(sun as DirectionalLight3D).shadow_enabled = shadows_enabled
+	settings_changed.emit()
+
+func save_data() -> void:
+	var payload := {
+		"pk_mode": pk_mode,
+		"duel_wins": duel_wins,
+		"bgm_volume": bgm_volume,
+		"sfx_volume": sfx_volume,
+		"shadows_enabled": shadows_enabled,
+		"show_overhead_names": show_overhead_names,
+		"checkin_days_claimed": checkin_days_claimed,
+		"last_checkin_date": last_checkin_date,
+		"online_seconds_today": online_seconds_today,
+		"online_date": online_date,
+		"online_milestones_claimed": online_milestones_claimed,
+		"newbie_goals_claimed": newbie_goals_claimed,
+		"unlocked_titles": unlocked_titles,
+		"equipped_title_id": equipped_title_id,
+		"pills_crafted_count": pills_crafted_count
+	}
+	var f := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(payload))
+		f.close()
+
+func load_data() -> void:
+	if not FileAccess.file_exists(SAVE_FILE):
+		return
+	var f := FileAccess.open(SAVE_FILE, FileAccess.READ)
+	if not f:
+		return
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if not (parsed is Dictionary):
+		return
+	pk_mode = int(parsed.get("pk_mode", PKMode.PEACE))
+	duel_wins = int(parsed.get("duel_wins", 0))
+	bgm_volume = float(parsed.get("bgm_volume", 0.70))
+	sfx_volume = float(parsed.get("sfx_volume", 0.85))
+	shadows_enabled = bool(parsed.get("shadows_enabled", true))
+	show_overhead_names = bool(parsed.get("show_overhead_names", true))
+	checkin_days_claimed = int(parsed.get("checkin_days_claimed", 0))
+	last_checkin_date = str(parsed.get("last_checkin_date", ""))
+	online_seconds_today = float(parsed.get("online_seconds_today", 0.0))
+	online_date = str(parsed.get("online_date", ""))
+	online_milestones_claimed.clear()
+	for x in parsed.get("online_milestones_claimed", []):
+		online_milestones_claimed.append(int(x))
+	newbie_goals_claimed.clear()
+	for x in parsed.get("newbie_goals_claimed", []):
+		newbie_goals_claimed.append(str(x))
+	unlocked_titles.clear()
+	for x in parsed.get("unlocked_titles", ["tien_dao_so_thanh"]):
+		unlocked_titles.append(str(x))
+	if not unlocked_titles.has("tien_dao_so_thanh"):
+		unlocked_titles.insert(0, "tien_dao_so_thanh")
+	equipped_title_id = str(parsed.get("equipped_title_id", "tien_dao_so_thanh"))
+	pills_crafted_count = int(parsed.get("pills_crafted_count", 0))

@@ -1,0 +1,307 @@
+[gd_scene format=3 uid="uid://c7m5yq1p8v0ab"]
+
+[ext_resource type="Script" path="res://systems/auth_character_creation.gd" id="1_auth01"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
+bg_color = Color(0.04, 0.06, 0.1, 0.96)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 24.0
+content_margin_top = 22.0
+content_margin_right = 24.0
+content_margin_bottom = 22.0
+bg_color = Color(0.08, 0.11, 0.17, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.85, 0.72, 0.35, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_input"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.05, 0.07, 0.11, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.5, 0.65, 0.6)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_gold"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.18, 0.15, 0.08, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_blue"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1, 0.16, 0.24, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.45, 0.8, 1, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="AuthCharacterCreation" type="CanvasLayer" unique_id=710000001]
+layer = 90
+script = ExtResource("1_auth01")
+
+[node name="RootControl" type="Control" parent="." unique_id=710000000]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Backdrop" type="Panel" parent="RootControl" unique_id=710000002]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bg")
+
+[node name="LoginPanel" type="PanelContainer" parent="RootControl" unique_id=710000003]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -210.0
+offset_right = 220.0
+offset_bottom = 210.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="LoginVBox" type="VBoxContainer" parent="RootControl/LoginPanel" unique_id=710000004]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GameTitle" type="Label" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000005]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "✦ VẠN GIỚI TIÊN ĐỒ ✦"
+horizontal_alignment = 1
+
+[node name="SubTitle" type="Label" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000006]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.9, 1)
+theme_override_font_sizes/font_size = 11
+text = "— Đăng Nhập Tiên Giới —"
+horizontal_alignment = 1
+
+[node name="Spacer1" type="Control" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000007]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+
+[node name="AccountLabel" type="Label" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000008]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 12
+text = "Đạo Hữu Tài Khoản:"
+
+[node name="AccountInput" type="LineEdit" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000009]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "Nhập tên tài khoản..."
+max_length = 20
+
+[node name="PassLabel" type="Label" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000010]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 12
+text = "Khẩu Quyết (Mật khẩu):"
+
+[node name="PassInput" type="LineEdit" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000011]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "Nhập mật khẩu..."
+secret = true
+max_length = 24
+
+[node name="StatusLabel" type="Label" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000012]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnLogin" type="Button" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000013]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "✦ Vào Tiên Giới (Đăng Nhập) ✦"
+
+[node name="BtnRegister" type="Button" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000014]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_blue")
+text = "Tạo Đạo Hiệu Mới (Đăng Ký)"
+
+[node name="BtnGuest" type="Button" parent="RootControl/LoginPanel/LoginVBox" unique_id=710000015]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
+theme_override_font_sizes/font_size = 11
+text = "Chơi Nhanh (Khách Vãng Lai)"
+flat = true
+
+[node name="CreationPanel" type="PanelContainer" parent="RootControl" unique_id=710000016]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -260.0
+offset_right = 380.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="CreationVBox" type="VBoxContainer" parent="RootControl/CreationPanel" unique_id=710000017]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CreationTitle" type="Label" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000018]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 19
+text = "✦ THỨC TỈNH TIÊN THỂ - KHỞI TẠO ĐẠO HIỆU ✦"
+horizontal_alignment = 1
+
+[node name="NameHBox" type="HBoxContainer" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000019]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="NameLabel" type="Label" parent="RootControl/CreationPanel/CreationVBox/NameHBox" unique_id=710000020]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "Đạo Hiệu:"
+
+[node name="NameInput" type="LineEdit" parent="RootControl/CreationPanel/CreationVBox/NameHBox" unique_id=710000021]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_input")
+placeholder_text = "Nhập đạo hiệu (2-14 ký tự)..."
+max_length = 14
+
+[node name="BtnRandomName" type="Button" parent="RootControl/CreationPanel/CreationVBox/NameHBox" unique_id=710000022]
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.35, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "🎲 Đổi Tên"
+
+[node name="GenderHBox" type="HBoxContainer" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000023]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GenderLabel" type="Label" parent="RootControl/CreationPanel/CreationVBox/GenderHBox" unique_id=710000024]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "Căn Cốt Giới Tính:"
+
+[node name="BtnGenderMale" type="Button" parent="RootControl/CreationPanel/CreationVBox/GenderHBox" unique_id=710000025]
+custom_minimum_size = Vector2(110, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_blue")
+text = "♂ Nam Tu"
+
+[node name="BtnGenderFemale" type="Button" parent="RootControl/CreationPanel/CreationVBox/GenderHBox" unique_id=710000026]
+custom_minimum_size = Vector2(110, 30)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.65, 0.85, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_blue")
+text = "♀ Nữ Tu"
+
+[node name="PhysiqueLabel" type="Label" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000027]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.88, 0.65, 1)
+theme_override_font_sizes/font_size = 12
+text = "Chọn Tiên Thiên Thể Chất:"
+
+[node name="PhysiqueGrid" type="GridContainer" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000028]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 3
+
+[node name="DescBox" type="PanelContainer" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000029]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_input")
+
+[node name="PhysiqueDescLabel" type="Label" parent="RootControl/CreationPanel/CreationVBox/DescBox" unique_id=710000030]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.8, 0.95, 0.88, 1)
+theme_override_font_sizes/font_size = 11
+text = "Mô tả thể chất..."
+autowrap_mode = 3
+
+[node name="CreationErrorLabel" type="Label" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000031]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+
+[node name="BtnStartJourney" type="Button" parent="RootControl/CreationPanel/CreationVBox" unique_id=710000032]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
+text = "✦ Khởi Tạo Tiên Đồ (Vào Game) ✦"
