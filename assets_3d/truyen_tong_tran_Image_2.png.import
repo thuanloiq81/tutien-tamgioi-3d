@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cp1f3cdktl6dm"
-path="res://.godot/imported/truyen_tong_tran_Image_2.png-83660e9978c99473904226fff0111bd6.ctex"
+path.s3tc="res://.godot/imported/truyen_tong_tran_Image_2.png-83660e9978c99473904226fff0111bd6.s3tc.ctex"
+path.etc2="res://.godot/imported/truyen_tong_tran_Image_2.png-83660e9978c99473904226fff0111bd6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e8c793800198f6656e8ba5277ca3bf37"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/truyen_tong_tran_Image_2.png"
-dest_files=["res://.godot/imported/truyen_tong_tran_Image_2.png-83660e9978c99473904226fff0111bd6.ctex"]
+dest_files=["res://.godot/imported/truyen_tong_tran_Image_2.png-83660e9978c99473904226fff0111bd6.s3tc.ctex", "res://.godot/imported/truyen_tong_tran_Image_2.png-83660e9978c99473904226fff0111bd6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=256
+detect_3d/compress_to=0

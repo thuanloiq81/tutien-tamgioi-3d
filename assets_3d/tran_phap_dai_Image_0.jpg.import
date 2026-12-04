@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctfe0df3iqacc"
-path="res://.godot/imported/tran_phap_dai_Image_0.jpg-29b513bd0f939ef922e337afd058d744.ctex"
+path.s3tc="res://.godot/imported/tran_phap_dai_Image_0.jpg-29b513bd0f939ef922e337afd058d744.s3tc.ctex"
+path.etc2="res://.godot/imported/tran_phap_dai_Image_0.jpg-29b513bd0f939ef922e337afd058d744.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf2f59c76439f04d80df2fbe6c1f6308"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tran_phap_dai_Image_0.jpg"
-dest_files=["res://.godot/imported/tran_phap_dai_Image_0.jpg-29b513bd0f939ef922e337afd058d744.ctex"]
+dest_files=["res://.godot/imported/tran_phap_dai_Image_0.jpg-29b513bd0f939ef922e337afd058d744.s3tc.ctex", "res://.godot/imported/tran_phap_dai_Image_0.jpg-29b513bd0f939ef922e337afd058d744.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=256
+detect_3d/compress_to=0

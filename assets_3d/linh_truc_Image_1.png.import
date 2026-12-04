@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c71rl6a5j4f2s"
-path="res://.godot/imported/linh_truc_Image_1.png-8bb11ce9f756b46ba2c42ca32b557c99.ctex"
+path.s3tc="res://.godot/imported/linh_truc_Image_1.png-8bb11ce9f756b46ba2c42ca32b557c99.s3tc.ctex"
+path.etc2="res://.godot/imported/linh_truc_Image_1.png-8bb11ce9f756b46ba2c42ca32b557c99.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b9bddebba8898a6dcd7421ca8bc8017e"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/linh_truc_Image_1.png"
-dest_files=["res://.godot/imported/linh_truc_Image_1.png-8bb11ce9f756b46ba2c42ca32b557c99.ctex"]
+dest_files=["res://.godot/imported/linh_truc_Image_1.png-8bb11ce9f756b46ba2c42ca32b557c99.s3tc.ctex", "res://.godot/imported/linh_truc_Image_1.png-8bb11ce9f756b46ba2c42ca32b557c99.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=256
+detect_3d/compress_to=0

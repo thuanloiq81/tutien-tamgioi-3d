@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cdjx6cdgg2pj7"
-path="res://.godot/imported/bounty_office_Image_1.png-c10077305993d29afa42cdfb6a17c206.ctex"
+path.s3tc="res://.godot/imported/bounty_office_Image_1.png-c10077305993d29afa42cdfb6a17c206.s3tc.ctex"
+path.etc2="res://.godot/imported/bounty_office_Image_1.png-c10077305993d29afa42cdfb6a17c206.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4d0cc1665a3897203ede881c1b6bd0c0"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/bounty_office_Image_1.png"
-dest_files=["res://.godot/imported/bounty_office_Image_1.png-c10077305993d29afa42cdfb6a17c206.ctex"]
+dest_files=["res://.godot/imported/bounty_office_Image_1.png-c10077305993d29afa42cdfb6a17c206.s3tc.ctex", "res://.godot/imported/bounty_office_Image_1.png-c10077305993d29afa42cdfb6a17c206.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=256
+detect_3d/compress_to=0
