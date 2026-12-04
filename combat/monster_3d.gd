@@ -107,18 +107,18 @@ const MONSTER_MODELS: Dictionary = {
 }
 
 const MONSTER_BASE_STATS: Dictionary = {
-	"Quái Đồng Bằng": {"hp": 140, "atk": 14, "exp": 45, "is_boss": false, "title": "Thanh Nguyên Yêu Lang"},
-	"Quái Rừng Rậm": {"hp": 220, "atk": 22, "exp": 75, "is_boss": false, "title": "Mộc Tinh Yêu Vệ"},
-	"Quái Sa Mạc": {"hp": 320, "atk": 32, "exp": 110, "is_boss": false, "title": "Hoang Sa Thạch Nhân"},
-	"Quái Đầm Lầy": {"hp": 450, "atk": 44, "exp": 160, "is_boss": false, "title": "Hắc Đầm Độc Yêu"},
+	"Quái Đồng Bằng": {"hp": 380, "atk": 18, "exp": 45, "is_boss": false, "title": "Thanh Nguyên Yêu Lang"},
+	"Quái Rừng Rậm": {"hp": 620, "atk": 28, "exp": 75, "is_boss": false, "title": "Mộc Tinh Yêu Vệ"},
+	"Quái Sa Mạc": {"hp": 950, "atk": 40, "exp": 110, "is_boss": false, "title": "Hoang Sa Thạch Nhân"},
+	"Quái Đầm Lầy": {"hp": 1400, "atk": 56, "exp": 160, "is_boss": false, "title": "Hắc Đầm Độc Yêu"},
 	"Boss Thế Giới 1": {"hp": 2800, "atk": 95, "exp": 950, "is_boss": true, "title": "★ Cửu U Ma Quân ★"},
 	"Boss Thế Giới 2": {"hp": 4200, "atk": 135, "exp": 1500, "is_boss": true, "title": "★ Thái Cổ Huyết Ma Vương ★"}
 }
 
 const REALM_TIER_MULTIPLIERS: Dictionary = {
-	"Hạ Giới": {"hp_mult": 1.0, "atk_mult": 1.0, "exp_mult": 1.0, "stone": 12, "realm_label": "Hạ Giới"},
-	"Thượng Giới": {"hp_mult": 5.5, "atk_mult": 4.2, "exp_mult": 12.0, "stone": 55, "realm_label": "Thượng Giới"},
-	"Tiên Giới": {"hp_mult": 24.0, "atk_mult": 16.0, "exp_mult": 80.0, "stone": 240, "realm_label": "Tiên Giới"}
+	"Hạ Giới": {"hp_mult": 1.0, "atk_mult": 1.0, "exp_mult": 1.6, "stone": 12, "realm_label": "Hạ Giới"},
+	"Thượng Giới": {"hp_mult": 18.0, "atk_mult": 14.0, "exp_mult": 8.5, "stone": 55, "realm_label": "Thượng Giới"},
+	"Tiên Giới": {"hp_mult": 95.0, "atk_mult": 68.0, "exp_mult": 34.0, "stone": 240, "realm_label": "Tiên Giới"}
 }
 
 # 8 Hoạt ảnh đồng bộ chuẩn từ Meshy
@@ -371,10 +371,10 @@ func _apply_stats_by_type_and_realm() -> void:
 		return
 	var base: Dictionary = MONSTER_BASE_STATS.get(monster_type, MONSTER_BASE_STATS["Quái Đồng Bằng"])
 	var mult: Dictionary = REALM_TIER_MULTIPLIERS.get(realm_tier, REALM_TIER_MULTIPLIERS["Hạ Giới"])
-	# Vương Thú (Boss Góc Bí Cảnh): HP & EXP gấp 20x, ATK cân bằng x3.2 để kịch tính không 1-shot!
+	# Vương Thú (Boss Góc Bí Cảnh): HP gấp 20x (đánh kịch tính), EXP gấp 22x (xứng công săn Boss), ATK x2.6
 	var king_hp_mult: float = 20.0 if is_corner_king else (1.25 if is_ta_tu else 1.0)
-	var king_atk_mult: float = 3.2 if is_corner_king else (1.30 if is_ta_tu else 1.0)
-	var king_exp_mult: float = 20.0 if is_corner_king else (1.40 if is_ta_tu else 1.0)
+	var king_atk_mult: float = 2.6 if is_corner_king else (1.30 if is_ta_tu else 1.0)
+	var king_exp_mult: float = 22.0 if is_corner_king else (1.40 if is_ta_tu else 1.0)
 
 	if not is_world_boss:
 		# Độ khó thử thách: Quái thường HP x1.45 / ATK x1.35, Boss Vương Thú HP x1.55 / ATK x1.40 + Giáp phòng thủ thực!
