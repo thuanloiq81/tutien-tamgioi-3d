@@ -101,7 +101,7 @@ const MONSTER_MODELS: Dictionary = {
 	"Quái Đồng Bằng": "res://assets_3d/quai_dong_bang.glb",
 	"Quái Rừng Rậm": "res://assets_3d/quai_rung_ram.glb",
 	"Quái Sa Mạc": "res://assets_3d/quai_sa_mac.glb",
-	"Quái Đầm Lầy": "res://assets_3d/quai_dam_lay.glb",
+	"Quái Đầm Lầy": "res://assets_3d/quai_dong_bang.glb",
 	"Boss Thế Giới 1": "res://assets_3d/boss_the_gioi_1.glb",
 	"Boss Thế Giới 2": "res://assets_3d/boss_the_gioi_2.glb"
 }
@@ -455,7 +455,10 @@ func _setup_monster_model() -> void:
 		path = MONSTER_MODELS.get(monster_type, "res://assets_3d/quai_dong_bang.glb")
 
 	if not ResourceLoader.exists(path):
-		return
+		# Model bị xóa/thiếu -> dùng tạm model Quái Đồng Bằng để quái không bị tàng hình
+		path = "res://assets_3d/quai_dong_bang.glb"
+		if not ResourceLoader.exists(path):
+			return
 	# Tránh nạp lại model nếu đã đúng file và đúng chế độ
 	if path == _loaded_model_path and is_instance_valid(model_node):
 		return

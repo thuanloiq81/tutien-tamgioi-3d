@@ -1959,7 +1959,7 @@ func is_valid_combat_target(node: Node3D, require_hostile: bool = false) -> bool
 	if _is_target_player(node):
 		if not require_hostile:
 			return true
-		if Global.is_in_safe_zone and not is_in_arena:
+		if Global.is_in_safe_zone or is_in_arena:
 			return false
 		var pm = get_node_or_null("/root/PartyManager")
 		if pm and pm.has_method("are_allies") and pm.call("are_allies", self, node):
@@ -2151,12 +2151,24 @@ func die() -> void:
 	if is_meditating:
 		stop_meditation()
 	GameSFX.clear_boss_combat()
+	var tree := get_tree()
+	var sc := tree.current_scene if tree else null
+	var ldm: Node = tree.get_first_node_in_group("loi_dai_manager") if tree else null
+	if not ldm and sc:
+		ldm = sc.find_child("LoiDaiManager", true, false)
+	if ldm and ldm.get("is_match_running") == true and ldm.has_method("on_player_defeated"):
+		ldm.call("on_player_defeated")
+		current_target = null
+		current_state = State.IDLE
+		is_busy = false
+		current_hp = MAX_HP
+		current_mp = MAX_MP
+		update_player_overhead_ui()
+		save_data_to_global()
+		return
 	_apply_death_durability_penalty()
-	var sc := get_tree().current_scene
-	if sc:
-		var ldm = sc.get_node_or_null("LoiDaiManager")
-		if ldm and ldm.has_method("on_player_defeated"):
-			ldm.call("on_player_defeated")
+	if ldm and ldm.has_method("on_player_defeated"):
+		ldm.call("on_player_defeated")
 	show_floating_text(global_position, "Trọng thương! Hồi phục tại Tiên Thành!", Color(1.0, 0.25, 0.25))
 	current_hp = MAX_HP
 	current_mp = MAX_MP

@@ -661,9 +661,22 @@ func rpc_broadcast_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector
 		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
 			rpc_id(int(pid), "rpc_remote_skill_vfx", sender_id, skill_tag, origin, forward, target_pos)
 
+var arena_phase_hide_remote_players: bool = false
+
+func set_arena_phasing(active: bool) -> void:
+	arena_phase_hide_remote_players = active
+	var scene_root := get_tree().current_scene if get_tree() else null
+	if not scene_root:
+		return
+	for child in scene_root.get_children():
+		if is_instance_valid(child) and child is Node3D and child.name.begins_with("remote_player_"):
+			(child as Node3D).visible = not active
+
 @rpc("authority", "call_remote", "reliable")
 func rpc_remote_skill_vfx(peer_id: int, skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
 	remote_skill_vfx_received.emit(peer_id, skill_tag)
+	if arena_phase_hide_remote_players:
+		return
 	var scene_root := get_tree().current_scene
 	if not scene_root:
 		return
@@ -692,6 +705,7 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 
 	var avatar_root := RemotePlayer3D.new()
 	avatar_root.name = node_name
+	avatar_root.visible = not arena_phase_hide_remote_players
 	scene_root.add_child(avatar_root)
 
 	if pos is Vector3:

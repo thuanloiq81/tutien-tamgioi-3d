@@ -50,6 +50,11 @@ func _ready() -> void:
 	_generate_top100_leaderboard()
 	refresh_pvp_opponents()
 
+func _exit_tree() -> void:
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("set_arena_phasing"):
+		nm.call("set_arena_phasing", false)
+
 func _build_3d_arena_ring() -> void:
 	arena_ring_mesh = MeshInstance3D.new()
 	arena_ring_mesh.name = "LoiDai3DRing"
@@ -98,10 +103,11 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(active_player_3d):
 		var cur_hp: int = int(active_player_3d.get("current_hp"))
 		var cur_st: int = int(active_player_3d.get("current_state"))
-		if cur_hp <= 0 or cur_st == 9:
-			# Người chơi bại trận trên Lôi Đài -> Hồi phục ngay không để chết ngoài map
-			active_player_3d.set("current_hp", maxi(1, pre_match_hp))
-			active_player_3d.set("current_mp", maxi(1, pre_match_mp))
+		var dist_from_center: float = active_player_3d.global_position.distance_to(get_arena_center())
+		if cur_hp <= 0 or cur_st == 9 or dist_from_center > maxf(26.0, arena_radius * 2.5):
+			# Người chơi bại trận hoặc rời khỏi phạm vi Lôi Đài -> Kết thúc trận & thu hồi NPC ngay
+			active_player_3d.set("current_hp", maxi(1, int(active_player_3d.get("MAX_HP"))))
+			active_player_3d.set("current_mp", maxi(1, int(active_player_3d.get("MAX_MP"))))
 			active_player_3d.set("current_state", 0)
 			active_player_3d.set("is_busy", false)
 			_finish_3d_arena_match(false)
@@ -380,6 +386,9 @@ func _spawn_3d_arena_opponent_and_duel(player3d: Node3D, stage_dict: Dictionary)
 	active_player_3d = player3d
 	pre_match_hp = maxi(1, int(player3d.get("current_hp")))
 	pre_match_mp = maxi(1, int(player3d.get("current_mp")))
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("set_arena_phasing"):
+		nm.call("set_arena_phasing", true)
 
 	# Đưa người chơi vào Lôi Đài Tiên Thành và hồi đầy HP/MP trước khi khai chiến
 	if player3d.get("is_flying") == true and player3d.has_method("toggle_flight"):
@@ -467,11 +476,20 @@ func _finish_3d_arena_match(won: bool) -> void:
 	if not is_match_running:
 		return
 	is_match_running = false
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("set_arena_phasing"):
+		nm.call("set_arena_phasing", false)
 	if is_instance_valid(arena_ring_mesh):
 		arena_ring_mesh.visible = false
 	if is_instance_valid(current_opponent_3d) and not won:
 		current_opponent_3d.queue_free()
 	current_opponent_3d = null
+	if not won:
+		var cur_sc := get_tree().current_scene if get_tree() else null
+		if cur_sc:
+			for child in cur_sc.get_children():
+				if is_instance_valid(child) and child.name.begins_with("ArenaOpponent3D"):
+					child.queue_free()
 
 	var player3d: Node3D = active_player_3d
 	if not is_instance_valid(player3d):

@@ -26,7 +26,6 @@ const ISLAND_CONFIGS: Array[Dictionary] = [
 		],
 		"road_color": Color(0.54, 0.42, 0.28),
 		"water_color": Color(0.18, 0.62, 0.88, 0.82),
-		"cluster_glb": "res://assets_3d/cum_dong_bang.glb",
 		"default_tier": "Hạ Giới",
 		"primary_res": "Thảo Dược"
 	},
@@ -45,7 +44,6 @@ const ISLAND_CONFIGS: Array[Dictionary] = [
 		],
 		"road_color": Color(0.38, 0.30, 0.20),
 		"water_color": Color(0.14, 0.72, 0.68, 0.84),
-		"cluster_glb": "res://assets_3d/cum_rung_ram.glb",
 		"default_tier": "Hạ Giới",
 		"primary_res": "Thảo Dược"
 	},
@@ -64,7 +62,6 @@ const ISLAND_CONFIGS: Array[Dictionary] = [
 		],
 		"road_color": Color(0.78, 0.60, 0.34),
 		"water_color": Color(0.22, 0.75, 0.85, 0.85),
-		"cluster_glb": "res://assets_3d/cum_sa_mac.glb",
 		"default_tier": "Hạ Giới",
 		"primary_res": "Khoáng Thạch"
 	},
@@ -83,7 +80,6 @@ const ISLAND_CONFIGS: Array[Dictionary] = [
 		],
 		"road_color": Color(0.30, 0.24, 0.32),
 		"water_color": Color(0.28, 0.55, 0.32, 0.86),
-		"cluster_glb": "res://assets_3d/cum_dam_lay.glb",
 		"default_tier": "Hạ Giới",
 		"primary_res": "Linh Thạch"
 	},
@@ -102,7 +98,6 @@ const ISLAND_CONFIGS: Array[Dictionary] = [
 		],
 		"road_color": Color(0.32, 0.18, 0.22),
 		"water_color": Color(0.75, 0.14, 0.18, 0.88),
-		"cluster_glb": "res://assets_3d/cum_dam_lay.glb",
 		"default_tier": "Hạ Giới",
 		"primary_res": "Linh Thạch"
 	}
@@ -113,12 +108,6 @@ const ISLAND_CONFIGS: Array[Dictionary] = [
 
 var monster_scene: PackedScene = preload("res://combat/Monster3D.tscn")
 var gather_scene: PackedScene = preload("res://world/GatherNode3D.tscn")
-var tree_prop_scene: PackedScene = preload("res://assets_3d/co_tung.glb")
-var bamboo_prop_scene: PackedScene = preload("res://assets_3d/linh_truc.glb")
-var cactus_prop_scene: PackedScene = preload("res://assets_3d/xuong_rong_sa_mac.glb")
-var desert_pillar_scene: PackedScene = preload("res://assets_3d/cot_da_sa_mac.glb")
-var swamp_tree_scene: PackedScene = preload("res://assets_3d/cay_dam_lay.glb")
-var swamp_mushroom_scene: PackedScene = preload("res://assets_3d/nam_dam_lay.glb")
 var lantern_prop_scene: PackedScene = preload("res://assets_3d/tru_den.glb")
 var rock_prop_scene: PackedScene = null
 var herb_prop_scene: PackedScene = null
@@ -485,11 +474,6 @@ func _build_island_lakes_and_ponds(holder: Node3D, cfg: Dictionary) -> void:
 				r_inst.scale = Vector3.ONE * 1.35
 				r_inst.rotation.y = ang
 				holder.add_child(r_inst)
-			if k % 2 == 0 and bamboo_prop_scene and cfg["id"] != "desert":
-				var b_inst := bamboo_prop_scene.instantiate() as Node3D
-				b_inst.position = p_off + Vector3(cos(ang + 0.3) * 8.4, 0.0, sin(ang + 0.3) * 8.4)
-				b_inst.scale = Vector3.ONE * 1.4
-				holder.add_child(b_inst)
 
 func _spawn_4_corner_boss_kings(holder: Node3D, cfg: Dictionary) -> void:
 	var corner_dist: float = 36.0
@@ -596,62 +580,10 @@ func _spawn_abundant_gather_nodes(holder: Node3D, cfg: Dictionary, rng: RandomNu
 		g_node.set("model_scale", rng.randf_range(2.3, 2.7))
 		holder.add_child(g_node)
 
-func _spawn_dense_scenery_props(holder: Node3D, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
-	var cluster_scene: PackedScene = null
-	var c_path: String = cfg["cluster_glb"]
-	if ResourceLoader.exists(c_path):
-		cluster_scene = load(c_path) as PackedScene
-
-	# 1. 12 Cụm sinh thái lớn (Cây cối / Đá sa thạch / Đầm lầy GLB) rải dọc theo vành đai đảo
-	if cluster_scene:
-		for i in range(12):
-			var ang: float = float(i) * TAU / 12.0 + 0.15
-			var rad: float = 44.0 if (i % 2 == 0) else 29.0
-			# Chừa lối vào cầu đá và 4 góc Boss
-			if abs(cos(ang)) > 0.94 or abs(sin(ang)) > 0.94:
-				continue
-			var c_inst := cluster_scene.instantiate() as Node3D
-			c_inst.position = Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
-			var s: float = rng.randf_range(5.2, 6.8)
-			c_inst.scale = Vector3.ONE * s
-			c_inst.rotation.y = rng.randf_range(0.0, TAU)
-			holder.add_child(c_inst)
-			_snap_to_ground(c_inst, 0.05)
-
-	# 2. Đèn Đá Linh Khí dọc trục đường chính tạo chiều sâu & ánh sáng tiên cảnh
+func _spawn_dense_scenery_props(holder: Node3D, cfg: Dictionary, _rng: RandomNumberGenerator) -> void:
+	# Các đảo đã dùng mô hình 3D chung (cây/trúc/xương rồng/nấm nằm sẵn trong .glb của đảo)
+	# nên chỉ còn đèn đá linh khí dọc đường chính.
 	_spawn_road_spirit_lanterns(holder, cfg)
-
-	# 2. 22 Cây Tùng Cổ Thụ, Bụi Trúc Tiên, Cụm Đá Linh Khí & Hoa Linh Thảo
-	for i in range(22):
-		var ang: float = float(i) * TAU / 22.0 + rng.randf_range(-0.1, 0.1)
-		var rad: float = rng.randf_range(12.0, 46.0)
-		var pos := Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
-		# Tránh nằm giữa mặt đường trục chính và mặt hồ
-		if abs(pos.x) < 4.2 or abs(pos.z) < 4.2:
-			continue
-		if pos.distance_to(Vector3(-22.0, 0.0, 18.0)) < 8.2 or pos.distance_to(Vector3(22.0, 0.0, -18.0)) < 8.2:
-			continue
-
-		var prop_inst: Node3D = null
-		var island_id: String = str(cfg["id"])
-		if island_id == "plains" or island_id == "forest":
-			# Đồng Bằng & Rừng Rậm dùng chung Cổ Tùng + Linh Trúc
-			prop_inst = tree_prop_scene.instantiate() if (i % 2 == 0) else bamboo_prop_scene.instantiate()
-		elif island_id == "desert":
-			# Sa Mạc chỉ dùng Xương Rồng Sa Mạc + Cột Đá Sa Mạc
-			prop_inst = cactus_prop_scene.instantiate() if (i % 2 == 0) else desert_pillar_scene.instantiate()
-		else:
-			# Đầm Lầy & Đảo Boss chỉ dùng Cây Đầm Lầy + Nấm Đầm Lầy
-			prop_inst = swamp_tree_scene.instantiate() if (i % 2 == 0) else swamp_mushroom_scene.instantiate()
-
-		if prop_inst:
-			prop_inst.position = pos
-			prop_inst.rotation.y = rng.randf_range(0.0, TAU)
-			var sc: float = rng.randf_range(1.15, 1.75)
-			prop_inst.scale = Vector3.ONE * sc
-			holder.add_child(prop_inst)
-			_snap_to_ground(prop_inst, 0.03)
-			_add_solid_trunk_collider(prop_inst, 0.55, 3.2)
 
 func _snap_to_ground(node: Node3D, sink_depth: float = 0.03) -> void:
 	var min_y: float = _get_node_min_y(node)
