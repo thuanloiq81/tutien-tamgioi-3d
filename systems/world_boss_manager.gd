@@ -12,7 +12,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Hạ Giới": {
 		"title": "★ Cửu U Ma Quân [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 1",
-		"hp": 32000, "atk": 260, "def": 150, "scale": 1.65,
+		"hp": 220000, "atk": 520, "def": 450, "scale": 1.65,
 		"top1_exp": 12000, "top1_stone": 450, "top1_qual": "Cực phẩm",
 		"top2_exp": 7500, "top2_stone": 280, "top2_qual": "Thượng phẩm",
 		"part_exp": 4000, "part_stone": 140, "part_qual": "Trung phẩm"
@@ -20,7 +20,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Thượng Giới": {
 		"title": "★ Thái Cổ Huyết Ma Vương [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 185000, "atk": 1150, "def": 620, "scale": 1.85,
+		"hp": 3900000, "atk": 6500, "def": 2500, "scale": 1.85,
 		"top1_exp": 85000, "top1_stone": 1400, "top1_qual": "Hậu Thiên Linh Bảo",
 		"top2_exp": 52000, "top2_stone": 880, "top2_qual": "Tiên phẩm",
 		"part_exp": 26000, "part_stone": 450, "part_qual": "Cực phẩm"
@@ -28,7 +28,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Tiên Giới": {
 		"title": "★ Hỗn Độn Thiên Ma Hoàng [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 1050000, "atk": 4200, "def": 2100, "scale": 2.05,
+		"hp": 20600000, "atk": 28000, "def": 10000, "scale": 2.05,
 		"top1_exp": 450000, "top1_stone": 3500, "top1_qual": "Thánh Khí",
 		"top2_exp": 280000, "top2_stone": 2100, "top2_qual": "Tiên Thiên Linh Bảo",
 		"part_exp": 140000, "part_stone": 1000, "part_qual": "Hậu Thiên Linh Bảo"
