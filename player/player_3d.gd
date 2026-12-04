@@ -1127,11 +1127,10 @@ func _apply_meditation_tick() -> void:
 	var cp_mp: int = maxi(int(_get_suppressed_gear_stat(active_cong_phap, "mp_regen", 0)), int(_get_suppressed_gear_stat(active_cong_phap, "mp_reg", 0)))
 	var cp_exp: int = maxi(int(_get_suppressed_gear_stat(active_cong_phap, "exp_regen", 0)), int(_get_suppressed_gear_stat(active_cong_phap, "exp_reg", 0)))
 
-	var eff_realm = get_effective_realm_index()
 	var hp_gain: int = max(1, int(round(MAX_HP * MEDITATE_HP_PCT))) + cp_hp
 	var mp_gain: int = max(1, int(round(MAX_MP * MEDITATE_MP_PCT))) + cp_mp
-	var med_pct: float = 0.012 if eff_realm <= 4 else (0.009 if eff_realm <= 9 else 0.007)
-	var exp_gain: int = max(4, int(round(float(max_exp) * med_pct))) + cp_exp
+	# Tu Vi khi ngồi thiền tính thuần theo Công Pháp đang trang bị (chưa có Công Pháp chỉ +1/s cơ bản)
+	var exp_gain: int = cp_exp if cp_exp > 0 else 1
 
 	# Tụ Linh Tiên Trận Cộng Đồng: CHỈ kích hoạt tại Quảng Trường Tiên Thành (map_tien_thanh.tscn)
 	var cur_sc := get_tree().current_scene

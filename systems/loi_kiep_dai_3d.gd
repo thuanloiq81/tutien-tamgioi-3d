@@ -2,7 +2,7 @@ extends Node3D
 class_name LoiKiepDai3D
 # Lôi Kiếp Đài 3D — Pháp đàn dẫn Cửu Thiên Thần Lôi đột phá Đại Cảnh Giới & Phi Thăng Tam Giới
 
-@export_range(0.0, 0.8) var altar_damage_reduction: float = 0.30
+@export_range(0.0, 0.8) var altar_damage_reduction: float = 0.15
 
 const ASCENSION_REALMS: Array[int] = [4, 9]
 
@@ -123,7 +123,8 @@ func _build_tribulation_config(r_idx: int) -> Dictionary:
 
 	var steps9: int = r_idx * 9 + 8
 	var expected_realm_hp: float = 100.0 + float(steps9) * 35.0 + pow(float(r_idx), 1.65) * 140.0
-	var total_raw_dmg: float = expected_realm_hp * (2.45 if is_ascension else 1.45)
+	# Thiên Lôi đủ mạnh để người chơi KHÔNG trang bị & KHÔNG đan hồi máu chắc chắn thất bại
+	var total_raw_dmg: float = expected_realm_hp * (4.20 if is_ascension else 2.25)
 	var base_strike_dmg: float = total_raw_dmg / float(strikes)
 	var stone_cost: int = (120 if r_idx == 4 else 450) if is_ascension else (15 * (r_idx + 1))
 
@@ -144,7 +145,7 @@ func _build_tribulation_config(r_idx: int) -> Dictionary:
 		"strikes": strikes,
 		"interval": 1.15 if is_ascension else 0.95,
 		"base_damage": base_strike_dmg,
-		"damage_scale": 1.12 if is_ascension else 1.15,
+		"damage_scale": 1.16 if is_ascension else 1.22,
 		"stone_cost": stone_cost,
 		"lightning_color": bolt_col
 	}
@@ -326,7 +327,9 @@ func _get_total_damage_reduction() -> float:
 
 func _apply_lightning_damage_to_player(p: Node3D, raw_bolt_dmg: int) -> int:
 	var p_def: int = p.call("get_total_def") if p.has_method("get_total_def") else 10
-	var net_dmg: int = maxi(12, raw_bolt_dmg - int(p_def * 1.1))
+	# Thiên Lôi xuyên một phần phòng thủ (tối thiểu vẫn gây 35% sát thương gốc)
+	var min_pierce: int = maxi(18, int(round(float(raw_bolt_dmg) * 0.35)))
+	var net_dmg: int = maxi(min_pierce, raw_bolt_dmg - int(p_def * 0.45))
 	var cur_shield: int = int(p.get("shield_hp"))
 	if cur_shield > 0:
 		if cur_shield >= net_dmg:
