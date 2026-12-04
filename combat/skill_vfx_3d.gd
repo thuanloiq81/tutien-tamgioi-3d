@@ -49,12 +49,52 @@ static var _shaders_prewarmed: bool = false
 static var _hitstop_active: bool = false
 static var _last_hitstop_ms: int = 0
 static var _shared_quad_mesh: QuadMesh = null
+static var _blob_shadow_mat: StandardMaterial3D = null
+static var _blob_shadow_quad: QuadMesh = null
 
 static func _get_shared_unit_quad() -> QuadMesh:
 	if _shared_quad_mesh == null:
 		_shared_quad_mesh = QuadMesh.new()
 		_shared_quad_mesh.size = Vector2(0.22, 0.22)
 	return _shared_quad_mesh
+
+## Bóng tròn giả dưới chân kiểu MU Online (siêu nhẹ, không tốn pass bóng đổ thật của GPU)
+static func attach_blob_shadow(target_node: Node3D, radius: float = 0.75) -> MeshInstance3D:
+	if not is_instance_valid(target_node):
+		return null
+	var old := target_node.get_node_or_null("BlobShadow3D") as MeshInstance3D
+	if old:
+		old.scale = Vector3(radius, radius, 1.0)
+		return old
+	if _blob_shadow_quad == null:
+		_blob_shadow_quad = QuadMesh.new()
+		_blob_shadow_quad.size = Vector2(2.0, 2.0)
+	if _blob_shadow_mat == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in range(64):
+			var dy: float = (float(y) + 0.5) / 32.0 - 1.0
+			for x in range(64):
+				var dx: float = (float(x) + 0.5) / 32.0 - 1.0
+				var r: float = sqrt(dx * dx + dy * dy)
+				var a: float = clampf(1.0 - smoothstep(0.15, 0.98, r), 0.0, 1.0)
+				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, a * a * 0.52))
+		var tex := ImageTexture.create_from_image(img)
+		_blob_shadow_mat = StandardMaterial3D.new()
+		_blob_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_blob_shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_blob_shadow_mat.albedo_texture = tex
+		_blob_shadow_mat.no_depth_test = false
+		_blob_shadow_mat.disable_receive_shadows = true
+	var sh := MeshInstance3D.new()
+	sh.name = "BlobShadow3D"
+	sh.mesh = _blob_shadow_quad
+	sh.material_override = _blob_shadow_mat
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sh.rotation.x = -PI * 0.5
+	sh.position = Vector3(0.0, 0.04, 0.0)
+	sh.scale = Vector3(radius, radius, 1.0)
+	target_node.add_child(sh)
+	return sh
 
 ## Tạo texture Noise 3 kênh liền mạch (R: Khói/Lửa FBM, G: Voronoi Vết Nứt/Băng, B: Hòa Tan Viền Tự Nhiên)
 static func _ensure_noise_texture() -> ImageTexture:
@@ -268,7 +308,8 @@ static func prewarm_shaders(tree_root: Node) -> void:
 	_ensure_shaders()
 	var holder := Node3D.new()
 	holder.name = "VFXShaderPrewarm"
-	holder.position = Vector3(0.0, -500.0, 0.0)
+	holder.position = Vector3(0.0, 1.0, 0.0)
+	holder.scale = Vector3(0.001, 0.001, 0.001)
 	var all_shaders: Array[Shader] = [
 		_shader_energy, _shader_rune, _shader_crescent, _shader_shockwave,
 		_shader_aura_dome, _shader_range_ring, _shader_soft_spark, _shader_claw_marks,
@@ -284,6 +325,7 @@ static func prewarm_shaders(tree_root: Node) -> void:
 			continue
 		var mi := MeshInstance3D.new()
 		mi.mesh = q
+		mi.extra_cull_margin = 100.0
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		sm.set_shader_parameter("noise_tex", n_tex)

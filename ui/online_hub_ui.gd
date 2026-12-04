@@ -228,22 +228,23 @@ func _build_hud_chrome() -> void:
 	var vp := get_viewport().get_visible_rect().size
 
 	# 1. Thanh Pháp Khí Xã Giao 7 Biểu Tượng (neo gọn giữa Top-Center và La Bàn Minimap, không chồng lấn)
+	var is_mob_dock: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var dock_panel := PanelContainer.new()
 	dock_panel.name = "OnlineIconDock"
 	online_icon_dock = dock_panel
 	dock_panel.anchor_left = 1.0
 	dock_panel.anchor_right = 1.0
-	dock_panel.offset_left = -444.0
+	dock_panel.offset_left = -460.0 if is_mob_dock else -444.0
 	dock_panel.offset_right = -168.0
 	dock_panel.offset_top = 10.0
-	dock_panel.offset_bottom = 52.0
+	dock_panel.offset_bottom = 54.0 if is_mob_dock else 52.0
 	dock_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 8, 5))
 	UITheme.decorate_xianxia_panel(dock_panel, UITheme.GOLD_BRIGHT, 10.0, false)
 	root_ctrl.add_child(dock_panel)
 
 	var dock_hb := HBoxContainer.new()
 	dock_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	dock_hb.add_theme_constant_override("separation", 4)
+	dock_hb.add_theme_constant_override("separation", 6 if is_mob_dock else 4)
 	dock_panel.add_child(dock_hb)
 
 	var defs := [
@@ -259,9 +260,9 @@ func _build_hud_chrome() -> void:
 		var b := Button.new()
 		b.text = d[1]
 		b.tooltip_text = d[2]
-		b.custom_minimum_size = Vector2(33, 30)
+		b.custom_minimum_size = Vector2(36, 34) if is_mob_dock else Vector2(33, 30)
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 13)
+		b.add_theme_font_size_override("font_size", 15 if is_mob_dock else 13)
 		UITheme.apply_gold_button(b, false)
 		var key_id: String = d[0]
 		b.pressed.connect(func(): _toggle_modal(key_id))
@@ -902,6 +903,46 @@ func _render_welfare() -> void:
 	modal_title.text = "🎁 PHÚC LỢI & ĐIỂM DANH HÀNG NGÀY"
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if not osm: return
+
+	# Thẻ Xem Video Phúc Lợi (+5 Tiên Ngọc / lượt · 10 lượt / 12 tiếng · hồi 30 giây)
+	var ad_card := _make_card()
+	modal_body.add_child(ad_card)
+	var ad_hb := HBoxContainer.new()
+	ad_hb.add_theme_constant_override("separation", 10)
+	ad_card.add_child(ad_hb)
+	var ad_lbl := Label.new()
+	ad_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ad_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ad_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	var used_cnt: int = int(osm.ad_claims_used)
+	var rem_win: int = int(osm.get_ad_window_remaining())
+	var win_txt: String = "Làm mới sau %dh %dp" % [rem_win / 3600, (rem_win % 3600) / 60] if rem_win > 0 else "Làm mới mỗi 12 tiếng"
+	ad_lbl.text = "🎬 Video Phúc Lợi: +5 Tiên Ngọc / lượt\nLượt: %d/10 · %s" % [used_cnt, win_txt]
+	ad_hb.add_child(ad_lbl)
+
+	var btn_ad := Button.new()
+	btn_ad.custom_minimum_size = Vector2(165, 38)
+	btn_ad.focus_mode = Control.FOCUS_NONE
+	var cd_rem: int = int(osm.get_ad_cooldown_remaining())
+	if osm.can_claim_ad_reward():
+		btn_ad.text = "🎬 Nhận +5 Ngọc"
+		UITheme.apply_gold_button(btn_ad, true, Color(0.45, 0.96, 1.0))
+	elif cd_rem > 0:
+		btn_ad.text = "⏳ Chờ %ds" % cd_rem
+		btn_ad.disabled = true
+		get_tree().create_timer(1.0).timeout.connect(func():
+			if is_instance_valid(modal_panel) and modal_panel.visible and active_modal == "welfare":
+				_on_data_changed()
+		)
+	else:
+		btn_ad.text = "Hết 10/10 lượt"
+		btn_ad.disabled = true
+	btn_ad.pressed.connect(func():
+		_set_feedback(osm.claim_ad_reward_tien_ngoc())
+		_on_data_changed()
+	)
+	ad_hb.add_child(btn_ad)
+
 	_add_subtabs([["checkin", "Điểm Danh 7 Ngày"], ["online", "Quà Online"], ["newbie", "Mục Tiêu Tân Thủ"]])
 
 	if active_subtab == "checkin":
@@ -1046,14 +1087,24 @@ func _render_settings() -> void:
 	vb.add_child(cb_nm)
 
 	var ahb := HBoxContainer.new(); ahb.add_theme_constant_override("separation", 10); modal_body.add_child(ahb)
-	var b_save := Button.new(); b_save.text = "💾 Lưu Tiến Trình Ngay"; UITheme.apply_gold_button(b_save, true)
+	var b_save := Button.new(); b_save.text = "💾 Lưu & Thoát Game"; UITheme.apply_gold_button(b_save, true)
 	b_save.pressed.connect(func():
+		b_save.disabled = true
+		var players := get_tree().get_nodes_in_group("player")
+		if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("save_data_to_global"):
+			players[0].call("save_data_to_global")
 		osm.save_data()
 		var sm := get_node_or_null("/root/SocialManager")
 		if sm: sm.save_data()
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("request_sync_player_snapshot"):
+			nm.call("request_sync_player_snapshot")
 		var auth := get_node_or_null("/root/AuthCharacterCreation")
 		if auth and auth.has_method("save_current_character"): auth.save_current_character()
-		_set_feedback("Đã lưu toàn bộ dữ liệu nhân vật, Thế Lực, Đạo Hữu & Danh Hiệu!")
+		_set_feedback("⏳ Đang đồng bộ dữ liệu lên Cloud trước khi thoát...")
+		get_tree().create_timer(0.65).timeout.connect(func():
+			get_tree().quit()
+		)
 	)
 	ahb.add_child(b_save)
 

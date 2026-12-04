@@ -23,6 +23,9 @@ var firebase_project_id: String = ""
 var firebase_api_key: String = ""
 var firebase_collection: String = "accounts"
 var _server_autosave_accum: float = 0.0
+var _snapshot_dirty: bool = false
+var _snapshot_cooldown: float = 0.0
+var _snapshot_periodic_timer: float = 15.0
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -88,13 +91,42 @@ func start_server(port: int = DEFAULT_PORT) -> void:
 		print("[SERVER] Đã bật lưu dữ liệu vĩnh viễn Firebase Firestore (project=%s)" % firebase_project_id)
 
 func _process(delta: float) -> void:
-	if not is_server or connected_players.is_empty():
+	if is_server:
+		if connected_players.is_empty():
+			return
+		_server_autosave_accum += delta
+		if _server_autosave_accum >= 60.0:
+			_server_autosave_accum = 0.0
+			for pid in connected_players.keys():
+				_save_player_to_disk(int(pid))
 		return
-	_server_autosave_accum += delta
-	if _server_autosave_accum >= 60.0:
-		_server_autosave_accum = 0.0
-		for pid in connected_players.keys():
-			_save_player_to_disk(int(pid))
+
+	if _snapshot_cooldown > 0.0:
+		_snapshot_cooldown = maxf(0.0, _snapshot_cooldown - delta)
+	if not (is_online_connected() and Global.get_meta("has_authenticated", false)):
+		return
+	_snapshot_periodic_timer -= delta
+	if _snapshot_dirty and _snapshot_cooldown <= 0.0:
+		schedule_sync_player_snapshot(true)
+	elif _snapshot_periodic_timer <= 0.0:
+		_sync_active_player_to_global()
+		schedule_sync_player_snapshot(true)
+
+func _sync_active_player_to_global() -> void:
+	var tree := get_tree()
+	if not tree:
+		return
+	var players := tree.get_nodes_in_group("player")
+	if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("save_data_to_global"):
+		players[0].set_meta("_skip_net_sync", true)
+		players[0].call("save_data_to_global")
+		players[0].remove_meta("_skip_net_sync")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_online_connected() and not is_server and Global.get_meta("has_authenticated", false):
+			_sync_active_player_to_global()
+			request_sync_player_snapshot()
 
 func connect_to_server(ip_or_url: String, port: int = DEFAULT_PORT) -> void:
 	var url: String = normalize_server_url(ip_or_url, port)
@@ -194,6 +226,17 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 func request_sync_player_snapshot() -> void:
 	if is_online_connected() and not is_server:
 		rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data())
+
+func schedule_sync_player_snapshot(immediate: bool = false) -> void:
+	if not is_online_connected() or is_server or not Global.get_meta("has_authenticated", false):
+		return
+	if immediate or _snapshot_cooldown <= 0.0:
+		request_sync_player_snapshot()
+		_snapshot_dirty = false
+		_snapshot_cooldown = 2.5
+		_snapshot_periodic_timer = 15.0
+	else:
+		_snapshot_dirty = true
 
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
@@ -562,7 +605,9 @@ func rpc_request_join_map(p_name: String, p_class: String, p_realm: String, pos:
 		if pid != sender_id and str(connected_players[pid].get("channel", "tien_thanh_tam_gioi")) == channel_id:
 			rpc_id(pid, "rpc_spawn_remote_player", sender_id, p_name, p_class, p_realm, pos)
 			var old_info = connected_players[pid]
+			var old_v3: Vector3 = old_info.get("pos", Vector3.ZERO) if old_info.get("pos") is Vector3 else Vector3.ZERO
 			rpc_id(sender_id, "rpc_spawn_remote_player", pid, old_info.get("name", "Đạo Hữu"), old_info.get("class", "Kiếm Tu"), old_info.get("realm", "Luyện Khí"), _to_vec2_pos(old_info.get("pos", Vector3.ZERO)))
+			rpc_id(sender_id, "rpc_remote_transform", pid, old_v3, float(old_info.get("rot_y", 0.0)), str(old_info.get("anim", "idle")))
 
 func send_transform_update(pos: Vector3, rot_y: float, anim_name: String) -> void:
 	if is_online_connected() and not is_server:
@@ -576,6 +621,9 @@ func rpc_update_transform(pos: Vector3, rot_y: float, anim_name: String) -> void
 	if not connected_players.has(sender_id):
 		return
 	connected_players[sender_id]["pos"] = pos
+	connected_players[sender_id]["rot_y"] = rot_y
+	if not anim_name.is_empty():
+		connected_players[sender_id]["anim"] = anim_name
 	var s_ch: String = str(connected_players[sender_id].get("channel", ""))
 	for pid in connected_players.keys():
 		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
@@ -669,7 +717,12 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 			var r_ap := model_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			var r_skel := model_inst.find_child("Skeleton3D", true, false) as Skeleton3D
 			if r_ap and r_skel:
-				CustomAnimations3D.install_custom_animations(r_ap, r_skel)
+				CustomAnimations3D.install_custom_animations(r_ap, r_skel, "Short_Breathe_and_Look_Around")
+				for loop_anim in ["Short_Breathe_and_Look_Around", "Running", "Walking", "custom/meditate_upright", "custom/fly_cloud"]:
+					if r_ap.has_animation(loop_anim):
+						r_ap.get_animation(loop_anim).loop_mode = Animation.LOOP_LINEAR
+				if r_ap.has_animation("Short_Breathe_and_Look_Around"):
+					r_ap.play("Short_Breathe_and_Look_Around", 0.0)
 
 	var lbl := Label3D.new()
 	lbl.name = "RemoteOverheadLabel3D"
@@ -680,6 +733,7 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 	lbl.modulate = Color(0.55, 0.95, 1.0)
 	lbl.outline_modulate = Color.BLACK
 	avatar_root.add_child(lbl)
+	SkillVFX3D.attach_blob_shadow(avatar_root, 0.72)
 	avatar_root.setup_remote_info(peer_id, p_name, p_class, p_realm, 300, 300)
 	return avatar_root
 

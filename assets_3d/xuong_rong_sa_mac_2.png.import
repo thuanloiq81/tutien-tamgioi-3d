@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3isxkewg7bs4"
 path.s3tc="res://.godot/imported/xuong_rong_sa_mac_2.png-df9e026d84a575f922e3cc478f09a62b.s3tc.ctex"
+path.etc2="res://.godot/imported/xuong_rong_sa_mac_2.png-df9e026d84a575f922e3cc478f09a62b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/xuong_rong_sa_mac_2.png"
-dest_files=["res://.godot/imported/xuong_rong_sa_mac_2.png-df9e026d84a575f922e3cc478f09a62b.s3tc.ctex"]
+dest_files=["res://.godot/imported/xuong_rong_sa_mac_2.png-df9e026d84a575f922e3cc478f09a62b.s3tc.ctex", "res://.godot/imported/xuong_rong_sa_mac_2.png-df9e026d84a575f922e3cc478f09a62b.etc2.ctex"]
 
 [params]
 
@@ -40,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=0

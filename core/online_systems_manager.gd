@@ -34,6 +34,14 @@ var online_date: String = ""
 var online_milestones_claimed: Array[int] = []
 var newbie_goals_claimed: Array[String] = []
 
+const AD_REWARD_TIEN_NGOC: int = 5
+const AD_MAX_CLAIMS_PER_WINDOW: int = 10
+const AD_WINDOW_SECONDS: int = 43200
+const AD_COOLDOWN_SECONDS: int = 30
+var ad_claims_used: int = 0
+var ad_window_start_unix: int = 0
+var ad_last_claim_unix: int = 0
+
 const CHECKIN_7_REWARDS: Array[Dictionary] = [
 	{"day": 1, "label": "Ngày 1: 80 Linh Thạch", "lt": 80, "item": {}},
 	{"day": 2, "label": "Ngày 2: 3 Hồi Linh Thảo", "lt": 60, "item": {"name": "Hạ phẩm Hồi Linh Thảo", "type": "Thảo Dược", "quality": "Hạ phẩm", "count": 3}},
@@ -140,16 +148,57 @@ const TITLES_DB: Array[Dictionary] = [
 ]
 
 var _ach_check_timer: float = 2.0
+var _last_applied_scene_id: int = 0
+
+func is_mobile_device() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 
 func _ready() -> void:
+	if is_mobile_device():
+		shadows_enabled = false
 	load_data()
+	if is_mobile_device() and not FileAccess.file_exists(SAVE_FILE):
+		shadows_enabled = false
 	var today := Time.get_date_string_from_system()
 	if online_date != today:
 		online_date = today
 		online_seconds_today = 0.0
 		online_milestones_claimed.clear()
 	apply_settings()
+	if get_tree() and not get_tree().node_added.is_connected(_on_tree_node_added):
+		get_tree().node_added.connect(_on_tree_node_added)
 	call_deferred("check_all_achievements")
+
+func _on_tree_node_added(node: Node) -> void:
+	if node is ScrollContainer:
+		var sc := node as ScrollContainer
+		sc.scroll_deadzone = 12
+		sc.follow_focus = false
+		_patch_scroll_children_deferred.call_deferred(sc)
+	elif node is Control and not (node is LineEdit) and not (node is TextEdit) and not (node is Slider):
+		var p := node.get_parent()
+		while p != null:
+			if p is ScrollContainer:
+				var c := node as Control
+				if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+					c.mouse_filter = Control.MOUSE_FILTER_PASS
+				break
+			if p is CanvasLayer or p is Window:
+				break
+			p = p.get_parent()
+
+func _patch_scroll_children_deferred(sc: Variant) -> void:
+	if not is_instance_valid(sc) or not (sc is ScrollContainer):
+		return
+	var stack: Array[Node] = [sc as Node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		for ch in cur.get_children():
+			if ch is Control and not (ch is LineEdit) and not (ch is TextEdit) and not (ch is Slider):
+				var c := ch as Control
+				if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+					c.mouse_filter = Control.MOUSE_FILTER_PASS
+			stack.append(ch)
 
 func _process(delta: float) -> void:
 	online_seconds_today += delta
@@ -157,6 +206,9 @@ func _process(delta: float) -> void:
 	if _ach_check_timer <= 0.0:
 		_ach_check_timer = 3.0
 		check_all_achievements()
+		var scene := get_tree().current_scene if get_tree() else null
+		if scene and scene.get_instance_id() != _last_applied_scene_id:
+			apply_settings()
 
 # ==============================================================================
 # 1. DANH HIỆU & THÀNH TỰU
@@ -440,12 +492,84 @@ func get_leaderboard(tab_id: String) -> Array[Dictionary]:
 func apply_settings() -> void:
 	GameSFX.set_bgm_volume(bgm_volume)
 	GameSFX.set_sfx_volume(sfx_volume)
+	var mobile := is_mobile_device()
+	var vp := get_viewport()
+	if mobile:
+		Engine.physics_ticks_per_second = 30
+		if get_tree() and get_tree().root:
+			get_tree().root.content_scale_factor = 1.28
+		if vp:
+			vp.scaling_3d_scale = 0.60
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+		SkillVFX3D.vfx_quality_level = 0
+		SkillVFX3D.other_player_vfx_mode = 1
 	var scene := get_tree().current_scene if get_tree() else null
 	if scene:
+		_last_applied_scene_id = scene.get_instance_id()
 		var sun := scene.get_node_or_null("SunLight")
 		if sun and sun is DirectionalLight3D:
 			(sun as DirectionalLight3D).shadow_enabled = shadows_enabled
+		if mobile:
+			var we := scene.find_child("WorldEnvironment", true, false) as WorldEnvironment
+			if we and we.environment:
+				we.environment.glow_enabled = false
+				we.environment.ssao_enabled = false
+				we.environment.ssil_enabled = false
+				we.environment.ssr_enabled = false
+				we.environment.sdfgi_enabled = false
+				we.environment.volumetric_fog_enabled = false
+			var cam := vp.get_camera_3d() if vp else null
+			if cam:
+				cam.far = minf(cam.far, 110.0)
 	settings_changed.emit()
+
+func _refresh_ad_window() -> void:
+	var now: int = int(Time.get_unix_time_from_system())
+	if ad_window_start_unix > 0 and (now - ad_window_start_unix) >= AD_WINDOW_SECONDS:
+		ad_claims_used = 0
+		ad_window_start_unix = 0
+
+func get_ad_cooldown_remaining() -> int:
+	if ad_last_claim_unix <= 0:
+		return 0
+	var now: int = int(Time.get_unix_time_from_system())
+	return maxi(0, AD_COOLDOWN_SECONDS - (now - ad_last_claim_unix))
+
+func get_ad_window_remaining() -> int:
+	_refresh_ad_window()
+	if ad_window_start_unix <= 0:
+		return 0
+	var now: int = int(Time.get_unix_time_from_system())
+	return maxi(0, AD_WINDOW_SECONDS - (now - ad_window_start_unix))
+
+func can_claim_ad_reward() -> bool:
+	_refresh_ad_window()
+	return ad_claims_used < AD_MAX_CLAIMS_PER_WINDOW and get_ad_cooldown_remaining() <= 0
+
+func claim_ad_reward_tien_ngoc() -> String:
+	_refresh_ad_window()
+	var cd: int = get_ad_cooldown_remaining()
+	if cd > 0:
+		return "⏳ Vui lòng đợi %d giây nữa để xem tiếp!" % cd
+	if ad_claims_used >= AD_MAX_CLAIMS_PER_WINDOW:
+		var rem: int = get_ad_window_remaining()
+		var hrs: int = rem / 3600
+		var mins: int = (rem % 3600) / 60
+		return "⏳ Đã hết 10/10 lượt! Làm mới sau %d giờ %d phút." % [hrs, mins]
+	var now: int = int(Time.get_unix_time_from_system())
+	if ad_window_start_unix <= 0:
+		ad_window_start_unix = now
+	ad_claims_used += 1
+	ad_last_claim_unix = now
+	Global.tien_ngoc += AD_REWARD_TIEN_NGOC
+	save_data()
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("schedule_sync_player_snapshot"):
+		nm.call("schedule_sync_player_snapshot", true)
+	GameSFX.play("rune", -3.0)
+	welfare_updated.emit()
+	return "🎬 Nhận thành công +%d Tiên Ngọc! (Lượt %d/%d · Chờ 30s)" % [AD_REWARD_TIEN_NGOC, ad_claims_used, AD_MAX_CLAIMS_PER_WINDOW]
 
 func save_data() -> void:
 	var payload := {
@@ -463,7 +587,10 @@ func save_data() -> void:
 		"newbie_goals_claimed": newbie_goals_claimed,
 		"unlocked_titles": unlocked_titles,
 		"equipped_title_id": equipped_title_id,
-		"pills_crafted_count": pills_crafted_count
+		"pills_crafted_count": pills_crafted_count,
+		"ad_claims_used": ad_claims_used,
+		"ad_window_start_unix": ad_window_start_unix,
+		"ad_last_claim_unix": ad_last_claim_unix
 	}
 	var f := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
 	if f:
@@ -503,3 +630,7 @@ func load_data() -> void:
 		unlocked_titles.insert(0, "tien_dao_so_thanh")
 	equipped_title_id = str(parsed.get("equipped_title_id", "tien_dao_so_thanh"))
 	pills_crafted_count = int(parsed.get("pills_crafted_count", 0))
+	ad_claims_used = int(parsed.get("ad_claims_used", 0))
+	ad_window_start_unix = int(parsed.get("ad_window_start_unix", 0))
+	ad_last_claim_unix = int(parsed.get("ad_last_claim_unix", 0))
+	_refresh_ad_window()

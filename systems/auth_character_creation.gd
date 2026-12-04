@@ -286,6 +286,7 @@ func _on_net_data_loaded() -> void:
 	if _pending_is_register or cur_name.is_empty() or cur_name == "Đạo Hữu":
 		_show_creation()
 	else:
+		Global.set_meta("has_authenticated", true)
 		_apply_character_to_world()
 		_notify_player_online_join()
 		_hide_all()
@@ -372,6 +373,7 @@ func _on_start_journey_pressed() -> void:
 	Global.player_name = p_name
 	Global.gender = current_gender
 	Global.selected_class = current_selected_class
+	Global.set_meta("has_authenticated", true)
 
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("request_sync_player_snapshot"):
@@ -401,8 +403,14 @@ func _apply_character_to_world() -> void:
 	var players = get_tree().get_nodes_in_group("player")
 	var p = players[0] if players.size() > 0 else scene.find_child("player", true, false)
 	if p:
+		if p.has_method("load_data_from_global"):
+			p.load_data_from_global()
 		if p.has_method("set_class"):
 			p.set_class(Global.selected_class)
+		if p.has_method("recalculate_stats"):
+			p.recalculate_stats()
+		if p.has_method("update_canh_gioi_name"):
+			p.update_canh_gioi_name()
 		if p.has_method("update_player_overhead_ui"):
 			p.update_player_overhead_ui()
 		if p.has_method("show_floating_text"):
@@ -413,6 +421,10 @@ func _apply_character_to_world() -> void:
 
 	var char_ui = scene.find_child("CharacterUI", true, false)
 	if char_ui:
+		if char_ui.has_method("refresh_inventory_ui"):
+			char_ui.refresh_inventory_ui()
+		if char_ui.has_method("refresh_equipment_ui"):
+			char_ui.refresh_equipment_ui()
 		if char_ui.has_method("refresh_class_ui"):
 			char_ui.refresh_class_ui()
 		if char_ui.has_method("update_player_info"):

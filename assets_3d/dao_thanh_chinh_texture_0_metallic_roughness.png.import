@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://duxbh8ibechvs"
 path.s3tc="res://.godot/imported/dao_thanh_chinh_texture_0_metallic_roughness.png-9e88ae7779dfb5d6a801334cb6beab5a.s3tc.ctex"
+path.etc2="res://.godot/imported/dao_thanh_chinh_texture_0_metallic_roughness.png-9e88ae7779dfb5d6a801334cb6beab5a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/dao_thanh_chinh_texture_0_metallic_roughness.png"
-dest_files=["res://.godot/imported/dao_thanh_chinh_texture_0_metallic_roughness.png-9e88ae7779dfb5d6a801334cb6beab5a.s3tc.ctex"]
+dest_files=["res://.godot/imported/dao_thanh_chinh_texture_0_metallic_roughness.png-9e88ae7779dfb5d6a801334cb6beab5a.s3tc.ctex", "res://.godot/imported/dao_thanh_chinh_texture_0_metallic_roughness.png-9e88ae7779dfb5d6a801334cb6beab5a.etc2.ctex"]
 
 [params]
 
@@ -40,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=256
 detect_3d/compress_to=0

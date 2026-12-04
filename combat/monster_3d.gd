@@ -29,6 +29,11 @@ signal arena_opponent_defeated(opponent: Node3D)
 @export var is_world_boss: bool = false
 @export var is_corner_king: bool = false
 @export var is_arena_opponent: bool = false
+var arena_realm_index: int = 0
+var arena_skill_step: int = 0
+var arena_weapon_node: Node3D = null
+var _lod_cull_timer: float = 0.0
+var _lod_sleeping: bool = false
 @export var is_summoned_minion: bool = false
 @export var custom_title: String = ""
 
@@ -181,6 +186,7 @@ func _ready() -> void:
 	_setup_monster_model()
 	_setup_overhead_hud()
 	_setup_king_aura()
+	SkillVFX3D.attach_blob_shadow(self, 1.35 if is_world_boss else 0.85)
 	_apply_stats_by_type_and_realm()
 
 func _detect_island_id() -> String:
@@ -255,6 +261,8 @@ func setup_as_arena_opponent(stage_dict: Dictionary) -> void:
 		arena_model_path = CULTIVATOR_MODELS.get(char_cls_key, CULTIVATOR_MODELS.get(arena_class_name, "res://assets_3d/kiem_tu_nam.glb"))
 
 	var r_idx: int = clampi(int(stage_dict.get("realm_index", 0)), 0, 13)
+	arena_realm_index = r_idx
+	arena_skill_step = 0
 	var sub_l: int = clampi(int(stage_dict.get("sub_layer", 3)), 1, 9)
 	var diff_m: float = float(stage_dict.get("diff_mult", 1.0))
 
@@ -262,11 +270,11 @@ func setup_as_arena_opponent(stage_dict: Dictionary) -> void:
 
 	# Nếu Hạng này đã bị Người Chơi đánh thắng và chiếm giữ, sử dụng chính xác chỉ số sức mạnh được lưu lúc chiến thắng!
 	if bool(stage_dict.get("is_player_snapshot", false)) and int(stage_dict.get("snapshot_max_hp", 0)) > 0:
-		max_hp = maxi(100, int(stage_dict.get("snapshot_max_hp", 200)))
-		attack_damage = maxi(10, int(stage_dict.get("snapshot_atk", 25)))
-		defense_value = maxi(0, int(stage_dict.get("snapshot_def", 10)))
-		var snap_spd: float = maxf(0.5, float(stage_dict.get("snapshot_atk_speed", 1.0)))
-		attack_cooldown = maxf(0.55, 1.35 / snap_spd)
+		max_hp = maxi(160, int(stage_dict.get("snapshot_max_hp", 260)))
+		attack_damage = maxi(14, int(stage_dict.get("snapshot_atk", 30)))
+		defense_value = maxi(0, int(stage_dict.get("snapshot_def", 12)))
+		var snap_spd: float = maxf(0.6, float(stage_dict.get("snapshot_atk_speed", 1.1)))
+		attack_cooldown = maxf(0.55, 1.20 / snap_spd)
 		var rank_tag: int = int(stage_dict.get("top_rank", 50))
 		custom_title = "👑 [Đài Chủ #%d] %s (%s) [ATK:%d · DEF:%d] 👑" % [
 			rank_tag, str(stage_dict.get("name", "Đạo Hữu")), str(stage_dict.get("realm_text", "Luyện Khí")),
@@ -274,21 +282,61 @@ func setup_as_arena_opponent(stage_dict: Dictionary) -> void:
 		]
 	else:
 		custom_title = "⚔ %s (%s) ⚔" % [str(stage_dict.get("name", "Thủ Đài Tu Sĩ")), str(stage_dict.get("realm_text", "Luyện Khí"))]
-		max_hp = maxi(120, int(round((130.0 + float(r_idx) * 210.0 + pow(float(r_idx), 1.85) * 90.0 + float(sub_l) * 20.0) * diff_m)))
-		attack_damage = maxi(12, int(round((13.0 + float(r_idx) * 22.0 + pow(float(r_idx), 1.7) * 11.0 + float(sub_l) * 2.5) * diff_m)))
-		defense_value = int(round((4.0 + float(r_idx) * 9.0) * diff_m))
-		attack_cooldown = 1.35
+		max_hp = maxi(220, int(round((220.0 + float(r_idx) * 340.0 + pow(float(r_idx), 1.9) * 140.0 + float(sub_l) * 35.0) * diff_m)))
+		attack_damage = maxi(18, int(round((20.0 + float(r_idx) * 32.0 + pow(float(r_idx), 1.75) * 16.0 + float(sub_l) * 4.0) * diff_m)))
+		defense_value = int(round((6.0 + float(r_idx) * 12.0) * diff_m))
+		attack_cooldown = 1.05
 
 	exp_reward = int(stage_dict.get("exp_reward", 60))
 	aggro_range = 42.0
-	attack_range = 2.4
-	move_speed = 4.3
-	skill_cooldown = 4.2
+	attack_range = 2.6
+	move_speed = 5.0
+	skill_cooldown = 3.2
 	current_hp = max_hp
 	if is_node_ready():
 		_setup_monster_model()
+		_attach_arena_weapon()
 		_setup_king_aura()
 		_update_overhead_hud()
+
+func _attach_arena_weapon() -> void:
+	if not is_arena_opponent:
+		return
+	if is_instance_valid(arena_weapon_node):
+		arena_weapon_node.queue_free()
+		arena_weapon_node = null
+	var weapon_path: String = "res://player/thanh_van_kiem_weapon.tscn"
+	match arena_class_name:
+		"Kiếm Tu": weapon_path = "res://player/thanh_van_kiem_weapon.tscn"
+		"Thể Tu": weapon_path = "res://player/than_con_weapon.tscn"
+		"Luyện Khí": weapon_path = "res://player/than_bua_weapon.tscn"
+		"Pháp Tu", "Trận Pháp", "Luyện Đan": weapon_path = "res://player/phat_tran_weapon.tscn"
+	if not ResourceLoader.exists(weapon_path):
+		return
+	var packed := load(weapon_path) as PackedScene
+	if not packed:
+		return
+	var w_inst := packed.instantiate() as Node3D
+	if not w_inst:
+		return
+	var skel: Skeleton3D = find_child("Skeleton3D", true, false) as Skeleton3D
+	var attach_parent: Node3D = self
+	if skel:
+		var bone_name := ""
+		for cand in ["RightHand", "mixamorig_RightHand", "mixamorig:RightHand", "hand_r", "Hand.R"]:
+			if skel.find_bone(cand) >= 0:
+				bone_name = cand
+				break
+		if not bone_name.is_empty():
+			var ba := BoneAttachment3D.new()
+			ba.name = "ArenaWeaponAttachment"
+			ba.bone_name = bone_name
+			skel.add_child(ba)
+			attach_parent = ba
+	attach_parent.add_child(w_inst)
+	if attach_parent == self:
+		w_inst.position = Vector3(0.45, 1.05, 0.35)
+	arena_weapon_node = w_inst
 
 func _setup_king_aura() -> void:
 	if is_instance_valid(king_aura_ring):
@@ -528,6 +576,30 @@ func _setup_animations() -> void:
 func _physics_process(delta: float) -> void:
 	if not visible:
 		return
+
+	# Mobile & World Distance Sleep/Culling: ngủ đông quái ở xa để giảm tải CPU/GPU trên điện thoại
+	if not is_arena_opponent and not is_world_boss and current_state != State.DEAD:
+		_lod_cull_timer -= delta
+		if _lod_cull_timer <= 0.0:
+			_lod_cull_timer = 0.40
+			var is_mob: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+			var max_d: float = 42.0 if is_mob else 95.0
+			var ref_p: Node3D = target_player as Node3D if is_instance_valid(target_player) else null
+			if not ref_p:
+				var pl_list := get_tree().get_nodes_in_group("player")
+				if pl_list.size() > 0 and pl_list[0] is Node3D:
+					ref_p = pl_list[0] as Node3D
+			if ref_p:
+				var should_sleep: bool = global_position.distance_squared_to(ref_p.global_position) > (max_d * max_d)
+				if should_sleep != _lod_sleeping:
+					_lod_sleeping = should_sleep
+					for ch in get_children():
+						if ch is Node3D and not (ch is CollisionShape3D):
+							(ch as Node3D).visible = not _lod_sleeping
+					if is_instance_valid(anim_player):
+						anim_player.active = not _lod_sleeping
+		if _lod_sleeping:
+			return
 
 	if current_state == State.DEAD:
 		is_airborne_combat = false
@@ -1087,6 +1159,67 @@ func perform_skill() -> void:
 		return
 
 	# === C. ĐỐI THỦ LÔI ĐÀI & BOSS THẾ GIỚI ===
+	if is_arena_opponent:
+		var unlocked_cnt: int = clampi(arena_realm_index + 1, 1, 4)
+		var chosen_slot: int = (arena_skill_step % unlocked_cnt) + 1
+		arena_skill_step += 1
+		var mult_tbl := [1.0, 1.35, 1.55, 1.80, 2.25]
+		var arena_dmg: int = maxi(skill_dmg, int(round(float(attack_damage) * mult_tbl[chosen_slot])))
+		var s_names := {
+			"Kiếm Tu": ["", "Phi Kiếm Trảm", "Vạn Kiếm Quy Tông", "Thanh Vân Kiếm Trận", "Cự Kiếm Phá Thiên"],
+			"Pháp Tu": ["", "Cửu Tiêu Thần Lôi", "Hàn Băng Bạo", "Phong Hỏa Liên Thành", "Thái Cổ Thần Lôi"],
+			"Thể Tu": ["", "Bàn Cổ Chấn Địa", "Bá Vương Xung Kích", "Kim Cang Bất Hoại", "Thần Côn Trấn Thiên"],
+			"Luyện Đan": ["", "Tam Muội Chân Hỏa", "Đan Lô Bạo Phá", "Vạn Độc Linh Vụ", "Dược Vương Kim Liên"],
+			"Luyện Khí": ["", "Phi Chùy Trấn Kích", "Thiết Chùy Liệt Địa", "Huyền Thiết Hộ Giáp", "Vạn Binh Quy Tông"],
+			"Trận Pháp": ["", "Linh Lực Trận Ấn", "Cửu Cung Khốn Trận", "Bát Quái Tụ Linh", "Cửu Trụ Tru Tiên Trận"]
+		}
+		var cls_list: Array = s_names.get(arena_class_name, s_names["Kiếm Tu"])
+		var s_title: String = str(cls_list[chosen_slot])
+		_spawn_floating_text_3d("⚡ %s! ⚡" % s_title, Color(1.0, 0.82, 0.25) if chosen_slot < 4 else Color(1.0, 0.30, 0.20))
+		if chosen_slot >= 3:
+			_spawn_boss_warning_ring_3d(target_player.global_position, 3.6 if chosen_slot == 4 else 2.8, 0.55)
+		var captured_slot: int = chosen_slot
+		var captured_dmg: int = arena_dmg
+		var captured_tpos: Vector3 = target_player.global_position
+		get_tree().create_timer(0.55).timeout.connect(func():
+			if current_state == State.DEAD or not is_instance_valid(target_player):
+				return
+			var cur_sc = get_tree().current_scene
+			if cur_sc:
+				var hit_pos: Vector3 = target_player.global_position
+				match arena_class_name:
+					"Kiếm Tu":
+						if captured_slot == 4: SkillVFX3D.spawn_colossal_greatsword(cur_sc, hit_pos, 4.0, 0, Color(1.0, 0.45, 0.15), 0)
+						elif captured_slot == 3: SkillVFX3D.spawn_sword_array(cur_sc, hit_pos, 3.0, 3.0, 0, Color(0.2, 0.85, 0.7), 0, null)
+						else: SkillVFX3D.spawn_sword_slash(cur_sc, global_position, fwd, Color(0.25, 0.85, 1.0), 2.8)
+					"Pháp Tu":
+						if captured_slot == 4: SkillVFX3D.spawn_ancient_thunder(cur_sc, hit_pos, 0, 0)
+						elif captured_slot == 2: SkillVFX3D.spawn_frost_burst(cur_sc, hit_pos, 0, 0)
+						else: SkillVFX3D.spawn_lightning_strike(cur_sc, hit_pos, 0, null, 1.0, 0)
+					"Thể Tu":
+						if captured_slot == 4: SkillVFX3D.spawn_colossal_staff(cur_sc, hit_pos, 0, 0)
+						else: SkillVFX3D.spawn_ground_slam(cur_sc, global_position, fwd, 0, 0)
+					"Luyện Đan":
+						if captured_slot == 4: SkillVFX3D.spawn_medicine_lotus(cur_sc, hit_pos, 0, 0)
+						elif captured_slot == 2: SkillVFX3D.spawn_exploding_cauldron(cur_sc, hit_pos, 0, 0)
+						else: SkillVFX3D.spawn_explosion(cur_sc, hit_pos + Vector3(0, 0.8, 0), Color(1.0, 0.45, 0.12), 2.5)
+					"Luyện Khí":
+						if captured_slot == 4: SkillVFX3D.spawn_thousand_weapons(cur_sc, hit_pos, 0, 0)
+						else: SkillVFX3D.spawn_explosion(cur_sc, hit_pos + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.25), 2.6)
+					"Trận Pháp":
+						if captured_slot == 4: SkillVFX3D.spawn_nine_pillars(cur_sc, hit_pos, 0, 0)
+						elif captured_slot == 2: SkillVFX3D.spawn_binding_cage(cur_sc, hit_pos, 0, 0)
+						else: SkillVFX3D.spawn_explosion(cur_sc, hit_pos + Vector3(0, 0.8, 0), Color(0.35, 0.85, 1.0), 2.6)
+					_:
+						SkillVFX3D.spawn_explosion(cur_sc, captured_tpos + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.25), 2.4)
+			var hit_range: float = attack_range + (5.0 if captured_slot >= 3 else 3.6)
+			if global_position.distance_to(target_player.global_position) <= hit_range:
+				if target_player.has_method("take_damage"):
+					target_player.call("take_damage", captured_dmg, self)
+			_damage_nearby_companion_pet(global_position, hit_range + 1.0, captured_dmg)
+		, CONNECT_ONE_SHOT)
+		return
+
 	if is_boss_monster() and not is_arena_opponent:
 		_spawn_floating_text_3d("⚡ Ma Vương Nộ Hống! ⚡", Color(1.0, 0.28, 0.22))
 		_spawn_boss_warning_ring_3d(global_position, attack_range + 2.4, 0.62)
@@ -1096,19 +1229,8 @@ func perform_skill() -> void:
 			return
 		var cur_sc = get_tree().current_scene
 		if cur_sc:
-			if is_arena_opponent:
-				match arena_class_name:
-					"Kiếm Tu":
-						SkillVFX3D.spawn_sword_slash(cur_sc, global_position, fwd, Color(0.25, 0.85, 1.0), 2.8)
-					"Pháp Tu":
-						SkillVFX3D.spawn_lightning_strike(cur_sc, target_player.global_position, Color(0.85, 0.4, 1.0), 1.0)
-					"Luyện Đan":
-						SkillVFX3D.spawn_explosion(cur_sc, target_player.global_position + Vector3(0, 0.8, 0), Color(1.0, 0.45, 0.12), 2.5)
-					_:
-						SkillVFX3D.spawn_explosion(cur_sc, global_position + transform.basis.z * 1.2 + Vector3(0, 0.8, 0), Color(1.0, 0.78, 0.25), 2.2)
-			else:
-				SkillVFX3D.spawn_beast_roar_wave(cur_sc, global_position, attack_range + 2.2, Color(0.95, 0.25, 0.25))
-		if global_position.distance_to(target_player.global_position) <= attack_range + (3.2 if is_arena_opponent else 2.2):
+			SkillVFX3D.spawn_beast_roar_wave(cur_sc, global_position, attack_range + 2.2, Color(0.95, 0.25, 0.25))
+		if global_position.distance_to(target_player.global_position) <= attack_range + 2.2:
 			if target_player.has_method("take_damage"):
 				target_player.call("take_damage", skill_dmg, self)
 		_damage_nearby_companion_pet(global_position, attack_range + 3.5, skill_dmg)

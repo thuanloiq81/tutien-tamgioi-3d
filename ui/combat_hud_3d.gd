@@ -100,6 +100,10 @@ var joy_base: Panel = null
 var joy_knob: Panel = null
 var joy_center: Vector2 = Vector2.ZERO
 var joy_radius: float = 58.0
+var btn_fly_up: Button = null
+var btn_fly_down: Button = null
+var btn_guide_help: Button = null
+var guide_popup: PanelContainer = null
 var joy_dragging: bool = false
 var joy_touch_idx: int = -1
 
@@ -254,7 +258,7 @@ func _create_hud_elements() -> void:
 	realm_banner_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	realm_banner_lbl.custom_minimum_size = Vector2(456, 0)
 	realm_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	realm_banner_lbl.add_theme_font_size_override("font_size", 12)
+	realm_banner_lbl.add_theme_font_size_override("font_size", _mfs(13, 15))
 	realm_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44))
 	realm_banner_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 	realm_banner_lbl.add_theme_constant_override("outline_size", 3)
@@ -307,7 +311,7 @@ func _create_hud_elements() -> void:
 	quest_tracker_title_lbl = Label.new()
 	quest_tracker_title_lbl.text = "📜 Nhiệm Vụ Chính"
 	quest_tracker_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	quest_tracker_title_lbl.add_theme_font_size_override("font_size", 11)
+	quest_tracker_title_lbl.add_theme_font_size_override("font_size", _mfs(12, 14))
 	quest_tracker_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	quest_tracker_title_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	quest_tracker_title_lbl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -327,7 +331,7 @@ func _create_hud_elements() -> void:
 	quest_tracker_prog_lbl = Label.new()
 	quest_tracker_prog_lbl.text = "Tiến độ: 0/0"
 	quest_tracker_prog_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	quest_tracker_prog_lbl.add_theme_font_size_override("font_size", 11)
+	quest_tracker_prog_lbl.add_theme_font_size_override("font_size", _mfs(11, 13))
 	quest_tracker_prog_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0))
 	qt_row.add_child(quest_tracker_prog_lbl)
 
@@ -336,7 +340,7 @@ func _create_hud_elements() -> void:
 	quest_tracker_claim_btn.custom_minimum_size = Vector2(72, 24)
 	quest_tracker_claim_btn.focus_mode = Control.FOCUS_NONE
 	quest_tracker_claim_btn.visible = false
-	quest_tracker_claim_btn.add_theme_font_size_override("font_size", 11)
+	quest_tracker_claim_btn.add_theme_font_size_override("font_size", _mfs(11, 13))
 	quest_tracker_claim_btn.add_theme_color_override("font_color", Color(0.35, 1.0, 0.62))
 	UITheme.apply_gold_button(quest_tracker_claim_btn, true, Color(0.35, 0.95, 0.62))
 	quest_tracker_claim_btn.pressed.connect(func():
@@ -351,7 +355,7 @@ func _create_hud_elements() -> void:
 	quest_tracker_nav_btn.custom_minimum_size = Vector2(56, 24)
 	quest_tracker_nav_btn.focus_mode = Control.FOCUS_NONE
 	quest_tracker_nav_btn.tooltip_text = "Tự động dẫn đường tới mục tiêu nhiệm vụ hiện tại"
-	quest_tracker_nav_btn.add_theme_font_size_override("font_size", 11)
+	quest_tracker_nav_btn.add_theme_font_size_override("font_size", _mfs(11, 13))
 	quest_tracker_nav_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	UITheme.apply_gold_button(quest_tracker_nav_btn, false, Color(1.0, 0.85, 0.35))
 	quest_tracker_nav_btn.pressed.connect(func():
@@ -384,7 +388,7 @@ func _create_hud_elements() -> void:
 	minimap_coord_lbl = Label.new()
 	minimap_coord_lbl.text = "✦ Tiên Thành (0, 0) [N] ✦"
 	minimap_coord_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	minimap_coord_lbl.add_theme_font_size_override("font_size", 10)
+	minimap_coord_lbl.add_theme_font_size_override("font_size", _mfs(10, 12))
 	minimap_coord_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
 	minimap_coord_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 	minimap_coord_lbl.add_theme_constant_override("outline_size", 3)
@@ -393,6 +397,9 @@ func _create_hud_elements() -> void:
 	# =========================================================================
 	# C. VIRTUAL JOYSTICK DI CHUYỂN 3D (BOTTOM-LEFT)
 	# =========================================================================
+	var is_mobile_hud: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	if is_mobile_hud:
+		joy_radius = 60.0
 	joy_center = Vector2(118.0, vp_size.y - 118.0)
 	joy_base = Panel.new()
 	joy_base.name = "VirtualJoystickBase"
@@ -523,6 +530,7 @@ func _create_hud_elements() -> void:
 	_build_mount_stable_panel(root)
 	_build_target_hud_panel(root)
 	_build_skill_detail_popup(root)
+	_build_mobile_flight_and_guide_ui(root)
 
 func _place_btn_at_center(btn: Button, c_pos: Vector2) -> void:
 	if is_instance_valid(btn):
@@ -555,15 +563,16 @@ func _relayout_responsive_hud() -> void:
 		_place_btn_at_center(skill_btns[i], sp)
 
 	# Thanh nút phụ co giãn đều theo bề rộng khả dụng giữa Joystick và cụm Skill
+	var is_mob_lay: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var available_w: float = maxf(240.0, (atk_pos.x - 175.0) - (joy_center.x + joy_radius + 32.0))
-	var step_x: float = clampf(available_w / 6.6, 46.0, 60.0)
+	var step_x: float = clampf(available_w / (6.1 if is_mob_lay else 6.6), 52.0 if is_mob_lay else 46.0, 68.0 if is_mob_lay else 60.0)
 	var row_y: float = atk_pos.y + 30.0
-	var start_x: float = atk_pos.x - 192.0
+	var start_x: float = atk_pos.x - (196.0 if is_mob_lay else 192.0)
 	_place_btn_at_center(btn_fly, Vector2(start_x, row_y))
 	_place_btn_at_center(btn_meditate, Vector2(start_x - step_x, row_y))
 	_place_btn_at_center(btn_interact, Vector2(start_x - step_x * 2.0, row_y))
 	_place_btn_at_center(btn_jump, Vector2(start_x - step_x * 3.0, row_y))
-	var row2_y: float = row_y - 58.0
+	var row2_y: float = row_y - (64.0 if is_mob_lay else 58.0)
 	_place_btn_at_center(btn_pk_mode, Vector2(start_x, row2_y))
 	_place_btn_at_center(btn_mount_panel, Vector2(start_x - step_x, row2_y))
 	_place_btn_at_center(btn_quest_quick, Vector2(start_x - step_x * 2.0, row2_y))
@@ -571,6 +580,10 @@ func _relayout_responsive_hud() -> void:
 	_place_btn_at_center(btn_quick_hp, Vector2(start_x - step_x * 4.08, row_y))
 	_place_btn_at_center(btn_quick_mp, Vector2(start_x - step_x * 5.08, row_y))
 	_place_btn_at_center(btn_auto_battle, Vector2(start_x - step_x * 6.08, row_y))
+	_place_btn_at_center(btn_fly_up, Vector2(start_x, row2_y - 68.0))
+	_place_btn_at_center(btn_fly_down, Vector2(start_x - step_x, row2_y - 68.0))
+	if is_instance_valid(btn_guide_help):
+		btn_guide_help.position = Vector2(vp_size.x - 58.0, 198.0)
 
 func _refresh_auto_battle_button() -> void:
 	if not is_instance_valid(btn_auto_battle) or not is_instance_valid(player):
@@ -618,7 +631,7 @@ func _build_target_hud_panel(root: Control) -> void:
 	target_name_lbl = Label.new()
 	target_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	target_name_lbl.text = "🎯 Mục tiêu"
-	target_name_lbl.add_theme_font_size_override("font_size", 12)
+	target_name_lbl.add_theme_font_size_override("font_size", _mfs(13, 15))
 	target_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
 	top_hb.add_child(target_name_lbl)
 
@@ -641,7 +654,7 @@ func _build_target_hud_panel(root: Control) -> void:
 
 	target_info_lbl = Label.new()
 	target_info_lbl.text = ""
-	target_info_lbl.add_theme_font_size_override("font_size", 10)
+	target_info_lbl.add_theme_font_size_override("font_size", _mfs(11, 13))
 	target_info_lbl.add_theme_color_override("font_color", Color(0.80, 0.88, 0.95))
 	vb.add_child(target_info_lbl)
 
@@ -1167,7 +1180,7 @@ func _create_round_utility_btn(parent: Control, d: int, emoji_icon: String, hint
 	hl.position = Vector2(0, d - 19)
 	hl.size = Vector2(d, 16)
 	hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hl.add_theme_font_size_override("font_size", 9)
+	hl.add_theme_font_size_override("font_size", _mfs(10, 12))
 	hl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.75))
 	hl.add_theme_color_override("font_outline_color", Color.BLACK)
 	hl.add_theme_constant_override("outline_size", 3)
@@ -1214,7 +1227,7 @@ func _create_action_btn(parent: Control, center_pos: Vector2, d: int, icon_path:
 		hint_lbl.position = Vector2(0, d - 18.0)
 		hint_lbl.size = Vector2(d, 16.0)
 		hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint_lbl.add_theme_font_size_override("font_size", 10)
+		hint_lbl.add_theme_font_size_override("font_size", _mfs(11, 12))
 		hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.7))
 		hint_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 		hint_lbl.add_theme_constant_override("outline_size", 3)
@@ -1398,11 +1411,28 @@ func _sync_evolved_skill_tooltips() -> void:
 				st.set_corner_radius_all(6)
 				b.add_theme_stylebox_override("normal", st)
 
+func _mfs(pc_sz: int, mob_sz: int) -> int:
+	return mob_sz if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) else pc_sz
+
+func _is_typing_or_auth_active() -> bool:
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner is LineEdit or focus_owner is TextEdit:
+		return true
+	var chat_node = get_node_or_null("/root/ChatSystem")
+	if chat_node != null and (chat_node.get("is_typing") == true):
+		return true
+	var scene := get_tree().current_scene
+	if scene:
+		var auth := scene.find_child("AuthCharacterCreation", true, false)
+		if auth and auth.visible:
+			var rc: Variant = auth.get("root_control")
+			if rc is Control and (rc as Control).visible:
+				return true
+	return false
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		var chat_node = get_node_or_null("/root/ChatSystem")
-		var typing: bool = chat_node != null and (chat_node.get("is_typing") == true)
-		if not typing:
+		if not _is_typing_or_auth_active():
 			if event.keycode == KEY_M:
 				_toggle_mount_panel()
 				return
@@ -1430,30 +1460,58 @@ func _input(event: InputEvent) -> void:
 		_end_hold_inspect()
 	elif event is InputEventMouseButton and not (event as InputEventMouseButton).pressed and _hold_popup_shown:
 		_end_hold_inspect()
-	# Xử lý kéo Virtual Joystick bằng chuột hoặc cảm ứng
+	_try_consume_joystick_event(event)
+
+func is_point_in_joystick(pos: Vector2) -> bool:
+	return joy_dragging or pos.distance_to(joy_center) <= joy_radius * 1.5
+
+func _handle_joystick_consumed() -> void:
+	var vp := get_viewport()
+	if vp:
+		vp.set_input_as_handled()
+
+# Xử lý kéo Virtual Joystick bằng chuột hoặc cảm ứng (chặn lọt xuống player_3d gây đánh nhầm)
+func _try_consume_joystick_event(event: InputEvent) -> bool:
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed and st.position.distance_to(joy_center) <= joy_radius * 1.45:
 			joy_dragging = true
 			joy_touch_idx = st.index
 			_update_joystick(st.position)
+			_handle_joystick_consumed()
+			return true
 		elif not st.pressed and st.index == joy_touch_idx:
 			_reset_joystick()
+			_handle_joystick_consumed()
+			return true
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		if joy_dragging and sd.index == joy_touch_idx:
 			_update_joystick(sd.position)
+			_handle_joystick_consumed()
+			return true
 	elif event is InputEventMouseButton:
+		if event.device == InputEvent.DEVICE_ID_EMULATION and joy_touch_idx != -1:
+			return false
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed and mb.position.distance_to(joy_center) <= joy_radius * 1.35:
+			if mb.pressed and mb.position.distance_to(joy_center) <= joy_radius * 1.45:
 				joy_dragging = true
 				_update_joystick(mb.position)
-			elif not mb.pressed and joy_dragging:
+				_handle_joystick_consumed()
+				return true
+			elif not mb.pressed and joy_dragging and joy_touch_idx == -1:
 				_reset_joystick()
+				_handle_joystick_consumed()
+				return true
 	elif event is InputEventMouseMotion and joy_dragging:
+		if event.device == InputEvent.DEVICE_ID_EMULATION and joy_touch_idx != -1:
+			return false
 		var mm := event as InputEventMouseMotion
 		_update_joystick(mm.position)
+		_handle_joystick_consumed()
+		return true
+	return false
 
 func _update_joystick(touch_pos: Vector2) -> void:
 	var diff: Vector2 = touch_pos - joy_center
@@ -1494,6 +1552,11 @@ func _process(delta: float) -> void:
 	_sync_evolved_skill_tooltips()
 	_update_status_bars()
 	_update_target_hud()
+	var is_fly_now: bool = is_instance_valid(player) and (player.get("is_flying") == true)
+	if is_instance_valid(btn_fly_up):
+		btn_fly_up.visible = is_fly_now
+	if is_instance_valid(btn_fly_down):
+		btn_fly_down.visible = is_fly_now
 	_update_skill_locks()
 	_update_quick_pills_and_tracker_and_minimap()
 
@@ -1670,3 +1733,128 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 				"boss": map_lbl = "Đảo Boss"
 				_: map_lbl = "Tiên Thành"
 		minimap_coord_lbl.text = "✦ %s (%d, %d) [N] ✦" % [map_lbl, int(round(player.global_position.x)), int(round(player.global_position.z))]
+
+func _build_mobile_flight_and_guide_ui(root: Control) -> void:
+	var is_mob: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	var fly_sz: int = 56 if is_mob else 48
+
+	btn_fly_up = Button.new()
+	btn_fly_up.name = "BtnFlyUp"
+	btn_fly_up.text = "▲\nLên"
+	btn_fly_up.size = Vector2(fly_sz, fly_sz)
+	btn_fly_up.custom_minimum_size = Vector2(fly_sz, fly_sz)
+	btn_fly_up.focus_mode = Control.FOCUS_NONE
+	btn_fly_up.visible = false
+	btn_fly_up.add_theme_font_size_override("font_size", 12 if is_mob else 11)
+	btn_fly_up.add_theme_color_override("font_color", Color(0.55, 0.96, 1.0))
+	btn_fly_up.add_theme_stylebox_override("normal", _make_round_style(fly_sz, Color(0.06, 0.16, 0.28, 0.94), Color(0.42, 0.88, 1.0, 0.95), 2))
+	btn_fly_up.add_theme_stylebox_override("pressed", _make_round_style(fly_sz, Color(0.12, 0.34, 0.52, 1.0), Color(0.75, 1.0, 1.0, 1.0), 3))
+	btn_fly_up.button_down.connect(func():
+		if is_instance_valid(player): player.set("mobile_fly_vertical", 1.0)
+	)
+	btn_fly_up.button_up.connect(func():
+		if is_instance_valid(player): player.set("mobile_fly_vertical", 0.0)
+	)
+	root.add_child(btn_fly_up)
+
+	btn_fly_down = Button.new()
+	btn_fly_down.name = "BtnFlyDown"
+	btn_fly_down.text = "▼\nXuống"
+	btn_fly_down.size = Vector2(fly_sz, fly_sz)
+	btn_fly_down.custom_minimum_size = Vector2(fly_sz, fly_sz)
+	btn_fly_down.focus_mode = Control.FOCUS_NONE
+	btn_fly_down.visible = false
+	btn_fly_down.add_theme_font_size_override("font_size", 11 if is_mob else 10)
+	btn_fly_down.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	btn_fly_down.add_theme_stylebox_override("normal", _make_round_style(fly_sz, Color(0.16, 0.12, 0.24, 0.94), Color(0.95, 0.78, 0.35, 0.95), 2))
+	btn_fly_down.add_theme_stylebox_override("pressed", _make_round_style(fly_sz, Color(0.32, 0.22, 0.40, 1.0), Color(1.0, 0.92, 0.55, 1.0), 3))
+	btn_fly_down.button_down.connect(func():
+		if is_instance_valid(player): player.set("mobile_fly_vertical", -1.0)
+	)
+	btn_fly_down.button_up.connect(func():
+		if is_instance_valid(player): player.set("mobile_fly_vertical", 0.0)
+	)
+	root.add_child(btn_fly_down)
+
+	btn_guide_help = Button.new()
+	btn_guide_help.name = "BtnNewbieGuide"
+	btn_guide_help.text = "?"
+	btn_guide_help.tooltip_text = "Cẩm Nang Tân Thủ (Hướng Dẫn Nút & Tính Năng)"
+	var help_sz: int = 44 if is_mob else 36
+	btn_guide_help.size = Vector2(help_sz, help_sz)
+	btn_guide_help.custom_minimum_size = Vector2(help_sz, help_sz)
+	btn_guide_help.focus_mode = Control.FOCUS_NONE
+	btn_guide_help.add_theme_font_size_override("font_size", 18 if is_mob else 15)
+	btn_guide_help.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+	btn_guide_help.add_theme_stylebox_override("normal", _make_round_style(help_sz, Color(0.08, 0.14, 0.24, 0.94), Color(0.98, 0.80, 0.35, 0.95), 2))
+	btn_guide_help.pressed.connect(func():
+		if is_instance_valid(guide_popup):
+			guide_popup.visible = not guide_popup.visible
+			if guide_popup.visible:
+				guide_popup.move_to_front()
+	)
+	root.add_child(btn_guide_help)
+
+	guide_popup = PanelContainer.new()
+	guide_popup.name = "NewbieGuidePopup"
+	guide_popup.custom_minimum_size = Vector2(560, 390)
+	guide_popup.set_anchors_preset(Control.PRESET_CENTER)
+	guide_popup.offset_left = -280
+	guide_popup.offset_right = 280
+	guide_popup.offset_top = -195
+	guide_popup.offset_bottom = 195
+	guide_popup.z_index = 95
+	guide_popup.visible = false
+	guide_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	guide_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 14))
+	root.add_child(guide_popup)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	guide_popup.add_child(vb)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "✦ CẨM NANG TÂN THỦ — TU TIÊN TAM GIỚI 3D ✦"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 16)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.40))
+	vb.add_child(title_lbl)
+
+	var body_lbl := Label.new()
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_lbl.add_theme_font_size_override("font_size", 13)
+	body_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+	body_lbl.text = (
+		"• Joystick (Trái): Di chuyển nhân vật | Vuốt màn hình: Xoay góc nhìn.\n" +
+		"• Nút Đánh & 4 Chiêu Thức (Phải): Xuất chiêu (giữ lâu nút chiêu để xem mô tả).\n" +
+		"• Bay [V]: Bật Ngự Kiếm / Đằng Vân (từ Trúc Cơ). Khi đang bay sẽ hiện 2 nút [▲ Lên] và [▼ Xuống] để chỉnh độ cao!\n" +
+		"• Túi [C]: Bấm vào từng vật phẩm để xem chi tiết, Dùng Đan, Trang Bị, Luyện Công Pháp & Độ Kiếp.\n" +
+		"• NV [Q] & Nút [Đi]: Xem nhiệm vụ cốt truyện và tự động chạy đến mục tiêu.\n" +
+		"• Thú [M]: Triệu hồi Thú Cưỡi & Linh Thú Đồng Hành | [Auto]: Tự động đánh quái.\n" +
+		"• Thanh trên cùng: Tổ Đội, Chat, Bạn Bè, Bang Phái, Hòm Thư, BXH, Phúc Lợi, Cài Đặt.\n" +
+		"• Mẹo: Mở lại bảng này bất cứ lúc nào bằng nút [?] dưới bản đồ nhỏ!"
+	)
+	vb.add_child(body_lbl)
+
+	var btn_ok := Button.new()
+	btn_ok.text = "✦ Đã Hiểu — Bắt Đầu Tu Tiên ✦"
+	btn_ok.custom_minimum_size = Vector2(240, 38)
+	btn_ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn_ok.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(btn_ok, true, Color(1.0, 0.88, 0.35))
+	btn_ok.pressed.connect(func():
+		guide_popup.visible = false
+		var f := FileAccess.open("user://tutorial_seen.flag", FileAccess.WRITE)
+		if f:
+			f.store_string("1")
+			f.close()
+	)
+	vb.add_child(btn_ok)
+
+	if not FileAccess.file_exists("user://tutorial_seen.flag") and not OS.has_feature("dedicated_server"):
+		get_tree().create_timer(2.0).timeout.connect(func():
+			if is_instance_valid(guide_popup) and not _is_typing_or_auth_active():
+				guide_popup.visible = true
+				guide_popup.move_to_front()
+		)

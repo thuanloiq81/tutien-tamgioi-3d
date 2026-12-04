@@ -10,7 +10,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_1",
 		"name": "[Chương I.1] Khởi Đầu Tiên Đồ — Thảo Nguyên Thử Kiếm",
-		"desc": "Qua cầu đá phía Nam tới Đại Đảo Đồng Bằng, trảm diệt 5 Thanh Nguyên Yêu Lang để rèn luyện đạo tâm.",
+		"desc": "Bấm nút [Đi] hoặc qua cầu đá phía Nam tới Đồng Bằng, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật [Auto] tự đánh). Xong mở Túi [C] bấm vào đan thưởng để xem chi tiết & sử dụng.",
 		"type": "kill_monster",
 		"target": 5,
 		"exp_reward": 220,
@@ -20,7 +20,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_2",
 		"name": "[Chương I.2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương",
-		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo Vệ Tinh.",
+		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo (bấm [E] khi đứng cạnh mỏ) để tích lũy nguyên liệu Luyện Đan / Luyện Khí / Cường Hóa.",
 		"type": "gather",
 		"target": 4,
 		"exp_reward": 380,
@@ -30,7 +30,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_3",
 		"name": "[Chương I.3] Trúc Cơ Nhập Đạo — Cửu Thiên Dẫn Lôi",
-		"desc": "Tọa thiền tại Quảng Trường Tiên Thành (x2 Tu Vi) đạt Tầng 9 rồi tới Lôi Kiếp Đài [E] đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2 & Đằng Vân [V]).",
+		"desc": "Tọa thiền [Z] tại Quảng Trường Tiên Thành (x2 Tu Vi) đạt Tầng 9 rồi tới Lôi Kiếp Đài [E] đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Kiếm Bay [V] với nút ▲/▼ và quyền Gia Nhập Tông Môn!).",
 		"type": "realm",
 		"target": 1,
 		"exp_reward": 850,
@@ -40,7 +40,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_4",
 		"name": "[Chương I.4] Tứ Góc Yêu Vương — Bình Định Rừng & Sa Mạc",
-		"desc": "Tiến sâu vào 4 góc Đại Đảo Đồng Bằng, Rừng Rậm hoặc Sa Mạc, trảm sát 2 Yêu Vương Trấn Góc.",
+		"desc": "Mở Túi [C] đeo Bảo Kiếm, mở Thú [M] triệu hồi Thú Cưỡi/Linh Thú, rồi trảm sát 2 Yêu Vương Trấn Góc (hoặc Boss Thế Giới) tại Đồng Bằng, Rừng Rậm, Sa Mạc.",
 		"type": "kill_boss",
 		"target": 2,
 		"exp_reward": 1600,
@@ -50,7 +50,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_5",
 		"name": "[Chương I.5] Bách Nghệ Tiên Thành — Khai Lò Luyện Chế",
-		"desc": "Tới gặp Dược Lão [R], Thiết Tâm Chân Nhân [T] hoặc Huyền Cơ Trưởng Lão [Y] tại Tiên Thành luyện chế thành công 3 lần.",
+		"desc": "Tới gặp Dược Lão (Luyện Đan), Thiết Tâm Chân Nhân (Luyện Khí & Cường Hóa) hoặc Huyền Cơ Trưởng Lão (Luyện Trận) tại Tiên Thành luyện chế thành công 3 lần.",
 		"type": "craft",
 		"target": 3,
 		"exp_reward": 2200,
@@ -60,7 +60,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_6",
 		"name": "[Chương I.6] Kim Đan Đại Đạo — Bát Quái Thần Thông",
-		"desc": "Vượt Lôi Kiếp đột phá Kim Đan Kỳ tại Tiên Thành (Mở khóa Chiêu 3 của 6 Đại Môn Phái).",
+		"desc": "Thử sức tại Lôi Đài 42 Tầng nhận Công Pháp & Linh Thạch, sau đó vượt Lôi Kiếp đột phá Kim Đan Kỳ tại Tiên Thành (Mở khóa Chiêu 3 & Luyện Công Pháp trong Túi [C]).",
 		"type": "realm",
 		"target": 2,
 		"exp_reward": 3600,

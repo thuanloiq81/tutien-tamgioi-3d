@@ -13,11 +13,17 @@ var current_state: int = 0 # 6 = DEAD (đồng bộ quy ước với Monster3D)
 var overhead_label: Label3D = null
 var _target_pos: Vector3 = Vector3.ZERO
 var _target_rot_y: float = 0.0
+var _est_velocity: Vector3 = Vector3.ZERO
+var _last_pkt_msec: int = 0
+var _since_pkt_sec: float = 0.0
 var _has_target_transform: bool = false
 var _current_anim: String = ""
 var _last_skill_tag: String = ""
 var _vfx_received_count: int = 0
 var _remote_anim_player: AnimationPlayer = null
+var _lod_timer: float = 0.0
+var _shadow_stripped: bool = false
+var _is_model_culled: bool = false
 
 func _ready() -> void:
 	add_to_group("remote_player")
@@ -35,12 +41,90 @@ func _ready() -> void:
 	_target_pos = global_position
 	_target_rot_y = rotation.y
 
+func _is_mobile_client() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+func _strip_remote_shadows_recursive(node: Node) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in node.get_children():
+		_strip_remote_shadows_recursive(ch)
+
+func _update_crowd_lod() -> void:
+	var tree := get_tree()
+	if not tree:
+		return
+	var model := get_node_or_null("RemoteModel3D") as Node3D
+	if model and not _shadow_stripped and _is_mobile_client():
+		_strip_remote_shadows_recursive(model)
+		_shadow_stripped = true
+
+	var players := tree.get_nodes_in_group("player")
+	if players.is_empty() or not (players[0] is Node3D):
+		return
+	var local_pos: Vector3 = (players[0] as Node3D).global_position
+	var mobile: bool = _is_mobile_client()
+	var max_dist: float = 36.0 if mobile else 75.0
+	var label_dist: float = 22.0 if mobile else 45.0
+	var max_visible: int = 8 if mobile else 20
+
+	var dist_sq: float = global_position.distance_squared_to(local_pos)
+	var show_model: bool = dist_sq <= (max_dist * max_dist)
+	if show_model:
+		var closer_count: int = 0
+		for rp in tree.get_nodes_in_group("remote_player"):
+			if rp != self and rp is Node3D and (rp as Node3D).global_position.distance_squared_to(local_pos) < dist_sq:
+				closer_count += 1
+				if closer_count >= max_visible:
+					show_model = false
+					break
+
+	_is_model_culled = not show_model
+	if model:
+		model.visible = show_model
+	if not is_instance_valid(_remote_anim_player) and model:
+		_remote_anim_player = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if is_instance_valid(_remote_anim_player):
+		_remote_anim_player.active = show_model
+	if not is_instance_valid(overhead_label):
+		overhead_label = get_node_or_null("RemoteOverheadLabel3D") as Label3D
+	if is_instance_valid(overhead_label):
+		overhead_label.visible = show_model and (dist_sq <= label_dist * label_dist)
+
 func _physics_process(delta: float) -> void:
+	_lod_timer -= delta
+	if _lod_timer <= 0.0:
+		_lod_timer = 0.25
+		_update_crowd_lod()
 	if _has_target_transform:
-		global_position = global_position.lerp(_target_pos, minf(1.0, delta * 14.0))
-		rotation.y = lerp_angle(rotation.y, _target_rot_y, minf(1.0, delta * 14.0))
+		if _is_model_culled:
+			global_position = _target_pos
+			rotation.y = _target_rot_y
+		else:
+			var dist_sq: float = global_position.distance_squared_to(_target_pos)
+			if dist_sq > 144.0:
+				global_position = _target_pos
+				rotation.y = _target_rot_y
+			else:
+				# Dự đoán vận tốc + nội suy mượt chuẩn MMORPG WAN (giảm giật giữa các gói WebSocket)
+				_since_pkt_sec += delta
+				var pred_pos: Vector3 = _target_pos + _est_velocity * clampf(_since_pkt_sec, 0.0, 0.16)
+				global_position = global_position.lerp(pred_pos, minf(1.0, delta * 12.0))
+				rotation.y = lerp_angle(rotation.y, _target_rot_y, minf(1.0, delta * 12.0))
 
 func apply_network_transform(pos: Vector3, rot_y: float, anim_name: String) -> void:
+	var now_ms: int = Time.get_ticks_msec()
+	if _has_target_transform and _last_pkt_msec > 0:
+		var dt: float = clampf(float(now_ms - _last_pkt_msec) * 0.001, 0.03, 0.45)
+		var v: Vector3 = (pos - _target_pos) / dt
+		if v.length_squared() < 2.0:
+			_est_velocity = Vector3.ZERO
+		else:
+			_est_velocity = _est_velocity.lerp(v.limit_length(24.0), 0.65)
+	else:
+		_est_velocity = Vector3.ZERO
+	_last_pkt_msec = now_ms
+	_since_pkt_sec = 0.0
 	_target_pos = pos
 	_target_rot_y = rot_y
 	if not _has_target_transform:
@@ -68,16 +152,15 @@ const REMOTE_ANIM_MAP: Dictionary = {
 	"savage_charge": "custom/savage_charge",
 	"sky_summon_ult": "custom/sky_summon_ult",
 	"fly_cloud": "custom/fly_cloud",
-	"jump": "custom/jump"
+	"jump": "custom/jump",
+	"ride_beast": "custom/ride_beast",
+	"ride_beast_wide": "custom/ride_beast_wide"
 }
 
 func play_remote_animation(anim_name: String) -> void:
 	var clean: String = anim_name.strip_edges()
 	if clean.is_empty():
 		return
-	if _current_anim == clean:
-		return
-	_current_anim = clean
 	if not is_instance_valid(_remote_anim_player):
 		var model := get_node_or_null("RemoteModel3D")
 		if model:
@@ -85,10 +168,15 @@ func play_remote_animation(anim_name: String) -> void:
 	if not is_instance_valid(_remote_anim_player):
 		return
 	var target_anim: String = REMOTE_ANIM_MAP.get(clean, clean)
+	if _current_anim == clean and _remote_anim_player.is_playing() and _remote_anim_player.current_animation == target_anim:
+		return
+	_current_anim = clean
 	if _remote_anim_player.has_animation(target_anim):
-		_remote_anim_player.play(target_anim, 0.1)
+		if clean in ["idle", "run", "walk", "meditate", "fly_cloud"]:
+			_remote_anim_player.get_animation(target_anim).loop_mode = Animation.LOOP_LINEAR
+		_remote_anim_player.play(target_anim, 0.12)
 	elif _remote_anim_player.has_animation(clean):
-		_remote_anim_player.play(clean, 0.1)
+		_remote_anim_player.play(clean, 0.12)
 
 func play_remote_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
 	_last_skill_tag = skill_tag

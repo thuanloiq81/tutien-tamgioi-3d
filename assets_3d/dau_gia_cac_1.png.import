@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb6sd2qdu8apu"
 path.s3tc="res://.godot/imported/dau_gia_cac_1.png-3d9947bef7e33624b5fc9242cfc5ecc2.s3tc.ctex"
+path.etc2="res://.godot/imported/dau_gia_cac_1.png-3d9947bef7e33624b5fc9242cfc5ecc2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/dau_gia_cac_1.png"
-dest_files=["res://.godot/imported/dau_gia_cac_1.png-3d9947bef7e33624b5fc9242cfc5ecc2.s3tc.ctex"]
+dest_files=["res://.godot/imported/dau_gia_cac_1.png-3d9947bef7e33624b5fc9242cfc5ecc2.s3tc.ctex", "res://.godot/imported/dau_gia_cac_1.png-3d9947bef7e33624b5fc9242cfc5ecc2.etc2.ctex"]
 
 [params]
 
@@ -40,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=256
 detect_3d/compress_to=0

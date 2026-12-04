@@ -13,6 +13,7 @@ extends CanvasLayer
 @onready var slot_tran_ban: Button = $Panel/EquipmentSection/SlotTranBan if has_node("Panel/EquipmentSection/SlotTranBan") else null
 
 var slot_cong_phap: Button = null
+var btn_close_panel: Button = null
 var btn_cong_phap_cultivate: Button = null
 var cong_phap_popup: PanelContainer = null
 var cp_title_lbl: Label = null
@@ -37,6 +38,13 @@ var discard_title_label: Label = null
 var discard_spin: SpinBox = null
 var discard_slider: HSlider = null
 var discard_target_index: int = -1
+var item_detail_popup: PanelContainer = null
+var item_detail_icon: TextureRect = null
+var item_detail_title: Label = null
+var item_detail_body: Label = null
+var item_detail_btn_use: Button = null
+var item_detail_btn_discard: Button = null
+var item_detail_index: int = -1
 
 var is_open: bool = false
 var player: Node = null
@@ -92,6 +100,7 @@ func _ready() -> void:
 	setup_inventory_slots()
 	setup_class_and_craft_section()
 	setup_discard_popup()
+	setup_item_detail_popup()
 	setup_cong_phap_cultivation_popup()
 	refresh_inventory_ui.call_deferred()
 
@@ -142,6 +151,38 @@ func apply_ancient_ui_styling() -> void:
 	main_style.set_corner_radius_all(10)
 	main_style.set_content_margin_all(15)
 	panel.add_theme_stylebox_override("panel", main_style)
+
+	btn_close_panel = panel.get_node_or_null("BtnClosePanel") as Button
+	if not btn_close_panel:
+		btn_close_panel = Button.new()
+		btn_close_panel.name = "BtnClosePanel"
+		panel.add_child(btn_close_panel)
+	btn_close_panel.text = "✕"
+	btn_close_panel.tooltip_text = "Đóng Túi Đồ [C / ESC]"
+	btn_close_panel.position = Vector2(panel.size.x - 46.0, 8.0)
+	btn_close_panel.size = Vector2(38.0, 30.0)
+	btn_close_panel.custom_minimum_size = Vector2(38.0, 30.0)
+	btn_close_panel.z_index = 25
+	btn_close_panel.focus_mode = Control.FOCUS_NONE
+	btn_close_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	btn_close_panel.add_theme_font_size_override("font_size", 16)
+	btn_close_panel.add_theme_color_override("font_color", Color.WHITE)
+	btn_close_panel.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.75))
+	var close_norm := StyleBoxFlat.new()
+	close_norm.bg_color = Color(0.68, 0.14, 0.14, 0.96)
+	close_norm.border_color = Color(0.98, 0.78, 0.35, 1.0)
+	close_norm.set_border_width_all(2)
+	close_norm.set_corner_radius_all(6)
+	var close_hover := close_norm.duplicate()
+	close_hover.bg_color = Color(0.86, 0.20, 0.20, 1.0)
+	var close_press := close_norm.duplicate()
+	close_press.bg_color = Color(0.48, 0.08, 0.08, 1.0)
+	btn_close_panel.add_theme_stylebox_override("normal", close_norm)
+	btn_close_panel.add_theme_stylebox_override("hover", close_hover)
+	btn_close_panel.add_theme_stylebox_override("pressed", close_press)
+	btn_close_panel.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	if not btn_close_panel.pressed.is_connected(_on_close_panel_pressed):
+		btn_close_panel.pressed.connect(_on_close_panel_pressed)
 	
 	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl:
@@ -650,9 +691,139 @@ func _on_slot_gui_input(event: InputEvent, index: int) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if discard_popup and discard_popup.visible:
 				discard_popup.visible = false
-			use_item(index)
+			if index >= 0 and index < inventory_slots.size() and inventory_slots[index] != null:
+				_open_item_detail_popup(index)
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
 			discard_item(index)
+
+func setup_item_detail_popup() -> void:
+	item_detail_popup = panel.get_node_or_null("ItemDetailPopup") as PanelContainer
+	if not item_detail_popup:
+		item_detail_popup = PanelContainer.new()
+		item_detail_popup.name = "ItemDetailPopup"
+		panel.add_child(item_detail_popup)
+	item_detail_popup.visible = false
+	item_detail_popup.z_index = 60
+	item_detail_popup.custom_minimum_size = Vector2(360, 220)
+	item_detail_popup.set_anchors_preset(Control.PRESET_CENTER)
+	item_detail_popup.offset_left = -180
+	item_detail_popup.offset_right = 180
+	item_detail_popup.offset_top = -110
+	item_detail_popup.offset_bottom = 110
+	item_detail_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 8, 12))
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	item_detail_popup.add_child(vb)
+
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 10)
+	vb.add_child(top_hb)
+
+	item_detail_icon = TextureRect.new()
+	item_detail_icon.custom_minimum_size = Vector2(48, 48)
+	item_detail_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	item_detail_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	top_hb.add_child(item_detail_icon)
+
+	item_detail_title = Label.new()
+	item_detail_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item_detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item_detail_title.add_theme_font_size_override("font_size", 14)
+	top_hb.add_child(item_detail_title)
+
+	item_detail_body = Label.new()
+	item_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	item_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	item_detail_body.add_theme_font_size_override("font_size", 12)
+	item_detail_body.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+	vb.add_child(item_detail_body)
+
+	var act_hb := HBoxContainer.new()
+	act_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	act_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(act_hb)
+
+	item_detail_btn_use = Button.new()
+	item_detail_btn_use.text = "Sử Dụng"
+	item_detail_btn_use.custom_minimum_size = Vector2(105, 34)
+	item_detail_btn_use.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(item_detail_btn_use, true, Color(0.35, 1.0, 0.65))
+	item_detail_btn_use.pressed.connect(func():
+		var idx: int = item_detail_index
+		item_detail_popup.visible = false
+		item_detail_index = -1
+		if idx >= 0:
+			use_item(idx)
+	)
+	act_hb.add_child(item_detail_btn_use)
+
+	item_detail_btn_discard = Button.new()
+	item_detail_btn_discard.text = "Vứt Bỏ"
+	item_detail_btn_discard.custom_minimum_size = Vector2(88, 34)
+	item_detail_btn_discard.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(item_detail_btn_discard, false, Color(1.0, 0.45, 0.45))
+	item_detail_btn_discard.pressed.connect(func():
+		var idx: int = item_detail_index
+		item_detail_popup.visible = false
+		item_detail_index = -1
+		if idx >= 0:
+			discard_item(idx)
+	)
+	act_hb.add_child(item_detail_btn_discard)
+
+	var btn_close_d := Button.new()
+	btn_close_d.text = "Đóng"
+	btn_close_d.custom_minimum_size = Vector2(82, 34)
+	btn_close_d.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(btn_close_d, false)
+	btn_close_d.pressed.connect(func():
+		item_detail_popup.visible = false
+		item_detail_index = -1
+	)
+	act_hb.add_child(btn_close_d)
+
+func _open_item_detail_popup(index: int) -> void:
+	if index < 0 or index >= inventory_slots.size():
+		return
+	var item = inventory_slots[index]
+	if item == null or not (item is Dictionary):
+		return
+	item_detail_index = index
+	var q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
+	var disp_name: String = VatPham.get_display_name(item)
+	var item_type: String = str(item.get("type", "Vật phẩm"))
+	var qty: int = maxi(1, int(item.get("count", 1)))
+	item_detail_icon.texture = VatPham.get_item_texture(item)
+	item_detail_title.text = "%s\n[%s · %s]" % [disp_name, item_type, q]
+	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q))
+
+	var lines: Array[String] = []
+	if is_item_stackable(item):
+		lines.append("Số lượng: x%d / %d" % [qty, MAX_STACK])
+	if bool(item.get("is_bound", false)):
+		lines.append("Trạng thái: Đã Khóa (Không thể giao dịch)")
+	var stat_info: String = _format_gear_suppressed_hint(item)
+	if not stat_info.is_empty():
+		lines.append(stat_info)
+	if item.get("hp_restore", 0) > 0:
+		lines.append("• Hồi phục +%d Sinh Lực (HP)" % int(item["hp_restore"]))
+	if item.get("mp_restore", 0) > 0:
+		lines.append("• Hồi phục +%d Linh Lực (MP)" % int(item["mp_restore"]))
+	if item.get("exp_gain", 0) > 0:
+		lines.append("• Tăng +%d Tu Vi (EXP)" % int(item["exp_gain"]))
+	if lines.is_empty():
+		lines.append("Nguyên liệu tu tiên dùng cho Luyện Đan / Luyện Khí / Luyện Trận hoặc giao dịch Phường Thị.")
+	item_detail_body.text = "\n".join(lines)
+
+	var is_consumable: bool = (item_type == "Đan Dược")
+	var is_gear: bool = item_type in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]
+	item_detail_btn_use.visible = is_consumable or is_gear
+	item_detail_btn_use.text = "Dùng Đan" if is_consumable else "Trang Bị"
+	item_detail_popup.visible = true
+	item_detail_popup.move_to_front()
+	GameSFX.play("equip", -8.0)
 
 func _is_perm_stat_pill(item: Dictionary) -> bool:
 	return (
@@ -1031,9 +1202,40 @@ func refresh_inventory_ui() -> void:
 			var craft_ui = scene.find_child(node_name, true, false)
 			if craft_ui and craft_ui.has_method("refresh_recipe_ui"): craft_ui.refresh_recipe_ui()
 
+func _on_close_panel_pressed() -> void:
+	if is_open:
+		toggle_ui()
+
+func _is_typing_or_auth_active() -> bool:
+	var focus_owner := get_viewport().gui_get_focus_owner()
+	if focus_owner is LineEdit or focus_owner is TextEdit:
+		return true
+	var chat_node := get_node_or_null("/root/ChatSystem")
+	if chat_node and chat_node.get("is_typing") == true:
+		return true
+	var scene := get_tree().current_scene
+	if scene:
+		var auth := scene.find_child("AuthCharacterCreation", true, false)
+		if auth and auth.visible:
+			var rc: Variant = auth.get("root_control")
+			if rc is Control and (rc as Control).visible:
+				return true
+	return false
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_C or event.keycode == KEY_TAB:
+		if _is_typing_or_auth_active():
+			return
+		if event.keycode == KEY_ESCAPE and is_open:
+			if is_instance_valid(cong_phap_popup) and cong_phap_popup.visible:
+				cong_phap_popup.visible = false
+			elif is_instance_valid(discard_popup) and discard_popup.visible:
+				discard_popup.visible = false
+				discard_target_index = -1
+			else:
+				toggle_ui()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_C or event.keycode == KEY_TAB:
 			toggle_ui()
 
 func toggle_ui() -> void:

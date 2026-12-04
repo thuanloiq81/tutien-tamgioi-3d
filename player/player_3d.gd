@@ -339,6 +339,7 @@ var is_in_arena: bool = false
 var party_id: String = ""
 var member_id: int = 1
 var mobile_move_input: Vector2 = Vector2.ZERO
+var mobile_fly_vertical: float = 0.0
 
 # Hệ thống Treo Máy (Auto-Battle), Tự Uống Đan, Dẫn Đường Nhiệm Vụ 3D & Linh Sủng Trợ Chiến
 var auto_battle_enabled: bool = false
@@ -402,6 +403,8 @@ var _current_anim_name: String = "idle"
 @export var is_flying: bool = false:
 	set(val):
 		is_flying = val
+		if not val:
+			mobile_fly_vertical = 0.0
 		is_riding_sword = val
 		if cloud_mount:
 			cloud_mount.is_flying = val and not is_mounted_beast
@@ -526,6 +529,7 @@ func _ready():
 		add_child(stats_node)
 		stats_node.setup(self)
 		_setup_overhead_label_3d()
+		SkillVFX3D.attach_blob_shadow(self, 0.72)
 		load_data_from_global()
 		_sync_character_model_from_class(selected_class)
 		recalculate_stats()
@@ -539,15 +543,15 @@ func _notify_network_join_map() -> void:
 		var ch_id: String = str(nm.get("current_map_channel"))
 		nm.rpc_id(1, "rpc_request_join_map", p_name, selected_class, CANH_GIOI, Vector2(global_position.x, global_position.z), ch_id)
 
-func _sync_network_transform(delta: float) -> void:
+func _sync_network_transform(delta: float, force_send: bool = false) -> void:
 	var nm := get_node_or_null("/root/NetworkManager")
 	if not nm or not nm.has_method("is_online_connected") or nm.call("is_online_connected") != true or bool(nm.get("is_server")):
 		return
 	_net_sync_timer += delta
-	if _net_sync_timer < 0.10:
+	if not force_send and _net_sync_timer < 0.066:
 		return
 	_net_sync_timer = 0.0
-	if global_position.distance_squared_to(_last_net_pos) > 0.0025 or absf(angle_difference(rotation.y, _last_net_rot_y)) > 0.04 or _current_anim_name != _last_net_anim:
+	if force_send or global_position.distance_squared_to(_last_net_pos) > 0.0025 or absf(angle_difference(rotation.y, _last_net_rot_y)) > 0.04 or _current_anim_name != _last_net_anim:
 		_last_net_pos = global_position
 		_last_net_rot_y = rotation.y
 		_last_net_anim = _current_anim_name
@@ -936,6 +940,8 @@ func _physics_process(delta: float):
 				vert_speed += 7.0
 			if Input.is_physical_key_pressed(KEY_CTRL):
 				vert_speed -= 7.0
+		if absf(mobile_fly_vertical) > 0.01:
+			vert_speed += mobile_fly_vertical * 7.5
 		velocity.y = vert_speed
 
 		var fly_vec = _get_input_move_vector()
@@ -961,6 +967,7 @@ func _physics_process(delta: float):
 		if is_mounted_beast:
 			_play_beast_mount_anim("fly")
 		move_and_slide()
+		_sync_network_transform(delta)
 		return
 
 	var on_floor_now: bool = is_on_floor()
@@ -1025,6 +1032,7 @@ func _physics_process(delta: float):
 		floor_snap_length = 0.25
 		move_and_slide()
 		_handle_interrupt_input()
+		_sync_network_transform(delta)
 		return
 	elif current_state == State.DEAD:
 		velocity.x = move_toward(velocity.x, 0, eff_move_spd * delta * 5.0)
@@ -1032,6 +1040,7 @@ func _physics_process(delta: float):
 		floor_snap_length = 0.25
 		move_and_slide()
 		_handle_interrupt_input()
+		_sync_network_transform(delta)
 		return
 
 	var move_vec = _get_input_move_vector()
@@ -1244,6 +1253,8 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 
 	if is_meditating:
 		stop_meditation()
+	if companion_pet_id == mount_id:
+		dismiss_companion_pet()
 	if is_mounted_beast:
 		dismount_beast(true)
 
@@ -1587,7 +1598,15 @@ func _input(event: InputEvent):
 			var hovered = get_viewport().gui_get_hovered_control()
 			if hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
 				return
+			var scene := get_tree().current_scene
+			var hud = scene.find_child("CombatHUD3D", true, false) if scene else null
+			if hud:
+				if hud.get("joy_dragging") == true or (hud.has_method("is_point_in_joystick") and hud.call("is_point_in_joystick", event.position)):
+					return
+			var is_mobile_touch: bool = (event.device == InputEvent.DEVICE_ID_EMULATION) or OS.has_feature("mobile") or OS.has_feature("android")
 			var clicked_target: Node3D = _try_select_target_under_mouse(event.position)
+			if is_mobile_touch:
+				return
 			if is_instance_valid(clicked_target):
 				# Trong Tiên Thành Hòa Bình: bấm vào người chơi khác chỉ khóa mục tiêu xem thông tin, không báo lỗi cấm võ
 				if Global.is_in_safe_zone and not is_in_arena and _is_target_player(clicked_target):
@@ -1783,6 +1802,7 @@ func load_data_from_global() -> void:
 	update_canh_gioi_name()
 
 func save_data_to_global() -> void:
+	var realm_changed: bool = (Global.realm_index != realm_index) or (Global.sub_layer != sub_layer)
 	Global.player_hp = current_hp
 	Global.player_mp = current_mp
 	Global.player_exp = current_exp
@@ -1810,6 +1830,11 @@ func save_data_to_global() -> void:
 			"speed": perm_bonus_speed,
 			"used_by_realm": perm_pills_used_by_realm.duplicate()
 		}
+
+	if not has_meta("_skip_net_sync") and Global.get_meta("has_authenticated", false):
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("schedule_sync_player_snapshot"):
+			nm.call("schedule_sync_player_snapshot", realm_changed)
 
 func update_canh_gioi_name() -> void:
 	var eff_idx = get_effective_realm_index()
@@ -3097,7 +3122,10 @@ func _play_anim(anim_name: String, blend: float = -1.0, force_restart: bool = fa
 		elif anim_name in ["idle", "run", "walk", "jump", "fly_cloud"]:
 			eff_anim_name = "ride_beast_wide" if wide else "ride_beast"
 	var real_anim = MESHY_ANIM_NAMES.get(eff_anim_name, eff_anim_name)
+	var anim_changed: bool = (_current_anim_name != eff_anim_name)
 	_current_anim_name = eff_anim_name
+	if anim_changed and is_inside_tree():
+		_sync_network_transform(0.0, true)
 
 	if anim_player.has_animation(real_anim):
 		var b = anim_blend_time if blend < 0.0 else blend
@@ -3423,6 +3451,8 @@ func summon_companion_pet(mount_id: String) -> bool:
 	if companion_pet_revive_cd > 0.0:
 		show_floating_text(global_position, "⏳ Linh Sủng đang hồi phục trọng thương (còn %.0fs)!" % ceil(companion_pet_revive_cd), Color(1.0, 0.65, 0.32))
 		return false
+	if is_mounted_beast and Global.active_mount_id == mount_id:
+		dismount_beast(true)
 	dismiss_companion_pet()
 	var parent_n := get_parent()
 	if not parent_n:
@@ -3432,7 +3462,7 @@ func summon_companion_pet(mount_id: String) -> bool:
 	pet_root.name = "CompanionPet3D_" + mount_id
 	pet_root.set_meta("mount_id", mount_id)
 	pet_root.set_meta("owner_player", self)
-	var glb_path: String = str(cfg.get("model", ""))
+	var glb_path: String = str(cfg.get("model_path", cfg.get("model", "")))
 	if not glb_path.is_empty() and ResourceLoader.exists(glb_path):
 		var packed := load(glb_path) as PackedScene
 		if packed:

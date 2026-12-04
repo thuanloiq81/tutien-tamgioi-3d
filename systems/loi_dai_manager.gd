@@ -64,9 +64,33 @@ func _build_3d_arena_ring() -> void:
 	mat.emission = Color(1.0, 0.78, 0.22)
 	mat.emission_energy_multiplier = 1.6
 	arena_ring_mesh.material_override = mat
+	arena_ring_mesh.top_level = true
 	add_child(arena_ring_mesh)
-	arena_ring_mesh.global_position = ARENA_CENTER_3D
+	arena_ring_mesh.global_position = get_arena_center()
 	arena_ring_mesh.visible = false
+
+func get_arena_center() -> Vector3:
+	var base_pos: Vector3 = ARENA_CENTER_3D
+	if is_inside_tree() and global_position.length() > 0.5:
+		base_pos = global_position
+	else:
+		var sc := get_tree().current_scene if get_tree() else null
+		if sc:
+			var b := sc.find_child("Building_LoiDaiArena", true, false) as Node3D
+			if b:
+				base_pos = b.global_position
+	# Raycast xuống mặt sàn Lôi Đài để đặt người chơi & NPC đứng chuẩn trên bục đá
+	if is_inside_tree() and get_world_3d():
+		var space := get_world_3d().direct_space_state
+		if space:
+			var q := PhysicsRayQueryParameters3D.create(
+				Vector3(base_pos.x, base_pos.y + 8.0, base_pos.z),
+				Vector3(base_pos.x, base_pos.y - 6.0, base_pos.z)
+			)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				return Vector3(base_pos.x, float(hit["position"].y) + 0.08, base_pos.z)
+	return base_pos
 
 func _process(_delta: float) -> void:
 	if not is_match_running:
@@ -366,14 +390,15 @@ func _spawn_3d_arena_opponent_and_duel(player3d: Node3D, stage_dict: Dictionary)
 	player3d.set("is_in_arena", true)
 	player3d.set("current_hp", int(player3d.get("MAX_HP")))
 	player3d.set("current_mp", int(player3d.get("MAX_MP")))
-	var player_duel_pos: Vector3 = ARENA_CENTER_3D + Vector3(-2.6, 0.15, 1.4)
-	var opp_duel_pos: Vector3 = ARENA_CENTER_3D + Vector3(2.8, 0.15, -1.6)
+	var arena_center: Vector3 = get_arena_center()
+	var player_duel_pos: Vector3 = arena_center + Vector3(-2.6, 0.25, 1.4)
+	var opp_duel_pos: Vector3 = arena_center + Vector3(2.8, 0.25, -1.6)
 	player3d.global_position = player_duel_pos
 	if player3d.has_method("face_target_pos"):
 		player3d.call("face_target_pos", opp_duel_pos)
 
 	if is_instance_valid(arena_ring_mesh):
-		arena_ring_mesh.global_position = ARENA_CENTER_3D
+		arena_ring_mesh.global_position = arena_center
 		arena_ring_mesh.visible = true
 
 	var opp := MONSTER_3D_SCENE.instantiate() as CharacterBody3D

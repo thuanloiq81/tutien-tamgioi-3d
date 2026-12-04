@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkvj3u5ng238l"
 path.s3tc="res://.godot/imported/man_nguu_Image_2.png-1dfcc00c4d2c5f61f71b2cab9c6f1334.s3tc.ctex"
+path.etc2="res://.godot/imported/man_nguu_Image_2.png-1dfcc00c4d2c5f61f71b2cab9c6f1334.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/man_nguu_Image_2.png"
-dest_files=["res://.godot/imported/man_nguu_Image_2.png-1dfcc00c4d2c5f61f71b2cab9c6f1334.s3tc.ctex"]
+dest_files=["res://.godot/imported/man_nguu_Image_2.png-1dfcc00c4d2c5f61f71b2cab9c6f1334.s3tc.ctex", "res://.godot/imported/man_nguu_Image_2.png-1dfcc00c4d2c5f61f71b2cab9c6f1334.etc2.ctex"]
 
 [params]
 
@@ -40,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=256
 detect_3d/compress_to=0
