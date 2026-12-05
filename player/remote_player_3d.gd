@@ -16,8 +16,9 @@ var overhead_label: Label3D = null
 var _target_pos: Vector3 = Vector3.ZERO
 var _target_rot_y: float = 0.0
 var _est_velocity: Vector3 = Vector3.ZERO
-var _last_pkt_msec: int = 0
-var _since_pkt_sec: float = 0.0
+var _snapshots: Array[Dictionary] = []
+var _render_time_ms: float = 0.0
+const INTERP_DELAY_MS: float = 90.0
 var _has_target_transform: bool = false
 var _current_anim: String = ""
 var _last_skill_tag: String = ""
@@ -102,40 +103,81 @@ func _physics_process(delta: float) -> void:
 	if _lod_timer <= 0.0:
 		_lod_timer = 0.25
 		_update_crowd_lod()
-	if _has_target_transform:
-		if _is_model_culled:
-			global_position = _target_pos
-			rotation.y = _target_rot_y
-		else:
-			var dist_sq: float = global_position.distance_squared_to(_target_pos)
-			if dist_sq > 144.0:
-				global_position = _target_pos
-				rotation.y = _target_rot_y
-			else:
-				# Dự đoán vận tốc + nội suy mượt chuẩn MMORPG WAN (giảm giật giữa các gói WebSocket)
-				_since_pkt_sec += delta
-				var pred_pos: Vector3 = _target_pos + _est_velocity * clampf(_since_pkt_sec, 0.0, 0.16)
-				global_position = global_position.lerp(pred_pos, minf(1.0, delta * 12.0))
-				rotation.y = lerp_angle(rotation.y, _target_rot_y, minf(1.0, delta * 12.0))
+
+func _process(delta: float) -> void:
+	if not _has_target_transform:
+		return
+	if _is_model_culled or _snapshots.is_empty():
+		global_position = _target_pos
+		rotation.y = _target_rot_y
+		return
+	var dist_sq: float = global_position.distance_squared_to(_target_pos)
+	if dist_sq > 144.0:
+		global_position = _target_pos
+		rotation.y = _target_rot_y
+		_render_time_ms = float(_snapshots[-1]["t"]) - INTERP_DELAY_MS
+		return
+
+	# Snapshot Buffer Interpolation (chuẩn MMORPG WAN): triệt tiêu giật/khựng do WebSocket jitter
+	var latest_t: float = float(_snapshots[-1]["t"])
+	var drift: float = (latest_t - INTERP_DELAY_MS) - _render_time_ms
+	if absf(drift) > 600.0:
+		_render_time_ms = latest_t - INTERP_DELAY_MS
+	else:
+		var time_scale: float = 1.0
+		if drift > 90.0:
+			time_scale = 1.18
+		elif drift < -45.0:
+			time_scale = 0.86
+		_render_time_ms += delta * 1000.0 * time_scale
+
+	while _snapshots.size() >= 3 and float(_snapshots[1]["t"]) <= _render_time_ms:
+		_snapshots.remove_at(0)
+
+	if _snapshots.size() >= 2 and _render_time_ms <= latest_t:
+		var idx: int = 0
+		while idx < _snapshots.size() - 2 and float(_snapshots[idx + 1]["t"]) < _render_time_ms:
+			idx += 1
+		var s0: Dictionary = _snapshots[idx]
+		var s1: Dictionary = _snapshots[idx + 1]
+		var span: float = maxf(1.0, float(s1["t"]) - float(s0["t"]))
+		var alpha: float = clampf((_render_time_ms - float(s0["t"])) / span, 0.0, 1.0)
+		var desired_pos: Vector3 = (s0["pos"] as Vector3).lerp(s1["pos"] as Vector3, alpha)
+		var desired_rot: float = lerp_angle(float(s0["rot"]), float(s1["rot"]), alpha)
+		global_position = global_position.lerp(desired_pos, minf(1.0, delta * 24.0))
+		rotation.y = lerp_angle(rotation.y, desired_rot, minf(1.0, delta * 24.0))
+	else:
+		var over_sec: float = clampf((_render_time_ms - latest_t) * 0.001, 0.0, 0.14)
+		var extrap_pos: Vector3 = _target_pos + _est_velocity * over_sec * maxf(0.0, 1.0 - over_sec * 4.0)
+		global_position = global_position.lerp(extrap_pos, minf(1.0, delta * 16.0))
+		rotation.y = lerp_angle(rotation.y, _target_rot_y, minf(1.0, delta * 16.0))
 
 func apply_network_transform(pos: Vector3, rot_y: float, anim_name: String) -> void:
 	var now_ms: int = Time.get_ticks_msec()
-	if _has_target_transform and _last_pkt_msec > 0:
-		var dt: float = clampf(float(now_ms - _last_pkt_msec) * 0.001, 0.03, 0.45)
-		var v: Vector3 = (pos - _target_pos) / dt
-		if v.length_squared() < 2.0:
+	var pkt_t: int = now_ms
+	if not _snapshots.is_empty():
+		var last_s: Dictionary = _snapshots[-1]
+		if pkt_t <= int(last_s["t"]):
+			pkt_t = int(last_s["t"]) + 20
+		var dt_sec: float = maxf(0.02, float(pkt_t - int(last_s["t"])) * 0.001)
+		var v: Vector3 = (pos - (last_s["pos"] as Vector3)) / dt_sec
+		if v.length_squared() < 0.25:
 			_est_velocity = Vector3.ZERO
 		else:
-			_est_velocity = _est_velocity.lerp(v.limit_length(24.0), 0.65)
+			_est_velocity = _est_velocity.lerp(v.limit_length(16.0), 0.45)
 	else:
 		_est_velocity = Vector3.ZERO
-	_last_pkt_msec = now_ms
-	_since_pkt_sec = 0.0
+
+	_snapshots.append({"t": pkt_t, "pos": pos, "rot": rot_y})
+	if _snapshots.size() > 16:
+		_snapshots.remove_at(0)
+
 	_target_pos = pos
 	_target_rot_y = rot_y
 	if not _has_target_transform:
 		global_position = pos
 		rotation.y = rot_y
+		_render_time_ms = float(pkt_t) - INTERP_DELAY_MS
 		_has_target_transform = true
 	play_remote_animation(anim_name)
 

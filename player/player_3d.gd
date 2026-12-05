@@ -560,7 +560,7 @@ func _sync_network_transform(delta: float, force_send: bool = false) -> void:
 	if not nm or not nm.has_method("is_online_connected") or nm.call("is_online_connected") != true or bool(nm.get("is_server")):
 		return
 	_net_sync_timer += delta
-	if not force_send and _net_sync_timer < 0.066:
+	if not force_send and _net_sync_timer < 0.033:
 		return
 	_net_sync_timer = 0.0
 	if force_send or global_position.distance_squared_to(_last_net_pos) > 0.0025 or absf(angle_difference(rotation.y, _last_net_rot_y)) > 0.04 or _current_anim_name != _last_net_anim:
