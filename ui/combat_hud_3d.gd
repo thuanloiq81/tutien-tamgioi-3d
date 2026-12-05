@@ -77,6 +77,12 @@ var target_name_lbl: Label = null
 var target_info_lbl: Label = null
 var target_hp_bar: ProgressBar = null
 var target_hp_lbl: Label = null
+var target_player_actions_hb: HBoxContainer = null
+var target_btn_friend: Button = null
+var target_btn_party: Button = null
+var _net_invite_panel: PanelContainer = null
+var _net_invite_lbl: Label = null
+var _pending_invite_data: Dictionary = {}
 
 # Phím tắt Đan Dược Nhanh [F1]/[F2], Ngăn Công Cụ Test, Quest Tracker & Minimap Radar
 var btn_quick_hp: Button = null
@@ -235,13 +241,13 @@ func _create_hud_elements() -> void:
 	# =========================================================================
 	var status_panel := PanelContainer.new()
 	status_panel.name = "TopStatusPanel"
-	status_panel.custom_minimum_size = Vector2(480, 62)
+	status_panel.custom_minimum_size = Vector2(460, 36)
 	status_panel.anchor_left = 0.5
 	status_panel.anchor_right = 0.5
-	status_panel.offset_left = -310.0
-	status_panel.offset_right = 170.0
+	status_panel.offset_left = -300.0
+	status_panel.offset_right = 160.0
 	status_panel.offset_top = 8.0
-	status_panel.offset_bottom = 70.0
+	status_panel.offset_bottom = 44.0
 	status_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 9, 9))
 	UITheme.decorate_xianxia_panel(status_panel, UITheme.GOLD_BRIGHT, 15.0, true)
@@ -264,12 +270,35 @@ func _create_hud_elements() -> void:
 	realm_banner_lbl.add_theme_constant_override("outline_size", 3)
 	status_vbox.add_child(realm_banner_lbl)
 
-	# Thanh Tu Vi (EXP)
-	var exp_data := _create_progress_bar(Color(0.90, 0.72, 0.18, 0.98), "Tu Vi: 0/100 (0%)")
+	# Thanh Tu Vi (EXP) ép dẹp sát cạnh dưới màn hình, kéo dài tối đa chiều ngang, chỉ hiển thị %
+	var exp_data := _create_progress_bar(Color(0.92, 0.74, 0.18, 0.96), "0.0%")
 	exp_bar = exp_data[0]
 	exp_lbl = exp_data[1]
-	exp_bar.custom_minimum_size = Vector2(456, 18)
-	status_vbox.add_child(exp_bar)
+	exp_bar.name = "BottomTuViBar"
+	exp_bar.anchor_left = 0.0
+	exp_bar.anchor_right = 1.0
+	exp_bar.anchor_top = 1.0
+	exp_bar.anchor_bottom = 1.0
+	exp_bar.offset_left = 8.0
+	exp_bar.offset_right = -8.0
+	exp_bar.offset_top = -14.0
+	exp_bar.offset_bottom = -2.0
+	exp_bar.custom_minimum_size = Vector2(0, 12)
+	var exp_bg := StyleBoxFlat.new()
+	exp_bg.bg_color = Color(0.03, 0.04, 0.08, 0.88)
+	exp_bg.border_color = Color(0.52, 0.44, 0.22, 0.85)
+	exp_bg.set_border_width_all(1)
+	exp_bg.set_corner_radius_all(3)
+	exp_bg.set_content_margin_all(1)
+	var exp_fill := StyleBoxFlat.new()
+	exp_fill.bg_color = Color(0.95, 0.76, 0.18, 0.96)
+	exp_fill.set_corner_radius_all(2)
+	exp_bar.add_theme_stylebox_override("background", exp_bg)
+	exp_bar.add_theme_stylebox_override("fill", exp_fill)
+	exp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	exp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	exp_lbl.add_theme_font_size_override("font_size", 10)
+	root.add_child(exp_bar)
 
 	# =========================================================================
 	# B. CỤM 4 NÚT TIỆN ÍCH TRÒN ĐẶT NGAY TRÊN HÀNG [Space] [E] [Z] [V]
@@ -657,6 +686,136 @@ func _build_target_hud_panel(root: Control) -> void:
 	target_info_lbl.add_theme_font_size_override("font_size", _mfs(11, 13))
 	target_info_lbl.add_theme_color_override("font_color", Color(0.80, 0.88, 0.95))
 	vb.add_child(target_info_lbl)
+
+	target_player_actions_hb = HBoxContainer.new()
+	target_player_actions_hb.add_theme_constant_override("separation", 8)
+	target_player_actions_hb.visible = false
+	vb.add_child(target_player_actions_hb)
+
+	target_btn_friend = Button.new()
+	target_btn_friend.text = "🤝 Kết Bạn"
+	target_btn_friend.custom_minimum_size = Vector2(126, 28)
+	target_btn_friend.focus_mode = Control.FOCUS_NONE
+	target_btn_friend.add_theme_font_size_override("font_size", _mfs(11, 13))
+	target_btn_friend.pressed.connect(_on_target_add_friend_pressed)
+	target_player_actions_hb.add_child(target_btn_friend)
+
+	target_btn_party = Button.new()
+	target_btn_party.text = "👥 Mời Tổ Đội"
+	target_btn_party.custom_minimum_size = Vector2(132, 28)
+	target_btn_party.focus_mode = Control.FOCUS_NONE
+	target_btn_party.add_theme_font_size_override("font_size", _mfs(11, 13))
+	target_btn_party.pressed.connect(_on_target_invite_party_pressed)
+	target_player_actions_hb.add_child(target_btn_party)
+
+	_build_net_invite_banner(root)
+
+func _build_net_invite_banner(root: Control) -> void:
+	_net_invite_panel = PanelContainer.new()
+	_net_invite_panel.name = "NetInviteBanner"
+	_net_invite_panel.anchor_left = 0.5
+	_net_invite_panel.anchor_right = 0.5
+	_net_invite_panel.anchor_top = 0.0
+	_net_invite_panel.anchor_bottom = 0.0
+	_net_invite_panel.offset_left = -210.0
+	_net_invite_panel.offset_right = 210.0
+	_net_invite_panel.offset_top = 135.0
+	_net_invite_panel.offset_bottom = 195.0
+	_net_invite_panel.visible = false
+	_net_invite_panel.add_theme_stylebox_override("panel", _make_bar_style(Color(0.08, 0.10, 0.18, 0.95), Color(0.35, 0.92, 1.0, 0.95), 10, 2))
+	root.add_child(_net_invite_panel)
+
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 8)
+	_net_invite_panel.add_child(hb)
+
+	_net_invite_lbl = Label.new()
+	_net_invite_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_net_invite_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_net_invite_lbl.add_theme_font_size_override("font_size", _mfs(12, 14))
+	_net_invite_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0))
+	hb.add_child(_net_invite_lbl)
+
+	var btn_ok := Button.new()
+	btn_ok.text = "✓ Đồng Ý"
+	btn_ok.custom_minimum_size = Vector2(78, 30)
+	btn_ok.focus_mode = Control.FOCUS_NONE
+	btn_ok.pressed.connect(_on_net_invite_accept)
+	hb.add_child(btn_ok)
+
+	var btn_no := Button.new()
+	btn_no.text = "✕"
+	btn_no.custom_minimum_size = Vector2(34, 30)
+	btn_no.focus_mode = Control.FOCUS_NONE
+	btn_no.pressed.connect(func():
+		_pending_invite_data.clear()
+		if is_instance_valid(_net_invite_panel):
+			_net_invite_panel.visible = false
+	)
+	hb.add_child(btn_no)
+
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm:
+		if nm.has_signal("friend_request_received") and not nm.is_connected("friend_request_received", _on_net_friend_request_received):
+			nm.connect("friend_request_received", _on_net_friend_request_received)
+		if nm.has_signal("party_invite_received") and not nm.is_connected("party_invite_received", _on_net_party_invite_received):
+			nm.connect("party_invite_received", _on_net_party_invite_received)
+
+func _on_net_friend_request_received(from_peer_id: int, from_name: String) -> void:
+	_pending_invite_data = {"kind": "friend", "peer_id": from_peer_id, "name": from_name}
+	if is_instance_valid(_net_invite_lbl):
+		_net_invite_lbl.text = "🤝 %s muốn kết bạn với bạn!" % from_name
+	if is_instance_valid(_net_invite_panel):
+		_net_invite_panel.visible = true
+
+func _on_net_party_invite_received(p_id: String, from_peer_id: int, from_name: String) -> void:
+	_pending_invite_data = {"kind": "party", "party_id": p_id, "peer_id": from_peer_id, "name": from_name}
+	if is_instance_valid(_net_invite_lbl):
+		_net_invite_lbl.text = "👥 %s mời bạn vào Tổ Đội!" % from_name
+	if is_instance_valid(_net_invite_panel):
+		_net_invite_panel.visible = true
+
+func _on_net_invite_accept() -> void:
+	var kind: String = str(_pending_invite_data.get("kind", ""))
+	if kind == "friend":
+		var sm := get_node_or_null("/root/SocialManager")
+		if sm and sm.has_method("accept_friend_request"):
+			sm.call("accept_friend_request", str(_pending_invite_data.get("name", "")))
+	elif kind == "party":
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("request_join_party"):
+			nm.call("request_join_party", str(_pending_invite_data.get("party_id", "")))
+	_pending_invite_data.clear()
+	if is_instance_valid(_net_invite_panel):
+		_net_invite_panel.visible = false
+
+func _on_target_add_friend_pressed() -> void:
+	if not is_instance_valid(player):
+		return
+	var tgt = player.get("current_target")
+	if not is_instance_valid(tgt):
+		return
+	var t_name: String = str(player.call("get_target_display_name", tgt)) if player.has_method("get_target_display_name") else str(tgt.get("player_name"))
+	var peer_id: int = int(tgt.get("peer_id")) if tgt.get("peer_id") != null else -1
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("send_friend_request"):
+		var res: String = str(sm.call("send_friend_request", t_name, peer_id))
+		if player.has_method("show_floating_text"):
+			player.call("show_floating_text", player.global_position, res, Color(0.4, 1.0, 0.78))
+
+func _on_target_invite_party_pressed() -> void:
+	if not is_instance_valid(player):
+		return
+	var tgt = player.get("current_target")
+	if not is_instance_valid(tgt):
+		return
+	var peer_id: int = int(tgt.get("peer_id")) if tgt.get("peer_id") != null else -1
+	var t_name: String = str(player.call("get_target_display_name", tgt)) if player.has_method("get_target_display_name") else str(tgt.get("player_name"))
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and peer_id > 0 and nm.has_method("request_invite_party"):
+		nm.call("request_invite_party", peer_id)
+		if player.has_method("show_floating_text"):
+			player.call("show_floating_text", player.global_position, "👥 Đã gửi lời mời Tổ Đội tới %s!" % t_name, Color(0.45, 0.90, 1.0))
 
 func _bind_skill_hold_inspect(btn: Button, slot: int) -> void:
 	if not btn:
@@ -1601,8 +1760,12 @@ func _update_target_hud() -> void:
 		var r_txt := str(t3.get("realm_name")) if t3.get("realm_name") != null else ""
 		var c_txt := str(t3.get("player_class")) if t3.get("player_class") != null else ""
 		var pvp_txt := "🛡 Hòa Bình" if Global.is_in_safe_zone else "⚔ Có thể PK"
-		target_info_lbl.text = "Đạo Hữu [%s · %s] | Khoảng cách: %.1fm | %s | [Esc] Bỏ chọn" % [c_txt, r_txt, dist_m, pvp_txt]
+		target_info_lbl.text = "Đạo Hữu [%s · %s] | Khoảng cách: %.1fm | %s" % [c_txt, r_txt, dist_m, pvp_txt]
+		if is_instance_valid(target_player_actions_hb):
+			target_player_actions_hb.visible = (t3 != player)
 	else:
+		if is_instance_valid(target_player_actions_hb):
+			target_player_actions_hb.visible = false
 		var tier_txt := str(t3.get("realm_tier")) if t3.get("realm_tier") != null else ""
 		var role_txt := "Boss Vương Thú (Rơi Thú Cưỡi)" if is_king else ("Boss Thế Giới" if is_wb else "Quái Bí Cảnh")
 		target_info_lbl.text = "%s [%s] | Khoảng cách: %.1fm | [Tab] Đổi · [Esc] Bỏ chọn" % [role_txt, tier_txt, dist_m]
@@ -1629,11 +1792,8 @@ func _update_status_bars() -> void:
 	if exp_bar and exp_lbl:
 		exp_bar.max_value = max_e
 		exp_bar.value = cur_exp
-		if ready_trib:
-			exp_lbl.text = "⚡ VIÊN MÃN! Tới Lôi Kiếp Đài [E] Độ Kiếp ⚡"
-		else:
-			var pct: int = int(round(float(cur_exp) * 100.0 / float(max_e)))
-			exp_lbl.text = "Tu Vi: %d / %d (%d%%)" % [cur_exp, max_e, pct]
+		var pct_val: float = 100.0 if ready_trib else clampf(float(cur_exp) * 100.0 / float(max_e), 0.0, 100.0)
+		exp_lbl.text = "100%" if (ready_trib or pct_val >= 99.95) else ("%.1f%%" % pct_val)
 
 	if realm_banner_lbl:
 		var dao_hieu: String = Global.player_name if not Global.player_name.strip_edges().is_empty() else "Đạo Hữu"

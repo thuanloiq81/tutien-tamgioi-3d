@@ -8,6 +8,8 @@ var player_class: String = "Kiếm Tu"
 var realm_name: String = "Luyện Khí Tầng 1"
 var current_hp: int = 200
 var max_hp: int = 200
+var current_mp: int = 200
+var max_mp: int = 200
 var current_state: int = 0 # 6 = DEAD (đồng bộ quy ước với Monster3D)
 
 var overhead_label: Label3D = null
@@ -64,9 +66,9 @@ func _update_crowd_lod() -> void:
 		return
 	var local_pos: Vector3 = (players[0] as Node3D).global_position
 	var mobile: bool = _is_mobile_client()
-	var max_dist: float = 36.0 if mobile else 75.0
-	var label_dist: float = 22.0 if mobile else 45.0
-	var max_visible: int = 8 if mobile else 20
+	var max_dist: float = 55.0 if mobile else 110.0
+	var label_dist: float = 35.0 if mobile else 60.0
+	var max_visible: int = 16 if mobile else 32
 
 	var dist_sq: float = global_position.distance_squared_to(local_pos)
 	var show_model: bool = dist_sq <= (max_dist * max_dist)
@@ -89,7 +91,11 @@ func _update_crowd_lod() -> void:
 	if not is_instance_valid(overhead_label):
 		overhead_label = get_node_or_null("RemoteOverheadLabel3D") as Label3D
 	if is_instance_valid(overhead_label):
-		overhead_label.visible = show_model and (dist_sq <= label_dist * label_dist)
+		var show_overhead: bool = show_model and (dist_sq <= label_dist * label_dist)
+		overhead_label.visible = show_overhead
+		var bars := get_node_or_null("OverheadBars3D") as Node3D
+		if is_instance_valid(bars):
+			bars.visible = show_overhead
 
 func _physics_process(delta: float) -> void:
 	_lod_timer -= delta
@@ -224,21 +230,34 @@ func play_remote_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector3,
 		_:
 			SkillVFX3D.spawn_explosion(parent_node, target_pos, Color(0.35, 0.85, 1.0), 1.8, false)
 
-func setup_remote_info(p_id: int, p_name: String, p_class: String, p_realm: String, hp_val: int = 200, max_hp_val: int = 200) -> void:
+func setup_remote_info(p_id: int, p_name: String, p_class: String, p_realm: String, hp_val: int = 200, max_hp_val: int = 200, mp_val: int = 200, max_mp_val: int = 200) -> void:
 	peer_id = p_id
 	player_name = p_name if not p_name.is_empty() else "Đạo Hữu"
 	player_class = p_class if not p_class.is_empty() else "Kiếm Tu"
 	realm_name = p_realm if not p_realm.is_empty() else "Luyện Khí"
 	max_hp = maxi(1, max_hp_val)
 	current_hp = clampi(hp_val, 0, max_hp)
+	max_mp = maxi(1, max_mp_val)
+	current_mp = clampi(mp_val, 0, max_mp)
+	current_state = 6 if current_hp <= 0 else 0
+	_update_overhead()
+
+func apply_network_vitals(hp_val: int, max_hp_val: int, mp_val: int, max_mp_val: int) -> void:
+	max_hp = maxi(1, max_hp_val)
+	current_hp = clampi(hp_val, 0, max_hp)
+	max_mp = maxi(1, max_mp_val)
+	current_mp = clampi(mp_val, 0, max_mp)
 	current_state = 6 if current_hp <= 0 else 0
 	_update_overhead()
 
 func _update_overhead() -> void:
 	if not is_instance_valid(overhead_label):
 		overhead_label = get_node_or_null("RemoteOverheadLabel3D") as Label3D
+	var show_overhead: bool = true
 	if is_instance_valid(overhead_label):
-		overhead_label.text = "✦ %s ✦\n[%s · %s] (%d/%d HP)" % [player_name, player_class, realm_name, current_hp, max_hp]
+		overhead_label.text = "✦ %s ✦\n[%s · %s]" % [player_name, player_class, realm_name]
+		show_overhead = overhead_label.visible
+	SkillVFX3D.update_overhead_bars_3d(self, current_hp, max_hp, current_mp, max_mp, show_overhead)
 
 func take_damage(amount: int, attacker: Node = null) -> void:
 	if current_state == 6:

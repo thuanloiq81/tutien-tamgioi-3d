@@ -89,6 +89,7 @@ const CLASS_PASSIVES: Dictionary = {
 func _ready() -> void:
 	layer = 65
 	panel.visible = false
+	Global.register_focusable_ui(self, panel)
 	if Global.inventory_slots.size() < MAX_SLOTS:
 		Global.inventory_slots.resize(MAX_SLOTS)
 	inventory_slots = Global.inventory_slots
@@ -1241,6 +1242,8 @@ func _input(event: InputEvent) -> void:
 func toggle_ui() -> void:
 	is_open = not is_open
 	panel.visible = is_open
+	if is_open:
+		Global.bring_ui_to_front(self)
 	if not is_open and discard_popup:
 		discard_popup.visible = false; discard_target_index = -1
 	if is_open: 

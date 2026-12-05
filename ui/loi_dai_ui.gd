@@ -14,8 +14,10 @@ var btn_action_aux: Button = null
 var is_open: bool = false
 
 func _ready() -> void:
+	layer = 52
 	_build_ui()
 	panel.visible = false
+	Global.register_focusable_ui(self, panel)
 
 func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
@@ -134,6 +136,7 @@ func _input(event: InputEvent) -> void:
 func open_ui() -> void:
 	is_open = true
 	panel.visible = true
+	Global.bring_ui_to_front(self)
 	GameSFX.play("equip", -6.0)
 	refresh_list()
 

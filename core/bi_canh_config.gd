@@ -429,16 +429,18 @@ static func get_tame_rate(realm_tier: String) -> float:
 static func get_realm_rule(realm_tier: String) -> Dictionary:
 	return REALM_RULES.get(realm_tier, REALM_RULES["Hạ Giới"])
 
-static func get_server_channel_id(island_id: String, realm_tier: String) -> String:
+static func get_server_channel_id(island_id: String, realm_tier: String = "Hạ Giới") -> String:
+	# 1 Thành Chính duy nhất (không áp chế) + 5 đảo x 3 giới (Hạ/Thượng/Tiên) = 16 kênh.
+	# Người chơi cùng đảo VÀ cùng giới vực thì thấy nhau; khác giới thì tách kênh.
 	if island_id == "tien_thanh":
 		return "tien_thanh_tam_gioi"
+	var tier_slug := "ha_gioi"
+	if realm_tier == "Thượng Giới":
+		tier_slug = "thuong_gioi"
+	elif realm_tier == "Tiên Giới":
+		tier_slug = "tien_gioi"
 	if is_bi_canh_island(island_id):
-		var tier_slug := "ha_gioi"
-		if realm_tier == "Thượng Giới":
-			tier_slug = "thuong_gioi"
-		elif realm_tier == "Tiên Giới":
-			tier_slug = "tien_gioi"
 		return "bicanh_%s_%s" % [island_id, tier_slug]
 	if island_id == "boss":
-		return "cam_dia_boss_the_gioi"
+		return "cam_dia_boss_%s" % tier_slug
 	return "world_default"

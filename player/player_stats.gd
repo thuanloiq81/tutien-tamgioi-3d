@@ -414,16 +414,16 @@ func get_total_move_speed() -> float:
 	if not p: return 200.0
 	var steps = get_effective_total_realm_steps()
 	var perm_scale = _get_realm_suppressed_perm_scale()
-	var realm_spd = steps * 5.0
-	var raw_move: float = p.BASE_NORMAL_SPEED + realm_spd + p.bonus_speed + (p.perm_bonus_speed * perm_scale)
-	return clampf(raw_move, 180.0, 980.0)
+	var realm_spd = steps * 1.2
+	var raw_move: float = p.BASE_NORMAL_SPEED + realm_spd + (p.bonus_speed * 0.45) + (p.perm_bonus_speed * perm_scale * 0.45)
+	return clampf(raw_move, 180.0, 520.0)
 
 func get_total_fly_speed() -> float:
 	if not p: return 700.0
 	var steps = get_effective_total_realm_steps()
 	var perm_scale = _get_realm_suppressed_perm_scale()
-	var realm_spd = steps * 8.0 # Cảnh giới tăng tốc độ bay
+	var realm_spd = steps * 2.2 # Cảnh giới tăng tốc độ bay vừa phải
 	var bal = _get_class_bal()
 	# Tốc độ bay = (Tốc độ bay cơ bản + tốc độ từ trang bị/đan dược/cảnh giới) * hệ số bay của hệ phái
-	var base_fly = p.FLY_SPEED + realm_spd + minf(p.bonus_speed, 450.0) + (p.perm_bonus_speed * perm_scale)
-	return clampf(base_fly * bal.get("fly_mult", 1.0), 400.0, 1850.0)
+	var base_fly = p.FLY_SPEED + realm_spd + minf(p.bonus_speed * 0.5, 220.0) + (p.perm_bonus_speed * perm_scale * 0.5)
+	return clampf(base_fly * bal.get("fly_mult", 1.0), 400.0, 1080.0)

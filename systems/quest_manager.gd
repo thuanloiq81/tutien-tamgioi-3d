@@ -196,11 +196,11 @@ const STORY_QUESTS: Array[Dictionary] = [
 # Nhiệm Vụ Tông Môn (Đồng bộ phần thưởng Cống Hiến + Linh Thạch + Tu Vi)
 const BOUNTY_QUESTS: Array[Dictionary] = [
 	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 15, "reward_stone_qual": "Hạ phẩm", "reward_exp": 150, "reward_contrib": 15},
-	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 45, "reward_stone_qual": "Trung phẩm", "reward_exp": 500, "reward_contrib": 35},
-	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 100, "reward_stone_qual": "Thượng phẩm", "reward_exp": 2500, "reward_contrib": 60},
-	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 250, "reward_stone_qual": "Cực phẩm", "reward_exp": 6000, "reward_contrib": 120},
-	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 500, "reward_stone_qual": "Tiên phẩm", "reward_exp": 20000, "reward_contrib": 200},
-	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 1200, "reward_stone_qual": "Tiên phẩm", "reward_exp": 50000, "reward_contrib": 400}
+	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 30, "reward_stone_qual": "Trung phẩm", "reward_exp": 500, "reward_contrib": 35},
+	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 25, "reward_stone_qual": "Thượng phẩm", "reward_exp": 2500, "reward_contrib": 60},
+	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 40, "reward_stone_qual": "Cực phẩm", "reward_exp": 6000, "reward_contrib": 120},
+	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 30, "reward_stone_qual": "Tiên phẩm", "reward_exp": 20000, "reward_contrib": 200},
+	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 60, "reward_stone_qual": "Tiên phẩm", "reward_exp": 50000, "reward_contrib": 400}
 ]
 
 var quest_progress: Dictionary = {}
@@ -234,6 +234,7 @@ func _ready() -> void:
 	if is_instance_valid(ui_panel):
 		ui_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 16))
 		UITheme.decorate_xianxia_panel(ui_panel, UITheme.GOLD_BRIGHT, 18.0, true)
+		Global.register_focusable_ui(self, ui_panel)
 	sync_retroactive_progress(true)
 	_update_tracker_display()
 
@@ -418,13 +419,14 @@ func claim_reward(quest_id: String) -> bool:
 	if exp_reward > 0 and p and p.has_method("add_exp"):
 		p.add_exp(exp_reward)
 
-	# Give linh thach
+	# Give linh thach (Khóa)
 	if stone_reward > 0:
 		var stone_item = {
-			"name": "Linh Thạch",
+			"name": "Hạ phẩm Linh Thạch (Khóa)",
 			"type": "Linh Thạch",
 			"quality": "Hạ phẩm",
 			"count": stone_reward,
+			"is_bound": true,
 			"stackable": true
 		}
 		if p and p.has_method("collect_item"):
@@ -468,6 +470,7 @@ func open_quest_ui() -> void:
 	_update_tracker_display()
 	if is_instance_valid(ui_panel):
 		ui_panel.visible = true
+		Global.bring_ui_to_front(self)
 		_refresh_quest_list()
 	GameSFX.play("equip", -6.0)
 

@@ -168,7 +168,8 @@ func _sync_bi_canh_and_zone_rules() -> void:
 
 	# Cấm Địa Boss Thế Giới (map_dao_boss): Khu PK ngoài 12 Bí Cảnh, chỉ xuất hiện 1 Boss Thế Giới định kỳ!
 	Global.is_in_safe_zone = false
-	Global.active_realm_suppression = ""
+	var boss_tier: String = Global.current_bi_canh_realm if BiCanhConfig.REALM_RULES.has(Global.current_bi_canh_realm) else "Hạ Giới"
+	Global.active_realm_suppression = "" if boss_tier == "Tiên Giới" else boss_tier
 	# Dọn các Boss tĩnh cũ trong scene để nhường quyền quản lý 1 Boss định kỳ cho WorldBossManager
 	var mob_group := sc.get_node_or_null("=== QUAI_VAT_5_DAO_VE_TINH ===")
 	if mob_group:

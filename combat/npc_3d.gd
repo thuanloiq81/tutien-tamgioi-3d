@@ -52,6 +52,9 @@ func _setup_npc():
 		inst.name = "Model"
 		add_child(inst)
 		anim_player = _find_animation_player(inst)
+		var skel := inst.find_child("Skeleton3D", true, false) as Skeleton3D
+		if anim_player and skel:
+			CustomAnimations3D.install_custom_animations(anim_player, skel)
 		_setup_animation()
 		_apply_outfit_tint(inst)
 

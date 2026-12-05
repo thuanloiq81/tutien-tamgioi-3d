@@ -8,6 +8,7 @@ var toggle_btn: Button
 func _ready() -> void:
 	layer = 50
 	_build_ui()
+	Global.register_focusable_ui(self, panel)
 	
 	var pm := get_node_or_null("/root/PartyManager")
 	if pm:
@@ -31,6 +32,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func toggle_party_ui() -> void:
 	panel.visible = not panel.visible
 	if panel.visible:
+		Global.bring_ui_to_front(self)
 		if get_node_or_null("/root/GameSFX"):
 			GameSFX.play("equip", -7.0)
 		var pm := get_node_or_null("/root/PartyManager")

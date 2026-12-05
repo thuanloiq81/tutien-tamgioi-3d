@@ -6,6 +6,9 @@ signal player_data_loaded
 signal login_rejected(reason: String)
 signal mail_rejected(reason: String)
 signal remote_skill_vfx_received(peer_id: int, skill_tag: String)
+signal friend_request_received(from_peer_id: int, from_name: String)
+signal friend_accepted_received(peer_id: int, peer_name: String)
+signal party_invite_received(party_id: String, from_peer_id: int, from_name: String)
 
 const DEFAULT_PORT: int = 8910
 const MAX_CLIENTS: int = 200
@@ -293,6 +296,95 @@ func request_leave_party() -> void:
 	if is_online_connected() and not is_server:
 		rpc_id(1, "rpc_leave_party")
 
+func request_invite_party(target_peer_id: int) -> void:
+	if target_peer_id <= 0 or target_peer_id == multiplayer.get_unique_id():
+		return
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_invite_party", target_peer_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_invite_party(target_peer_id: int) -> void:
+	if not is_server or not connected_players.has(target_peer_id):
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if sender_id == target_peer_id or not connected_players.has(sender_id):
+		return
+	var p_id: String = _get_peer_party_id(sender_id)
+	if p_id.is_empty():
+		p_id = "party_%d" % sender_id
+		active_parties[p_id] = {"leader": sender_id, "members": [sender_id]}
+		_sync_party_to_members(p_id)
+	var p_members: Array = active_parties[p_id]["members"]
+	if p_members.size() >= 4 or (target_peer_id in p_members):
+		return
+	var from_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu %d" % sender_id))
+	rpc_id(target_peer_id, "rpc_receive_party_invite", p_id, sender_id, from_name)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_receive_party_invite(p_id: String, from_peer_id: int, from_name: String) -> void:
+	party_invite_received.emit(p_id, from_peer_id, from_name)
+
+func find_online_peer_by_name(target_name: String) -> int:
+	var tree := get_tree()
+	if not tree:
+		return -1
+	for n in tree.get_nodes_in_group("remote_player"):
+		if is_instance_valid(n) and str(n.get("player_name")) == target_name:
+			return int(n.get("peer_id"))
+	return -1
+
+func request_send_friend(target_peer_id: int, target_name: String = "") -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_send_friend_request", target_peer_id, target_name)
+
+func request_respond_friend(from_peer_id: int, accepted: bool) -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_respond_friend_request", from_peer_id, accepted)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_send_friend_request(target_peer_id: int, target_name: String = "") -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var resolved_pid: int = target_peer_id
+	if (resolved_pid <= 0 or not connected_players.has(resolved_pid)) and not target_name.is_empty():
+		for pid in connected_players.keys():
+			if int(pid) != sender_id and str(connected_players[pid].get("name", "")) == target_name:
+				resolved_pid = int(pid)
+				break
+	if resolved_pid <= 0 or resolved_pid == sender_id or not connected_players.has(resolved_pid):
+		return
+	var from_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu %d" % sender_id))
+	rpc_id(resolved_pid, "rpc_receive_friend_request", sender_id, from_name)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_receive_friend_request(from_peer_id: int, from_name: String) -> void:
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("receive_network_friend_request"):
+		sm.call("receive_network_friend_request", from_peer_id, from_name)
+	friend_request_received.emit(from_peer_id, from_name)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_respond_friend_request(from_peer_id: int, accepted: bool) -> void:
+	if not is_server or not accepted:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id) or not connected_players.has(from_peer_id):
+		return
+	var my_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu %d" % sender_id))
+	var other_name: String = str(connected_players[from_peer_id].get("name", "Đạo Hữu %d" % from_peer_id))
+	rpc_id(from_peer_id, "rpc_friend_accepted", sender_id, my_name)
+	rpc_id(sender_id, "rpc_friend_accepted", from_peer_id, other_name)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_friend_accepted(peer_id: int, peer_name: String) -> void:
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("on_network_friend_accepted"):
+		sm.call("on_network_friend_accepted", peer_id, peer_name)
+	friend_accepted_received.emit(peer_id, peer_name)
+
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_create_party() -> void:
 	if not is_server:
@@ -544,6 +636,8 @@ func _firestore_save_account(account_id: String, save_dict: Dictionary) -> void:
 
 # ================= QUẢN LÝ KÊNH PHÒNG CHƠI 3 GIỚI & AVATAR TỪ XA =================
 func set_map_channel(channel_id: String) -> void:
+	if arena_phase_hide_remote_players:
+		set_arena_phasing(false)
 	current_map_channel = channel_id
 	if multiplayer.multiplayer_peer != null and not is_server and multiplayer.get_unique_id() > 1:
 		rpc_id(1, "rpc_switch_channel", channel_id)
@@ -568,8 +662,14 @@ func rpc_switch_channel(channel_id: String) -> void:
 		elif peer_ch == channel_id:
 			var s_info: Dictionary = connected_players[sender_id]
 			var p_info: Dictionary = connected_players[pid]
-			rpc_id(pid, "rpc_spawn_remote_player", sender_id, s_info.get("name", "Đạo Hữu"), s_info.get("class", "Kiếm Tu"), s_info.get("realm", "Luyện Khí"), _to_vec2_pos(s_info.get("pos", Vector3.ZERO)))
-			rpc_id(sender_id, "rpc_spawn_remote_player", pid, p_info.get("name", "Đạo Hữu"), p_info.get("class", "Kiếm Tu"), p_info.get("realm", "Luyện Khí"), _to_vec2_pos(p_info.get("pos", Vector3.ZERO)))
+			var s_v3: Vector3 = s_info.get("pos", Vector3.ZERO) if s_info.get("pos") is Vector3 else Vector3.ZERO
+			var p_v3: Vector3 = p_info.get("pos", Vector3.ZERO) if p_info.get("pos") is Vector3 else Vector3.ZERO
+			rpc_id(pid, "rpc_spawn_remote_player", sender_id, s_info.get("name", "Đạo Hữu"), s_info.get("class", "Kiếm Tu"), s_info.get("realm", "Luyện Khí"), _to_vec2_pos(s_v3))
+			rpc_id(pid, "rpc_remote_transform", sender_id, s_v3, float(s_info.get("rot_y", 0.0)), str(s_info.get("anim", "idle")))
+			rpc_id(pid, "rpc_remote_vitals", sender_id, int(s_info.get("hp", 300)), int(s_info.get("max_hp", 300)), int(s_info.get("mp", 200)), int(s_info.get("max_mp", 200)))
+			rpc_id(sender_id, "rpc_spawn_remote_player", pid, p_info.get("name", "Đạo Hữu"), p_info.get("class", "Kiếm Tu"), p_info.get("realm", "Luyện Khí"), _to_vec2_pos(p_v3))
+			rpc_id(sender_id, "rpc_remote_transform", pid, p_v3, float(p_info.get("rot_y", 0.0)), str(p_info.get("anim", "idle")))
+			rpc_id(sender_id, "rpc_remote_vitals", pid, int(p_info.get("hp", 300)), int(p_info.get("max_hp", 300)), int(p_info.get("mp", 200)), int(p_info.get("max_mp", 200)))
 
 func _to_vec2_pos(p: Variant) -> Vector2:
 	if p is Vector3:
@@ -594,20 +694,33 @@ func rpc_request_join_map(p_name: String, p_class: String, p_realm: String, pos:
 			"last_chat_ms": 0,
 			"last_vfx_ms": 0
 		}
+	var old_ch: String = str(connected_players[sender_id].get("channel", ""))
 	connected_players[sender_id]["name"] = p_name
 	connected_players[sender_id]["class"] = p_class
 	connected_players[sender_id]["realm"] = p_realm
-	connected_players[sender_id]["pos"] = Vector3(pos.x, 0.0, pos.y)
+	var cur_y: float = 0.0
+	if connected_players[sender_id].get("pos") is Vector3:
+		cur_y = (connected_players[sender_id]["pos"] as Vector3).y
+	connected_players[sender_id]["pos"] = Vector3(pos.x, cur_y, pos.y)
 	connected_players[sender_id]["channel"] = channel_id
 
 	# Chỉ đồng bộ avatar với những người chơi cùng Kênh Giới Vực / Bí Cảnh
 	for pid in connected_players.keys():
-		if pid != sender_id and str(connected_players[pid].get("channel", "tien_thanh_tam_gioi")) == channel_id:
+		if pid == sender_id:
+			continue
+		var p_ch: String = str(connected_players[pid].get("channel", "tien_thanh_tam_gioi"))
+		if not old_ch.is_empty() and old_ch != channel_id and p_ch == old_ch:
+			rpc_id(pid, "rpc_remove_remote_player", sender_id)
+			rpc_id(sender_id, "rpc_remove_remote_player", pid)
+		elif p_ch == channel_id:
 			rpc_id(pid, "rpc_spawn_remote_player", sender_id, p_name, p_class, p_realm, pos)
+			var s_v3: Vector3 = connected_players[sender_id].get("pos", Vector3.ZERO) if connected_players[sender_id].get("pos") is Vector3 else Vector3(pos.x, 0.0, pos.y)
+			rpc_id(pid, "rpc_remote_transform", sender_id, s_v3, float(connected_players[sender_id].get("rot_y", 0.0)), str(connected_players[sender_id].get("anim", "idle")))
 			var old_info = connected_players[pid]
 			var old_v3: Vector3 = old_info.get("pos", Vector3.ZERO) if old_info.get("pos") is Vector3 else Vector3.ZERO
-			rpc_id(sender_id, "rpc_spawn_remote_player", pid, old_info.get("name", "Đạo Hữu"), old_info.get("class", "Kiếm Tu"), old_info.get("realm", "Luyện Khí"), _to_vec2_pos(old_info.get("pos", Vector3.ZERO)))
+			rpc_id(sender_id, "rpc_spawn_remote_player", pid, old_info.get("name", "Đạo Hữu"), old_info.get("class", "Kiếm Tu"), old_info.get("realm", "Luyện Khí"), _to_vec2_pos(old_v3))
 			rpc_id(sender_id, "rpc_remote_transform", pid, old_v3, float(old_info.get("rot_y", 0.0)), str(old_info.get("anim", "idle")))
+			rpc_id(sender_id, "rpc_remote_vitals", pid, int(old_info.get("hp", 300)), int(old_info.get("max_hp", 300)), int(old_info.get("mp", 200)), int(old_info.get("max_mp", 200)))
 
 func send_transform_update(pos: Vector3, rot_y: float, anim_name: String) -> void:
 	if is_online_connected() and not is_server:
@@ -637,6 +750,39 @@ func rpc_remote_transform(peer_id: int, pos: Vector3, rot_y: float, anim_name: S
 	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
 	if is_instance_valid(remote_node) and remote_node.has_method("apply_network_transform"):
 		remote_node.call("apply_network_transform", pos, rot_y, anim_name)
+
+func send_vitals_update(hp_val: int, max_hp_val: int, mp_val: int, max_mp_val: int) -> void:
+	if is_online_connected() and not is_server:
+		rpc_id(1, "rpc_update_vitals", hp_val, max_hp_val, mp_val, max_mp_val)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_update_vitals(hp_val: int, max_hp_val: int, mp_val: int, max_mp_val: int) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var safe_max_hp: int = maxi(1, max_hp_val)
+	var safe_hp: int = clampi(hp_val, 0, safe_max_hp)
+	var safe_max_mp: int = maxi(1, max_mp_val)
+	var safe_mp: int = clampi(mp_val, 0, safe_max_mp)
+	connected_players[sender_id]["hp"] = safe_hp
+	connected_players[sender_id]["max_hp"] = safe_max_hp
+	connected_players[sender_id]["mp"] = safe_mp
+	connected_players[sender_id]["max_mp"] = safe_max_mp
+	var s_ch: String = str(connected_players[sender_id].get("channel", ""))
+	for pid in connected_players.keys():
+		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
+			rpc_id(int(pid), "rpc_remote_vitals", sender_id, safe_hp, safe_max_hp, safe_mp, safe_max_mp)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_remote_vitals(peer_id: int, hp_val: int, max_hp_val: int, mp_val: int, max_mp_val: int) -> void:
+	var scene_root := get_tree().current_scene
+	if not scene_root:
+		return
+	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
+	if is_instance_valid(remote_node) and remote_node.has_method("apply_network_vitals"):
+		remote_node.call("apply_network_vitals", hp_val, max_hp_val, mp_val, max_mp_val)
 
 func send_skill_vfx(skill_tag: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
 	if skill_tag.strip_edges().is_empty():
@@ -711,7 +857,11 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 	if pos is Vector3:
 		avatar_root.global_position = pos
 	elif pos is Vector2:
-		avatar_root.global_position = Vector3(pos.x, 0.0, pos.y)
+		var fallback_y: float = 0.0
+		var local_ps := get_tree().get_nodes_in_group("player")
+		if not local_ps.is_empty() and local_ps[0] is Node3D:
+			fallback_y = (local_ps[0] as Node3D).global_position.y
+		avatar_root.global_position = Vector3(pos.x, fallback_y, pos.y)
 
 	var model_map: Dictionary = {
 		"Kiếm Tu": "res://assets_3d/kiem_tu_nam.glb",
@@ -741,14 +891,15 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 	var lbl := Label3D.new()
 	lbl.name = "RemoteOverheadLabel3D"
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.position = Vector3(0, 2.35, 0)
-	lbl.font_size = 22
-	lbl.outline_size = 6
+	lbl.position = Vector3(0, 2.58, 0)
+	lbl.font_size = 30
+	lbl.outline_size = 8
 	lbl.modulate = Color(0.55, 0.95, 1.0)
 	lbl.outline_modulate = Color.BLACK
 	avatar_root.add_child(lbl)
+	SkillVFX3D.attach_overhead_bars_3d(avatar_root, 2.18, 1.56, 0.30)
 	SkillVFX3D.attach_blob_shadow(avatar_root, 0.72)
-	avatar_root.setup_remote_info(peer_id, p_name, p_class, p_realm, 300, 300)
+	avatar_root.setup_remote_info(peer_id, p_name, p_class, p_realm, 300, 300, 200, 200)
 	return avatar_root
 
 func send_pvp_damage(target_peer_id: int, damage: int) -> void:

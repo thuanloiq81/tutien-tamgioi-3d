@@ -44,6 +44,74 @@ var active_companion_pet_id: String = "" # Linh sủng đang triệu hồi trợ
 func is_pk_allowed_here() -> bool:
 	return not is_in_safe_zone
 
+# ================= QUẢN LÝ THỨ TỰ HIỂN THỊ UI (ACTIVE WINDOW ON TOP) =================
+var _top_ui_layer: int = 100
+var _focusable_uis: Array[Dictionary] = []
+
+func bring_ui_to_front(canvas_layer: CanvasLayer) -> void:
+	if not is_instance_valid(canvas_layer):
+		return
+	if canvas_layer.layer == _top_ui_layer and _top_ui_layer > 100:
+		return
+	_top_ui_layer += 1
+	if _top_ui_layer > 10000:
+		_top_ui_layer = 101
+	canvas_layer.layer = _top_ui_layer
+
+func register_focusable_ui(canvas_layer: CanvasLayer, focus_control: Control = null) -> void:
+	if not is_instance_valid(canvas_layer):
+		return
+	for idx in range(_focusable_uis.size() - 1, -1, -1):
+		if not is_instance_valid(_focusable_uis[idx].get("layer")):
+			_focusable_uis.remove_at(idx)
+		elif _focusable_uis[idx].get("layer") == canvas_layer and _focusable_uis[idx].get("control") == focus_control:
+			return
+	_focusable_uis.append({"layer": canvas_layer, "control": focus_control})
+	var on_shown := func():
+		if not is_instance_valid(canvas_layer) or not canvas_layer.visible:
+			return
+		if is_instance_valid(focus_control) and not focus_control.is_visible_in_tree():
+			return
+		bring_ui_to_front(canvas_layer)
+	if not canvas_layer.visibility_changed.is_connected(on_shown):
+		canvas_layer.visibility_changed.connect(on_shown)
+	if is_instance_valid(focus_control) and not focus_control.visibility_changed.is_connected(on_shown):
+		focus_control.visibility_changed.connect(on_shown)
+
+func _input(event: InputEvent) -> void:
+	var click_pos: Vector2 = Vector2.ZERO
+	var is_press := false
+	if event is InputEventMouseButton and event.pressed:
+		click_pos = event.position
+		is_press = true
+	elif event is InputEventScreenTouch and event.pressed:
+		click_pos = event.position
+		is_press = true
+	if not is_press:
+		return
+
+	var best_layer: CanvasLayer = null
+	var best_z: int = -999999
+	for idx in range(_focusable_uis.size() - 1, -1, -1):
+		var entry: Dictionary = _focusable_uis[idx]
+		var cl := entry.get("layer") as CanvasLayer
+		var ctrl := entry.get("control") as Control
+		if not is_instance_valid(cl):
+			_focusable_uis.remove_at(idx)
+			continue
+		if not cl.visible:
+			continue
+		if is_instance_valid(ctrl):
+			if not ctrl.is_visible_in_tree():
+				continue
+			if not ctrl.get_global_rect().has_point(click_pos):
+				continue
+		if cl.layer >= best_z:
+			best_z = cl.layer
+			best_layer = cl
+	if is_instance_valid(best_layer):
+		bring_ui_to_front(best_layer)
+
 func set_pk_mode(enabled: bool) -> bool:
 	if is_in_safe_zone:
 		pk_mode_enabled = false
@@ -258,22 +326,27 @@ func get_pvp_rank_name(pts: int = -1) -> String:
 # Tính phần thưởng Linh Thạch tăng dần theo từng thứ hạng trong BXH Top 100 PvP (Hạng 100 -> Hạng 1)
 func get_top100_rank_reward(rank_num: int = -1) -> Dictionary:
 	var r: int = clampi(pvp_top_rank if rank_num <= 0 else rank_num, 1, 100)
-	var step: int = 101 - r # Hạng 100 -> step 1, Hạng 1 -> step 100
-	# Số lượng Linh Thạch tăng dần liên tục từ Hạng 100 (163 LT) lên Hạng 1 (13,700+ LT)
-	var match_stones: int = int(round(120.0 + float(step) * 35.0 + pow(float(step), 1.55) * 8.0))
-	var daily_stones: int = int(round(float(match_stones) * 1.5))
-
+	# Linh Thạch Top 100 tính theo từng dải phẩm chất (phẩm càng cao số lượng càng ít) — chống lạm phát
+	var match_stones: int = 30
 	var raw_q: String = "Hạ phẩm"
 	if r <= 3:
-		raw_q = "Hậu Thiên Linh Bảo"
+		raw_q = "Tiên phẩm"
+		match_stones = 18 + (3 - r) * 4
 	elif r <= 15:
 		raw_q = "Tiên phẩm"
+		match_stones = 8 + int(round(float(15 - r) * 0.5))
 	elif r <= 40:
 		raw_q = "Cực phẩm"
+		match_stones = 15 + int(round(float(40 - r) * 0.8))
 	elif r <= 70:
 		raw_q = "Thượng phẩm"
+		match_stones = 20 + int(round(float(70 - r) * 1.2))
 	elif r <= 85:
 		raw_q = "Trung phẩm"
+		match_stones = 25 + (85 - r) * 2
+	else:
+		match_stones = 30 + (100 - r) * 3
+	var daily_stones: int = int(round(float(match_stones) * 1.5))
 
 	var eff_q: String = clamp_quality_to_realm(raw_q, active_realm_suppression)
 	var title: String = "● Tân Tú Bách Cường (Hạng #%d)" % r
@@ -606,7 +679,7 @@ func spend_linh_thach(amount: int, include_bound: bool = true) -> bool:
 
 # Hàm tiện ích thêm Linh Thạch vào túi đồ với quy định rõ Khóa hay Không Khóa
 func add_linh_thach(amount: int, quality: String = "Hạ phẩm", is_bound: bool = false) -> bool:
-	var norm_q = normalize_quality(quality)
+	var norm_q = VatPham.clamp_spirit_stone_quality(quality)
 	var item_name = norm_q + " Linh Thạch" + (" (Khóa)" if is_bound else "")
 	return add_item_to_inventory({
 		"name": item_name,

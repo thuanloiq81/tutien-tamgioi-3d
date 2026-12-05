@@ -96,7 +96,7 @@ func is_friend(target_name: String) -> bool:
 func is_blocked(target_name: String) -> bool:
 	return blacklist.has(target_name)
 
-func send_friend_request(target_name: String) -> String:
+func send_friend_request(target_name: String, target_peer_id: int = -1) -> String:
 	target_name = target_name.strip_edges()
 	if target_name.is_empty() or target_name == Global.player_name:
 		return "Tên đạo hữu không hợp lệ."
@@ -104,6 +104,17 @@ func send_friend_request(target_name: String) -> String:
 		return "Đạo hữu này đang trong danh sách chặn."
 	if is_friend(target_name):
 		return "Đã là đạo hữu với %s rồi!" % target_name
+
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and not bool(nm.get("is_server")):
+		var pid: int = target_peer_id
+		if pid <= 0 and nm.has_method("find_online_peer_by_name"):
+			pid = int(nm.call("find_online_peer_by_name", target_name))
+		if pid > 0 and nm.has_method("request_send_friend"):
+			nm.call("request_send_friend", pid, target_name)
+			_notify_chat("Đã gửi lời mời kết bạn tới [b]%s[/b]!" % target_name)
+			return "Đã gửi lời mời kết bạn tới %s!" % target_name
+
 	var profile := get_cultivator_profile(target_name)
 	friends.append(profile)
 	# Xóa nếu đang nằm trong danh sách chờ
@@ -118,14 +129,53 @@ func send_friend_request(target_name: String) -> String:
 		osm.check_all_achievements()
 	return "Đã kết bạn với %s!" % target_name
 
+func receive_network_friend_request(from_peer_id: int, from_name: String) -> void:
+	from_name = from_name.strip_edges()
+	if from_name.is_empty() or is_blocked(from_name) or is_friend(from_name):
+		return
+	for req in friend_requests:
+		if str(req.get("name", "")) == from_name:
+			req["peer_id"] = from_peer_id
+			social_updated.emit()
+			return
+	var prof := get_cultivator_profile(from_name)
+	prof["peer_id"] = from_peer_id
+	friend_requests.append(prof)
+	save_data()
+	social_updated.emit()
+	_notify_chat("Đạo hữu [b]%s[/b] gửi lời mời kết bạn!" % from_name)
+
+func on_network_friend_accepted(peer_id: int, peer_name: String) -> void:
+	peer_name = peer_name.strip_edges()
+	if peer_name.is_empty():
+		return
+	for i in range(friend_requests.size() - 1, -1, -1):
+		if str(friend_requests[i].get("name", "")) == peer_name:
+			friend_requests.remove_at(i)
+	if not is_friend(peer_name):
+		var prof := get_cultivator_profile(peer_name)
+		prof["peer_id"] = peer_id
+		friends.append(prof)
+	save_data()
+	social_updated.emit()
+	_notify_chat("Bạn và [b]%s[/b] đã trở thành Đạo Hữu!" % peer_name)
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	if osm and osm.has_method("check_all_achievements"):
+		osm.check_all_achievements()
+
 func accept_friend_request(target_name: String) -> void:
+	var req_peer_id: int = -1
 	for i in range(friend_requests.size() - 1, -1, -1):
 		if str(friend_requests[i].get("name", "")) == target_name:
 			var req: Dictionary = friend_requests[i]
+			req_peer_id = int(req.get("peer_id", -1))
 			friend_requests.remove_at(i)
 			if not is_friend(target_name):
 				friends.append(req)
 			break
+	var nm := get_node_or_null("/root/NetworkManager")
+	if req_peer_id > 0 and nm and nm.has_method("request_respond_friend"):
+		nm.call("request_respond_friend", req_peer_id, true)
 	save_data()
 	social_updated.emit()
 	_notify_chat("Bạn và [b]%s[/b] đã trở thành Đạo Hữu!" % target_name)

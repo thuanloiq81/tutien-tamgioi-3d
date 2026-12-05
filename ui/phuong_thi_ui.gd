@@ -49,8 +49,10 @@ var dynamic_cong_phap_stock: Dictionary = {"Hạ Giới": [], "Thượng Giới"
 var btn_refresh_shop: Button = null
 
 func _ready() -> void:
+	layer = 48
 	visible = true
 	panel.visible = false
+	Global.register_focusable_ui(self, panel)
 	mode_buttons = {"shop": btn_mode_shop, "bounty": btn_mode_bounty, "sell": btn_sell_junk}
 	realm_buttons = {"Hạ Giới": btn_realm_ha, "Thượng Giới": btn_realm_thuong, "Tiên Giới": btn_realm_tien}
 
@@ -174,6 +176,7 @@ func open_for_npc(mode: String, realm_tab: String) -> void:
 	current_mode = mode
 	current_realm_tab = realm_tab
 	panel.visible = true
+	Global.bring_ui_to_front(self)
 	if get_node_or_null("/root/GameSFX"):
 		GameSFX.play("equip", -6.0)
 	refresh_ui()
@@ -186,6 +189,7 @@ func close_panel() -> void:
 func toggle_panel() -> void:
 	panel.visible = not panel.visible
 	if panel.visible:
+		Global.bring_ui_to_front(self)
 		if get_node_or_null("/root/GameSFX"):
 			GameSFX.play("equip", -6.0)
 		refresh_ui()

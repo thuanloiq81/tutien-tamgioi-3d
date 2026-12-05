@@ -81,7 +81,9 @@ static func matches_market_type_filter(item_type: String, item_category: String,
 			return item_type == filter_type or item_category == filter_type
 
 func _ready() -> void:
+	layer = 55
 	visible = false
+	Global.register_focusable_ui(self, main_window)
 	btn_close.pressed.connect(close_ui)
 	btn_tab_market.pressed.connect(func(): _switch_tab("market"))
 	btn_tab_sell.pressed.connect(func(): _switch_tab("sell"))
@@ -137,6 +139,7 @@ func _input(event: InputEvent) -> void:
 
 func open_ui() -> void:
 	visible = true
+	Global.bring_ui_to_front(self)
 	if not is_inside_tree() or not is_node_ready():
 		return
 	_update_player_lt_counter()

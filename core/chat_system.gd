@@ -35,6 +35,7 @@ const WORLD_RUMORS: Array[String] = [
 func _ready() -> void:
 	layer = 45
 	_build_chat_ui()
+	Global.register_focusable_ui(self, chat_panel)
 	add_system_message("Chào mừng đạo hữu bước vào tiên đồ!")
 
 func _process(delta: float) -> void:
@@ -175,6 +176,7 @@ func _toggle_chat_visibility() -> void:
 	var log_frame := chat_log.get_parent() as Control
 	if is_chat_hidden:
 		is_typing = false
+		layer = 45
 		input_line.release_focus()
 		if log_frame: log_frame.visible = false
 		input_hbox.visible = false
@@ -186,6 +188,7 @@ func _toggle_chat_visibility() -> void:
 		btn_toggle_chat.modulate = Color(1.0, 0.88, 0.38)
 	else:
 		unread_count = 0
+		Global.bring_ui_to_front(self)
 		if log_frame: log_frame.visible = true
 		input_hbox.visible = true
 		header_title.visible = true

@@ -110,6 +110,7 @@ func _build_portal_ui() -> void:
 	portal_panel.visible = false
 	portal_panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style())
 	ui_layer.add_child(portal_panel)
+	Global.register_focusable_ui(ui_layer, portal_panel)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 10)
@@ -341,6 +342,7 @@ func open_portal_ui() -> void:
 		return
 	portal_panel.visible = not portal_panel.visible
 	if portal_panel.visible:
+		Global.bring_ui_to_front(ui_layer)
 		GameSFX.play("rune", -4.0)
 		_refresh_portal_ui()
 
@@ -388,9 +390,10 @@ func apply_world_realm_tier(new_realm: String, silent: bool = false) -> void:
 	var scene := get_tree().current_scene
 	var island_id := BiCanhConfig.scene_path_to_island_id(scene.scene_file_path) if scene else ""
 	var in_bi_canh := BiCanhConfig.is_bi_canh_island(island_id)
+	var in_boss_island: bool = (island_id == "boss")
 
-	# 1. Áp chế Cảnh Giới CHỈ áp dụng trong 12 Bí Cảnh (Thành Chính luôn gỡ áp chế & khóa Hòa Bình!)
-	if in_bi_canh:
+	# 1. Áp chế Cảnh Giới áp dụng trong Bí Cảnh VÀ Cấm Địa Boss (Thành Chính luôn gỡ áp chế & khóa Hòa Bình!)
+	if in_bi_canh or in_boss_island:
 		Global.is_in_safe_zone = false
 		Global.active_realm_suppression = "" if new_realm == "Tiên Giới" else new_realm
 	else:

@@ -156,6 +156,7 @@ func _ready() -> void:
 	if is_instance_valid(window):
 		window.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 16))
 		UITheme.decorate_xianxia_panel(window, UITheme.GOLD_BRIGHT, 18.0, true)
+		Global.register_focusable_ui(self, window)
 	if is_instance_valid(btn_sect):
 		btn_sect.visible = false
 	if is_instance_valid(btn_tab_mission):
@@ -503,7 +504,7 @@ func leave_sect(graceful: bool) -> void:
 		var refund: int = int(float(int(d["contribution"])) * GRACEFUL_REFUND_RATE)
 		d["cooldown_until"] = now + GRACEFUL_COOLDOWN_SEC
 		if refund > 0:
-			_give_item({"name": "Hạ phẩm Linh Thạch", "type": "Linh Thạch", "quality": "Hạ phẩm", "count": refund, "stackable": true})
+			_give_item({"name": "Hạ phẩm Linh Thạch (Khóa)", "type": "Linh Thạch", "quality": "Hạ phẩm", "count": refund, "is_bound": true, "stackable": true})
 		_toast("Xuất sư thành công, hoàn %d Linh Thạch." % refund, Color(0.6, 0.95, 0.7))
 	else:
 		d["cooldown_until"] = now + REJOIN_COOLDOWN_SEC
@@ -558,6 +559,30 @@ func on_progress(target_type: String, amount: int) -> void:
 		if is_ui_open:
 			_refresh()
 
+# Phần thưởng nhiệm vụ tông môn tăng theo giới vực của người chơi (Hạ / Thượng / Tiên Giới)
+const MISSION_TIER_EXP_MULT: Array[float] = [1.3, 13.0, 65.0]
+const MISSION_TIER_STONE_QUAL: Array[String] = ["Hạ phẩm", "Trung phẩm", "Thượng phẩm"]
+const MISSION_STONES: Dictionary = {
+	"sm_kill": [18, 8, 3],
+	"sm_boss": [30, 15, 6],
+	"sm_gather": [15, 6, 3],
+	"sm_craft": [24, 10, 4]
+}
+
+func _mission_tier_idx() -> int:
+	var r: int = int(Global.realm_index)
+	return 0 if r <= 4 else (1 if r <= 9 else 2)
+
+func get_mission_exp(m: Dictionary) -> int:
+	return int(round(float(int(m["exp"])) * MISSION_TIER_EXP_MULT[_mission_tier_idx()]))
+
+func get_mission_stone_count(m: Dictionary) -> int:
+	var arr: Array = MISSION_STONES.get(str(m["id"]), [10, 5, 2])
+	return int(arr[_mission_tier_idx()])
+
+func get_mission_stone_quality() -> String:
+	return MISSION_TIER_STONE_QUAL[_mission_tier_idx()]
+
 func claim_mission(m_id: String) -> void:
 	var d: Dictionary = _data()
 	for m in DAILY_MISSIONS:
@@ -570,10 +595,15 @@ func claim_mission(m_id: String) -> void:
 		var old_rank: int = get_rank_index()
 		add_contribution(int(m["contribution"]))
 		var p: Node = _get_player()
+		var m_exp: int = get_mission_exp(m)
+		var m_stone: int = get_mission_stone_count(m)
+		var m_qual: String = get_mission_stone_quality()
 		if p != null and p.has_method("add_exp"):
-			p.add_exp(int(m["exp"]))
+			p.add_exp(m_exp)
+		if m_stone > 0:
+			_give_item(VatPham.create_spirit_stone(m_qual, m_stone, "", true))
 		GameSFX.play("heal", -2.0)
-		_toast("✦ +%d Cống Hiến, +%d Tu Vi" % [int(m["contribution"]), int(m["exp"])], Color(0.5, 1.0, 0.7))
+		_toast("✦ +%d Cống Hiến, +%d Tu Vi, +%d %s Linh Thạch (Khóa)" % [int(m["contribution"]), m_exp, m_stone, m_qual], Color(0.5, 1.0, 0.7))
 		if get_rank_index() > old_rank:
 			_toast("✦ Thăng chức: " + get_rank_name(), Color(1.0, 0.9, 0.4))
 		_sync_quest_tracker()
@@ -650,6 +680,7 @@ func toggle_ui() -> void:
 func open_ui() -> void:
 	is_ui_open = true
 	window.visible = true
+	Global.bring_ui_to_front(self)
 	GameSFX.play("equip", -6.0)
 	_refresh()
 
@@ -837,7 +868,7 @@ func _build_missions(d: Dictionary) -> void:
 		bar.value = cur
 		bar.show_percentage = false
 		v.add_child(bar)
-		_add_label(v, "Tiến độ: %d / %d  |  Thưởng: +%d Cống Hiến, +%d Tu Vi" % [cur, target, int(m["contribution"]), int(m["exp"])], 11, Color(1.0, 0.82, 0.35))
+		_add_label(v, "Tiến độ: %d / %d  |  Thưởng: +%d Cống Hiến, +%d Tu Vi, +%d %s Linh Thạch (Khóa)" % [cur, target, int(m["contribution"]), get_mission_exp(m), get_mission_stone_count(m), get_mission_stone_quality()], 11, Color(1.0, 0.82, 0.35))
 		var captured: String = str(m["id"])
 		if claimed:
 			_add_action_button(hbox, "✓ Đã Nhận", Color(0.4, 0.4, 0.4), false, Callable())

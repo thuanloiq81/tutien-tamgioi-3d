@@ -126,6 +126,7 @@ func _setup_creation_signals() -> void:
 	btn_start_journey.pressed.connect(_on_start_journey_pressed)
 
 func _show_login() -> void:
+	Global.bring_ui_to_front(self)
 	if root_control: root_control.visible = true
 	if backdrop: backdrop.visible = true
 	if login_panel: login_panel.visible = true
@@ -133,6 +134,7 @@ func _show_login() -> void:
 	if status_label: status_label.text = ""
 
 func _show_creation() -> void:
+	Global.bring_ui_to_front(self)
 	if root_control: root_control.visible = true
 	if backdrop: backdrop.visible = true
 	if login_panel: login_panel.visible = false

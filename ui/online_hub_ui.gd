@@ -160,6 +160,7 @@ func _ready() -> void:
 	layer = 42
 	_build_hud_chrome()
 	_build_modal_shell()
+	Global.register_focusable_ui(self, modal_panel)
 
 	var sm := get_node_or_null("/root/SocialManager")
 	if sm:
@@ -364,12 +365,14 @@ func open_modal(which: String, subtab: String = "") -> void:
 			_: active_subtab = ""
 	modal_feedback.text = ""
 	modal_overlay.visible = true
+	Global.bring_ui_to_front(self)
 	GameSFX.play("equip", -7.0)
 	_render_modal()
 
 func close_modal() -> void:
 	modal_overlay.visible = false
 	active_modal = ""
+	layer = 42
 
 func _set_feedback(msg: String, is_err: bool = false) -> void:
 	if not is_instance_valid(modal_feedback): return
@@ -388,6 +391,7 @@ func _on_trade_changed() -> void:
 	if sm and not (sm.get("active_trade") as Dictionary).is_empty():
 		active_modal = "trade"
 		modal_overlay.visible = true
+		Global.bring_ui_to_front(self)
 		_render_modal()
 	elif active_modal == "trade":
 		close_modal()
@@ -1230,6 +1234,7 @@ func toggle_hud_edit_mode(force_state: Variant = null) -> void:
 	if hud_edit_active:
 		_ensure_hud_edit_layer()
 		hud_edit_layer.visible = true
+		Global.bring_ui_to_front(hud_edit_layer)
 		_rebuild_hud_edit_proxies()
 	elif is_instance_valid(hud_edit_layer):
 		hud_edit_layer.visible = false

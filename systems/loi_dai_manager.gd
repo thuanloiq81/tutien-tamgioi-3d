@@ -140,8 +140,8 @@ func _generate_42_stages() -> void:
 			var sub_l: int = sub_layers[t_idx]
 			var title_idx: int = mini(int(floor(float(r_idx) / 2.0)), NPC_TITLES.size() - 1)
 			var title_prefix: String = NPC_TITLES[title_idx]
-			var stone_reward: int = (stage_id * 35) + int(pow(r_idx + 1, 2) * 25)
-			var exp_reward: int = (stage_id * 45) + int(pow(r_idx + 1, 2) * 30)
+			var stone_reward: int = 20 + int(round(float(stage_id) * 3.8))
+			var exp_reward: int = int(round(120.0 + (pow(float(stage_id), 1.55) - 1.0) * 105.0))
 
 			var perm_reward: Dictionary = {}
 			var cong_phap_reward: Dictionary = {}
@@ -229,7 +229,7 @@ func _generate_top100_leaderboard() -> void:
 			"reward_quality": reward_info["quality"],
 			"stone_reward": reward_info["match_stones"],
 			"daily_stone_reward": reward_info["daily_stones"],
-			"exp_reward": 100 + step * 35
+			"exp_reward": 150 + step * 120
 		}
 
 		# Nếu Hạng này đã bị Người Chơi đánh thắng và chiếm giữ, thay thế bằng thông tin & chỉ số lúc chiến thắng
@@ -292,15 +292,9 @@ func claim_daily_top100_reward() -> Dictionary:
 		return {"ok": false, "msg": "Hôm nay bạn đã nhận Bổng Lộc Top 100 rồi! Hãy quay lại vào ngày mai."}
 	var info: Dictionary = Global.get_top100_rank_reward(Global.pvp_top_rank)
 	var stones: int = int(info["daily_stones"])
-	var qual: String = str(info["quality"])
-	var added: bool = _give_reward_item({
-		"name": "%s Linh Thạch" % qual,
-		"type": "Linh Thạch",
-		"quality": qual,
-		"count": stones,
-		"stackable": true,
-		"stat_label": "Bổng lộc BXH Top 100 Đấu Pháp Đài (Hạng #%d)." % int(info["rank"])
-	})
+	var qual: String = VatPham.clamp_spirit_stone_quality(str(info["quality"]))
+	var stone_item: Dictionary = VatPham.create_spirit_stone(qual, stones, "Bổng lộc BXH Top 100 Đấu Pháp Đài (Hạng #%d)." % int(info["rank"]), true)
+	var added: bool = _give_reward_item(stone_item)
 	if not added:
 		return {"ok": false, "msg": "Túi đồ đã đầy! Hãy dọn túi trước khi nhận Bổng Lộc Top 100."}
 	Global.pvp_daily_top100_claimed_date = Time.get_date_string_from_system()
@@ -312,18 +306,19 @@ func claim_daily_top100_reward() -> Dictionary:
 
 func get_stage_reward_preview(stage_data: Dictionary) -> Dictionary:
 	var q: String = str(stage_data.get("reward_quality", "Hạ phẩm"))
+	var stone_q: String = VatPham.clamp_spirit_stone_quality(q)
 	var stones: int = int(stage_data.get("stone_reward", 50))
 	var exp_val: int = int(stage_data.get("exp_reward", 50))
 	var perm: Dictionary = stage_data.get("perm_item", {})
 	var cong_phap: Dictionary = stage_data.get("cong_phap_item", {})
 
-	var first_text: String = "Lần đầu: %d Linh Thạch [%s] + %d Tu Vi" % [stones, q, exp_val]
+	var first_text: String = "Lần đầu: %d Linh Thạch [%s] + %d Tu Vi" % [stones, stone_q, exp_val]
 	if not perm.is_empty():
 		first_text += "\n★ Đan Dược: %s (%s)" % [perm.get("name", ""), perm.get("stat_label", "")]
 	if not cong_phap.is_empty():
 		first_text += "\n📜 Công Pháp Tầng Lớn: %s (%s)" % [cong_phap.get("name", ""), cong_phap.get("stat_label", "")]
 
-	var repeat_text: String = "Đánh lại: %d Linh Thạch [%s] + %d Tu Vi" % [int(stones * 0.45), q, int(exp_val * 0.45)]
+	var repeat_text: String = "Đánh lại: %d Linh Thạch [%s] + %d Tu Vi" % [int(stones * 0.45), stone_q, int(exp_val * 0.45)]
 	return {
 		"quality": q,
 		"first_clear_text": first_text,
@@ -527,17 +522,10 @@ func _finish_3d_arena_match(won: bool) -> void:
 
 			var rank_reward: Dictionary = Global.get_top100_rank_reward(Global.pvp_top_rank)
 			var stones: int = int(rank_reward["match_stones"])
-			var reward_q: String = str(rank_reward["quality"])
+			var reward_q: String = VatPham.clamp_spirit_stone_quality(str(rank_reward["quality"]))
 			var exp_gain_pvp: int = int(stage_dict.get("exp_reward", 150))
 
-			_give_reward_item({
-				"name": reward_q + " Linh Thạch",
-				"type": "Linh Thạch",
-				"quality": reward_q,
-				"count": stones,
-				"stackable": true,
-				"stat_label": "Phần thưởng Top 100 Đấu Pháp Đài (Hạng #%d)." % Global.pvp_top_rank
-			})
+			_give_reward_item(VatPham.create_spirit_stone(reward_q, stones, "Phần thưởng Top 100 Đấu Pháp Đài (Hạng #%d)." % Global.pvp_top_rank, true))
 			if is_instance_valid(player3d) and player3d.has_method("add_exp"):
 				player3d.call("add_exp", exp_gain_pvp)
 			if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
@@ -579,9 +567,9 @@ func _finish_3d_arena_match(won: bool) -> void:
 		else:
 			Global.arena_highest_cleared = stage_id
 
-		var reward_q: String = str(stage_dict.get("reward_quality", "Hạ phẩm"))
+		var reward_q: String = VatPham.clamp_spirit_stone_quality(str(stage_dict.get("reward_quality", "Hạ phẩm")))
 		if stones > 0:
-			_give_reward_item({"name": reward_q + " Linh Thạch", "type": "Linh Thạch", "quality": reward_q, "count": stones, "stackable": true})
+			_give_reward_item(VatPham.create_spirit_stone(reward_q, stones, "", true))
 		if is_instance_valid(player3d) and player3d.has_method("add_exp"):
 			player3d.call("add_exp", exp_gain)
 

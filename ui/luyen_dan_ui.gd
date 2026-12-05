@@ -10,7 +10,9 @@ var recipe_buttons: Array[Button] = []
 var status_label: Label = null
 
 func _ready() -> void:
+	layer = 54
 	panel.visible = false
+	Global.register_focusable_ui(self, panel)
 	apply_ancient_ui_styling()
 	setup_recipe_selector_ui()
 	setup_animation_frame()
@@ -265,6 +267,7 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_R:
 			panel.visible = not panel.visible
 			if panel.visible:
+				Global.bring_ui_to_front(self)
 				GameSFX.play("equip", -7.0)
 				refresh_recipe_ui()
 

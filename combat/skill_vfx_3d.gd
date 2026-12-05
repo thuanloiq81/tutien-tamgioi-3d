@@ -51,6 +51,7 @@ static var _last_hitstop_ms: int = 0
 static var _shared_quad_mesh: QuadMesh = null
 static var _blob_shadow_mat: StandardMaterial3D = null
 static var _blob_shadow_quad: QuadMesh = null
+static var _shader_overhead_bars: Shader = null
 
 static func _get_shared_unit_quad() -> QuadMesh:
 	if _shared_quad_mesh == null:
@@ -95,6 +96,81 @@ static func attach_blob_shadow(target_node: Node3D, radius: float = 0.75) -> Mes
 	sh.scale = Vector3(radius, radius, 1.0)
 	target_node.add_child(sh)
 	return sh
+
+## Thanh HP (đỏ) + MP (xanh dương) billboard 3D sắc nét trên đầu nhân vật
+static func attach_overhead_bars_3d(target_node: Node3D, base_y: float = 2.18, width: float = 1.54, height: float = 0.30) -> MeshInstance3D:
+	if not is_instance_valid(target_node):
+		return null
+	var existing := target_node.get_node_or_null("OverheadBars3D") as MeshInstance3D
+	if existing:
+		existing.position = Vector3(0.0, base_y, 0.0)
+		return existing
+	if _shader_overhead_bars == null:
+		_shader_overhead_bars = Shader.new()
+		_shader_overhead_bars.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform float hp_ratio : hint_range(0.0, 1.0) = 1.0;
+uniform float mp_ratio : hint_range(0.0, 1.0) = 1.0;
+
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
+		vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
+		vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
+		vec4(0.0, 0.0, 0.0, 1.0)
+	);
+}
+
+void fragment() {
+	float margin_x = 0.024;
+	float u = clamp((UV.x - margin_x) / (1.0 - 2.0 * margin_x), 0.0, 1.0);
+	bool inside_x = (UV.x >= margin_x && UV.x <= 1.0 - margin_x);
+	vec3 col = vec3(0.04, 0.04, 0.08);
+	if (inside_x && UV.y >= 0.08 && UV.y <= 0.48) {
+		float inner_y = (UV.y - 0.08) / 0.40;
+		if (u <= hp_ratio) {
+			col = mix(vec3(0.80, 0.07, 0.08), vec3(1.0, 0.25, 0.22), 1.0 - inner_y * 0.65);
+		} else {
+			col = vec3(0.18, 0.04, 0.05);
+		}
+	} else if (inside_x && UV.y >= 0.56 && UV.y <= 0.92) {
+		float inner_y = (UV.y - 0.56) / 0.36;
+		if (u <= mp_ratio) {
+			col = mix(vec3(0.08, 0.44, 0.96), vec3(0.28, 0.74, 1.0), 1.0 - inner_y * 0.65);
+		} else {
+			col = vec3(0.04, 0.09, 0.22);
+		}
+	}
+	ALBEDO = col;
+}
+"""
+	var qm := QuadMesh.new()
+	qm.size = Vector2(width, height)
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader_overhead_bars
+	mat.set_shader_parameter("hp_ratio", 1.0)
+	mat.set_shader_parameter("mp_ratio", 1.0)
+	var bar_mi := MeshInstance3D.new()
+	bar_mi.name = "OverheadBars3D"
+	bar_mi.mesh = qm
+	bar_mi.material_override = mat
+	bar_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bar_mi.position = Vector3(0.0, base_y, 0.0)
+	target_node.add_child(bar_mi)
+	return bar_mi
+
+static func update_overhead_bars_3d(target_node: Node3D, hp_cur: int, hp_max: int, mp_cur: int, mp_max: int, visible_flag: bool = true) -> void:
+	if not is_instance_valid(target_node):
+		return
+	var bar_mi := target_node.get_node_or_null("OverheadBars3D") as MeshInstance3D
+	if not bar_mi:
+		return
+	bar_mi.visible = visible_flag
+	var mat := bar_mi.material_override as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter("hp_ratio", clampf(float(hp_cur) / float(maxi(1, hp_max)), 0.0, 1.0))
+		mat.set_shader_parameter("mp_ratio", clampf(float(mp_cur) / float(maxi(1, mp_max)), 0.0, 1.0))
 
 ## Tạo texture Noise 3 kênh liền mạch (R: Khói/Lửa FBM, G: Voronoi Vết Nứt/Băng, B: Hòa Tan Viền Tự Nhiên)
 static func _ensure_noise_texture() -> ImageTexture:
@@ -1041,6 +1117,131 @@ static func create_glow_mat(color: Color, emission_mult: float = 1.6, _transpare
 	mat.set_shader_parameter("intensity", clampf(emission_mult * 1.15, 1.2, 2.8))
 	mat.set_shader_parameter("alpha_mult", 1.0)
 	return mat
+
+# ==============================================================================
+# HÀO QUANG CƯỜNG HÓA VŨ KHÍ KIỂU MU ONLINE (phát sáng TOÀN BỘ mô hình vũ khí)
+# - Lớp vỏ Fresnel cộng sáng (additive) bám đúng hình dáng vũ khí, nhịp thở + vệt sáng chạy dọc thân
+# - Đèn Omni nhịp thở + tia lửa bay dọc thân vũ khí (từ +12)
+# ==============================================================================
+static var _shader_weapon_enhance: Shader = null
+
+static func _get_weapon_enhance_shader() -> Shader:
+	if _shader_weapon_enhance == null:
+		_shader_weapon_enhance = Shader.new()
+		_shader_weapon_enhance.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+uniform vec4 glow_color : source_color = vec4(0.3, 0.9, 1.0, 1.0);
+uniform float intensity = 1.6;
+uniform float inflate = 0.012;
+uniform float stripe_speed = 3.2;
+varying vec3 lpos;
+void vertex() {
+	lpos = VERTEX;
+	VERTEX += NORMAL * inflate;
+}
+void fragment() {
+	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float fres = pow(1.0 - ndv, 1.8);
+	float pulse = 0.78 + 0.22 * sin(TIME * 3.4);
+	float stripe = 0.5 + 0.5 * sin((lpos.x + lpos.y + lpos.z) * 9.0 - TIME * stripe_speed);
+	float body = 0.42 + fres * 1.25 + stripe * 0.38;
+	ALBEDO = glow_color.rgb * intensity * body * pulse;
+	ALPHA = clamp(0.40 + fres * 0.60, 0.0, 1.0);
+}
+"""
+	return _shader_weapon_enhance
+
+static func clear_weapon_enhance_glow(weapon: Node) -> void:
+	if not is_instance_valid(weapon):
+		return
+	for child in weapon.find_children("*", "MeshInstance3D", true, false):
+		if is_instance_valid(child) and child.has_meta("enhance_glow_shell"):
+			child.queue_free()
+	var old_fx := weapon.get_node_or_null("WeaponEnhanceGlow3D")
+	if old_fx:
+		old_fx.queue_free()
+
+static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, energy: float = 2.0, with_sparks: bool = false) -> Node3D:
+	if not is_instance_valid(weapon) or tier <= 0:
+		return null
+	clear_weapon_enhance_glow(weapon)
+	var shader := _get_weapon_enhance_shader()
+	var combined: AABB = AABB()
+	var has_aabb: bool = false
+	var src_meshes: Array = []
+	for n in weapon.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null or mi.has_meta("enhance_glow_shell"):
+			continue
+		src_meshes.append(mi)
+	for mi in src_meshes:
+		var shell := MeshInstance3D.new()
+		shell.name = "EnhanceGlowShell"
+		shell.mesh = mi.mesh
+		shell.set_meta("enhance_glow_shell", true)
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("glow_color", color)
+		mat.set_shader_parameter("intensity", 1.0 + float(tier) * 0.45)
+		mat.set_shader_parameter("inflate", 0.008 + float(tier) * 0.0035)
+		mat.set_shader_parameter("stripe_speed", 2.6 + float(tier) * 0.7)
+		shell.material_override = mat
+		mi.add_child(shell)
+		var rel_xform: Transform3D = Transform3D.IDENTITY
+		var cur_n: Node = mi
+		while cur_n != null and cur_n != weapon:
+			if cur_n is Node3D:
+				rel_xform = (cur_n as Node3D).transform * rel_xform
+			cur_n = cur_n.get_parent()
+		var local_aabb: AABB = rel_xform * mi.get_aabb()
+		combined = local_aabb if not has_aabb else combined.merge(local_aabb)
+		has_aabb = true
+
+	var fx := Node3D.new()
+	fx.name = "WeaponEnhanceGlow3D"
+	weapon.add_child(fx)
+	var center: Vector3 = combined.get_center() if has_aabb else Vector3(0.0, 0.45, 0.0)
+
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy * 0.55
+	light.omni_range = 1.4 + float(tier) * 0.35
+	light.position = center
+	fx.add_child(light)
+	var tw := light.create_tween().set_loops()
+	tw.tween_property(light, "light_energy", energy * 0.85, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(light, "light_energy", energy * 0.40, 0.7).set_trans(Tween.TRANS_SINE)
+
+	if with_sparks and has_aabb:
+		var sparks := CPUParticles3D.new()
+		sparks.emitting = true
+		sparks.amount = 14 + tier * 6
+		sparks.lifetime = 0.9
+		sparks.position = center
+		sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		sparks.emission_box_extents = combined.size * 0.5
+		sparks.direction = Vector3(0, 1, 0)
+		sparks.spread = 180.0
+		sparks.gravity = Vector3(0, 0.6, 0)
+		sparks.initial_velocity_min = 0.15
+		sparks.initial_velocity_max = 0.55
+		sparks.scale_amount_min = 0.02
+		sparks.scale_amount_max = 0.06
+		var spark_mesh := QuadMesh.new()
+		spark_mesh.size = Vector2(1.0, 1.0)
+		var spark_mat := StandardMaterial3D.new()
+		spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		spark_mat.vertex_color_use_as_albedo = true
+		spark_mat.albedo_color = Color(color.r, color.g, color.b, 1.0)
+		spark_mesh.material = spark_mat
+		sparks.mesh = spark_mesh
+		sparks.color = color.lightened(0.35)
+		fx.add_child(sparks)
+	return fx
 
 static func create_rune_disk(radius: float, color: Color, intensity: float = 1.85) -> MeshInstance3D:
 	_ensure_shaders()

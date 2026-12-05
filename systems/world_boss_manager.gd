@@ -20,7 +20,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Thượng Giới": {
 		"title": "★ Thái Cổ Huyết Ma Vương [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 3900000, "atk": 6500, "def": 2500, "scale": 1.85,
+		"hp": 3900000, "atk": 6500, "def": 4280, "scale": 1.85,
 		"top1_exp": 85000, "top1_stone": 1400, "top1_qual": "Hậu Thiên Linh Bảo",
 		"top2_exp": 52000, "top2_stone": 880, "top2_qual": "Tiên phẩm",
 		"part_exp": 26000, "part_stone": 450, "part_qual": "Cực phẩm"
@@ -28,7 +28,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Tiên Giới": {
 		"title": "★ Hỗn Độn Thiên Ma Hoàng [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 20600000, "atk": 28000, "def": 10000, "scale": 2.05,
+		"hp": 20600000, "atk": 28000, "def": 20800, "scale": 2.05,
 		"top1_exp": 450000, "top1_stone": 3500, "top1_qual": "Thánh Khí",
 		"top2_exp": 280000, "top2_stone": 2100, "top2_qual": "Tiên Thiên Linh Bảo",
 		"part_exp": 140000, "part_stone": 1000, "part_qual": "Hậu Thiên Linh Bảo"
@@ -67,6 +67,7 @@ func _ready() -> void:
 		leaderboard_panel.offset_bottom = 402.0
 		leaderboard_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.96, 0.56, 0.24, 1.0), Color(0.06, 0.05, 0.11, 0.94), 3, 9, 12))
 		UITheme.decorate_xianxia_panel(leaderboard_panel, Color(1.0, 0.72, 0.32, 0.92), 14.0, true)
+		Global.register_focusable_ui(self, leaderboard_panel)
 	_build_marquee_banner()
 
 func _build_marquee_banner() -> void:
@@ -124,11 +125,10 @@ func is_on_boss_island() -> bool:
 	return BiCanhConfig.scene_path_to_island_id(sc.scene_file_path) == "boss"
 
 func get_current_boss_tier() -> String:
-	var r_idx: int = int(Global.realm_index) if "realm_index" in Global else 0
-	if r_idx >= 10:
-		return "Tiên Giới"
-	elif r_idx >= 5:
-		return "Thượng Giới"
+	# Boss lấy giới theo KÊNH đang đứng (đồng bộ 3 kênh Hạ/Thượng/Tiên của Đảo Boss)
+	var t: String = str(Global.current_bi_canh_realm)
+	if WORLD_BOSS_TIER_CONFIG.has(t):
+		return t
 	return "Hạ Giới"
 
 func on_boss_island_entered() -> void:
@@ -145,6 +145,11 @@ func _process(delta: float) -> void:
 		if not on_boss_map:
 			active_world_boss = null
 			_hide_leaderboard_ui()
+			return
+		# Đổi kênh giới ngay trên Đảo Boss -> đổi Boss đúng giới mới
+		if active_boss_tier != get_current_boss_tier() and is_world_boss_available:
+			active_world_boss.queue_free()
+			active_world_boss = null
 			return
 		_update_boss_hp_display()
 		return

@@ -13,7 +13,7 @@ static var CLASS_WEAPON_OFFSETS: Dictionary = {
 	"Trận Tu (Nam)": { "pos": Vector3(0.030, 0.002, -0.108), "rot": Vector3(20.0, 50.0, 50.0), "scale": Vector3(1.00, 1.00, 1.00) },
 }
 
-@export var move_speed: float = 6.5
+@export var move_speed: float = 4.8
 @export var rotation_speed: float = 14.0
 @export var anim_blend_time: float = 0.2
 
@@ -363,6 +363,7 @@ var _companion_pet_anim: AnimationPlayer = null
 var _companion_pet_hp_lbl: Label3D = null
 var _companion_pet_atk_cd: float = 0.0
 var _companion_pet_skill_cd: float = 0.0
+var _companion_pet_anim_lock: float = 0.0
 var _weapon_enhance_glow_node: Node3D = null
 
 var stats_node: PlayerStats = null
@@ -398,8 +399,12 @@ var _last_net_pos: Vector3 = Vector3.ZERO
 var _last_net_rot_y: float = 0.0
 var _last_net_anim: String = ""
 var _current_anim_name: String = "idle"
+var _last_net_hp: int = -1
+var _last_net_max_hp: int = -1
+var _last_net_mp: int = -1
+var _last_net_max_mp: int = -1
 
-@export var fly_speed: float = 13.5
+@export var fly_speed: float = 9.0
 @export var is_flying: bool = false:
 	set(val):
 		is_flying = val
@@ -540,8 +545,15 @@ func _notify_network_join_map() -> void:
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and not bool(nm.get("is_server")):
 		var p_name: String = str(Global.player_name) if not Global.player_name.is_empty() else "Đạo Hữu"
+		var sc := get_tree().current_scene
 		var ch_id: String = str(nm.get("current_map_channel"))
+		if sc and not sc.scene_file_path.is_empty():
+			var island_id: String = BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
+			ch_id = BiCanhConfig.get_server_channel_id(island_id, Global.current_bi_canh_realm)
+			nm.set("current_map_channel", ch_id)
 		nm.rpc_id(1, "rpc_request_join_map", p_name, selected_class, CANH_GIOI, Vector2(global_position.x, global_position.z), ch_id)
+		_sync_network_transform(0.0, true)
+		_sync_network_vitals(true)
 
 func _sync_network_transform(delta: float, force_send: bool = false) -> void:
 	var nm := get_node_or_null("/root/NetworkManager")
@@ -556,6 +568,21 @@ func _sync_network_transform(delta: float, force_send: bool = false) -> void:
 		_last_net_rot_y = rotation.y
 		_last_net_anim = _current_anim_name
 		nm.call("send_transform_update", global_position, rotation.y, _current_anim_name)
+
+func _sync_network_vitals(force_send: bool = false) -> void:
+	var nm := get_node_or_null("/root/NetworkManager")
+	if not nm or not nm.has_method("is_online_connected") or nm.call("is_online_connected") != true or bool(nm.get("is_server")):
+		return
+	var max_h: int = maxi(1, MAX_HP)
+	var max_m: int = maxi(1, MAX_MP)
+	if not force_send and current_hp == _last_net_hp and max_h == _last_net_max_hp and current_mp == _last_net_mp and max_m == _last_net_max_mp:
+		return
+	_last_net_hp = current_hp
+	_last_net_max_hp = max_h
+	_last_net_mp = current_mp
+	_last_net_max_mp = max_m
+	if nm.has_method("send_vitals_update"):
+		nm.call("send_vitals_update", current_hp, max_h, current_mp, max_m)
 
 func _broadcast_skill_vfx(slot: int, b_class: String, origin: Vector3, forward: Vector3, target_pos: Vector3) -> void:
 	var nm := get_node_or_null("/root/NetworkManager")
@@ -573,8 +600,8 @@ func _setup_overhead_label_3d() -> void:
 		overhead_title_3d = Label3D.new()
 		overhead_title_3d.name = "OverheadTitle3D"
 		overhead_title_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		overhead_title_3d.position = Vector3(0, 2.74, 0)
-		overhead_title_3d.font_size = 22
+		overhead_title_3d.position = Vector3(0, 2.98, 0)
+		overhead_title_3d.font_size = 24
 		overhead_title_3d.outline_size = 8
 		overhead_title_3d.shaded = false
 		overhead_title_3d.modulate = Color(1.0, 0.90, 0.35)
@@ -584,20 +611,21 @@ func _setup_overhead_label_3d() -> void:
 		overhead_label_3d = Label3D.new()
 		overhead_label_3d.name = "OverheadLabel3D"
 		overhead_label_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		overhead_label_3d.position = Vector3(0, 2.38, 0)
-		overhead_label_3d.font_size = 24
-		overhead_label_3d.outline_size = 7
+		overhead_label_3d.position = Vector3(0, 2.58, 0)
+		overhead_label_3d.font_size = 32
+		overhead_label_3d.outline_size = 9
 		overhead_label_3d.modulate = Color(1.0, 0.92, 0.55)
 		overhead_label_3d.outline_modulate = Color(0.05, 0.03, 0.0)
 		add_child(overhead_label_3d)
+	SkillVFX3D.attach_overhead_bars_3d(self, 2.18, 1.56, 0.30)
 	if not overhead_vitals_3d:
 		overhead_vitals_3d = Label3D.new()
 		overhead_vitals_3d.name = "OverheadVitals3D"
 		overhead_vitals_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		overhead_vitals_3d.position = Vector3(0, 2.08, 0)
-		overhead_vitals_3d.font_size = 18
+		overhead_vitals_3d.position = Vector3(0, 1.92, 0)
+		overhead_vitals_3d.font_size = 15
 		overhead_vitals_3d.outline_size = 5
-		overhead_vitals_3d.modulate = Color(0.35, 1.0, 0.55)
+		overhead_vitals_3d.modulate = Color(0.95, 0.96, 1.0)
 		overhead_vitals_3d.outline_modulate = Color(0.02, 0.04, 0.06)
 		add_child(overhead_vitals_3d)
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
@@ -853,6 +881,7 @@ func _update_weapon_transforms():
 		equipped_weapon_node.position = sword_position
 		equipped_weapon_node.rotation_degrees = sword_rotation_degrees
 		equipped_weapon_node.scale = sword_scale
+		_update_weapon_enhance_glow.call_deferred()
 	if is_instance_valid(mining_pickaxe_node):
 		mining_pickaxe_node.position = sword_position
 		mining_pickaxe_node.rotation_degrees = sword_rotation_degrees
@@ -1869,21 +1898,14 @@ func update_player_overhead_ui() -> void:
 		if p_name.is_empty(): p_name = "Đạo Hữu"
 		overhead_label_3d.text = "%s✦ %s ✦\n[%s · %s]" % [guild_prefix, p_name, selected_class, CANH_GIOI]
 		overhead_label_3d.modulate = RealmAura3D.get_realm_name_color(get_effective_realm_index())
+	var max_h: int = maxi(1, MAX_HP)
+	var max_m: int = maxi(1, MAX_MP)
+	SkillVFX3D.update_overhead_bars_3d(self, current_hp, max_h, current_mp, max_m, show_names)
 	if is_instance_valid(overhead_vitals_3d):
-		var max_h: int = maxi(1, MAX_HP)
-		var max_m: int = maxi(1, MAX_MP)
-		var hp_blocks: int = clampi(int(round(float(current_hp) / float(max_h) * 8.0)), 0, 8)
-		var mp_blocks: int = clampi(int(round(float(current_mp) / float(max_m) * 6.0)), 0, 6)
-		var hp_bar_txt := "█".repeat(hp_blocks) + "░".repeat(8 - hp_blocks)
-		var mp_bar_txt := "█".repeat(mp_blocks) + "░".repeat(6 - mp_blocks)
-		overhead_vitals_3d.text = "HP [%s] %d/%d  |  MP [%s] %d/%d" % [hp_bar_txt, current_hp, max_h, mp_bar_txt, current_mp, max_m]
-		var hp_ratio := float(current_hp) / float(max_h)
-		if hp_ratio <= 0.30:
-			overhead_vitals_3d.modulate = Color(1.0, 0.32, 0.32)
-		elif hp_ratio <= 0.65:
-			overhead_vitals_3d.modulate = Color(1.0, 0.85, 0.35)
-		else:
-			overhead_vitals_3d.modulate = Color(0.38, 1.0, 0.62)
+		overhead_vitals_3d.visible = show_names
+		overhead_vitals_3d.text = "HP %d/%d  ·  MP %d/%d" % [current_hp, max_h, current_mp, max_m]
+		overhead_vitals_3d.modulate = Color(0.95, 0.96, 1.0)
+	_sync_network_vitals(false)
 
 func _apply_sect_lifesteal(dealt_dmg: int) -> void:
 	if dealt_dmg <= 0 or current_hp <= 0:
@@ -3394,6 +3416,8 @@ func _update_weapon_enhance_glow() -> void:
 	if is_instance_valid(_weapon_enhance_glow_node):
 		_weapon_enhance_glow_node.queue_free()
 		_weapon_enhance_glow_node = null
+	if is_instance_valid(equipped_weapon_node):
+		SkillVFX3D.clear_weapon_enhance_glow(equipped_weapon_node)
 	var best_item: Dictionary = equipped_phap_bao
 	var best_lv: int = VatPham.get_enhance_level(best_item)
 	for g in [equipped_y_phuc, equipped_non_mao, equipped_phu_kien, equipped_giay, equipped_tran_ban]:
@@ -3405,51 +3429,13 @@ func _update_weapon_enhance_glow() -> void:
 	var tier: int = int(glow_info.get("tier", 0))
 	if tier <= 0:
 		return
-	var host: Node3D = equipped_weapon_node if is_instance_valid(equipped_weapon_node) else self
-	if not is_instance_valid(host):
+	if not is_instance_valid(equipped_weapon_node):
 		return
-
+	# Phát sáng TOÀN BỘ mô hình vũ khí kiểu MU Online (vỏ Fresnel cộng sáng + đèn nhịp thở + tia lửa dọc thân)
 	var col: Color = glow_info["color"]
-	var glow_root := Node3D.new()
-	glow_root.name = "WeaponEnhanceGlow3D"
-	if host == self:
-		glow_root.position = Vector3(0.0, 1.1, 0.0)
-	else:
-		glow_root.position = Vector3(0.0, 0.45, 0.0)
-
-	var light := OmniLight3D.new()
-	light.light_color = col
-	light.light_energy = float(glow_info.get("energy", 1.5))
-	light.omni_range = 2.0 + float(tier) * 0.45
-	glow_root.add_child(light)
-
-	var orb := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	var r_sz: float = 0.14 + float(tier) * 0.035
-	sph.radius = r_sz
-	sph.height = r_sz * 2.4
-	orb.mesh = sph
-	orb.material_override = SkillVFX3D.create_glow_mat(col, 1.6 + float(tier) * 0.35)
-	glow_root.add_child(orb)
-
-	if bool(glow_info.get("particles", false)):
-		var sparks := CPUParticles3D.new()
-		sparks.emitting = true
-		sparks.amount = 14 if tier == 3 else 22
-		sparks.lifetime = 0.75
-		sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		sparks.emission_sphere_radius = 0.28 + float(tier) * 0.06
-		sparks.direction = Vector3(0, 1, 0)
-		sparks.spread = 180.0
-		sparks.initial_velocity_min = 0.25
-		sparks.initial_velocity_max = 0.75
-		sparks.scale_amount_min = 0.04
-		sparks.scale_amount_max = 0.10
-		sparks.color = col
-		glow_root.add_child(sparks)
-
-	host.add_child(glow_root)
-	_weapon_enhance_glow_node = glow_root
+	_weapon_enhance_glow_node = SkillVFX3D.apply_weapon_enhance_glow(
+		equipped_weapon_node, col, tier, float(glow_info.get("energy", 1.5)), bool(glow_info.get("particles", false))
+	)
 
 # --- LINH SỦNG TRỢ CHIẾN 3D (CÓ HP, HỒI SINH 30S & DÙNG ĐẦY ĐỦ KỸ NĂNG NHƯ QUÁI VẬT) ---
 func summon_companion_pet(mount_id: String) -> bool:
@@ -3556,6 +3542,19 @@ func damage_companion_pet(amount: int) -> void:
 		dismiss_companion_pet()
 		companion_pet_revive_cd = 30.0
 
+func _play_companion_pet_anim(anim_name: String, blend: float = 0.12) -> void:
+	if not is_instance_valid(_companion_pet_anim):
+		return
+	var target_anim: String = anim_name
+	if not _companion_pet_anim.has_animation(target_anim):
+		if target_anim == "skill" and _companion_pet_anim.has_animation("attack"):
+			target_anim = "attack"
+		elif _companion_pet_anim.has_animation("beast/" + anim_name):
+			target_anim = "beast/" + anim_name
+	if _companion_pet_anim.has_animation(target_anim):
+		if target_anim in ["attack", "skill"] or _companion_pet_anim.current_animation != target_anim:
+			_companion_pet_anim.play(target_anim, blend)
+
 func _cast_companion_pet_skill(enemy: Node3D) -> void:
 	if not is_instance_valid(_companion_pet_node) or not is_instance_valid(enemy) or not get_parent():
 		return
@@ -3568,39 +3567,31 @@ func _cast_companion_pet_skill(enemy: Node3D) -> void:
 	var bid: String = companion_pet_id
 	var sc: Node = get_parent()
 
+	# Tuyệt kỹ riêng của Linh Thú — đồng bộ 4 nhóm kỹ năng Quái Thú & Vương Thú
 	match bid:
-		"soi":
-			GameSFX.play_3d("sfx_wolf_growl", pet_pos, -3.0, 0.08)
-			SkillVFX3D.spawn_sword_slash(sc, pet_pos, fwd, Color(0.45, 0.92, 1.0), 2.4)
-			if enemy.has_method("take_damage"):
-				enemy.call("take_damage", skill_dmg)
-				SkillVFX3D.spawn_damage_text(sc, enemy.global_position + Vector3(0.0, 1.4, 0.0), skill_dmg, true)
-		"bach_ho", "hac_bao", "su_tu", "cung_ky":
+		"soi", "bach_ho", "hac_bao":
+			GameSFX.play_3d("sfx_tiger_roar" if bid != "soi" else "sfx_wolf_growl", pet_pos, -3.0, 0.08)
+			var pounce_end: Vector3 = pet_pos + fwd * minf(3.8, pet_pos.distance_to(enemy.global_position))
+			SkillVFX3D.spawn_beast_pounce_vfx(sc, pet_pos, pounce_end, Color(0.45, 0.92, 1.0) if bid == "soi" else Color(1.0, 0.72, 0.24))
+		"cu_hung", "thiet_tru", "man_nguu", "nham_tich":
+			GameSFX.play_3d("sfx_reptile_roar" if bid == "nham_tich" else "sfx_heavy_beast_roar", pet_pos, -3.0, 0.08)
+			var slam_col: Color = Color(1.0, 0.35, 0.12) if bid == "nham_tich" else Color(0.95, 0.52, 0.22)
+			SkillVFX3D.spawn_beast_earth_shatter(sc, enemy.global_position, 3.2, slam_col, bid == "nham_tich")
+		"su_tu":
 			GameSFX.play_3d("sfx_tiger_roar", pet_pos, -3.0, 0.08)
-			SkillVFX3D.spawn_explosion(sc, enemy.global_position, Color(1.0, 0.72, 0.24), 2.8)
-			if enemy.has_method("take_damage"):
-				enemy.call("take_damage", skill_dmg)
-				SkillVFX3D.spawn_damage_text(sc, enemy.global_position + Vector3(0.0, 1.4, 0.0), skill_dmg, true)
-		"cu_hung", "thiet_tru", "man_nguu":
-			GameSFX.play_3d("sfx_heavy_beast_roar", pet_pos, -3.0, 0.08)
-			SkillVFX3D.spawn_ground_slam(sc, pet_pos, fwd, skill_dmg, 0)
-		"nham_tich":
-			GameSFX.play_3d("sfx_reptile_roar", pet_pos, -3.0, 0.08)
-			SkillVFX3D.spawn_fire_orb(sc, pet_pos, fwd, self, skill_dmg, enemy, 0)
-		"chu_tuoc":
-			GameSFX.play_3d("sfx_bird_cry", pet_pos, -3.0, 0.08)
-			SkillVFX3D.spawn_exploding_cauldron(sc, enemy.global_position, skill_dmg, 0)
-		"ung_long", "ky_lan":
-			GameSFX.play_3d("sfx_dragon_roar", pet_pos, -3.0, 0.08)
-			SkillVFX3D.spawn_lightning_strike(sc, enemy.global_position, skill_dmg, Color(0.45, 0.90, 1.0), 0.95, 0)
+			SkillVFX3D.spawn_beast_roar_wave(sc, pet_pos, 4.0, Color(1.0, 0.65, 0.18))
+		"chu_tuoc", "ung_long", "ky_lan", "cung_ky":
+			GameSFX.play_3d("sfx_bird_cry" if bid == "chu_tuoc" else "sfx_dragon_roar", pet_pos, -3.0, 0.08)
+			SkillVFX3D.spawn_divine_beast_skill_vfx(sc, bid, pet_pos, enemy.global_position, self)
 		_:
-			SkillVFX3D.spawn_explosion(sc, enemy.global_position, Color(0.45, 1.0, 0.78), 2.2)
-			if enemy.has_method("take_damage"):
-				enemy.call("take_damage", skill_dmg)
-				SkillVFX3D.spawn_damage_text(sc, enemy.global_position + Vector3(0.0, 1.4, 0.0), skill_dmg, true)
+			SkillVFX3D.spawn_beast_roar_wave(sc, pet_pos, 3.4, Color(0.45, 1.0, 0.78))
 
-	if is_instance_valid(_companion_pet_anim) and _companion_pet_anim.has_animation("beast/attack"):
-		_companion_pet_anim.play("beast/attack", 0.06)
+	if enemy.has_method("take_damage"):
+		enemy.call("take_damage", skill_dmg)
+		SkillVFX3D.spawn_damage_text(sc, enemy.global_position + Vector3(0.0, 1.4, 0.0), skill_dmg, true)
+
+	_companion_pet_anim_lock = 0.65
+	_play_companion_pet_anim("skill", 0.06)
 
 func _tick_companion_pet(delta: float) -> void:
 	if companion_pet_revive_cd > 0.0:
@@ -3613,6 +3604,8 @@ func _tick_companion_pet(delta: float) -> void:
 		_companion_pet_atk_cd = maxf(0.0, _companion_pet_atk_cd - delta)
 	if _companion_pet_skill_cd > 0.0:
 		_companion_pet_skill_cd = maxf(0.0, _companion_pet_skill_cd - delta)
+	if _companion_pet_anim_lock > 0.0:
+		_companion_pet_anim_lock = maxf(0.0, _companion_pet_anim_lock - delta)
 
 	var follow_target: Vector3 = global_position - get_player_forward() * 1.9 + transform.basis.x.normalized() * 1.6
 	var enemy: Node3D = null
@@ -3633,8 +3626,8 @@ func _tick_companion_pet(delta: float) -> void:
 		_companion_pet_node.global_position += diff.normalized() * minf(dist, spd * delta)
 		_companion_pet_node.global_position.y = global_position.y
 		_companion_pet_node.rotation.y = lerp_angle(_companion_pet_node.rotation.y, atan2(diff.x, diff.z), 10.0 * delta)
-		if is_instance_valid(_companion_pet_anim) and _companion_pet_anim.has_animation("beast/run") and _companion_pet_anim.current_animation != "beast/run":
-			_companion_pet_anim.play("beast/run", 0.12)
+		if _companion_pet_anim_lock <= 0.0:
+			_play_companion_pet_anim("run", 0.12)
 	else:
 		if is_instance_valid(enemy):
 			_companion_pet_node.rotation.y = lerp_angle(_companion_pet_node.rotation.y, atan2(diff.x, diff.z), 12.0 * delta)
@@ -3648,8 +3641,10 @@ func _tick_companion_pet(delta: float) -> void:
 				enemy.call("take_damage", pet_dmg)
 				SkillVFX3D.spawn_damage_text(get_parent(), enemy.global_position + Vector3(0.0, 1.35, 0.0), pet_dmg, false)
 				SkillVFX3D.spawn_explosion(get_parent(), enemy.global_position + Vector3(0.0, 0.8, 0.0), Color(0.45, 1.0, 0.78), 1.3)
-				if is_instance_valid(_companion_pet_anim) and _companion_pet_anim.has_animation("beast/attack"):
-					_companion_pet_anim.play("beast/attack", 0.06)
+				_companion_pet_anim_lock = 0.55
+				_play_companion_pet_anim("attack", 0.06)
 				_companion_pet_atk_cd = 2.2
-		elif is_instance_valid(_companion_pet_anim) and _companion_pet_anim.has_animation("beast/idle") and _companion_pet_anim.current_animation != "beast/idle":
-			_companion_pet_anim.play("beast/idle", 0.15)
+			elif _companion_pet_anim_lock <= 0.0:
+				_play_companion_pet_anim("idle", 0.15)
+		elif _companion_pet_anim_lock <= 0.0:
+			_play_companion_pet_anim("idle", 0.15)
