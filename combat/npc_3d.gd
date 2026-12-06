@@ -10,18 +10,31 @@ class_name NPC3D
 			_setup_npc()
 
 @export_enum("luyen_dan", "luyen_khi", "luyen_tran", "phuong_thi", "dau_gia", "bounty", "arena", "chuong_mon", "tang_kinh") var interaction_type: String = "luyen_dan"
-@export var outfit_tint: Color = Color(0.2, 0.9, 0.4) # Màu nhuộm trang phục riêng cho NPC
+@export var outfit_tint: Color = Color(0.2, 0.9, 0.4) # Giữ tương thích scene cũ (màu nhuộm chuẩn dùng OutfitDye3D bên dưới)
+@export_range(-1, 8) var outfit_dye_index: int = -1 # -1 = tự chọn theo chức năng NPC, 0 = giữ màu gốc
 @export var aura_color: Color = Color(0.1, 0.8, 0.3)  # Màu vòng hào quang trận pháp dưới chân
 
+const NPC_DYE_PRESETS: Dictionary = {
+	"luyen_dan": 5,   # Xanh Lục — Bích Ngọc Thanh Sam
+	"luyen_khi": 7,   # Cam Lửa — Liệt Hỏa Phượng Y
+	"luyen_tran": 3,  # Xanh Băng — Hàn Băng Tiên Y
+	"phuong_thi": 4,  # Tím Huyền — Tử Cực Huyền Bào
+	"dau_gia": 2,     # Vàng Ròng — Hoàng Kim Đế Y
+	"bounty": 1,      # Đỏ Rực — Xích Diễm Thần Bào
+	"arena": 8,       # Bạch Kim — Tuyết Ngân Thánh Y
+	"chuong_mon": 2,  # Vàng Ròng — Hoàng Kim Đế Y
+	"tang_kinh": 3    # Xanh Băng — Hàn Băng Tiên Y
+}
+
 const MODEL_PATHS: Dictionary = {
-	"Kiếm Tu (Nam)": "res://assets_3d/kiem_tu_nam.glb",
+	"Kiếm Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
 	"Kiếm Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Thể Tu (Nam)": "res://assets_3d/the_tu_nam.glb",
-	"Pháp Tu (Nữ)": "res://assets_3d/phap_tu_nu.glb",
-	"Đan Tu (Nam)": "res://assets_3d/dan_tu_nam.glb",
-	"Đan Tu (Nữ)": "res://assets_3d/dan_tu_nu.glb",
+	"Thể Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
+	"Pháp Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
+	"Đan Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
+	"Đan Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
 	"Khí Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Trận Tu (Nam)": "res://assets_3d/tran_tu_nam.glb"
+	"Trận Tu (Nam)": "res://assets_3d/khi_tu_nam.glb"
 }
 
 var player_near: bool = false
@@ -38,7 +51,7 @@ func _ready():
 
 func _setup_npc():
 	# 1. Nạp Model
-	var path: String = MODEL_PATHS.get(character_model, "res://assets_3d/dan_tu_nam.glb")
+	var path: String = MODEL_PATHS.get(character_model, "res://assets_3d/khi_tu_nam.glb")
 	if not ResourceLoader.exists(path): return
 	
 	var cur_model = get_node_or_null("Model")
@@ -56,7 +69,7 @@ func _setup_npc():
 		if anim_player and skel:
 			CustomAnimations3D.install_custom_animations(anim_player, skel)
 		_setup_animation()
-		_apply_outfit_tint(inst)
+		_apply_outfit_tint(inst, path)
 
 	_setup_overhead_labels()
 	_setup_aura_ring()
@@ -76,30 +89,15 @@ func _setup_animation():
 			anim.loop_mode = Animation.LOOP_LINEAR
 			anim_player.play("Short_Breathe_and_Look_Around")
 
-# Đổi màu trang phục thông minh (Giữ nguyên da mặt, da tay, tóc và mắt)
-func _apply_outfit_tint(node: Node):
-	var shader = load("res://combat/shaders/npc_outfit_tint.gdshader") as Shader
-	if not shader: return
-	_recursive_apply_shader(node, shader)
-
-func _recursive_apply_shader(node: Node, shader: Shader):
-	if node is MeshInstance3D:
-		var mesh_inst := node as MeshInstance3D
-		for i in range(mesh_inst.get_surface_override_material_count()):
-			var mat = mesh_inst.get_active_material(i)
-			if mat and mat is StandardMaterial3D:
-				var std_mat := mat as StandardMaterial3D
-				var shader_mat := ShaderMaterial.new()
-				shader_mat.shader = shader
-				if std_mat.albedo_texture:
-					shader_mat.set_shader_parameter("albedo_texture", std_mat.albedo_texture)
-				if std_mat.metallic_texture:
-					shader_mat.set_shader_parameter("metallic_roughness_texture", std_mat.metallic_texture)
-				shader_mat.set_shader_parameter("target_tint_color", outfit_tint)
-				shader_mat.set_shader_parameter("tint_intensity", 0.85)
-				mesh_inst.set_surface_override_material(i, shader_mat)
-	for c in node.get_children():
-		_recursive_apply_shader(c, shader)
+# Đổi màu trang phục chuẩn RGB Mask qua OutfitDye3D (100% không lem da mặt, tóc, mắt)
+func _apply_outfit_tint(node: Node, model_path: String = "") -> void:
+	var resolved_path: String = model_path
+	if resolved_path.is_empty():
+		resolved_path = MODEL_PATHS.get(character_model, "res://assets_3d/khi_tu_nam.glb")
+	var dye_idx: int = outfit_dye_index
+	if dye_idx < 0:
+		dye_idx = int(NPC_DYE_PRESETS.get(interaction_type, 0))
+	OutfitDye3D.apply_outfit_dye(node, resolved_path, dye_idx)
 
 # Bảng danh hiệu 3D lơ lửng trên đầu
 func _setup_overhead_labels():

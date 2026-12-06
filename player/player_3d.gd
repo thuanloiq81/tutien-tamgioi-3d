@@ -466,14 +466,14 @@ const CD_SKILL4: float = 20.0
 const GLOBAL_CAST_CD: float = 0.45
 
 const CHARACTER_MODELS: Dictionary = {
-	"Kiếm Tu (Nam)": "res://assets_3d/kiem_tu_nam.glb",
+	"Kiếm Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
 	"Kiếm Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Thể Tu (Nam)": "res://assets_3d/the_tu_nam.glb",
-	"Pháp Tu (Nữ)": "res://assets_3d/phap_tu_nu.glb",
-	"Đan Tu (Nam)": "res://assets_3d/dan_tu_nam.glb",
-	"Đan Tu (Nữ)": "res://assets_3d/dan_tu_nu.glb",
+	"Thể Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
+	"Pháp Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
+	"Đan Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
+	"Đan Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
 	"Khí Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Trận Tu (Nam)": "res://assets_3d/tran_tu_nam.glb"
+	"Trận Tu (Nam)": "res://assets_3d/khi_tu_nam.glb"
 }
 
 const WEAPON_SCENES: Dictionary = {
@@ -540,6 +540,9 @@ func _ready():
 		recalculate_stats()
 		_notify_network_join_map()
 	_apply_character_and_weapon()
+	if not Engine.is_editor_hint():
+		if not Global.active_outfit_id.is_empty() and Global.active_outfit_id != "default" and OUTFIT_MODELS.has(Global.active_outfit_id):
+			equip_outfit_3d(Global.active_outfit_id)
 
 func _notify_network_join_map() -> void:
 	var nm := get_node_or_null("/root/NetworkManager")
@@ -716,17 +719,28 @@ func _sync_character_model_from_class(cls_name: String) -> void:
 		"Kiếm Tu":
 			target_model = "Kiếm Tu (Nữ)" if g == "Nữ" else "Kiếm Tu (Nam)"
 		"Pháp Tu":
+			g = "Nữ"
+			Global.gender = "Nữ"
 			target_model = "Pháp Tu (Nữ)"
 		"Thể Tu":
+			g = "Nam"
+			Global.gender = "Nam"
 			target_model = "Thể Tu (Nam)"
 		"Luyện Đan":
 			target_model = "Đan Tu (Nữ)" if g == "Nữ" else "Đan Tu (Nam)"
 		"Luyện Khí":
+			g = "Nam"
+			Global.gender = "Nam"
 			target_model = "Khí Tu (Nam)"
 		"Trận Pháp":
 			target_model = "Trận Tu (Nam)"
 	if character_class != target_model:
 		character_class = target_model
+	elif is_node_ready():
+		var expected_path: String = CHARACTER_MODELS.get(target_model, "res://assets_3d/khi_tu_nam.glb")
+		var cur_m := get_node_or_null("Model")
+		if not is_instance_valid(cur_m) or cur_m.scene_file_path != expected_path:
+			_apply_character_and_weapon()
 
 func _apply_character_and_weapon():
 	is_busy = false
@@ -756,7 +770,7 @@ func _apply_character_and_weapon():
 	_play_anim("idle", 0.0)
 
 func _setup_character_model():
-	var model_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/kiem_tu_nam.glb")
+	var model_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
 	if not ResourceLoader.exists(model_path): return
 
 	var current_model = get_node_or_null("Model")
@@ -1192,6 +1206,7 @@ func cycle_character_class():
 
 func cycle_outfit_dye() -> void:
 	outfit_dye_index = (outfit_dye_index + 1) % OutfitDye3D.OUTFIT_PRESETS.size()
+	Global.outfit_dye_index = outfit_dye_index
 	var preset := OutfitDye3D.get_preset(outfit_dye_index)
 	GameSFX.play("equip", -5.0)
 	show_floating_text(global_position, "🎨 Y Phục: %s" % str(preset["name"]), preset["main"] if bool(preset["enabled"]) else Color(0.95, 0.95, 0.95))
@@ -1200,12 +1215,14 @@ func _apply_outfit_dye() -> void:
 	var model_root := get_node_or_null("Model")
 	if not is_instance_valid(model_root):
 		return
-	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/kiem_tu_nam.glb")
+	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
 	OutfitDye3D.apply_outfit_dye(model_root, model_path, outfit_dye_index, equipped_weapon_node)
 
 func set_class(new_class: String) -> void:
 	if new_class in ALL_CLASSES:
 		selected_class = new_class
+		if Global.outfit_dye_index < 0:
+			outfit_dye_index = OutfitDye3D.get_class_default_dye(new_class)
 		_sync_character_model_from_class(new_class)
 		recalculate_stats()
 		save_data_to_global()
@@ -1807,6 +1824,10 @@ func load_data_from_global() -> void:
 	sub_layer = clampi(Global.sub_layer, 1, 9)
 	max_exp = get_required_exp_for_level(realm_index, sub_layer)
 	selected_class = Global.selected_class
+	if Global.outfit_dye_index >= 0:
+		outfit_dye_index = clampi(Global.outfit_dye_index, 0, OutfitDye3D.OUTFIT_PRESETS.size() - 1)
+	else:
+		outfit_dye_index = OutfitDye3D.get_class_default_dye(selected_class)
 	is_ready_for_tribulation = Global.is_ready_for_tribulation or (sub_layer == 9 and current_exp >= max_exp and realm_index < REALMS.size() - 1)
 
 	equipped_phap_bao = Global.equipped_phap_bao.duplicate()
@@ -3648,3 +3669,92 @@ func _tick_companion_pet(delta: float) -> void:
 				_play_companion_pet_anim("idle", 0.15)
 		elif _companion_pet_anim_lock <= 0.0:
 			_play_companion_pet_anim("idle", 0.15)
+
+
+const OUTFIT_MODELS: Dictionary = {
+	# "tien_y_bach_hac": "res://assets_3d/outfits/tien_y_bach_hac.glb",
+}
+
+func equip_outfit_3d(outfit_id: String) -> bool:
+	var model_root := get_node_or_null("Model")
+	if not is_instance_valid(model_root):
+		return false
+
+	var skel: Skeleton3D = _find_skeleton(model_root)
+	if not is_instance_valid(skel):
+		return false
+
+	var outfit_path: String = ""
+	if outfit_id.is_empty() or outfit_id == "default":
+		outfit_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
+	else:
+		outfit_path = str(OUTFIT_MODELS.get(outfit_id, ""))
+
+	if outfit_path.is_empty() or not ResourceLoader.exists(outfit_path):
+		push_warning("[equip_outfit_3d] Không tìm thấy model ngoại trang: " + outfit_id)
+		return false
+
+	var packed := load(outfit_path) as PackedScene
+	if not packed:
+		return false
+
+	var outfit_inst := packed.instantiate()
+	if not is_instance_valid(outfit_inst):
+		return false
+
+	var new_meshes: Array[MeshInstance3D] = []
+	_collect_outfit_meshes_recursive(outfit_inst, new_meshes)
+	if new_meshes.is_empty():
+		outfit_inst.queue_free()
+		return false
+
+	var old_meshes: Array[MeshInstance3D] = []
+	_collect_removable_body_meshes_recursive(model_root, old_meshes)
+	for old_m in old_meshes:
+		if is_instance_valid(old_m):
+			if old_m.get_parent():
+				old_m.get_parent().remove_child(old_m)
+			old_m.queue_free()
+
+	for m_inst in new_meshes:
+		if m_inst.get_parent():
+			m_inst.get_parent().remove_child(m_inst)
+		m_inst.set_meta("is_outfit_mesh", true)
+		m_inst.transform = Transform3D.IDENTITY
+		skel.add_child(m_inst)
+		m_inst.skeleton = m_inst.get_path_to(skel)
+
+	outfit_inst.queue_free()
+
+	if has_method("_apply_outfit_tint"):
+		call("_apply_outfit_tint")
+	else:
+		_apply_outfit_dye()
+
+	return true
+
+
+func _collect_outfit_meshes_recursive(node: Node, out_meshes: Array[MeshInstance3D]) -> void:
+	if node is BoneAttachment3D:
+		return
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and (mi.skeleton != NodePath() or mi.skin != null):
+			out_meshes.append(mi)
+	for child in node.get_children():
+		_collect_outfit_meshes_recursive(child, out_meshes)
+
+
+func _collect_removable_body_meshes_recursive(node: Node, out_meshes: Array[MeshInstance3D]) -> void:
+	if node is BoneAttachment3D:
+		return
+	if node == equipped_weapon_node or node == mining_pickaxe_node or node == realm_aura_3d:
+		return
+	if node is RealmAura3D or node.is_in_group("aura"):
+		return
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.has_meta("is_outfit_mesh") or mi.skeleton != NodePath() or mi.skin != null:
+			out_meshes.append(mi)
+	for child in node.get_children():
+		_collect_removable_body_meshes_recursive(child, out_meshes)

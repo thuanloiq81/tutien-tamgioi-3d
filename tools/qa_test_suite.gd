@@ -579,10 +579,8 @@ func _suite_9_worlds_and_animations() -> void:
 	_check(map_ok == maps.size(), "Nạp thành công toàn bộ 6 bản đồ Đại Đảo (%d/%d)" % [map_ok, maps.size()])
 
 	var chars := [
-		"res://assets_3d/kiem_tu_nam.glb", "res://assets_3d/kiem_tu_nu.glb",
-		"res://assets_3d/phap_tu_nu.glb", "res://assets_3d/the_tu_nam.glb",
-		"res://assets_3d/dan_tu_nam.glb", "res://assets_3d/dan_tu_nu.glb",
-		"res://assets_3d/khi_tu_nam.glb", "res://assets_3d/tran_tu_nam.glb",
+		"res://assets_3d/khi_tu_nam.glb",
+		"res://assets_3d/kiem_tu_nu.glb",
 	]
 	var char_ok := 0
 	for cp in chars:

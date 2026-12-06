@@ -343,14 +343,14 @@ const BI_CANH_TABLE: Dictionary = {
 	}
 }
 
-# Các phái Tà Tu xuất hiện xen kẽ ở Thượng Giới & Tiên Giới
+# Các phái Tà Tu xuất hiện xen kẽ ở Thượng Giới & Tiên Giới (màu đồng bộ theo hệ phái qua OutfitDye3D)
 const TA_TU_TEMPLATES: Array[Dictionary] = [
-	{"title": "Huyết Kiếm Tà Tu",    "class": "Kiếm Tu",   "model": "res://assets_3d/kiem_tu_nam.glb", "dye": 5},
-	{"title": "U Minh Ma Pháp Sư",   "class": "Pháp Tu",   "model": "res://assets_3d/phap_tu_nu.glb",  "dye": 6},
-	{"title": "Hắc Thiết Cuồng Ma",  "class": "Thể Tu",    "model": "res://assets_3d/the_tu_nam.glb",  "dye": 7},
-	{"title": "Độc Đan Yêu Tu",      "class": "Luyện Đan", "model": "res://assets_3d/dan_tu_nu.glb",   "dye": 8},
-	{"title": "Sát Trận Tà Đạo",     "class": "Trận Pháp", "model": "res://assets_3d/tran_tu_nam.glb", "dye": 5},
-	{"title": "Huyết Sát Nữ Kiếm",   "class": "Kiếm Tu",   "model": "res://assets_3d/kiem_tu_nu.glb",  "dye": 6}
+	{"title": "Huyết Kiếm Tà Tu",    "class": "Kiếm Tu",   "model": "res://assets_3d/khi_tu_nam.glb", "dye": 8},
+	{"title": "U Minh Ma Pháp Sư",   "class": "Pháp Tu",   "model": "res://assets_3d/kiem_tu_nu.glb", "dye": 3},
+	{"title": "Hắc Thiết Cuồng Ma",  "class": "Thể Tu",    "model": "res://assets_3d/khi_tu_nam.glb", "dye": 1},
+	{"title": "Độc Đan Yêu Tu",      "class": "Luyện Đan", "model": "res://assets_3d/kiem_tu_nu.glb", "dye": 5},
+	{"title": "Sát Trận Tà Đạo",     "class": "Trận Pháp", "model": "res://assets_3d/khi_tu_nam.glb", "dye": 4},
+	{"title": "Huyết Sát Nữ Kiếm",   "class": "Kiếm Tu",   "model": "res://assets_3d/kiem_tu_nu.glb", "dye": 8}
 ]
 
 static func scene_path_to_island_id(scene_path: String) -> String:

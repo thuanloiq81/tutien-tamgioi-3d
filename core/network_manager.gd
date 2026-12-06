@@ -2,9 +2,12 @@ extends Node
 
 signal connection_succeeded
 signal connection_failed
+signal connection_retrying(attempt: int, max_attempts: int, wait_seconds: float)
 signal player_data_loaded
 signal login_rejected(reason: String)
 signal mail_rejected(reason: String)
+signal outfit_action_result(success: bool, message: String, tien_ngoc: int, unlocked_outfits: Array)
+signal ad_reward_result(success: bool, message: String, tien_ngoc: int, claims_used: int)
 signal remote_skill_vfx_received(peer_id: int, skill_tag: String)
 signal friend_request_received(from_peer_id: int, from_name: String)
 signal friend_accepted_received(peer_id: int, peer_name: String)
@@ -12,6 +15,17 @@ signal party_invite_received(party_id: String, from_peer_id: int, from_name: Str
 
 const DEFAULT_PORT: int = 8910
 const MAX_CLIENTS: int = 200
+const AUTO_RETRY_MAX_ATTEMPTS: int = 6
+const AUTO_RETRY_DELAY_SECONDS: float = 3.5
+const PING_HEARTBEAT_INTERVAL: float = 45.0
+const SERVER_OUTFIT_COSTS: Dictionary = {
+	"long_phung_hoang_y": 500,
+	"thien_ma_chien_bao": 1000
+}
+const SERVER_AD_REWARD_JADE: int = 5
+const SERVER_AD_MAX_CLAIMS: int = 10
+const SERVER_AD_WINDOW_SECONDS: int = 43200
+const SERVER_AD_COOLDOWN_SECONDS: int = 30
 
 var is_server: bool = false
 # Kênh phòng chơi hiện tại (Tiên Thành chung 1 kênh; 12 Bí Cảnh tách riêng 3 giới Hạ/Thượng/Tiên)
@@ -29,12 +43,19 @@ var _server_autosave_accum: float = 0.0
 var _snapshot_dirty: bool = false
 var _snapshot_cooldown: float = 0.0
 var _snapshot_periodic_timer: float = 15.0
+var _target_server_url: String = ""
+var _auto_retry_enabled: bool = false
+var _retry_attempt: int = 0
+var _retry_countdown: float = 0.0
+var _ping_timer: float = PING_HEARTBEAT_INTERVAL
+var _last_pong_ms: int = 0
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
 
 	# Tự động khởi chạy chế độ Server nếu mở bằng lệnh --server hoặc bản build dedicated server
 	var all_args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
@@ -104,8 +125,20 @@ func _process(delta: float) -> void:
 				_save_player_to_disk(int(pid))
 		return
 
+	if _auto_retry_enabled and _retry_countdown > 0.0:
+		_retry_countdown -= delta
+		if _retry_countdown <= 0.0:
+			_retry_countdown = 0.0
+			_open_client_peer(_target_server_url)
+		return
+
 	if _snapshot_cooldown > 0.0:
 		_snapshot_cooldown = maxf(0.0, _snapshot_cooldown - delta)
+	if is_online_connected():
+		_ping_timer -= delta
+		if _ping_timer <= 0.0:
+			_ping_timer = PING_HEARTBEAT_INTERVAL
+			rpc_id(1, "rpc_ping", Time.get_ticks_msec())
 	if not (is_online_connected() and Global.get_meta("has_authenticated", false)):
 		return
 	_snapshot_periodic_timer -= delta
@@ -129,23 +162,84 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if is_online_connected() and not is_server and Global.get_meta("has_authenticated", false):
 			_sync_active_player_to_global()
+			Global.save_online_cache()
 			request_sync_player_snapshot()
 
-func connect_to_server(ip_or_url: String, port: int = DEFAULT_PORT) -> void:
+func connect_to_server(ip_or_url: String, port: int = DEFAULT_PORT, enable_retry: bool = true) -> void:
 	var url: String = normalize_server_url(ip_or_url, port)
+	_target_server_url = url
+	_retry_attempt = 0
+	_retry_countdown = 0.0
+	_auto_retry_enabled = enable_retry
+	_ping_timer = PING_HEARTBEAT_INTERVAL
+	is_server = false
+	_open_client_peer(url)
+
+func _open_client_peer(url: String) -> void:
+	if multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
 	var peer := WebSocketMultiplayerPeer.new()
 	var err := peer.create_client(url)
 	if err != OK:
-		connection_failed.emit()
+		if not _schedule_auto_retry():
+			_auto_retry_enabled = false
+			connection_failed.emit()
 		return
 	multiplayer.multiplayer_peer = peer
 	is_server = false
 
+func cancel_auto_retry(close_peer: bool = false) -> void:
+	_auto_retry_enabled = false
+	_retry_attempt = 0
+	_retry_countdown = 0.0
+	if close_peer and multiplayer.multiplayer_peer != null:
+		multiplayer.multiplayer_peer.close()
+		multiplayer.multiplayer_peer = null
+
+func _schedule_auto_retry() -> bool:
+	if is_server or not _auto_retry_enabled or _target_server_url.is_empty():
+		return false
+	if _retry_attempt >= AUTO_RETRY_MAX_ATTEMPTS:
+		return false
+	_retry_attempt += 1
+	_retry_countdown = AUTO_RETRY_DELAY_SECONDS
+	connection_retrying.emit(_retry_attempt, AUTO_RETRY_MAX_ATTEMPTS, AUTO_RETRY_DELAY_SECONDS)
+	return true
+
 func _on_connected_to_server() -> void:
+	_auto_retry_enabled = false
+	_retry_attempt = 0
+	_retry_countdown = 0.0
+	_ping_timer = PING_HEARTBEAT_INTERVAL
 	connection_succeeded.emit()
 
 func _on_connection_failed() -> void:
+	if _schedule_auto_retry():
+		return
+	_auto_retry_enabled = false
 	connection_failed.emit()
+
+func _on_server_disconnected() -> void:
+	if is_server:
+		return
+	if not Global.get_meta("has_authenticated", false) and _schedule_auto_retry():
+		return
+	_auto_retry_enabled = false
+	if not Global.get_meta("has_authenticated", false):
+		connection_failed.emit()
+
+@rpc("any_peer", "call_remote", "unreliable")
+func rpc_ping(client_ms: int) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if sender_id > 0:
+		rpc_id(sender_id, "rpc_pong", client_ms)
+
+@rpc("authority", "call_remote", "unreliable")
+func rpc_pong(_client_ms: int) -> void:
+	_last_pong_ms = Time.get_ticks_msec()
 
 func _on_peer_connected(id: int) -> void:
 	if is_server:
@@ -221,8 +315,10 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void:
 	if success:
 		Global.import_save_data(save_data)
+		Global.save_online_cache()
 		player_data_loaded.emit()
 	else:
+		cancel_auto_retry(false)
 		push_warning("Đăng nhập thất bại: " + msg)
 		login_rejected.emit(msg)
 
@@ -264,7 +360,21 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 
 	var old_ngoc: int = int(cur_data.get("tien_ngoc", 0))
 	var req_ngoc: int = int(snapshot.get("tien_ngoc", old_ngoc))
-	var safe_ngoc: int = maxi(0, mini(req_ngoc, old_ngoc + 1000))
+	# Siết an toàn: snapshot từ client KHÔNG BAO GIỜ được tự tăng Tiên Ngọc; chỉ server RPC mới được cộng
+	var safe_ngoc: int = clampi(req_ngoc, 0, old_ngoc)
+
+	# Giữ danh sách ngoại trang đã mở khóa theo bản chuẩn trên Server (chống client tự ghi đè)
+	var server_outfits: Array = []
+	var cur_outfits = cur_data.get("unlocked_outfits", [])
+	if cur_outfits is Array:
+		for oid in cur_outfits:
+			var s_oid: String = str(oid)
+			if not s_oid.is_empty() and not (s_oid in server_outfits):
+				server_outfits.append(s_oid)
+
+	var req_active_outfit: String = str(snapshot.get("active_outfit_id", cur_data.get("active_outfit_id", "")))
+	var safe_active_outfit: String = req_active_outfit if (req_active_outfit.is_empty() or req_active_outfit == "default" or (req_active_outfit in server_outfits)) else str(cur_data.get("active_outfit_id", ""))
+	var safe_dye_idx: int = clampi(int(snapshot.get("outfit_dye_index", cur_data.get("outfit_dye_index", -1))), -1, OutfitDye3D.OUTFIT_PRESETS.size() - 1)
 
 	var merged: Dictionary = snapshot.duplicate(true)
 	merged.erase("_auth_hash")
@@ -279,9 +389,133 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 		entry["class"] = str(ms.get("selected_class", entry.get("class", "Kiếm Tu")))
 		entry["realm"] = Global.REALM_NAMES[clampi(safe_realm, 0, Global.REALM_NAMES.size() - 1)]
 	merged["tien_ngoc"] = safe_ngoc
+	merged["unlocked_outfits"] = server_outfits
+	merged["active_outfit_id"] = safe_active_outfit
+	merged["outfit_dye_index"] = safe_dye_idx
+	if cur_data.has("_ad_state") and cur_data["_ad_state"] is Dictionary:
+		merged["_ad_state"] = (cur_data["_ad_state"] as Dictionary).duplicate(true)
 	merged["_auth_hash"] = str(entry.get("auth_hash", ""))
 	entry["data"] = merged
 	_save_player_to_disk(sender_id)
+
+# ================= XÁC THỰC NGOẠI TRANG & THƯỞNG QUẢNG CÁO (SERVER AUTHORITATIVE) =================
+func request_unlock_outfit(outfit_id: String) -> bool:
+	if not is_online_connected() or is_server or outfit_id.is_empty():
+		return false
+	rpc_id(1, "rpc_request_unlock_outfit", outfit_id)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_request_unlock_outfit(outfit_id: String) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var entry: Dictionary = connected_players[sender_id]
+	var cur_data: Dictionary = entry.get("data", {})
+	var cur_ngoc: int = int(cur_data.get("tien_ngoc", 0))
+	var unlocked: Array = []
+	if cur_data.get("unlocked_outfits") is Array:
+		for x in cur_data["unlocked_outfits"]:
+			var sx := str(x)
+			if not sx.is_empty() and not (sx in unlocked):
+				unlocked.append(sx)
+
+	if not SERVER_OUTFIT_COSTS.has(outfit_id):
+		rpc_id(sender_id, "rpc_outfit_action_result", false, "Ngoại trang không hợp lệ!", cur_ngoc, unlocked)
+		return
+	if outfit_id in unlocked:
+		rpc_id(sender_id, "rpc_outfit_action_result", true, "Ngoại trang đã được sở hữu!", cur_ngoc, unlocked)
+		return
+	var cost: int = int(SERVER_OUTFIT_COSTS[outfit_id])
+	if cur_ngoc < cost:
+		rpc_id(sender_id, "rpc_outfit_action_result", false, "Không đủ Tiên Ngọc trên Server! (Cần %d, hiện có %d)" % [cost, cur_ngoc], cur_ngoc, unlocked)
+		return
+
+	cur_ngoc -= cost
+	unlocked.append(outfit_id)
+	cur_data["tien_ngoc"] = cur_ngoc
+	cur_data["unlocked_outfits"] = unlocked
+	entry["data"] = cur_data
+	_save_player_to_disk(sender_id)
+	rpc_id(sender_id, "rpc_outfit_action_result", true, "Đã mở khóa ngoại trang thành công!", cur_ngoc, unlocked)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_outfit_action_result(success: bool, msg: String, server_ngoc: int, server_unlocked: Array) -> void:
+	Global.tien_ngoc = maxi(0, server_ngoc)
+	Global.unlocked_outfits.clear()
+	for oid in server_unlocked:
+		var s_oid := str(oid)
+		if not s_oid.is_empty() and not (s_oid in Global.unlocked_outfits):
+			Global.unlocked_outfits.append(s_oid)
+	Global.save_online_cache()
+	Global._notify_character_ui_refresh()
+	Global.show_announcement(msg, Color.GREEN if success else Color.RED)
+	outfit_action_result.emit(success, msg, Global.tien_ngoc, Global.unlocked_outfits.duplicate())
+
+func request_claim_ad_reward(ad_token: String = "") -> bool:
+	if not is_online_connected() or is_server:
+		return false
+	rpc_id(1, "rpc_request_claim_ad_reward", ad_token)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_request_claim_ad_reward(_ad_token: String = "") -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if not connected_players.has(sender_id):
+		return
+	var entry: Dictionary = connected_players[sender_id]
+	var cur_data: Dictionary = entry.get("data", {})
+	var cur_ngoc: int = int(cur_data.get("tien_ngoc", 0))
+	var ad_st: Dictionary = cur_data.get("_ad_state", {}) if cur_data.get("_ad_state") is Dictionary else {}
+	var now: int = int(Time.get_unix_time_from_system())
+	var win_start: int = int(ad_st.get("window_start", 0))
+	var claims_used: int = int(ad_st.get("claims_used", 0))
+	var last_claim: int = int(ad_st.get("last_claim", 0))
+
+	if win_start > 0 and (now - win_start) >= SERVER_AD_WINDOW_SECONDS:
+		claims_used = 0
+		win_start = 0
+
+	var cd_rem: int = maxi(0, SERVER_AD_COOLDOWN_SECONDS - (now - last_claim)) if last_claim > 0 else 0
+	if cd_rem > 0:
+		rpc_id(sender_id, "rpc_ad_reward_result", false, "⏳ Vui lòng đợi %d giây nữa để xem tiếp!" % cd_rem, cur_ngoc, claims_used)
+		return
+	if claims_used >= SERVER_AD_MAX_CLAIMS:
+		var rem_sec: int = maxi(0, SERVER_AD_WINDOW_SECONDS - (now - win_start))
+		rpc_id(sender_id, "rpc_ad_reward_result", false, "⏳ Đã hết %d/%d lượt! Làm mới sau %d giờ %d phút." % [claims_used, SERVER_AD_MAX_CLAIMS, rem_sec / 3600, (rem_sec % 3600) / 60], cur_ngoc, claims_used)
+		return
+
+	if win_start <= 0:
+		win_start = now
+	claims_used += 1
+	last_claim = now
+	cur_ngoc += SERVER_AD_REWARD_JADE
+	cur_data["tien_ngoc"] = cur_ngoc
+	cur_data["_ad_state"] = {
+		"window_start": win_start,
+		"claims_used": claims_used,
+		"last_claim": last_claim
+	}
+	entry["data"] = cur_data
+	_save_player_to_disk(sender_id)
+	var ok_msg: String = "🎬 Xác thực Server thành công! Nhận +%d Tiên Ngọc (Lượt %d/%d)" % [SERVER_AD_REWARD_JADE, claims_used, SERVER_AD_MAX_CLAIMS]
+	rpc_id(sender_id, "rpc_ad_reward_result", true, ok_msg, cur_ngoc, claims_used)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_ad_reward_result(success: bool, msg: String, server_ngoc: int, server_claims_used: int) -> void:
+	Global.tien_ngoc = maxi(0, server_ngoc)
+	Global.save_online_cache()
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	if osm and osm.has_method("apply_server_ad_reward"):
+		osm.call("apply_server_ad_reward", success, msg, Global.tien_ngoc, server_claims_used)
+	else:
+		Global.show_announcement(msg, Color.GREEN if success else Color.RED)
+	Global._notify_character_ui_refresh()
+	ad_reward_result.emit(success, msg, Global.tien_ngoc, server_claims_used)
 
 # ================= TỔ ĐỘI (PARTY SYSTEM) =================
 func request_create_party() -> void:
@@ -864,20 +1098,21 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 		avatar_root.global_position = Vector3(pos.x, fallback_y, pos.y)
 
 	var model_map: Dictionary = {
-		"Kiếm Tu": "res://assets_3d/kiem_tu_nam.glb",
-		"Pháp Tu": "res://assets_3d/phap_tu_nu.glb",
-		"Thể Tu": "res://assets_3d/the_tu_nam.glb",
-		"Luyện Đan": "res://assets_3d/dan_tu_nam.glb",
+		"Kiếm Tu": "res://assets_3d/khi_tu_nam.glb",
+		"Pháp Tu": "res://assets_3d/kiem_tu_nu.glb",
+		"Thể Tu": "res://assets_3d/khi_tu_nam.glb",
+		"Luyện Đan": "res://assets_3d/khi_tu_nam.glb",
 		"Luyện Khí": "res://assets_3d/khi_tu_nam.glb",
-		"Trận Pháp": "res://assets_3d/tran_tu_nam.glb"
+		"Trận Pháp": "res://assets_3d/khi_tu_nam.glb"
 	}
-	var glb_path: String = model_map.get(p_class, "res://assets_3d/kiem_tu_nam.glb")
+	var glb_path: String = model_map.get(p_class, "res://assets_3d/khi_tu_nam.glb")
 	if ResourceLoader.exists(glb_path):
 		var packed := load(glb_path) as PackedScene
 		if packed:
 			var model_inst := packed.instantiate()
 			model_inst.name = "RemoteModel3D"
 			avatar_root.add_child(model_inst)
+			OutfitDye3D.apply_outfit_dye(model_inst, glb_path, OutfitDye3D.get_class_default_dye(p_class))
 			var r_ap := model_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			var r_skel := model_inst.find_child("Skeleton3D", true, false) as Skeleton3D
 			if r_ap and r_skel:

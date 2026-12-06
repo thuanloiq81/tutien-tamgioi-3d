@@ -557,19 +557,25 @@ func claim_ad_reward_tien_ngoc() -> String:
 		var hrs: int = rem / 3600
 		var mins: int = (rem % 3600) / 60
 		return "⏳ Đã hết 10/10 lượt! Làm mới sau %d giờ %d phút." % [hrs, mins]
-	var now: int = int(Time.get_unix_time_from_system())
-	if ad_window_start_unix <= 0:
-		ad_window_start_unix = now
-	ad_claims_used += 1
-	ad_last_claim_unix = now
-	Global.tien_ngoc += AD_REWARD_TIEN_NGOC
-	save_data()
 	var nm := get_node_or_null("/root/NetworkManager")
-	if nm and nm.has_method("schedule_sync_player_snapshot"):
-		nm.call("schedule_sync_player_snapshot", true)
-	GameSFX.play("rune", -3.0)
+	if not (nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and Global.get_meta("has_authenticated", false)):
+		return "❌ Cần kết nối Server Online để xác thực nhận Tiên Ngọc!"
+	# Siết an toàn online: KHÔNG tự cộng Global.tien_ngoc ở client, chờ Server xác thực qua RPC
+	if nm.has_method("request_claim_ad_reward") and nm.call("request_claim_ad_reward", "") == true:
+		return "⏳ Đang gửi yêu cầu xác thực nhận +%d Tiên Ngọc lên Server..." % AD_REWARD_TIEN_NGOC
+	return "❌ Không thể gửi yêu cầu nhận thưởng lên Server!"
+
+func apply_server_ad_reward(success: bool, msg: String, _server_ngoc: int, server_claims_used: int) -> void:
+	if success:
+		var now: int = int(Time.get_unix_time_from_system())
+		if ad_window_start_unix <= 0:
+			ad_window_start_unix = now
+		ad_claims_used = clampi(server_claims_used, 0, AD_MAX_CLAIMS_PER_WINDOW)
+		ad_last_claim_unix = now
+		save_data()
+		GameSFX.play("rune", -3.0)
+	Global.show_announcement(msg, Color.GREEN if success else Color.RED)
 	welfare_updated.emit()
-	return "🎬 Nhận thành công +%d Tiên Ngọc! (Lượt %d/%d · Chờ 30s)" % [AD_REWARD_TIEN_NGOC, ad_claims_used, AD_MAX_CLAIMS_PER_WINDOW]
 
 func save_data() -> void:
 	var payload := {

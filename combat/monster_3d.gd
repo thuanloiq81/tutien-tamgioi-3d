@@ -50,6 +50,7 @@ var _wb_last_hit_elapsed: float = 0.0
 
 var arena_class_name: String = "Kiếm Tu"
 var arena_model_path: String = ""
+var arena_dye_index: int = 0
 var defense_value: int = 0
 # Trạng thái 12 Bí Cảnh: Quái Thú / Vương Thú 20x / Tà Tu
 var is_beast_model: bool = false
@@ -71,30 +72,34 @@ var _has_patrol_target: bool = false
 var _loaded_model_path: String = ""
 var _hoof_clouds: Array[Node3D] = []
 
+# Cấu hình vũ khí chuẩn hóa theo Hệ Phái & Khung 66 Bone (khi_tu_nam.glb / kiem_tu_nu.glb)
+# Dùng chung cho cả Quái Tà Tu và Đối thủ / NPC Lôi Đài
 const TA_TU_WEAPON_CONFIGS: Dictionary = {
-	"res://assets_3d/kiem_tu_nam.glb": {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.130, -0.020, -0.040), "rot": Vector3(10.0, 5.0, 45.0), "scale": Vector3(1.00, 1.00, 1.00)},
-	"res://assets_3d/kiem_tu_nu.glb":  {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.046, -0.053, -0.096), "rot": Vector3(10.0, 50.0, 45.0), "scale": Vector3(0.95, 0.95, 0.95)},
-	"res://assets_3d/phap_tu_nu.glb":  {"scene": "res://player/phat_tran_weapon.tscn",      "pos": Vector3(-0.059, -0.023, 0.004), "rot": Vector3(15.0, 50.0, 50.0), "scale": Vector3(0.95, 0.95, 0.95)},
-	"res://assets_3d/the_tu_nam.glb":  {"scene": "res://player/than_con_weapon.tscn",       "pos": Vector3(0.491, -0.302, -0.098), "rot": Vector3(12.8, -2.4, 52.0), "scale": Vector3(2.00, 2.00, 2.00)},
-	"res://assets_3d/dan_tu_nu.glb":   {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.065, 0.006, -0.035), "rot": Vector3(10.0, 5.0, 50.0), "scale": Vector3(0.92, 0.92, 0.92)},
-	"res://assets_3d/tran_tu_nam.glb": {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.030, 0.002, -0.108), "rot": Vector3(20.0, 50.0, 50.0), "scale": Vector3(1.00, 1.00, 1.00)},
+	"Kiếm Tu|nam":   {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.024, 0.010, -0.014),  "rot": Vector3(10.0, -7.2, 48.2), "scale": Vector3(1.00, 1.00, 1.00)},
+	"Kiếm Tu|nu":    {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.046, -0.053, -0.096), "rot": Vector3(10.0, 50.0, 45.0), "scale": Vector3(0.95, 0.95, 0.95)},
+	"Pháp Tu|nu":    {"scene": "res://player/phat_tran_weapon.tscn",      "pos": Vector3(0.046, -0.053, -0.096), "rot": Vector3(10.0, 50.0, 45.0), "scale": Vector3(0.95, 0.95, 0.95)},
+	"Thể Tu|nam":    {"scene": "res://player/than_con_weapon.tscn",       "pos": Vector3(0.446, -0.357, -0.026), "rot": Vector3(10.0, -7.2, 48.2), "scale": Vector3(2.00, 2.00, 2.00)},
+	"Luyện Đan|nam": {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.024, 0.010, -0.014),  "rot": Vector3(10.0, -7.2, 48.2), "scale": Vector3(1.00, 1.00, 1.00)},
+	"Luyện Đan|nu":  {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.046, -0.053, -0.096), "rot": Vector3(10.0, 50.0, 45.0), "scale": Vector3(0.95, 0.95, 0.95)},
+	"Luyện Khí|nam": {"scene": "res://player/than_bua_weapon.tscn",       "pos": Vector3(0.024, 0.010, -0.014),  "rot": Vector3(10.0, -7.2, 48.2), "scale": Vector3(1.05, 1.05, 1.05)},
+	"Trận Pháp|nam": {"scene": "res://player/thanh_van_kiem_weapon.tscn", "pos": Vector3(0.024, 0.010, -0.014),  "rot": Vector3(10.0, -7.2, 48.2), "scale": Vector3(1.00, 1.00, 1.00)},
 }
 
 const CULTIVATOR_MODELS: Dictionary = {
-	"Kiếm Tu": "res://assets_3d/kiem_tu_nam.glb",
-	"Kiếm Tu (Nam)": "res://assets_3d/kiem_tu_nam.glb",
+	"Kiếm Tu": "res://assets_3d/khi_tu_nam.glb",
+	"Kiếm Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
 	"Kiếm Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Pháp Tu": "res://assets_3d/phap_tu_nu.glb",
-	"Pháp Tu (Nữ)": "res://assets_3d/phap_tu_nu.glb",
-	"Thể Tu": "res://assets_3d/the_tu_nam.glb",
-	"Thể Tu (Nam)": "res://assets_3d/the_tu_nam.glb",
-	"Luyện Đan": "res://assets_3d/dan_tu_nam.glb",
-	"Đan Tu (Nam)": "res://assets_3d/dan_tu_nam.glb",
-	"Đan Tu (Nữ)": "res://assets_3d/dan_tu_nu.glb",
+	"Pháp Tu": "res://assets_3d/kiem_tu_nu.glb",
+	"Pháp Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
+	"Thể Tu": "res://assets_3d/khi_tu_nam.glb",
+	"Thể Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
+	"Luyện Đan": "res://assets_3d/khi_tu_nam.glb",
+	"Đan Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
+	"Đan Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
 	"Luyện Khí": "res://assets_3d/khi_tu_nam.glb",
 	"Khí Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Trận Pháp": "res://assets_3d/tran_tu_nam.glb",
-	"Trận Tu (Nam)": "res://assets_3d/tran_tu_nam.glb"
+	"Trận Pháp": "res://assets_3d/khi_tu_nam.glb",
+	"Trận Tu (Nam)": "res://assets_3d/khi_tu_nam.glb"
 }
 
 const MONSTER_MODELS: Dictionary = {
@@ -218,9 +223,9 @@ func _configure_bi_canh_identity(island_id: String, tier: String) -> void:
 			is_ta_tu = true
 			var tpl_idx: int = absi(int(floor(float(name.hash()) / 10.0))) % BiCanhConfig.TA_TU_TEMPLATES.size()
 			var tpl: Dictionary = BiCanhConfig.TA_TU_TEMPLATES[tpl_idx]
-			active_model_override = str(tpl.get("model", "res://assets_3d/kiem_tu_nam.glb"))
+			active_model_override = str(tpl.get("model", "res://assets_3d/khi_tu_nam.glb"))
 			arena_class_name = str(tpl.get("class", "Kiếm Tu"))
-			ta_tu_dye_index = int(tpl.get("dye", 5))
+			ta_tu_dye_index = int(tpl.get("dye", OutfitDye3D.get_class_default_dye(arena_class_name)))
 			var tier_prefix := "Tiên Ma " if tier == "Tiên Giới" else "Thượng Giới "
 			custom_title = "☠ %s%s" % [tier_prefix, str(tpl.get("title", "Tà Tu"))]
 			# Tà Tu Thượng Giới & Tiên Giới đều có thể Ngự Ma Vân bay lên không chiến đuổi theo người chơi!
@@ -255,10 +260,17 @@ func setup_as_arena_opponent(stage_dict: Dictionary) -> void:
 	arena_class_name = str(stage_dict.get("class", "Kiếm Tu"))
 	var char_cls_key: String = str(stage_dict.get("character_class", arena_class_name))
 	var explicit_model: String = str(stage_dict.get("model_path", ""))
-	if not explicit_model.is_empty() and ResourceLoader.exists(explicit_model):
+	var is_std_model: bool = (explicit_model == "res://assets_3d/khi_tu_nam.glb" or explicit_model == "res://assets_3d/kiem_tu_nu.glb")
+	if arena_class_name == "Pháp Tu":
+		arena_model_path = "res://assets_3d/kiem_tu_nu.glb"
+	elif arena_class_name == "Thể Tu" or arena_class_name == "Luyện Khí":
+		arena_model_path = "res://assets_3d/khi_tu_nam.glb"
+	elif is_std_model and ResourceLoader.exists(explicit_model):
 		arena_model_path = explicit_model
 	else:
-		arena_model_path = CULTIVATOR_MODELS.get(char_cls_key, CULTIVATOR_MODELS.get(arena_class_name, "res://assets_3d/kiem_tu_nam.glb"))
+		arena_model_path = CULTIVATOR_MODELS.get(char_cls_key, CULTIVATOR_MODELS.get(arena_class_name, "res://assets_3d/khi_tu_nam.glb"))
+	var snap_dye: int = int(stage_dict.get("outfit_dye_index", -1))
+	arena_dye_index = clampi(snap_dye, 0, OutfitDye3D.OUTFIT_PRESETS.size() - 1) if snap_dye >= 0 else OutfitDye3D.get_class_default_dye(arena_class_name)
 
 	var r_idx: int = clampi(int(stage_dict.get("realm_index", 0)), 0, 13)
 	arena_realm_index = r_idx
@@ -308,18 +320,34 @@ func setup_as_arena_opponent(stage_dict: Dictionary) -> void:
 		_setup_king_aura()
 		_update_overhead_hud()
 
+func _get_cultivator_weapon_config(cls_name: String, model_path: String) -> Dictionary:
+	var is_female: bool = ("kiem_tu_nu" in model_path)
+	var base_cls: String = "Kiếm Tu"
+	var gender_tag: String = "nu" if is_female else "nam"
+	if "Trận" in cls_name:
+		base_cls = "Trận Pháp"
+		gender_tag = "nam"
+	elif "Pháp" in cls_name:
+		base_cls = "Pháp Tu"
+		gender_tag = "nu"
+	elif "Thể" in cls_name:
+		base_cls = "Thể Tu"
+		gender_tag = "nam"
+	elif "Khí" in cls_name:
+		base_cls = "Luyện Khí"
+		gender_tag = "nam"
+	elif "Đan" in cls_name:
+		base_cls = "Luyện Đan"
+	return TA_TU_WEAPON_CONFIGS.get("%s|%s" % [base_cls, gender_tag], TA_TU_WEAPON_CONFIGS["Kiếm Tu|nam"])
+
 func _attach_arena_weapon() -> void:
 	if not is_arena_opponent:
 		return
 	if is_instance_valid(arena_weapon_node):
 		arena_weapon_node.queue_free()
 		arena_weapon_node = null
-	var weapon_path: String = "res://player/thanh_van_kiem_weapon.tscn"
-	match arena_class_name:
-		"Kiếm Tu": weapon_path = "res://player/thanh_van_kiem_weapon.tscn"
-		"Thể Tu": weapon_path = "res://player/than_con_weapon.tscn"
-		"Luyện Khí": weapon_path = "res://player/than_bua_weapon.tscn"
-		"Pháp Tu", "Trận Pháp", "Luyện Đan": weapon_path = "res://player/phat_tran_weapon.tscn"
+	var w_cfg: Dictionary = _get_cultivator_weapon_config(arena_class_name, _loaded_model_path)
+	var weapon_path: String = str(w_cfg.get("scene", "res://player/thanh_van_kiem_weapon.tscn"))
 	if not ResourceLoader.exists(weapon_path):
 		return
 	var packed := load(weapon_path) as PackedScene
@@ -328,23 +356,32 @@ func _attach_arena_weapon() -> void:
 	var w_inst := packed.instantiate() as Node3D
 	if not w_inst:
 		return
-	var skel: Skeleton3D = find_child("Skeleton3D", true, false) as Skeleton3D
+	var skel: Skeleton3D = _find_skeleton(model_node) if is_instance_valid(model_node) else (find_child("Skeleton3D", true, false) as Skeleton3D)
 	var attach_parent: Node3D = self
 	if skel:
-		var bone_name := ""
-		for cand in ["RightHand", "mixamorig_RightHand", "mixamorig:RightHand", "hand_r", "Hand.R"]:
-			if skel.find_bone(cand) >= 0:
-				bone_name = cand
+		var old_ba := skel.get_node_or_null("ArenaWeaponAttachment")
+		if old_ba:
+			skel.remove_child(old_ba)
+			old_ba.queue_free()
+		var bone_idx: int = -1
+		for cand in ["mixamorig_RightHand", "mixamorig:RightHand", "RightHand", "hand_r", "Hand.R"]:
+			bone_idx = skel.find_bone(cand)
+			if bone_idx >= 0:
 				break
-		if not bone_name.is_empty():
+		if bone_idx >= 0:
 			var ba := BoneAttachment3D.new()
 			ba.name = "ArenaWeaponAttachment"
-			ba.bone_name = bone_name
+			ba.bone_name = skel.get_bone_name(bone_idx)
+			ba.bone_idx = bone_idx
 			skel.add_child(ba)
 			attach_parent = ba
 	attach_parent.add_child(w_inst)
 	if attach_parent == self:
 		w_inst.position = Vector3(0.45, 1.05, 0.35)
+	else:
+		w_inst.position = w_cfg.get("pos", Vector3.ZERO)
+		w_inst.rotation_degrees = w_cfg.get("rot", Vector3.ZERO)
+		w_inst.scale = w_cfg.get("scale", Vector3.ONE)
 	arena_weapon_node = w_inst
 
 func _setup_king_aura() -> void:
@@ -515,15 +552,21 @@ func _setup_monster_model() -> void:
 			if is_ta_tu:
 				var skel_w := _find_skeleton(inst)
 				if skel_w:
-					ta_tu_weapon_node = _attach_ta_tu_weapon(skel_w, path)
+					ta_tu_weapon_node = _attach_ta_tu_weapon(skel_w, path, arena_class_name)
 				OutfitDye3D.apply_outfit_dye(inst, path, ta_tu_dye_index, ta_tu_weapon_node)
 				demonic_cloud_node = SkillVFX3D.create_demonic_cloud_mount(realm_tier)
 				add_child(demonic_cloud_node)
+			elif is_arena_opponent:
+				OutfitDye3D.apply_outfit_dye(inst, path, arena_dye_index, arena_weapon_node)
 
 		_setup_animations()
 		_play_anim("idle")
 
-func _attach_ta_tu_weapon(skel_t: Skeleton3D, model_path: String) -> Node3D:
+func _attach_ta_tu_weapon(skel_t: Skeleton3D, model_path: String, cls_name: String = "") -> Node3D:
+	var old_ba := skel_t.get_node_or_null("TaTuWeaponAttachment")
+	if old_ba:
+		skel_t.remove_child(old_ba)
+		old_ba.queue_free()
 	var bone_idx := skel_t.find_bone("mixamorig_RightHand")
 	if bone_idx == -1:
 		bone_idx = skel_t.find_bone("mixamorig:RightHand")
@@ -537,7 +580,8 @@ func _attach_ta_tu_weapon(skel_t: Skeleton3D, model_path: String) -> Node3D:
 	attach.bone_idx = bone_idx
 	skel_t.add_child(attach)
 
-	var w_cfg: Dictionary = TA_TU_WEAPON_CONFIGS.get(model_path, TA_TU_WEAPON_CONFIGS["res://assets_3d/kiem_tu_nam.glb"])
+	var eff_cls: String = cls_name if not cls_name.is_empty() else arena_class_name
+	var w_cfg: Dictionary = _get_cultivator_weapon_config(eff_cls, model_path)
 	var w_path: String = str(w_cfg.get("scene", "res://player/thanh_van_kiem_weapon.tscn"))
 	if not ResourceLoader.exists(w_path):
 		return null

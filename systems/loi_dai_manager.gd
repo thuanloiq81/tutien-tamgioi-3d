@@ -240,6 +240,7 @@ func _generate_top100_leaderboard() -> void:
 			entry["class"] = str(snap.get("class", cls))
 			entry["character_class"] = str(snap.get("character_class", entry["class"]))
 			entry["model_path"] = str(snap.get("model_path", ""))
+			entry["outfit_dye_index"] = int(snap.get("outfit_dye_index", -1))
 			entry["realm_index"] = int(snap.get("realm_index", r_idx))
 			entry["sub_layer"] = int(snap.get("sub_layer", sub_l))
 			entry["realm_text"] = str(snap.get("realm_text", entry["realm_text"]))
@@ -440,12 +441,15 @@ func _capture_player_combat_snapshot(player3d: Node3D, rank_num: int) -> Diction
 	var snap_def: int = maxi(5, int(player3d.call("get_total_def")) if (is_instance_valid(player3d) and player3d.has_method("get_total_def")) else 12)
 	var snap_spd: float = snappedf(float(player3d.call("get_total_atk_speed")) if (is_instance_valid(player3d) and player3d.has_method("get_total_atk_speed")) else 1.0, 0.01)
 
+	var snap_dye: int = int(player3d.get("outfit_dye_index")) if (is_instance_valid(player3d) and player3d.get("outfit_dye_index") != null) else Global.outfit_dye_index
+
 	return {
 		"rank": rank_num,
 		"is_player_snapshot": true,
 		"holder_name": Global.player_name if not Global.player_name.is_empty() else "Đạo Hữu",
 		"class": base_cls,
 		"character_class": char_cls_full,
+		"outfit_dye_index": snap_dye,
 		"realm_index": r_idx,
 		"sub_layer": sub_l,
 		"realm_text": "%s Tầng %d" % [REALMS[r_idx], sub_l],

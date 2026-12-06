@@ -40,6 +40,9 @@ var unlocked_mounts: Array[String] = []
 var mount_upgrade_levels: Dictionary = {}
 var active_mount_id: String = "" # "" = Đám Mây mặc định, hoặc id 1 trong 12 loài thú
 var active_companion_pet_id: String = "" # Linh sủng đang triệu hồi trợ chiến bên cạnh
+var unlocked_outfits: Array = []
+var active_outfit_id: String = ""
+var outfit_dye_index: int = -1 # -1 = chưa tự chọn màu riêng (dùng màu mặc định của hệ phái)
 
 func is_pk_allowed_here() -> bool:
 	return not is_in_safe_zone
@@ -711,6 +714,15 @@ func format_currency_breakdown(base_amount: int) -> String:
 	if ha > 0 or res.is_empty(): res += "%d Hạ" % ha
 	return res.strip_edges()
 
+func show_announcement(text: String, color: Color = Color.WHITE) -> void:
+	var tree := get_tree()
+	if tree:
+		var p := tree.get_first_node_in_group("player")
+		if is_instance_valid(p) and p.has_method("show_floating_text"):
+			var pos: Variant = p.global_position + Vector3(0.0, 2.2, 0.0) if p is Node3D else p.global_position
+			p.call("show_floating_text", pos, text, color)
+	print("[Announcement] ", text)
+
 func _notify_character_ui_refresh() -> void:
 	var tree := get_tree()
 	if not tree or not tree.current_scene:
@@ -723,6 +735,67 @@ func _notify_character_ui_refresh() -> void:
 			ui.refresh_inventory_ui()
 		elif ui.has_method("refresh_ui"):
 			ui.refresh_ui()
+		if ui.has_method("_refresh_outfit_section"):
+			ui.call("_refresh_outfit_section")
+
+const ONLINE_CACHE_FILE: String = "user://online_cache_save.json"
+
+# Lưu đệm an toàn cục bộ (chỉ dùng làm bản đệm hiển thị/khôi phục tùy chọn ngoại trang, không ghi đè tiền tệ trên Server)
+func save_online_cache() -> bool:
+	var payload: Dictionary = export_save_data()
+	payload["cached_at_unix"] = int(Time.get_unix_time_from_system())
+	var json_txt: String = JSON.stringify(payload)
+	var tmp_path: String = ONLINE_CACHE_FILE + ".tmp"
+	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
+	if not f:
+		f = FileAccess.open(ONLINE_CACHE_FILE, FileAccess.WRITE)
+		if not f:
+			return false
+		f.store_string(json_txt)
+		f.close()
+		return true
+	f.store_string(json_txt)
+	f.close()
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp_path), ProjectSettings.globalize_path(ONLINE_CACHE_FILE))
+	if err != OK:
+		var f2 := FileAccess.open(ONLINE_CACHE_FILE, FileAccess.WRITE)
+		if f2:
+			f2.store_string(json_txt)
+			f2.close()
+	return true
+
+func load_online_cache() -> Dictionary:
+	if not FileAccess.file_exists(ONLINE_CACHE_FILE):
+		return {}
+	var f := FileAccess.open(ONLINE_CACHE_FILE, FileAccess.READ)
+	if not f:
+		return {}
+	var raw: String = f.get_as_text()
+	f.close()
+	if raw.strip_edges().is_empty():
+		return {}
+	var parsed = JSON.parse_string(raw)
+	if parsed is Dictionary:
+		return parsed as Dictionary
+	return {}
+
+# Khôi phục an toàn tùy chọn hình ảnh cục bộ (KHÔNG bao giờ tin/khôi phục tien_ngoc hay ngoại trang chưa sở hữu từ cache)
+func restore_visual_preferences_from_cache() -> bool:
+	var cache: Dictionary = load_online_cache()
+	if cache.is_empty():
+		return false
+	var changed: bool = false
+	if outfit_dye_index < 0 and cache.has("outfit_dye_index"):
+		var cached_dye: int = int(cache.get("outfit_dye_index", -1))
+		if cached_dye >= 0 and cached_dye < OutfitDye3D.OUTFIT_PRESETS.size():
+			outfit_dye_index = cached_dye
+			changed = true
+	if active_outfit_id.is_empty() and cache.has("active_outfit_id"):
+		var cached_oid: String = str(cache.get("active_outfit_id", ""))
+		if cached_oid == "default" or (not cached_oid.is_empty() and (cached_oid in unlocked_outfits)):
+			active_outfit_id = cached_oid
+			changed = true
+	return changed
 
 func export_save_data() -> Dictionary:
 	return {
@@ -771,6 +844,9 @@ func export_save_data() -> Dictionary:
 			"levels": mount_upgrade_levels.duplicate(true),
 			"active": active_mount_id
 		},
+		"unlocked_outfits": unlocked_outfits.duplicate(),
+		"active_outfit_id": active_outfit_id,
+		"outfit_dye_index": outfit_dye_index,
 		"current_bi_canh_realm": current_bi_canh_realm
 	}
 
@@ -850,6 +926,19 @@ func import_save_data(data: Dictionary) -> void:
 		if lv_dict is Dictionary:
 			mount_upgrade_levels = lv_dict.duplicate(true)
 		active_mount_id = str(md.get("active", ""))
+	unlocked_outfits.clear()
+	var u_outfits = data.get("unlocked_outfits", [])
+	if u_outfits is Array:
+		for oid in u_outfits:
+			var s_oid := str(oid)
+			if not s_oid.is_empty() and not (s_oid in unlocked_outfits):
+				unlocked_outfits.append(s_oid)
+	var raw_active_oid: String = str(data.get("active_outfit_id", ""))
+	if raw_active_oid.is_empty() or raw_active_oid == "default" or (raw_active_oid in unlocked_outfits):
+		active_outfit_id = raw_active_oid
+	else:
+		active_outfit_id = ""
+	outfit_dye_index = clampi(int(data.get("outfit_dye_index", -1)), -1, OutfitDye3D.OUTFIT_PRESETS.size() - 1)
 
 	var qm = get_node_or_null("/root/QuestManager")
 	if qm and qm.has_method("reload_quest_data"):

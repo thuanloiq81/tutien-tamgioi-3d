@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="game2D"
+config/name="game3D"
 run/main_scene="res://world/maps/map_tien_thanh.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/max_fps=60

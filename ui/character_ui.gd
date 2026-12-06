@@ -32,6 +32,19 @@ var class_buttons: Dictionary = {}
 
 var current_inventory_filter: String = "Tất cả"
 var filter_buttons: Dictionary = {}
+var is_outfit_tab_active: bool = false
+var btn_outfit_tab: Button = null
+var outfit_section: PanelContainer = null
+var outfit_dye_buttons: Array[Button] = []
+var outfit_list_box: VBoxContainer = null
+var outfit_jade_label: Label = null
+var outfit_feedback_label: Label = null
+
+const OUTFIT_CATALOG: Array[Dictionary] = [
+	{"id": "default", "name": "Y Phục Môn Phái (Mặc Định)", "cost": 0},
+	{"id": "long_phung_hoang_y", "name": "Long Phụng Hoàng Y", "cost": 500},
+	{"id": "thien_ma_chien_bao", "name": "Thiên Ma Chiến Bào", "cost": 1000}
+]
 
 var discard_popup: PanelContainer = null
 var discard_title_label: Label = null
@@ -99,10 +112,12 @@ func _ready() -> void:
 	setup_equipment_section()
 	setup_inventory_header_and_filters()
 	setup_inventory_slots()
+	setup_outfit_section()
 	setup_class_and_craft_section()
 	setup_discard_popup()
 	setup_item_detail_popup()
 	setup_cong_phap_cultivation_popup()
+	_connect_outfit_network_signals()
 	refresh_inventory_ui.call_deferred()
 
 # TẠO STYLE VIỀN VÀNG & NỀN SÁNG CHO CÁC Ô KHO ĐỒ VÀ Ô TRANG BỊ
@@ -262,14 +277,14 @@ func setup_inventory_header_and_filters() -> void:
 		header_box = HBoxContainer.new()
 		header_box.name = "InventoryHeaderBox"
 		header_box.position = Vector2(470, 35)
-		header_box.add_theme_constant_override("separation", 5)
+		header_box.add_theme_constant_override("separation", 4)
 		panel.add_child(header_box)
 	
 	var filters = ["Tất cả", "Trang bị", "Đan dược", "Nguyên liệu"]
 	for f_name in filters:
 		var f_btn = Button.new()
 		f_btn.text = f_name
-		f_btn.custom_minimum_size = Vector2(68, 28)
+		f_btn.custom_minimum_size = Vector2(58, 28)
 		f_btn.add_theme_font_size_override("font_size", 10)
 		_apply_gold_slot_style(f_btn, false)
 		var captured = f_name
@@ -279,20 +294,36 @@ func setup_inventory_header_and_filters() -> void:
 		
 	var btn_sort = Button.new()
 	btn_sort.text = "Sắp Xếp"
-	btn_sort.custom_minimum_size = Vector2(72, 28)
+	btn_sort.custom_minimum_size = Vector2(60, 28)
 	btn_sort.add_theme_font_size_override("font_size", 10)
 	btn_sort.modulate = Color(0.45, 1.0, 0.75)
 	_apply_gold_slot_style(btn_sort, false)
 	btn_sort.pressed.connect(sort_inventory)
 	header_box.add_child(btn_sort)
 
+	btn_outfit_tab = Button.new()
+	btn_outfit_tab.name = "BtnOutfitTab"
+	btn_outfit_tab.text = "Ngoại Trang"
+	btn_outfit_tab.custom_minimum_size = Vector2(76, 28)
+	btn_outfit_tab.add_theme_font_size_override("font_size", 10)
+	_apply_gold_slot_style(btn_outfit_tab, false)
+	btn_outfit_tab.pressed.connect(_on_outfit_tab_pressed)
+	header_box.add_child(btn_outfit_tab)
+
 func _set_inventory_filter(filter_name: String) -> void:
 	GameSFX.play("equip", -7.0)
+	is_outfit_tab_active = false
 	current_inventory_filter = filter_name
 	for f_name in filter_buttons.keys():
 		var btn = filter_buttons[f_name] as Button
 		if btn:
 			btn.modulate = Color(1.0, 0.85, 0.25) if f_name == current_inventory_filter else Color.WHITE
+	if is_instance_valid(btn_outfit_tab):
+		btn_outfit_tab.modulate = Color.WHITE
+	if is_instance_valid(outfit_section):
+		outfit_section.visible = false
+	if is_instance_valid(inventory_grid):
+		inventory_grid.visible = true
 	refresh_inventory_ui()
 
 func sort_inventory() -> void:
@@ -1512,3 +1543,329 @@ func breakthrough_active_cong_phap() -> Dictionary:
 	update_player_info()
 	refresh_cong_phap_popup()
 	return {"success": true, "tier": tier + 1}
+
+
+func _on_outfit_tab_pressed() -> void:
+	GameSFX.play("equip", -7.0)
+	is_outfit_tab_active = true
+	for f_name in filter_buttons.keys():
+		var btn := filter_buttons[f_name] as Button
+		if btn:
+			btn.modulate = Color.WHITE
+	if is_instance_valid(btn_outfit_tab):
+		btn_outfit_tab.modulate = Color(1.0, 0.85, 0.25)
+	if is_instance_valid(inventory_grid):
+		inventory_grid.visible = false
+	if is_instance_valid(outfit_section):
+		outfit_section.visible = true
+	_refresh_outfit_section()
+
+
+func setup_outfit_section() -> void:
+	outfit_section = panel.get_node_or_null("OutfitSection") as PanelContainer
+	if is_instance_valid(outfit_section):
+		return
+
+	outfit_section = PanelContainer.new()
+	outfit_section.name = "OutfitSection"
+	outfit_section.position = Vector2(470, 75)
+	outfit_section.size = Vector2(420, 416)
+	outfit_section.custom_minimum_size = Vector2(420, 416)
+	outfit_section.visible = false
+	outfit_section.clip_contents = true
+	outfit_section.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_DIM, UITheme.BG_INK_DARK, 2, 8, 8))
+	panel.add_child(outfit_section)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outfit_section.add_child(scroll)
+
+	var root_vbox := VBoxContainer.new()
+	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vbox.add_theme_constant_override("separation", 8)
+	scroll.add_child(root_vbox)
+
+	# --- Phần 1: Nhuộm Màu Trang Phục ---
+	var dye_title := Label.new()
+	dye_title.text = "✦ Nhuộm Màu Trang Phục"
+	dye_title.add_theme_font_size_override("font_size", 13)
+	dye_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	root_vbox.add_child(dye_title)
+
+	var dye_grid := GridContainer.new()
+	dye_grid.columns = 4
+	dye_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dye_grid.add_theme_constant_override("h_separation", 6)
+	dye_grid.add_theme_constant_override("v_separation", 6)
+	root_vbox.add_child(dye_grid)
+
+	outfit_dye_buttons.clear()
+	var dye_count: int = OutfitDye3D.OUTFIT_PRESETS.size()
+	for i in range(dye_count):
+		var preset: Dictionary = OutfitDye3D.OUTFIT_PRESETS[i]
+		var preset_name: String = str(preset.get("name", "Màu %d" % i))
+		var col_main: Color = preset.get("main", Color.WHITE)
+
+		var d_btn := Button.new()
+		d_btn.text = preset_name
+		d_btn.tooltip_text = preset_name
+		d_btn.custom_minimum_size = Vector2(92, 34)
+		d_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		d_btn.clip_text = true
+		d_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		d_btn.add_theme_font_size_override("font_size", 10)
+		_apply_gold_slot_style(d_btn, false)
+		d_btn.self_modulate = Color(
+			lerpf(0.72, col_main.r, 0.55),
+			lerpf(0.72, col_main.g, 0.55),
+			lerpf(0.72, col_main.b, 0.55),
+			1.0
+		)
+		var captured_idx: int = i
+		d_btn.pressed.connect(func(): _on_dye_preset_pressed(captured_idx))
+		dye_grid.add_child(d_btn)
+		outfit_dye_buttons.append(d_btn)
+
+	# --- Phần 2: Danh Sách Ngoại Trang ---
+	var outfit_header := HBoxContainer.new()
+	outfit_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(outfit_header)
+
+	var outfit_title := Label.new()
+	outfit_title.text = "✦ Danh Sách Ngoại Trang"
+	outfit_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outfit_title.add_theme_font_size_override("font_size", 13)
+	outfit_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	outfit_header.add_child(outfit_title)
+
+	outfit_jade_label = Label.new()
+	outfit_jade_label.text = "Tiên Ngọc: 0"
+	outfit_jade_label.add_theme_font_size_override("font_size", 11)
+	outfit_jade_label.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
+	outfit_header.add_child(outfit_jade_label)
+
+	outfit_list_box = VBoxContainer.new()
+	outfit_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outfit_list_box.add_theme_constant_override("separation", 6)
+	root_vbox.add_child(outfit_list_box)
+
+	# --- Phần 3: Nút nhận ngọc quảng cáo (móc nối AdMob SDK & xác thực Server) ---
+	var ad_btn := Button.new()
+	ad_btn.text = "Xem Quảng Cáo (+%d Tiên Ngọc)" % OnlineSystemsManager.AD_REWARD_TIEN_NGOC
+	ad_btn.custom_minimum_size = Vector2(0, 32)
+	ad_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ad_btn.add_theme_font_size_override("font_size", 11)
+	ad_btn.modulate = Color(0.55, 1.0, 0.72)
+	_apply_gold_slot_style(ad_btn, true)
+	ad_btn.pressed.connect(_on_watch_ad_jade_pressed)
+	root_vbox.add_child(ad_btn)
+
+	outfit_feedback_label = Label.new()
+	outfit_feedback_label.text = ""
+	outfit_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	outfit_feedback_label.add_theme_font_size_override("font_size", 11)
+	outfit_feedback_label.add_theme_color_override("font_color", Color(0.75, 0.95, 1.0))
+	root_vbox.add_child(outfit_feedback_label)
+
+
+func _refresh_outfit_section() -> void:
+	if not is_instance_valid(outfit_section):
+		return
+	if not is_instance_valid(player):
+		find_player()
+
+	var cur_dye: int = int(player.get("outfit_dye_index")) if is_instance_valid(player) and player.get("outfit_dye_index") != null else 0
+	for i in range(outfit_dye_buttons.size()):
+		var d_btn := outfit_dye_buttons[i]
+		if is_instance_valid(d_btn):
+			var preset: Dictionary = OutfitDye3D.OUTFIT_PRESETS[i]
+			var col_main: Color = preset.get("main", Color.WHITE)
+			if i == cur_dye:
+				d_btn.modulate = Color(1.15, 1.05, 0.65)
+			else:
+				d_btn.modulate = Color.WHITE
+			d_btn.self_modulate = Color(
+				lerpf(0.72, col_main.r, 0.55),
+				lerpf(0.72, col_main.g, 0.55),
+				lerpf(0.72, col_main.b, 0.55),
+				1.0
+			)
+
+	if is_instance_valid(outfit_jade_label):
+		outfit_jade_label.text = "Tiên Ngọc: %d" % Global.tien_ngoc
+
+	if is_instance_valid(outfit_list_box):
+		for child in outfit_list_box.get_children():
+			outfit_list_box.remove_child(child)
+			child.queue_free()
+
+		var active_id: String = Global.active_outfit_id
+		if active_id.is_empty():
+			active_id = "default"
+
+		for entry in OUTFIT_CATALOG:
+			var oid: String = str(entry.get("id", ""))
+			var oname: String = str(entry.get("name", oid))
+			var ocost: int = int(entry.get("cost", 0))
+			var is_owned: bool = (oid == "default") or (oid in Global.unlocked_outfits)
+			var is_active: bool = (active_id == oid)
+
+			var row := PanelContainer.new()
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_DIM, Color(0.10, 0.14, 0.22, 0.90), 1, 6, 6))
+			outfit_list_box.add_child(row)
+
+			var hbox := HBoxContainer.new()
+			hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hbox.add_theme_constant_override("separation", 8)
+			row.add_child(hbox)
+
+			var info_lbl := Label.new()
+			info_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info_lbl.add_theme_font_size_override("font_size", 11)
+			if is_active:
+				info_lbl.text = "%s\n[Đang mặc]" % oname
+				info_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.72))
+			elif is_owned:
+				info_lbl.text = "%s\n[Đã sở hữu]" % oname
+				info_lbl.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0))
+			else:
+				info_lbl.text = "%s\n[Giá: %d Tiên Ngọc]" % [oname, ocost]
+				info_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+			hbox.add_child(info_lbl)
+
+			var act_btn := Button.new()
+			act_btn.custom_minimum_size = Vector2(126, 30)
+			act_btn.add_theme_font_size_override("font_size", 10)
+			_apply_gold_slot_style(act_btn, is_owned)
+
+			if is_owned:
+				if is_active:
+					act_btn.text = "Đang Mặc"
+					act_btn.disabled = true
+				else:
+					act_btn.text = "Trang Bị"
+					var cap_id: String = oid
+					var cap_name: String = oname
+					act_btn.pressed.connect(func(): _on_equip_outfit_pressed(cap_id, cap_name))
+			else:
+				act_btn.text = "Mở Khóa (%d Ngọc)" % ocost
+				var cap_id: String = oid
+				var cap_name: String = oname
+				var cap_cost: int = ocost
+				act_btn.pressed.connect(func(): _on_unlock_outfit_pressed(cap_id, cap_name, cap_cost))
+
+			hbox.add_child(act_btn)
+
+
+func _connect_outfit_network_signals() -> void:
+	var nm := get_node_or_null("/root/NetworkManager")
+	if not nm:
+		return
+	if nm.has_signal("outfit_action_result") and not nm.outfit_action_result.is_connected(_on_server_outfit_action_result):
+		nm.outfit_action_result.connect(_on_server_outfit_action_result)
+	if nm.has_signal("ad_reward_result") and not nm.ad_reward_result.is_connected(_on_server_ad_reward_result):
+		nm.ad_reward_result.connect(_on_server_ad_reward_result)
+
+func _on_server_outfit_action_result(success: bool, msg: String, _ngoc: int, _unlocked: Array) -> void:
+	if success:
+		GameSFX.play("craft", -3.0)
+	if is_instance_valid(outfit_feedback_label):
+		outfit_feedback_label.text = msg
+		outfit_feedback_label.add_theme_color_override("font_color", Color.GREEN if success else Color.RED)
+	_refresh_outfit_section()
+
+func _on_server_ad_reward_result(success: bool, msg: String, _ngoc: int, _claims: int) -> void:
+	if is_instance_valid(outfit_feedback_label):
+		outfit_feedback_label.text = msg
+		outfit_feedback_label.add_theme_color_override("font_color", Color.GREEN if success else Color.RED)
+	_refresh_outfit_section()
+
+func _on_dye_preset_pressed(idx: int) -> void:
+	if not is_instance_valid(player):
+		find_player()
+	if idx < 0 or idx >= OutfitDye3D.OUTFIT_PRESETS.size():
+		return
+	var preset_name: String = str(OutfitDye3D.OUTFIT_PRESETS[idx].get("name", ""))
+	Global.outfit_dye_index = idx
+	if is_instance_valid(player):
+		player.set("outfit_dye_index", idx)
+	Global.save_online_cache()
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("schedule_sync_player_snapshot"):
+		nm.call("schedule_sync_player_snapshot", false)
+	GameSFX.play("equip", -5.0)
+	Global.show_announcement("Đã nhuộm: " + preset_name, Color.CYAN)
+	if is_instance_valid(outfit_feedback_label):
+		outfit_feedback_label.text = "Đã nhuộm: " + preset_name
+		outfit_feedback_label.add_theme_color_override("font_color", Color.CYAN)
+	_refresh_outfit_section()
+
+
+func _on_equip_outfit_pressed(outfit_id: String, outfit_name: String) -> void:
+	if not is_instance_valid(player):
+		find_player()
+	if outfit_id != "default" and not (outfit_id in Global.unlocked_outfits):
+		Global.show_announcement("Bạn chưa sở hữu ngoại trang này!", Color.RED)
+		return
+	Global.active_outfit_id = outfit_id
+	Global.save_online_cache()
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("schedule_sync_player_snapshot"):
+		nm.call("schedule_sync_player_snapshot", false)
+	var equipped_ok: bool = false
+	if is_instance_valid(player) and player.has_method("equip_outfit_3d"):
+		equipped_ok = bool(player.call("equip_outfit_3d", outfit_id))
+	GameSFX.play("equip", -4.0)
+	if not equipped_ok and outfit_id != "default":
+		var wait_msg: String = "Đã chọn ngoại trang (chờ nạp model 3D)"
+		Global.show_announcement(wait_msg, Color(1.0, 0.85, 0.35))
+		if is_instance_valid(outfit_feedback_label):
+			outfit_feedback_label.text = wait_msg
+			outfit_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	else:
+		var ok_msg: String = "Đã trang bị: " + outfit_name
+		Global.show_announcement(ok_msg, Color.CYAN)
+		if is_instance_valid(outfit_feedback_label):
+			outfit_feedback_label.text = ok_msg
+			outfit_feedback_label.add_theme_color_override("font_color", Color.CYAN)
+	_refresh_outfit_section()
+
+
+func _on_unlock_outfit_pressed(outfit_id: String, outfit_name: String, cost: int) -> void:
+	if Global.tien_ngoc < cost:
+		var err_msg: String = "Không đủ Tiên Ngọc!"
+		Global.show_announcement(err_msg, Color.RED)
+		if is_instance_valid(outfit_feedback_label):
+			outfit_feedback_label.text = err_msg
+			outfit_feedback_label.add_theme_color_override("font_color", Color.RED)
+		return
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and Global.get_meta("has_authenticated", false):
+		# Gửi yêu cầu xác thực mở khóa lên Server (tránh client tự trừ/mở khóa cục bộ)
+		if nm.has_method("request_unlock_outfit") and nm.call("request_unlock_outfit", outfit_id) == true:
+			var wait_msg: String = "⏳ Đang gửi yêu cầu mở khóa [%s] lên Server..." % outfit_name
+			if is_instance_valid(outfit_feedback_label):
+				outfit_feedback_label.text = wait_msg
+				outfit_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+			return
+	var off_msg: String = "❌ Cần kết nối Server Online để mở khóa Ngoại Trang!"
+	Global.show_announcement(off_msg, Color.RED)
+	if is_instance_valid(outfit_feedback_label):
+		outfit_feedback_label.text = off_msg
+		outfit_feedback_label.add_theme_color_override("font_color", Color.RED)
+
+
+func _on_watch_ad_jade_pressed() -> void:
+	# TODO: Móc nối AdMob Rewarded Video SDK tại đây — sau khi xem xong mới gọi claim_ad_reward_tien_ngoc()
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	var msg: String = "❌ Không tìm thấy OnlineSystemsManager!"
+	if osm and osm.has_method("claim_ad_reward_tien_ngoc"):
+		msg = str(osm.call("claim_ad_reward_tien_ngoc"))
+	if is_instance_valid(outfit_feedback_label):
+		outfit_feedback_label.text = msg
+		outfit_feedback_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0) if msg.begins_with("⏳") else Color.RED)
+	Global.show_announcement(msg, Color(0.55, 0.92, 1.0) if msg.begins_with("⏳") else Color.RED)
+	_refresh_outfit_section()

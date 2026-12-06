@@ -29,6 +29,29 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	{"name": "8. Tuyết Ngân Thánh Y (Bạch Kim)",   "main": Color(0.96, 0.98, 1.00), "sub": Color(0.15, 0.24, 0.44), "trim": Color(0.35, 0.90, 1.00), "enabled": true},
 ]
 
+# Màu nhuộm mặc định đặc trưng theo từng Hệ Phái (tách biệt rõ 6 hệ trên 2 model chuẩn 66 bone)
+const CLASS_DEFAULT_DYE: Dictionary = {
+	"Kiếm Tu": 8,    # 8. Tuyết Ngân Thánh Y (Bạch Kim)
+	"Pháp Tu": 3,    # 3. Hàn Băng Tiên Y (Xanh Băng)
+	"Thể Tu": 1,     # 1. Xích Diễm Thần Bào (Đỏ Rực)
+	"Luyện Khí": 2,  # 2. Hoàng Kim Đế Y (Vàng Ròng)
+	"Luyện Đan": 5,  # 5. Bích Ngọc Thanh Sam (Xanh Lục)
+	"Trận Pháp": 4,  # 4. Tử Cực Huyền Bào (Tím Huyền)
+}
+
+static func get_class_default_dye(cls_name: String) -> int:
+	if "Trận" in cls_name:
+		return CLASS_DEFAULT_DYE["Trận Pháp"]
+	if "Pháp" in cls_name:
+		return CLASS_DEFAULT_DYE["Pháp Tu"]
+	if "Thể" in cls_name:
+		return CLASS_DEFAULT_DYE["Thể Tu"]
+	if "Khí" in cls_name:
+		return CLASS_DEFAULT_DYE["Luyện Khí"]
+	if "Đan" in cls_name:
+		return CLASS_DEFAULT_DYE["Luyện Đan"]
+	return CLASS_DEFAULT_DYE["Kiếm Tu"]
+
 static var _dye_shader: Shader = null
 
 static func _ensure_shader() -> void:
@@ -42,10 +65,11 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
-uniform sampler2D mask_tex : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform sampler2D mask_tex : hint_default_black, filter_linear, repeat_disable;
 
 uniform bool has_normal = false;
 uniform bool has_orm = false;
+uniform bool protect_skin = true;
 uniform float dye_strength : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 main_color : source_color = vec4(1.0);
 uniform vec4 sub_color : source_color = vec4(1.0);
@@ -53,12 +77,33 @@ uniform vec4 trim_color : source_color = vec4(1.0, 0.85, 0.35, 1.0);
 uniform float base_roughness = 0.85;
 uniform float base_metallic = 0.0;
 
+vec3 _rgb2hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	float e = 1.0e-10;
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+}
+
 void fragment() {
 	vec4 base = texture(albedo_tex, UV);
 	vec3 m = texture(mask_tex, UV).rgb;
 	vec3 final_col = base.rgb;
 
 	if (dye_strength > 0.01) {
+		float skin_guard = 1.0;
+		if (protect_skin) {
+			vec3 hsv = _rgb2hsv(base.rgb);
+			// Bảo vệ lớp 2 cho vùng da người (tông đào/be sáng R > G > B) khỏi lem viền nén VRAM/UV
+			float is_peach_hue = step(0.010, hsv.x) * (1.0 - step(0.108, hsv.x));
+			float is_skin_sat  = smoothstep(0.08, 0.14, hsv.y) * (1.0 - smoothstep(0.46, 0.56, hsv.y));
+			float is_skin_val  = smoothstep(0.42, 0.52, hsv.z);
+			float is_rgb_skin  = step(base.g, base.r) * step(base.b, base.g + 0.02);
+			float skin_factor  = clamp(is_peach_hue * is_skin_sat * is_skin_val * is_rgb_skin, 0.0, 1.0);
+			skin_guard = 1.0 - skin_factor;
+		}
+
 		float lum = dot(base.rgb, vec3(0.299, 0.587, 0.114));
 		// Cân bằng sáng thích ứng: dù vải gốc tối (0.15) hay trắng (0.85) vẫn lên màu rực rỡ & giữ trọn nếp gấp!
 		float shade_main = clamp(mix(0.64, 1.24, smoothstep(0.05, 0.78, lum)) + (lum - 0.38) * 0.28, 0.22, 1.38);
@@ -69,9 +114,10 @@ void fragment() {
 		vec3 dyed_sub  = sub_color.rgb  * shade_sub;
 		vec3 dyed_trim = trim_color.rgb * shade_trim;
 
-		float w_main = clamp(m.r, 0.0, 1.0);
-		float w_sub  = clamp(m.g * 0.90, 0.0, 1.0);
-		float w_trim = clamp(m.b * 0.94, 0.0, 1.0);
+		// Cắt viền mờ (< 0.18) do nội suy bilinear / nén texture để không lem sang biên da
+		float w_main = smoothstep(0.18, 0.55, m.r) * skin_guard;
+		float w_sub  = smoothstep(0.18, 0.55, m.g) * 0.90 * skin_guard;
+		float w_trim = smoothstep(0.18, 0.55, m.b) * 0.94 * skin_guard;
 
 		vec3 target_col = final_col;
 		target_col = mix(target_col, dyed_main, w_main);
