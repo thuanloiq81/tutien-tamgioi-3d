@@ -28,6 +28,7 @@ func _ready() -> void:
 	current_world_realm = Global.current_bi_canh_realm if not Global.current_bi_canh_realm.is_empty() else "Hạ Giới"
 	_build_3d_portal_visuals()
 	_build_portal_ui()
+	apply_world_realm_tier.call_deferred(current_world_realm, true)
 
 func _is_current_scene_tien_thanh() -> bool:
 	var sc := get_tree().current_scene if is_inside_tree() else null

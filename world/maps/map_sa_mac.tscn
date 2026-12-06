@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" uid="uid://c3xhn3lfdnicf" path="res://player/Player3D.tscn" id="10_imsk3"]
 [ext_resource type="Script" uid="uid://doh80jfcnc4h1" path="res://player/camera_follow_3d.gd" id="12_2bs8y"]
 [ext_resource type="Script" uid="uid://d4i6460kgopt6" path="res://world/cong_dich_chuyen_3d.gd" id="13_v0iwx"]
-[ext_resource type="Script" uid="uid://b4kpc51nc1akf" path="res://world/mega_island_ecosystem_3d.gd" id="14_m45dd"]
 [ext_resource type="PackedScene" uid="uid://demniltw06vp0" path="res://assets_3d/truyen_tong_tran.glb" id="14_nyskn"]
 [ext_resource type="PackedScene" uid="uid://idschi3g70sg" path="res://ui/character_ui.tscn" id="16_pyqc6"]
 [ext_resource type="Script" uid="uid://dmmft62fjdwwn" path="res://ui/combat_hud_3d.gd" id="26_5kxc4"]
@@ -773,9 +772,6 @@ script = ExtResource("13_v0iwx")
 [node name="PortalModel3D" parent="CongDichChuyen3D" unique_id=586197410 instance=ExtResource("14_nyskn")]
 transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
 
-[node name="MegaIslandEcosystem3D" type="Node3D" parent="." unique_id=1900112242]
-script = ExtResource("14_m45dd")
-single_island_id = "desert"
 
 [node name="CharacterUI" parent="." unique_id=1900112236 instance=ExtResource("16_pyqc6")]
 
