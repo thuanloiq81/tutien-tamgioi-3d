@@ -181,9 +181,12 @@ func _process(delta: float):
 		rotation.y = lerp_angle(rotation.y, default_rotation_y, 3.0 * delta)
 
 func _input(event: InputEvent):
+	if Global.is_hotkey_blocked():
+		return
 	if player_near and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E or event.keycode == KEY_F:
 			open_npc_ui()
+			get_viewport().set_input_as_handled()
 
 func open_npc_ui():
 	var scene = get_tree().current_scene

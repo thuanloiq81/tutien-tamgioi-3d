@@ -98,19 +98,14 @@ func _update_3d_title() -> void:
 func _build_portal_ui() -> void:
 	ui_layer = CanvasLayer.new()
 	ui_layer.name = "Portal3DUILayer"
-	ui_layer.layer = 26
+	ui_layer.layer = 54
 	add_child(ui_layer)
 
 	portal_panel = PanelContainer.new()
-	portal_panel.custom_minimum_size = Vector2(780, 540)
-	portal_panel.set_anchors_preset(Control.PRESET_CENTER)
-	portal_panel.offset_left = -390
-	portal_panel.offset_right = 390
-	portal_panel.offset_top = -270
-	portal_panel.offset_bottom = 270
 	portal_panel.visible = false
-	portal_panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style())
 	ui_layer.add_child(portal_panel)
+	UITheme.apply_ancient_window(portal_panel, Vector2(780, 520))
+	UITheme.ensure_modal_backdrop(ui_layer, portal_panel)
 	Global.register_focusable_ui(ui_layer, portal_panel)
 
 	var vbox := VBoxContainer.new()
@@ -124,14 +119,12 @@ func _build_portal_ui() -> void:
 	var title := Label.new()
 	title.text = "✦ ĐẠI TRUYỀN TỐNG TRẬN — 12 BÍ CẢNH TAM GIỚI ✦"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 16)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	title.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
+	title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 	header.add_child(title)
 
 	var btn_close := Button.new()
-	btn_close.text = "✕"
-	btn_close.custom_minimum_size = Vector2(34, 30)
-	UITheme.apply_gold_button(btn_close, false)
+	UITheme.apply_close_button(btn_close)
 	btn_close.pressed.connect(func(): portal_panel.visible = false)
 	header.add_child(btn_close)
 
@@ -331,12 +324,15 @@ func _process(delta: float) -> void:
 			portal_panel.visible = false
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if portal_panel and portal_panel.visible and event.keycode == KEY_ESCAPE:
 			portal_panel.visible = false
 			get_viewport().set_input_as_handled()
 		elif player_near and event.keycode == KEY_E:
 			open_portal_ui()
+			get_viewport().set_input_as_handled()
 
 func open_portal_ui() -> void:
 	if not portal_panel:

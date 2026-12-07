@@ -17,6 +17,7 @@ enum PKMode { PEACE, GUILD, SLAUGHTER }
 var pk_mode: int = PKMode.PEACE
 var duel_active: bool = false
 var duel_opponent_name: String = ""
+var duel_opponent_peer_id: int = -1
 var duel_wins: int = 0
 var duel_npc: Node = null
 
@@ -167,6 +168,14 @@ func _ready() -> void:
 	apply_settings()
 	if get_tree() and not get_tree().node_added.is_connected(_on_tree_node_added):
 		get_tree().node_added.connect(_on_tree_node_added)
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm:
+		if nm.has_signal("duel_started") and not nm.is_connected("duel_started", begin_pvp_duel):
+			nm.connect("duel_started", begin_pvp_duel)
+		if nm.has_signal("duel_ended") and not nm.is_connected("duel_ended", end_pvp_duel):
+			nm.connect("duel_ended", end_pvp_duel)
+		if nm.has_signal("duel_invite_result") and not nm.is_connected("duel_invite_result", _on_duel_invite_result):
+			nm.connect("duel_invite_result", _on_duel_invite_result)
 	call_deferred("check_all_achievements")
 
 func _on_tree_node_added(node: Node) -> void:
@@ -291,37 +300,119 @@ func get_pk_mode_color() -> Color:
 		PKMode.SLAUGHTER: return Color(1.0, 0.28, 0.28)
 	return Color.WHITE
 
-func start_duel(opponent_name: String) -> String:
+func is_dueling_peer(peer_id: int) -> bool:
+	return duel_active and duel_opponent_peer_id > 0 and duel_opponent_peer_id == peer_id
+
+func is_dueling_node(node: Node) -> bool:
+	if not duel_active or not is_instance_valid(node):
+		return false
+	if is_instance_valid(duel_npc) and node == duel_npc:
+		return true
+	if duel_opponent_peer_id > 0:
+		var pid: Variant = node.get("peer_id")
+		if pid != null and int(pid) == duel_opponent_peer_id:
+			return true
+	return false
+
+func request_duel(opponent_name: String, target_peer_id: int = -1) -> String:
 	if duel_active:
 		return "Bạn đang trong trận Tỷ Thí với %s!" % duel_opponent_name
+	var clean_name := opponent_name.strip_edges()
+	if clean_name.is_empty() and target_peer_id <= 0:
+		return "Không tìm thấy đối thủ để gửi lời mời Tỷ Thí."
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")):
+		var resolved_pid: int = target_peer_id
+		if resolved_pid <= 0 and nm.has_method("find_online_peer_by_name"):
+			resolved_pid = int(nm.call("find_online_peer_by_name", clean_name))
+		nm.call("request_duel_invite", resolved_pid, clean_name)
+		var msg := "⚔ Đã gửi lời mời Tỷ Thí tới %s! Đang chờ đối phương đồng ý..." % (clean_name if not clean_name.is_empty() else "Đạo Hữu")
+		var cs := get_node_or_null("/root/ChatSystem")
+		if cs and cs.has_method("add_system_message"):
+			cs.add_system_message(msg)
+		return msg
+	return "⚠ Cần kết nối Online và chờ đối phương đồng ý lời mời mới được Tỷ Thí!"
+
+func _on_duel_invite_result(_accepted: bool, _peer_name: String, message: String) -> void:
+	if message.is_empty():
+		return
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.has_method("add_system_message"):
+		cs.add_system_message(message)
 	var players := get_tree().get_nodes_in_group("player")
-	if players.is_empty() or not (players[0] is Node3D):
-		return "Không tìm thấy nhân vật!"
-	var p := players[0] as Node3D
-	var monster_scene := load("res://combat/Monster3D.tscn") as PackedScene
-	if not monster_scene:
-		return "Không tải được đối thủ Tỷ Thí."
+	if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("show_floating_text"):
+		players[0].call("show_floating_text", players[0].global_position, message, Color(1.0, 0.72, 0.32))
+
+func begin_pvp_duel(opp_peer_id: int, opp_name: String) -> void:
 	duel_active = true
-	duel_opponent_name = opponent_name
-	var opp := monster_scene.instantiate() as Node3D
-	opp.name = "DuelOpponent3D"
-	var base_hp: int = maxi(180, int(p.get("MAX_HP")) * 2)
-	var base_dmg: int = maxi(10, int(float(Global.realm_index + 1) * 14.0))
-	opp.set("monster_type", "⚔ Tỷ Thí: " + opponent_name)
-	opp.set("max_hp", base_hp)
-	opp.set("attack_damage", base_dmg)
-	opp.set("respawn_time", 99999.0)
-	opp.set("exp_reward", 50)
-	var spawn_pos: Vector3 = p.global_position + Vector3(5.0, 0.2, 0.0)
-	get_tree().current_scene.add_child(opp)
-	opp.global_position = spawn_pos
-	duel_npc = opp
-	opp.tree_exiting.connect(_on_duel_opponent_defeated, CONNECT_ONE_SHOT)
-	duel_state_changed.emit(true, "⚔ Đang Tỷ Thí 1-1 với %s (Không rơi đồ)!" % opponent_name)
+	duel_opponent_peer_id = opp_peer_id
+	duel_opponent_name = opp_name
+	duel_npc = null
+	duel_state_changed.emit(true, "⚔ Đang Tỷ Thí với %s — Dừng tại 10%% HP (Không tử vong)!" % opp_name)
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("announce_world_event"):
-		cs.announce_world_event("⚔ %s đã gửi chiến thư Tỷ Thí 1-1 tới %s! Trận đấu bắt đầu!" % [Global.player_name, opponent_name])
-	return "Trận Tỷ Thí với %s đã bắt đầu ngay trước mặt bạn!" % opponent_name
+		cs.announce_world_event("⚔ Trận Tỷ Thí 1-1 giữa %s và %s đã bắt đầu! (Dừng khi còn 10%% HP)" % [Global.player_name, opp_name])
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and is_instance_valid(players[0]):
+		var p := players[0]
+		if p.has_method("show_floating_text"):
+			p.call("show_floating_text", p.global_position, "⚔ Tỷ Thí với %s BẮT ĐẦU! (Dừng tại 10%% HP)" % opp_name, Color(1.0, 0.84, 0.30))
+		var sc := get_tree().current_scene
+		var opp_node: Node = sc.find_child("remote_player_%d" % opp_peer_id, true, false) if sc else null
+		if is_instance_valid(opp_node) and opp_node is Node3D and p.has_method("set_manual_target"):
+			p.call("set_manual_target", opp_node, false)
+
+func trigger_duel_10_percent_stop(loser_is_self: bool = true) -> void:
+	if not duel_active:
+		return
+	var opp_id: int = duel_opponent_peer_id
+	var opp_name: String = duel_opponent_name
+	var nm := get_node_or_null("/root/NetworkManager")
+	if opp_id > 0 and nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")):
+		nm.call("send_duel_finish", opp_id, loser_is_self)
+		# Ngắt ngay trạng thái cục bộ để chặn đòn đánh nối tiếp trong cùng khung hình
+		var w_name := opp_name if loser_is_self else Global.player_name
+		var l_name := Global.player_name if loser_is_self else opp_name
+		end_pvp_duel(w_name, l_name, "Dừng trận tại ngưỡng 10% HP (không tử vong)")
+	else:
+		var w_name := opp_name if loser_is_self else Global.player_name
+		var l_name := Global.player_name if loser_is_self else opp_name
+		if is_instance_valid(duel_npc):
+			duel_npc.queue_free()
+			duel_npc = null
+		end_pvp_duel(w_name, l_name, "Dừng trận tại ngưỡng 10% HP (không tử vong)")
+
+func end_pvp_duel(winner_name: String, loser_name: String, reason: String = "") -> void:
+	if not duel_active and duel_opponent_peer_id <= 0:
+		return
+	var old_opp_id: int = duel_opponent_peer_id
+	duel_active = false
+	duel_opponent_peer_id = -1
+	duel_opponent_name = ""
+	duel_npc = null
+	duel_state_changed.emit(false, "")
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and is_instance_valid(players[0]):
+		var p := players[0]
+		var cur_t: Variant = p.get("current_target")
+		if is_instance_valid(cur_t) and old_opp_id > 0 and cur_t.get("peer_id") != null and int(cur_t.get("peer_id")) == old_opp_id:
+			if p.has_method("clear_target"):
+				p.call("clear_target")
+		if p.has_method("show_floating_text"):
+			var won: bool = (winner_name == Global.player_name)
+			var txt := ("🏆 Tỷ Thí kết thúc! Bạn thắng %s!" % loser_name) if won else ("⚔ Tỷ Thí kết thúc tại 10%% HP! %s chiến thắng!" % winner_name)
+			p.call("show_floating_text", p.global_position, txt, Color(1.0, 0.88, 0.35) if won else Color(0.55, 0.90, 1.0))
+	if winner_name == Global.player_name:
+		duel_wins += 1
+		save_data()
+		check_all_achievements()
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.has_method("announce_world_event"):
+		var suffix := (" — " + reason) if not reason.is_empty() else ""
+		cs.announce_world_event("🏆 Tỷ Thí 1-1 kết thúc: %s chiến thắng %s%s!" % [winner_name, loser_name, suffix])
+
+func start_duel(opponent_name: String) -> String:
+	return request_duel(opponent_name, -1)
 
 func _on_duel_opponent_defeated() -> void:
 	if not duel_active:
@@ -554,8 +645,8 @@ func claim_ad_reward_tien_ngoc() -> String:
 		return "⏳ Vui lòng đợi %d giây nữa để xem tiếp!" % cd
 	if ad_claims_used >= AD_MAX_CLAIMS_PER_WINDOW:
 		var rem: int = get_ad_window_remaining()
-		var hrs: int = rem / 3600
-		var mins: int = (rem % 3600) / 60
+		var hrs: int = int(float(rem) / 3600.0)
+		var mins: int = int(float(rem % 3600) / 60.0)
 		return "⏳ Đã hết 10/10 lượt! Làm mới sau %d giờ %d phút." % [hrs, mins]
 	var nm := get_node_or_null("/root/NetworkManager")
 	if not (nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and Global.get_meta("has_authenticated", false)):

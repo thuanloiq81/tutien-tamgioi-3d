@@ -104,6 +104,7 @@ func _ready() -> void:
 
 	layer = 90
 	_ensure_server_input()
+	_apply_xianxia_auth_styling()
 	_setup_network_signals()
 	_setup_login_signals()
 	_setup_creation_signals()
@@ -111,6 +112,10 @@ func _ready() -> void:
 	_randomize_name()
 	_select_gender("Nam")
 	_select_physique("Kiếm Tu")
+	_relayout_responsive()
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_relayout_responsive):
+		vp.size_changed.connect(_relayout_responsive)
 
 	# Luôn kiểm tra đăng nhập Online trừ khi vừa đăng nhập thành công trong phiên hiện tại
 	var nm := get_node_or_null("/root/NetworkManager")
@@ -125,15 +130,177 @@ func _setup_login_signals() -> void:
 	btn_login.pressed.connect(_on_login_pressed)
 	btn_register.pressed.connect(_on_register_pressed)
 	btn_guest.pressed.connect(_on_guest_pressed)
+	if is_instance_valid(pass_input) and not pass_input.text_submitted.is_connected(_on_pass_submitted):
+		pass_input.text_submitted.connect(_on_pass_submitted)
+
+func _on_pass_submitted(_txt: String) -> void:
+	_on_login_pressed()
 
 func _setup_creation_signals() -> void:
 	btn_random_name.pressed.connect(_randomize_name)
 	btn_gender_male.pressed.connect(func(): _select_gender("Nam"))
 	btn_gender_female.pressed.connect(func(): _select_gender("Nữ"))
 	btn_start_journey.pressed.connect(_on_start_journey_pressed)
+	if is_instance_valid(name_input) and not name_input.text_submitted.is_connected(_on_name_submitted):
+		name_input.text_submitted.connect(_on_name_submitted)
+
+func _on_name_submitted(_txt: String) -> void:
+	_on_start_journey_pressed()
+
+func _apply_xianxia_auth_styling() -> void:
+	var is_mob: bool = UITheme.is_mobile()
+	var input_h: float = 42.0 if is_mob else 38.0
+	var btn_h: float = 46.0 if is_mob else 42.0
+	var sub_btn_h: float = 42.0 if is_mob else 38.0
+
+	if is_instance_valid(backdrop):
+		backdrop.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.025, 0.042, 0.078, 0.94), Color(0.0, 0.0, 0.0, 0.0), 0, 0, 0, 0))
+
+	# 1. Cửa sổ Đăng Nhập
+	if is_instance_valid(login_panel):
+		login_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 12, 20))
+		UITheme.decorate_xianxia_panel(login_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+
+	var login_vbox := find_child("LoginVBox", true, false) as VBoxContainer
+	if login_vbox:
+		login_vbox.add_theme_constant_override("separation", 8 if is_mob else 10)
+
+	var game_title := find_child("GameTitle", true, false) as Label
+	if game_title:
+		game_title.add_theme_font_size_override("font_size", UITheme.fs(23, 25))
+		game_title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	var sub_title := find_child("SubTitle", true, false) as Label
+	if sub_title:
+		sub_title.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+		sub_title.add_theme_color_override("font_color", UITheme.JADE_ACCENT)
+
+	for lbl_name in ["AccountLabel", "PassLabel", "ServerLabel"]:
+		var l := find_child(lbl_name, true, false) as Label
+		if l:
+			l.add_theme_font_size_override("font_size", UITheme.fs(12, 14))
+			l.add_theme_color_override("font_color", Color(0.88, 0.92, 0.98))
+
+	for le in [server_input, account_input, pass_input]:
+		if is_instance_valid(le):
+			le.custom_minimum_size = Vector2(0, input_h)
+			le.add_theme_font_size_override("font_size", UITheme.fs(13, 15))
+			UITheme.apply_input_style(le, UITheme.GOLD_BRIGHT)
+
+	if is_instance_valid(status_label):
+		status_label.custom_minimum_size = Vector2(0, 20)
+		status_label.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+
+	if is_instance_valid(btn_login):
+		btn_login.custom_minimum_size = Vector2(0, btn_h)
+		btn_login.focus_mode = Control.FOCUS_NONE
+		btn_login.add_theme_font_size_override("font_size", UITheme.fs(15, 16))
+		btn_login.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+		UITheme.apply_gold_button(btn_login, true, UITheme.GOLD_BRIGHT)
+
+	if is_instance_valid(btn_register):
+		btn_register.custom_minimum_size = Vector2(0, sub_btn_h)
+		btn_register.focus_mode = Control.FOCUS_NONE
+		btn_register.add_theme_font_size_override("font_size", UITheme.fs(13, 14))
+		btn_register.add_theme_color_override("font_color", Color(0.62, 0.92, 1.0))
+		UITheme.apply_gold_button(btn_register, false, UITheme.JADE_ACCENT)
+
+	if is_instance_valid(btn_guest):
+		btn_guest.flat = false
+		btn_guest.custom_minimum_size = Vector2(0, 36.0 if is_mob else 32.0)
+		btn_guest.focus_mode = Control.FOCUS_NONE
+		btn_guest.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+		btn_guest.add_theme_color_override("font_color", UITheme.TEXT_SUBTLE)
+		UITheme.apply_gold_button(btn_guest, false, Color(0.45, 0.56, 0.72, 0.85))
+
+	# 2. Cửa sổ Tạo Nhân Vật
+	if is_instance_valid(creation_panel):
+		creation_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 12, 20))
+		UITheme.decorate_xianxia_panel(creation_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+
+	var creation_vbox := find_child("CreationVBox", true, false) as VBoxContainer
+	if creation_vbox:
+		creation_vbox.add_theme_constant_override("separation", 8 if is_mob else 10)
+
+	var c_title := find_child("CreationTitle", true, false) as Label
+	if c_title:
+		c_title.add_theme_font_size_override("font_size", UITheme.fs(19, 20))
+		c_title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+
+	for lbl_name in ["NameLabel", "GenderLabel", "PhysiqueLabel"]:
+		var l := find_child(lbl_name, true, false) as Label
+		if l:
+			l.add_theme_font_size_override("font_size", UITheme.fs(13, 14))
+			l.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62))
+
+	if is_instance_valid(name_input):
+		name_input.custom_minimum_size = Vector2(0, input_h)
+		name_input.add_theme_font_size_override("font_size", UITheme.fs(14, 15))
+		UITheme.apply_input_style(name_input, UITheme.GOLD_BRIGHT)
+
+	if is_instance_valid(btn_random_name):
+		btn_random_name.custom_minimum_size = Vector2(112 if is_mob else 102, input_h)
+		btn_random_name.focus_mode = Control.FOCUS_NONE
+		btn_random_name.add_theme_font_size_override("font_size", UITheme.fs(12, 14))
+		btn_random_name.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+		UITheme.apply_gold_button(btn_random_name, false, UITheme.GOLD_BRIGHT)
+
+	for g_btn in [btn_gender_male, btn_gender_female]:
+		if is_instance_valid(g_btn):
+			g_btn.custom_minimum_size = Vector2(128 if is_mob else 120, 40 if is_mob else 36)
+			g_btn.focus_mode = Control.FOCUS_NONE
+			g_btn.add_theme_font_size_override("font_size", UITheme.fs(13, 14))
+
+	if is_instance_valid(physique_grid):
+		physique_grid.add_theme_constant_override("h_separation", 8)
+		physique_grid.add_theme_constant_override("v_separation", 8)
+
+	var desc_box := find_child("DescBox", true, false) as PanelContainer
+	if desc_box:
+		desc_box.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.JADE_ACCENT, 2))
+
+	if is_instance_valid(physique_desc_lbl):
+		physique_desc_lbl.add_theme_font_size_override("font_size", UITheme.fs(13, 14))
+		physique_desc_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 0.92))
+
+	if is_instance_valid(creation_error_lbl):
+		creation_error_lbl.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+
+	if is_instance_valid(btn_start_journey):
+		btn_start_journey.custom_minimum_size = Vector2(0, btn_h)
+		btn_start_journey.focus_mode = Control.FOCUS_NONE
+		btn_start_journey.add_theme_font_size_override("font_size", UITheme.fs(15, 16))
+		btn_start_journey.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+		UITheme.apply_gold_button(btn_start_journey, true, UITheme.GOLD_BRIGHT)
+
+func _relayout_responsive() -> void:
+	var vp := get_viewport()
+	if not vp:
+		return
+	var sz: Vector2 = vp.get_visible_rect().size
+	if sz.x < 320.0 or sz.y < 240.0:
+		return
+
+	if is_instance_valid(login_panel):
+		var lw: float = clampf(sz.x * 0.44, 380.0, minf(480.0, sz.x - 24.0))
+		var lh: float = minf(505.0, sz.y - 24.0)
+		login_panel.offset_left = -lw * 0.5
+		login_panel.offset_right = lw * 0.5
+		login_panel.offset_top = -lh * 0.5
+		login_panel.offset_bottom = lh * 0.5
+
+	if is_instance_valid(creation_panel):
+		var cw: float = minf(800.0, sz.x - 24.0)
+		var ch: float = minf(520.0, sz.y - 24.0)
+		creation_panel.offset_left = -cw * 0.5
+		creation_panel.offset_right = cw * 0.5
+		creation_panel.offset_top = -ch * 0.5
+		creation_panel.offset_bottom = ch * 0.5
+		if is_instance_valid(physique_grid):
+			physique_grid.columns = 2 if cw < 560.0 else 3
 
 func _show_login() -> void:
 	Global.bring_ui_to_front(self)
+	_relayout_responsive()
 	if root_control: root_control.visible = true
 	if backdrop: backdrop.visible = true
 	if login_panel: login_panel.visible = true
@@ -142,6 +309,7 @@ func _show_login() -> void:
 
 func _show_creation() -> void:
 	Global.bring_ui_to_front(self)
+	_relayout_responsive()
 	if root_control: root_control.visible = true
 	if backdrop: backdrop.visible = true
 	if login_panel: login_panel.visible = false
@@ -206,8 +374,8 @@ func _save_server_addr(addr: String) -> void:
 
 func _get_server_url() -> String:
 	var raw: String = server_input.text.strip_edges() if is_instance_valid(server_input) else DEFAULT_SERVER_ADDR
-	var nm := get_node_or_null("/root/NetworkManager")
-	var url: String = NetworkManager.normalize_server_url(raw) if nm else ("ws://127.0.0.1:8910" if raw.is_empty() else raw)
+	var nm_script: GDScript = load("res://core/network_manager.gd") as GDScript
+	var url: String = str(nm_script.call("normalize_server_url", raw)) if nm_script else ("ws://127.0.0.1:8910" if raw.is_empty() else raw)
 	_save_server_addr(url)
 	return url
 
@@ -358,9 +526,10 @@ func _build_physique_buttons() -> void:
 		var info = PHYSIQUES[cls_name]
 		var btn = Button.new()
 		btn.text = info["name"]
-		btn.custom_minimum_size = Vector2(160, 36)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(150, 44 if UITheme.is_mobile() else 40)
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
 		_style_physique_button(btn, false)
 		var captured_cls = cls_name
 		btn.pressed.connect(func(): _select_physique(captured_cls))
@@ -490,43 +659,21 @@ func _apply_character_to_world() -> void:
 
 # ================= HỖ TRỢ STYLE UI =================
 func _style_physique_button(btn: Button, selected: bool) -> void:
-	var sb = StyleBoxFlat.new()
-	sb.set_corner_radius_all(6)
-	sb.set_border_width_all(2 if selected else 1)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 8
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
 	if selected:
-		sb.bg_color = Color(0.20, 0.18, 0.10, 0.98)
-		sb.border_color = Color(1.0, 0.85, 0.35, 1.0)
-		btn.add_theme_color_override("font_color", Color(1.0, 0.92, 0.45))
+		UITheme.apply_gold_button(btn, true, UITheme.GOLD_BRIGHT)
+		btn.add_theme_color_override("font_color", Color(1.0, 0.94, 0.52))
 	else:
-		sb.bg_color = Color(0.08, 0.11, 0.17, 0.90)
-		sb.border_color = Color(0.35, 0.45, 0.60, 0.60)
-		btn.add_theme_color_override("font_color", Color(0.75, 0.85, 0.95))
-	btn.add_theme_stylebox_override("normal", sb)
+		UITheme.apply_gold_button(btn, false, Color(0.45, 0.58, 0.76, 0.78))
+		btn.add_theme_color_override("font_color", Color(0.82, 0.90, 0.98))
 
 func _style_gender_btn(btn: Button, active: bool, col: Color) -> void:
-	var sb = StyleBoxFlat.new()
-	sb.set_corner_radius_all(6)
-	sb.set_border_width_all(2 if active else 1)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
 	if btn.disabled:
-		sb.bg_color = Color(0.05, 0.06, 0.09, 0.65)
-		sb.border_color = Color(0.25, 0.28, 0.35, 0.4)
-		btn.add_theme_color_override("font_color", Color(0.42, 0.46, 0.52))
-		btn.add_theme_color_override("font_disabled_color", Color(0.42, 0.46, 0.52))
-		btn.add_theme_stylebox_override("disabled", sb)
+		UITheme.apply_gold_button(btn, false, Color(0.30, 0.34, 0.42, 0.45))
+		btn.add_theme_color_override("font_color", Color(0.45, 0.50, 0.56))
+		btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.50, 0.56))
 	elif active:
-		sb.bg_color = col.lerp(Color.BLACK, 0.7)
-		sb.border_color = col
-		btn.add_theme_color_override("font_color", col.lerp(Color.WHITE, 0.3))
+		UITheme.apply_gold_button(btn, true, col)
+		btn.add_theme_color_override("font_color", col.lerp(Color.WHITE, 0.35))
 	else:
-		sb.bg_color = Color(0.07, 0.1, 0.15, 0.9)
-		sb.border_color = Color(0.3, 0.4, 0.5, 0.5)
-		btn.add_theme_color_override("font_color", Color(0.6, 0.7, 0.8))
-	btn.add_theme_stylebox_override("normal", sb)
+		UITheme.apply_gold_button(btn, false, Color(0.38, 0.48, 0.62, 0.65))
+		btn.add_theme_color_override("font_color", Color(0.70, 0.78, 0.88))

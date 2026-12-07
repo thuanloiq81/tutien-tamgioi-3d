@@ -36,7 +36,7 @@ var btn_dismantle_low: Button = null
 var anim_frame_ref: Panel = null
 
 func _ready() -> void:
-	layer = 54
+	layer = 57
 	panel.visible = false
 	Global.register_focusable_ui(self, panel)
 	
@@ -67,33 +67,29 @@ func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 
 func apply_ancient_ui_styling() -> void:
 	if not panel: return
-	panel.custom_minimum_size = Vector2(720, 476)
-	panel.size = Vector2(720, 476)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -360
-	panel.offset_top = -238
-	panel.offset_right = 360
-	panel.offset_bottom = 238
-	
-	panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 14))
-	UITheme.decorate_xianxia_panel(panel, UITheme.GOLD_BRIGHT, 16.0, true)
-	
+	UITheme.apply_ancient_window(panel, Vector2(720, 480))
+	UITheme.ensure_modal_backdrop(self, panel)
+
 	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl:
 		title_lbl.text = "✦ THẦN BINH CÁC — RÈN · CƯỜNG HÓA · SỬA · PHÂN GIẢI ✦"
 		title_lbl.position = Vector2(22, 16)
-		title_lbl.add_theme_font_size_override("font_size", 16)
-		title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
-		
+		title_lbl.add_theme_font_size_override("font_size", UITheme.fs(15, 16))
+		title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+
 	var btn_close := panel.get_node_or_null("BtnClose") as Button
 	if not btn_close:
 		btn_close = Button.new()
 		btn_close.name = "BtnClose"
 		panel.add_child(btn_close)
-	btn_close.text = "✕"
-	btn_close.position = Vector2(674, 12)
-	btn_close.custom_minimum_size = Vector2(32, 28)
-	_apply_gold_button_style(btn_close, false)
+	UITheme.apply_close_button(btn_close)
+	var c_sz := UITheme.close_button_size()
+	btn_close.anchor_left = 1.0
+	btn_close.anchor_right = 1.0
+	btn_close.offset_left = -(c_sz.x + 12.0)
+	btn_close.offset_right = -12.0
+	btn_close.offset_top = 10.0
+	btn_close.offset_bottom = 10.0 + c_sz.y
 	btn_close.pressed.connect(func(): panel.visible = false)
 
 func setup_layout_and_animation() -> void:
@@ -927,6 +923,8 @@ func refresh_recipe_ui() -> void:
 		btn_luyen_khi.text = "Rèn %s (Khoáng Thạch: 0)" % selected_category
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_T:
 			panel.visible = not panel.visible
@@ -934,6 +932,10 @@ func _input(event: InputEvent) -> void:
 				Global.bring_ui_to_front(self)
 				GameSFX.play("equip", -7.0)
 				refresh_recipe_ui()
+			get_viewport().set_input_as_handled()
+		elif panel.visible and event.keycode == KEY_ESCAPE:
+			panel.visible = false
+			get_viewport().set_input_as_handled()
 
 func _on_luyen_khi_pressed() -> void:
 	if is_crafting:

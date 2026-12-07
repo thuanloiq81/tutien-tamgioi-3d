@@ -320,7 +320,6 @@ script = ExtResource("25_p65hx")
 [node name="PortalModel3D" parent="CongDichChuyen3D" unique_id=586197410 instance=ExtResource("26_cbdnp")]
 transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
 
-
 [node name="CharacterUI" parent="." unique_id=1900112236 instance=ExtResource("28_x7opw")]
 
 [node name="LuyenDanUI" parent="." unique_id=1900112237 instance=ExtResource("30_jum3w")]

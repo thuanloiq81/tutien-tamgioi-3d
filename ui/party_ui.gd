@@ -6,7 +6,7 @@ var status_label: Label
 var toggle_btn: Button
 
 func _ready() -> void:
-	layer = 50
+	layer = 41
 	_build_ui()
 	Global.register_focusable_ui(self, panel)
 	
@@ -20,13 +20,15 @@ func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
 
 func _unhandled_input(event: InputEvent) -> void:
-	var chat := get_node_or_null("/root/ChatSystem")
-	if chat and chat.get("is_typing") == true:
+	if Global.is_hotkey_blocked():
 		return
-		
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F5:
 			toggle_party_ui()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_ESCAPE and panel and panel.visible:
+			panel.visible = false
 			get_viewport().set_input_as_handled()
 
 func toggle_party_ui() -> void:
@@ -46,10 +48,10 @@ func _build_ui() -> void:
 		toggle_btn.name = "ToggleBtn"
 		add_child(toggle_btn)
 	toggle_btn.text = "✦ Tổ Đội [F5]"
-	toggle_btn.position = Vector2(12, 10)
-	toggle_btn.custom_minimum_size = Vector2(114, 36)
+	toggle_btn.position = Vector2(12, 104)
+	toggle_btn.custom_minimum_size = Vector2(106, 32)
 	toggle_btn.focus_mode = Control.FOCUS_NONE
-	toggle_btn.add_theme_font_size_override("font_size", 11)
+	toggle_btn.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	toggle_btn.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	_apply_gold_button_style(toggle_btn, false)
 	toggle_btn.pressed.connect(toggle_party_ui)
@@ -59,11 +61,11 @@ func _build_ui() -> void:
 		panel = PanelContainer.new()
 		panel.name = "PartyPanel"
 		add_child(panel)
-	panel.position = Vector2(12, 52)
+	panel.position = Vector2(12, 142)
 	panel.custom_minimum_size = Vector2(330, 0)
 	panel.visible = false
-	panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style(3, 9, 12))
-	UITheme.decorate_xianxia_panel(panel, UITheme.GOLD_BRIGHT, 14.0, true)
+	panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style(3, 9, 14))
+	UITheme.decorate_xianxia_panel(panel, UITheme.GOLD_BRIGHT, 12.0, true)
 
 	var main_vbox := panel.get_node_or_null("MainVBox") as VBoxContainer
 	if not main_vbox:
@@ -93,10 +95,7 @@ func _build_ui() -> void:
 		close_btn = Button.new()
 		close_btn.name = "CloseBtn"
 		header_hbox.add_child(close_btn)
-	close_btn.text = "✕"
-	close_btn.custom_minimum_size = Vector2(26, 24)
-	close_btn.focus_mode = Control.FOCUS_NONE
-	_apply_gold_button_style(close_btn, false)
+	UITheme.apply_close_button(close_btn)
 	close_btn.pressed.connect(func(): panel.visible = false)
 
 	member_list_vbox = main_vbox.get_node_or_null("MemberListVBox") as VBoxContainer

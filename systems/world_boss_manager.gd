@@ -61,12 +61,14 @@ func _ready() -> void:
 	layer = 28
 	if is_instance_valid(leaderboard_panel):
 		leaderboard_panel.visible = false
-		leaderboard_panel.offset_left = -296.0
-		leaderboard_panel.offset_top = 192.0
-		leaderboard_panel.offset_right = -12.0
-		leaderboard_panel.offset_bottom = 402.0
+		leaderboard_panel.anchor_left = 0.0
+		leaderboard_panel.anchor_right = 0.0
+		leaderboard_panel.offset_left = 12.0
+		leaderboard_panel.offset_top = 228.0
+		leaderboard_panel.offset_right = 298.0
+		leaderboard_panel.offset_bottom = 418.0
 		leaderboard_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.96, 0.56, 0.24, 1.0), Color(0.06, 0.05, 0.11, 0.94), 3, 9, 12))
-		UITheme.decorate_xianxia_panel(leaderboard_panel, Color(1.0, 0.72, 0.32, 0.92), 14.0, true)
+		UITheme.decorate_xianxia_panel(leaderboard_panel, Color(1.0, 0.72, 0.32, 0.92), 12.0, false)
 		Global.register_focusable_ui(self, leaderboard_panel)
 	_build_marquee_banner()
 
@@ -75,10 +77,10 @@ func _build_marquee_banner() -> void:
 	_marquee_panel.name = "WorldBossMarqueeBanner"
 	_marquee_panel.anchor_left = 0.5
 	_marquee_panel.anchor_right = 0.5
-	_marquee_panel.offset_left = -330.0
-	_marquee_panel.offset_right = 330.0
-	_marquee_panel.offset_top = 76.0
-	_marquee_panel.offset_bottom = 106.0
+	_marquee_panel.offset_left = -310.0
+	_marquee_panel.offset_right = 310.0
+	_marquee_panel.offset_top = 8.0
+	_marquee_panel.offset_bottom = 38.0
 	_marquee_panel.clip_contents = true
 	_marquee_panel.visible = false
 	_marquee_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE

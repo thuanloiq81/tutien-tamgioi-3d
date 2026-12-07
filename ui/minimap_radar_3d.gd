@@ -11,6 +11,8 @@ extends Control
 var player_ref: Node3D = null
 var radar_range: float = 62.0
 var _pulse_t: float = 0.0
+const MINIMAP_UPDATE_INTERVAL: float = 0.083 # ~12 FPS để tiết kiệm GPU trên Mobile
+var _update_accum: float = 1.0 # Render ngay frame đầu tiên
 
 var _sub_vp: SubViewport = null
 var _mini_cam: Camera3D = null
@@ -58,7 +60,7 @@ func _setup_terrain_subviewport() -> void:
 	_sub_vp.handle_input_locally = false
 	_sub_vp.gui_disable_input = true
 	_sub_vp.positional_shadow_atlas_size = 0
-	_sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_sub_vp)
 
 	_mini_cam = Camera3D.new()
@@ -140,7 +142,13 @@ func _update_basis_and_camera() -> void:
 
 func _process(delta: float) -> void:
 	_pulse_t += delta * 4.0
+	_update_accum += delta
+	if _update_accum < MINIMAP_UPDATE_INTERVAL:
+		return
+	_update_accum = 0.0
 	_update_basis_and_camera()
+	if is_instance_valid(_sub_vp):
+		_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	queue_redraw()
 	if is_instance_valid(_overlay_canvas):
 		_overlay_canvas.queue_redraw()

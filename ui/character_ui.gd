@@ -58,6 +58,8 @@ var item_detail_body: Label = null
 var item_detail_btn_use: Button = null
 var item_detail_btn_discard: Button = null
 var item_detail_index: int = -1
+var _inventory_scroll: ScrollContainer = null
+var _right_col_vbox: VBoxContainer = null
 
 var is_open: bool = false
 var player: Node = null
@@ -100,13 +102,13 @@ const CLASS_PASSIVES: Dictionary = {
 }
 
 func _ready() -> void:
-	layer = 65
+	layer = 60
 	panel.visible = false
 	Global.register_focusable_ui(self, panel)
 	if Global.inventory_slots.size() < MAX_SLOTS:
 		Global.inventory_slots.resize(MAX_SLOTS)
 	inventory_slots = Global.inventory_slots
-	
+
 	apply_ancient_ui_styling()
 	setup_fixed_layout_positions()
 	setup_equipment_section()
@@ -114,121 +116,241 @@ func _ready() -> void:
 	setup_inventory_slots()
 	setup_outfit_section()
 	setup_class_and_craft_section()
+	_assemble_responsive_layout()
 	setup_discard_popup()
 	setup_item_detail_popup()
 	setup_cong_phap_cultivation_popup()
 	_connect_outfit_network_signals()
 	refresh_inventory_ui.call_deferred()
 
-# TẠO STYLE VIỀN VÀNG & NỀN SÁNG CHO CÁC Ô KHO ĐỒ VÀ Ô TRANG BỊ
+# TẠO STYLE VIỀN VÀNG DÙNG CACHE UITheme v2
 func _apply_gold_slot_style(btn: Button, is_equipment: bool = false) -> void:
 	if not btn: return
-	
-	var normal_style := StyleBoxFlat.new()
-	normal_style.bg_color = Color(0.16, 0.23, 0.35, 0.95) if is_equipment else Color(0.14, 0.20, 0.31, 0.92)
-	normal_style.border_color = Color(0.92, 0.76, 0.32, 0.90) if is_equipment else Color(0.85, 0.68, 0.28, 0.80)
-	normal_style.set_border_width_all(2 if is_equipment else 1)
-	normal_style.set_corner_radius_all(6 if is_equipment else 5)
-	normal_style.set_content_margin_all(4)
-	
-	var hover_style := normal_style.duplicate()
-	hover_style.bg_color = Color(0.22, 0.31, 0.46, 1.0)
-	hover_style.border_color = Color(1.0, 0.88, 0.40, 1.0)
-	hover_style.set_border_width_all(2)
-	
-	var pressed_style := normal_style.duplicate()
-	pressed_style.bg_color = Color(0.10, 0.15, 0.24, 1.0)
-	pressed_style.border_color = Color(1.0, 0.80, 0.25, 1.0)
-	
-	var empty_focus := StyleBoxEmpty.new()
-	
-	btn.add_theme_stylebox_override("normal", normal_style)
-	btn.add_theme_stylebox_override("hover", hover_style)
-	btn.add_theme_stylebox_override("pressed", pressed_style)
-	btn.add_theme_stylebox_override("focus", empty_focus)
+	btn.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(btn, is_equipment, UITheme.GOLD_BRIGHT if is_equipment else UITheme.GOLD_ANTIQUE)
 
-# THIẾT KẾ GIAO DIỆN CỔ PHONG SÁNG RÕ (NGỌC GIẢN / ĐẠO THƯ)
+# THIẾT KẾ GIAO DIỆN CỔ PHONG RESPONSIVE (NGỌC GIẢN / ĐẠO THƯ)
 func apply_ancient_ui_styling() -> void:
 	if not panel: return
-	
-	panel.custom_minimum_size = Vector2(920, 500)
-	panel.size = Vector2(920, 500)
-	panel.pivot_offset = panel.size / 2.0
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -460.0
-	panel.offset_right = 460.0
-	panel.offset_top = -245.0
-	panel.offset_bottom = 255.0
 
-	var main_style = StyleBoxFlat.new()
-	main_style.bg_color = Color(0.11, 0.16, 0.26, 0.96)
-	main_style.border_color = Color(0.95, 0.78, 0.35, 1.0)
-	main_style.set_border_width_all(3)
-	main_style.set_corner_radius_all(10)
-	main_style.set_content_margin_all(15)
-	panel.add_theme_stylebox_override("panel", main_style)
+	UITheme.apply_ancient_window(panel, Vector2(920, 520))
+	UITheme.ensure_modal_backdrop(self, panel)
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_relayout_responsive_character):
+		vp.size_changed.connect(_relayout_responsive_character)
 
 	btn_close_panel = panel.get_node_or_null("BtnClosePanel") as Button
 	if not btn_close_panel:
 		btn_close_panel = Button.new()
 		btn_close_panel.name = "BtnClosePanel"
 		panel.add_child(btn_close_panel)
-	btn_close_panel.text = "✕"
+	UITheme.apply_close_button(btn_close_panel)
 	btn_close_panel.tooltip_text = "Đóng Túi Đồ [C / ESC]"
-	btn_close_panel.position = Vector2(panel.size.x - 46.0, 8.0)
-	btn_close_panel.size = Vector2(38.0, 30.0)
-	btn_close_panel.custom_minimum_size = Vector2(38.0, 30.0)
 	btn_close_panel.z_index = 25
-	btn_close_panel.focus_mode = Control.FOCUS_NONE
 	btn_close_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	btn_close_panel.add_theme_font_size_override("font_size", 16)
-	btn_close_panel.add_theme_color_override("font_color", Color.WHITE)
-	btn_close_panel.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.75))
-	var close_norm := StyleBoxFlat.new()
-	close_norm.bg_color = Color(0.68, 0.14, 0.14, 0.96)
-	close_norm.border_color = Color(0.98, 0.78, 0.35, 1.0)
-	close_norm.set_border_width_all(2)
-	close_norm.set_corner_radius_all(6)
-	var close_hover := close_norm.duplicate()
-	close_hover.bg_color = Color(0.86, 0.20, 0.20, 1.0)
-	var close_press := close_norm.duplicate()
-	close_press.bg_color = Color(0.48, 0.08, 0.08, 1.0)
-	btn_close_panel.add_theme_stylebox_override("normal", close_norm)
-	btn_close_panel.add_theme_stylebox_override("hover", close_hover)
-	btn_close_panel.add_theme_stylebox_override("pressed", close_press)
-	btn_close_panel.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	if not btn_close_panel.pressed.is_connected(_on_close_panel_pressed):
 		btn_close_panel.pressed.connect(_on_close_panel_pressed)
-	
+
 	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl:
 		title_lbl.text = "✦ THÔNG TIN ĐẠO TỬ ✦"
-		title_lbl.add_theme_font_size_override("font_size", 16)
-		title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
-		
+		title_lbl.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
+		title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+
 	if canh_gioi_label:
-		canh_gioi_label.add_theme_font_size_override("font_size", 13)
+		canh_gioi_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		canh_gioi_label.add_theme_font_size_override("font_size", UITheme.fs(13, 14))
 		canh_gioi_label.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
-		
+
 	if stats_label:
-		stats_label.add_theme_font_size_override("font_size", 11)
+		stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stats_label.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 		stats_label.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
 
 func setup_fixed_layout_positions() -> void:
-	if canh_gioi_label: canh_gioi_label.position = Vector2(20, 38)
-	if stats_label: stats_label.position = Vector2(20, 62)
-	
 	var equip_sec = panel.get_node_or_null("EquipmentSection")
 	if equip_sec:
-		equip_sec.position = Vector2(310, 35)
-		equip_sec.custom_minimum_size = Vector2(140, 260)
 		equip_sec.add_theme_constant_override("separation", 6)
 
 	if inventory_grid:
-		inventory_grid.position = Vector2(470, 75)
 		inventory_grid.columns = 7
 		inventory_grid.add_theme_constant_override("h_separation", 4)
 		inventory_grid.add_theme_constant_override("v_separation", 4)
+
+func _reparent_control(ctrl: Control, new_parent: Node) -> void:
+	if not is_instance_valid(ctrl) or not is_instance_valid(new_parent):
+		return
+	if ctrl.get_parent() == new_parent:
+		return
+	if ctrl.get_parent():
+		ctrl.get_parent().remove_child(ctrl)
+	new_parent.add_child(ctrl)
+
+func _assemble_responsive_layout() -> void:
+	if not is_instance_valid(panel):
+		return
+	if panel.get_node_or_null("MainMargin"):
+		_relayout_responsive_character()
+		return
+
+	var title_lbl := panel.get_node_or_null("TitleLabel") as Label
+	var equip_sec := panel.get_node_or_null("EquipmentSection") as Control
+	var class_sec := panel.get_node_or_null("ClassSection") as Control
+	var header_box := panel.get_node_or_null("InventoryHeaderBox") as Control
+
+	var margin := MarginContainer.new()
+	margin.name = "MainMargin"
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 16)
+	margin.add_theme_constant_override("margin_right", 16)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
+	panel.add_child(margin)
+
+	var main_vb := VBoxContainer.new()
+	main_vb.name = "MainVBox"
+	main_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_vb.add_theme_constant_override("separation", 8)
+	margin.add_child(main_vb)
+
+	# 1. Header Bar
+	var hdr_hb := HBoxContainer.new()
+	hdr_hb.name = "HeaderBar"
+	hdr_hb.add_theme_constant_override("separation", 8)
+	main_vb.add_child(hdr_hb)
+	if is_instance_valid(title_lbl):
+		_reparent_control(title_lbl, hdr_hb)
+		title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if is_instance_valid(btn_close_panel):
+		_reparent_control(btn_close_panel, hdr_hb)
+
+	# 2. 2-Column Body (Trái: Thông tin + Trang bị + Độ Kiếp | Phải: Bộ lọc + Túi 7x7 / Ngoại Trang)
+	var body_hb := HBoxContainer.new()
+	body_hb.name = "BodyHBox"
+	body_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override("separation", 12)
+	main_vb.add_child(body_hb)
+
+	var left_scroll := ScrollContainer.new()
+	left_scroll.name = "LeftScroll"
+	left_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_scroll.size_flags_stretch_ratio = 0.46
+	left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_hb.add_child(left_scroll)
+
+	var left_vb := VBoxContainer.new()
+	left_vb.name = "LeftVBox"
+	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.add_theme_constant_override("separation", 8)
+	left_scroll.add_child(left_vb)
+
+	var info_card := PanelContainer.new()
+	info_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_card.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_DIM, 1))
+	left_vb.add_child(info_card)
+
+	var info_vb := VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.add_theme_constant_override("separation", 4)
+	info_card.add_child(info_vb)
+	if is_instance_valid(canh_gioi_label):
+		_reparent_control(canh_gioi_label, info_vb)
+		canh_gioi_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if is_instance_valid(stats_label):
+		_reparent_control(stats_label, info_vb)
+		stats_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var equip_card := PanelContainer.new()
+	equip_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equip_card.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_DIM, 1))
+	left_vb.add_child(equip_card)
+
+	var equip_wrap := VBoxContainer.new()
+	equip_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equip_wrap.add_theme_constant_override("separation", 6)
+	equip_card.add_child(equip_wrap)
+
+	var equip_hdr := Label.new()
+	equip_hdr.text = "✦ TRANG BỊ ĐANG MẶC (Nhấn để tháo)"
+	equip_hdr.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
+	equip_hdr.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	equip_wrap.add_child(equip_hdr)
+
+	if is_instance_valid(equip_sec):
+		_reparent_control(equip_sec, equip_wrap)
+		equip_sec.custom_minimum_size = Vector2.ZERO
+		equip_sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	# Xóa hoàn toàn khối ClassSection dư dưới nút Luyện Công Pháp (Đổi Đạo Hiệu đã nằm gọn trong Cài Đặt [ESC])
+	if is_instance_valid(class_sec):
+		class_sec.visible = false
+		class_sec.queue_free()
+	btn_do_kiep = null
+	tribulation_info_label = null
+	material_summary_label = null
+	class_passive_label = null
+	class_buttons.clear()
+
+	_right_col_vbox = VBoxContainer.new()
+	_right_col_vbox.name = "RightColVBox"
+	_right_col_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_right_col_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_right_col_vbox.size_flags_stretch_ratio = 0.54
+	_right_col_vbox.add_theme_constant_override("separation", 8)
+	body_hb.add_child(_right_col_vbox)
+
+	if is_instance_valid(header_box):
+		var filter_scroll := ScrollContainer.new()
+		filter_scroll.custom_minimum_size = Vector2(0, 42 if UITheme.is_mobile() else 36)
+		filter_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_right_col_vbox.add_child(filter_scroll)
+		_reparent_control(header_box, filter_scroll)
+		header_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	_inventory_scroll = ScrollContainer.new()
+	_inventory_scroll.name = "InventoryScroll"
+	_inventory_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_inventory_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_inventory_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_right_col_vbox.add_child(_inventory_scroll)
+
+	if is_instance_valid(inventory_grid):
+		_reparent_control(inventory_grid, _inventory_scroll)
+		inventory_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+	if is_instance_valid(outfit_section):
+		_reparent_control(outfit_section, _right_col_vbox)
+		outfit_section.custom_minimum_size = Vector2.ZERO
+		outfit_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		outfit_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	# Đảm bảo hoa văn góc luôn vẽ trên cùng không bị che
+	var ov := panel.get_node_or_null("XianxiaOrnamentOverlay")
+	if ov:
+		panel.move_child(ov, panel.get_child_count() - 1)
+	_relayout_responsive_character()
+
+func _relayout_responsive_character() -> void:
+	if not is_instance_valid(panel):
+		return
+	var fitted := UITheme.fit_centered_window(panel, Vector2(920, 520), 0.92, 0.88)
+	if is_instance_valid(inventory_grid):
+		var right_w: float = (fitted.x - 44.0) * 0.54
+		var slot_d: float = clampf(floorf((right_w - 36.0) / 7.0), 42.0, 56.0)
+		for child in inventory_grid.get_children():
+			if child is Button:
+				(child as Button).custom_minimum_size = Vector2(slot_d, slot_d)
+	if is_instance_valid(item_detail_popup):
+		UITheme.fit_centered_window(item_detail_popup, Vector2(390, 250), 0.88, 0.80)
+	if is_instance_valid(discard_popup):
+		UITheme.fit_centered_window(discard_popup, Vector2(310, 170), 0.85, 0.72)
+	if is_instance_valid(cong_phap_popup):
+		UITheme.fit_centered_window(cong_phap_popup, Vector2(480, 310), 0.90, 0.84)
 
 # --- TỰ ĐỘNG KIỂM TRA ÁP CHẾ CẢNH GIỚI KHI CAO GIỚI XUỐNG HẠ GIỚI ---
 func _sync_auto_realm_suppression() -> String:
@@ -280,22 +402,23 @@ func setup_inventory_header_and_filters() -> void:
 		header_box.add_theme_constant_override("separation", 4)
 		panel.add_child(header_box)
 	
+	var tab_h: float = 38.0 if UITheme.is_mobile() else 32.0
 	var filters = ["Tất cả", "Trang bị", "Đan dược", "Nguyên liệu"]
 	for f_name in filters:
 		var f_btn = Button.new()
 		f_btn.text = f_name
-		f_btn.custom_minimum_size = Vector2(58, 28)
-		f_btn.add_theme_font_size_override("font_size", 10)
+		f_btn.custom_minimum_size = Vector2(68, tab_h)
+		f_btn.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 		_apply_gold_slot_style(f_btn, false)
 		var captured = f_name
 		f_btn.pressed.connect(func(): _set_inventory_filter(captured))
 		header_box.add_child(f_btn)
 		filter_buttons[f_name] = f_btn
-		
+
 	var btn_sort = Button.new()
 	btn_sort.text = "Sắp Xếp"
-	btn_sort.custom_minimum_size = Vector2(60, 28)
-	btn_sort.add_theme_font_size_override("font_size", 10)
+	btn_sort.custom_minimum_size = Vector2(68, tab_h)
+	btn_sort.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	btn_sort.modulate = Color(0.45, 1.0, 0.75)
 	_apply_gold_slot_style(btn_sort, false)
 	btn_sort.pressed.connect(sort_inventory)
@@ -304,8 +427,8 @@ func setup_inventory_header_and_filters() -> void:
 	btn_outfit_tab = Button.new()
 	btn_outfit_tab.name = "BtnOutfitTab"
 	btn_outfit_tab.text = "Ngoại Trang"
-	btn_outfit_tab.custom_minimum_size = Vector2(76, 28)
-	btn_outfit_tab.add_theme_font_size_override("font_size", 10)
+	btn_outfit_tab.custom_minimum_size = Vector2(88, tab_h)
+	btn_outfit_tab.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	_apply_gold_slot_style(btn_outfit_tab, false)
 	btn_outfit_tab.pressed.connect(_on_outfit_tab_pressed)
 	header_box.add_child(btn_outfit_tab)
@@ -322,6 +445,8 @@ func _set_inventory_filter(filter_name: String) -> void:
 		btn_outfit_tab.modulate = Color.WHITE
 	if is_instance_valid(outfit_section):
 		outfit_section.visible = false
+	if is_instance_valid(_inventory_scroll):
+		_inventory_scroll.visible = true
 	if is_instance_valid(inventory_grid):
 		inventory_grid.visible = true
 	refresh_inventory_ui()
@@ -356,16 +481,10 @@ func setup_discard_popup() -> void:
 		panel.add_child(discard_popup)
 	discard_popup.visible = false
 	discard_popup.z_index = 50
-	discard_popup.custom_minimum_size = Vector2(260, 145)
-	discard_popup.position = Vector2(330, 150)
-
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.17, 0.27, 0.98)
-	style.border_color = Color(0.95, 0.78, 0.35, 1.0)
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(6)
-	style.set_content_margin_all(10)
-	discard_popup.add_theme_stylebox_override("panel", style)
+	discard_popup.mouse_filter = Control.MOUSE_FILTER_STOP
+	UITheme.fit_centered_window(discard_popup, Vector2(310, 170), 0.85, 0.72)
+	discard_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 9, 12))
+	UITheme.decorate_xianxia_panel(discard_popup, UITheme.GOLD_BRIGHT, 10.0, false)
 
 	var vbox := discard_popup.get_node_or_null("VBox") as VBoxContainer
 	if not vbox:
@@ -667,6 +786,12 @@ func setup_equipment_section() -> void:
 			btn_cong_phap_cultivate.pressed.connect(_open_cong_phap_popup)
 			equip_sec.add_child(btn_cong_phap_cultivate)
 
+	var eq_h: float = 42.0 if UITheme.is_mobile() else 36.0
+	if is_instance_valid(btn_cong_phap_cultivate):
+		btn_cong_phap_cultivate.custom_minimum_size = Vector2(0, eq_h)
+		btn_cong_phap_cultivate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_cong_phap_cultivate.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+
 	var slot_map = {
 		"Pháp Bảo": slot_phap_bao, "Y Phục": slot_y_phuc, "Nón Mão": slot_non_mao,
 		"Phụ Kiện": slot_phu_kien, "Giày": slot_giay, "Trận Bàn": slot_tran_ban, "Công Pháp": slot_cong_phap
@@ -674,8 +799,10 @@ func setup_equipment_section() -> void:
 	for gear_type in slot_map.keys():
 		var btn = slot_map[gear_type]
 		if btn:
-			btn.custom_minimum_size = Vector2(140, 34)
-			btn.add_theme_font_size_override("font_size", 11)
+			btn.custom_minimum_size = Vector2(0, eq_h)
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 			btn.clip_text = true
 			btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			_apply_gold_slot_style(btn, true)
@@ -736,14 +863,9 @@ func setup_item_detail_popup() -> void:
 		panel.add_child(item_detail_popup)
 	item_detail_popup.visible = false
 	item_detail_popup.z_index = 60
-	item_detail_popup.custom_minimum_size = Vector2(360, 220)
-	item_detail_popup.set_anchors_preset(Control.PRESET_CENTER)
-	item_detail_popup.offset_left = -180
-	item_detail_popup.offset_right = 180
-	item_detail_popup.offset_top = -110
-	item_detail_popup.offset_bottom = 110
-	item_detail_popup.mouse_filter = Control.MOUSE_FILTER_STOP
-	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 8, 12))
+	UITheme.fit_centered_window(item_detail_popup, Vector2(390, 250), 0.88, 0.80)
+	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 9, 14))
+	UITheme.decorate_xianxia_panel(item_detail_popup, UITheme.GOLD_BRIGHT, 10.0, false)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -1121,14 +1243,14 @@ func _apply_equip_slot_visual(btn: Button, default_title: String, gear_data: Dic
 			var ratio := VatPham.get_durability_ratio(gear_data)
 			var pct := int(round(ratio * 100.0))
 			if ratio <= 0.0:
-				disp_name += "\n[❌ HỎNG 0%]"
+				disp_name += " [❌HỎNG]"
 				col = Color(1.0, 0.30, 0.28)
 			elif ratio <= 0.20:
-				disp_name += "\n[⚠ Bền %d%%]" % pct
+				disp_name += " [⚠%d%%]" % pct
 				col = Color(1.0, 0.72, 0.24)
 			else:
-				disp_name += "\n[%d%%]" % pct
-		btn.text = disp_name
+				disp_name += " (%d%%)" % pct
+		btn.text = "%s: %s" % [default_title, disp_name]
 		btn.icon = VatPham.get_item_texture(gear_data)
 		btn.expand_icon = true
 		btn.modulate = col
@@ -1158,6 +1280,43 @@ func _item_matches_filter(item: Dictionary, filter_type: String) -> bool:
 	elif filter_type == "Nguyên liệu": return t in ["Thảo Dược", "Khoáng Thạch", "Nguyên Liệu Boss", "Linh Thạch"]
 	return true
 
+func _ensure_slot_badges(slot_btn: Button) -> Array:
+	var qty_lbl := slot_btn.get_node_or_null("QtyBadge") as Label
+	if not qty_lbl:
+		qty_lbl = Label.new()
+		qty_lbl.name = "QtyBadge"
+		qty_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		qty_lbl.offset_left = 2.0
+		qty_lbl.offset_right = -3.0
+		qty_lbl.offset_top = 2.0
+		qty_lbl.offset_bottom = -2.0
+		qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		qty_lbl.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
+		qty_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
+		qty_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 1.0))
+		qty_lbl.add_theme_constant_override("outline_size", 4)
+		slot_btn.add_child(qty_lbl)
+	var top_lbl := slot_btn.get_node_or_null("TopBadge") as Label
+	if not top_lbl:
+		top_lbl = Label.new()
+		top_lbl.name = "TopBadge"
+		top_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		top_lbl.offset_left = 2.0
+		top_lbl.offset_right = -3.0
+		top_lbl.offset_top = 1.0
+		top_lbl.offset_bottom = -2.0
+		top_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		top_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		top_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_lbl.add_theme_font_size_override("font_size", 10)
+		top_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))
+		top_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.04, 1.0))
+		top_lbl.add_theme_constant_override("outline_size", 4)
+		slot_btn.add_child(top_lbl)
+	return [qty_lbl, top_lbl]
+
 func refresh_inventory_ui() -> void:
 	_sync_inventory_ref()
 	update_material_summary()
@@ -1165,28 +1324,54 @@ func refresh_inventory_ui() -> void:
 	var count_limit: int = min(MAX_SLOTS, inventory_grid.get_child_count())
 	for i in range(count_limit):
 		var slot_btn = inventory_grid.get_child(i) as Button
+		var badges := _ensure_slot_badges(slot_btn)
+		var qty_badge: Label = badges[0]
+		var top_badge: Label = badges[1]
 		var item = inventory_slots[i]
 		var display_item = (item != null and _item_matches_filter(item, current_inventory_filter))
-			
+
 		if display_item:
 			var qty: int = max(1, int(item.get("count", 1)))
 			var q := Global.normalize_quality(item.get("quality", "Hạ phẩm"))
 			var disp_name: String = VatPham.get_display_name(item)
-			var item_txt: String = "%s\nx%d" % [disp_name, qty] if qty > 1 else disp_name
 			var item_col: Color = Global.get_quality_color(q)
 			var enh_lv: int = VatPham.get_enhance_level(item)
 			var glow_info: Dictionary = VatPham.get_enhance_glow_info(item)
 			var glow_tier: int = int(glow_info.get("tier", 0))
+			var tex := VatPham.get_item_texture(item)
+			slot_btn.icon = tex
+			slot_btn.expand_icon = true
+			slot_btn.text = "" if tex != null else disp_name
+
+			# Hiển thị số lượng sắc nét ở góc dưới-phải trong ô cho mọi vật phẩm xếp chồng
+			if qty > 1 or is_item_stackable(item):
+				qty_badge.text = "x%d" % qty
+				qty_badge.visible = true
+			else:
+				qty_badge.text = ""
+				qty_badge.visible = false
+
+			# Hiển thị trạng thái hỏng hoặc cấp cường hóa +N ở góc trên-phải
+			top_badge.visible = false
 			if VatPham.is_repairable_equipment(item):
 				var r_d := VatPham.get_durability_ratio(item)
 				if r_d <= 0.0:
-					item_txt += "\n[❌ HỎNG]"
+					top_badge.text = "❌"
+					top_badge.add_theme_color_override("font_color", Color(1.0, 0.30, 0.28))
+					top_badge.visible = true
 					item_col = Color(1.0, 0.30, 0.28)
 				elif r_d <= 0.20:
-					item_txt += "\n[⚠ %d%%]" % int(round(r_d * 100.0))
-			slot_btn.text = item_txt
-			slot_btn.icon = VatPham.get_item_texture(item)
-			slot_btn.expand_icon = true
+					top_badge.text = "⚠"
+					top_badge.add_theme_color_override("font_color", Color(1.0, 0.78, 0.25))
+					top_badge.visible = true
+				elif enh_lv > 0:
+					top_badge.text = "+%d" % enh_lv
+					top_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.38))
+					top_badge.visible = true
+			elif enh_lv > 0:
+				top_badge.text = "+%d" % enh_lv
+				top_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.38))
+				top_badge.visible = true
 
 			# Giữ màu gốc sắc nét của icon 3D; thể hiện phẩm chất & hào quang cường hóa (+5/+9/+12/+15) qua viền + ánh sáng phát quang!
 			slot_btn.modulate = Color.WHITE
@@ -1223,6 +1408,10 @@ func refresh_inventory_ui() -> void:
 			slot_btn.icon = null
 			slot_btn.tooltip_text = ""
 			slot_btn.modulate = Color.WHITE
+			qty_badge.text = ""
+			qty_badge.visible = false
+			top_badge.text = ""
+			top_badge.visible = false
 			slot_btn.remove_theme_color_override("font_color")
 			slot_btn.remove_theme_color_override("font_hover_color")
 			_apply_gold_slot_style(slot_btn, false)
@@ -1239,20 +1428,7 @@ func _on_close_panel_pressed() -> void:
 		toggle_ui()
 
 func _is_typing_or_auth_active() -> bool:
-	var focus_owner := get_viewport().gui_get_focus_owner()
-	if focus_owner is LineEdit or focus_owner is TextEdit:
-		return true
-	var chat_node := get_node_or_null("/root/ChatSystem")
-	if chat_node and chat_node.get("is_typing") == true:
-		return true
-	var scene := get_tree().current_scene
-	if scene:
-		var auth := scene.find_child("AuthCharacterCreation", true, false)
-		if auth and auth.visible:
-			var rc: Variant = auth.get("root_control")
-			if rc is Control and (rc as Control).visible:
-				return true
-	return false
+	return Global.is_hotkey_blocked()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -1261,19 +1437,24 @@ func _input(event: InputEvent) -> void:
 		if event.keycode == KEY_ESCAPE and is_open:
 			if is_instance_valid(cong_phap_popup) and cong_phap_popup.visible:
 				cong_phap_popup.visible = false
+			elif is_instance_valid(item_detail_popup) and item_detail_popup.visible:
+				item_detail_popup.visible = false
+				item_detail_index = -1
 			elif is_instance_valid(discard_popup) and discard_popup.visible:
 				discard_popup.visible = false
 				discard_target_index = -1
 			else:
 				toggle_ui()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_C or event.keycode == KEY_TAB:
+		elif event.keycode == KEY_C:
 			toggle_ui()
+			get_viewport().set_input_as_handled()
 
 func toggle_ui() -> void:
 	is_open = not is_open
 	panel.visible = is_open
 	if is_open:
+		_relayout_responsive_character()
 		Global.bring_ui_to_front(self)
 	if not is_open and discard_popup:
 		discard_popup.visible = false; discard_target_index = -1
@@ -1354,16 +1535,11 @@ func setup_cong_phap_cultivation_popup() -> void:
 	cong_phap_popup = PanelContainer.new()
 	cong_phap_popup.name = "CongPhapCultivationPopup"
 	cong_phap_popup.custom_minimum_size = Vector2(460, 290)
-	cong_phap_popup.set_anchors_preset(Control.PRESET_CENTER)
-	cong_phap_popup.offset_left = -230
-	cong_phap_popup.offset_right = 230
-	cong_phap_popup.offset_top = -145
-	cong_phap_popup.offset_bottom = 145
 	cong_phap_popup.z_index = 100
 	cong_phap_popup.visible = false
-	cong_phap_popup.mouse_filter = Control.MOUSE_FILTER_STOP
-	cong_phap_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 14))
-	UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 16.0, true)
+	UITheme.fit_centered_window(cong_phap_popup, Vector2(480, 310), 0.90, 0.84)
+	cong_phap_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 16))
+	UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 12.0, true)
 	panel.add_child(cong_phap_popup)
 
 	var vb := VBoxContainer.new()
@@ -1376,13 +1552,12 @@ func setup_cong_phap_cultivation_popup() -> void:
 	cp_title_lbl = Label.new()
 	cp_title_lbl.text = "📖 LĨNH NGỘ & ĐỘT PHÁ CÔNG PHÁP"
 	cp_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cp_title_lbl.add_theme_font_size_override("font_size", 14)
+	cp_title_lbl.add_theme_font_size_override("font_size", UITheme.fs(14, 15))
 	cp_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	hdr.add_child(cp_title_lbl)
 
 	var btn_x := Button.new()
-	btn_x.text = "✕"
-	btn_x.custom_minimum_size = Vector2(28, 26)
+	UITheme.apply_close_button(btn_x)
 	btn_x.pressed.connect(func(): cong_phap_popup.visible = false)
 	hdr.add_child(btn_x)
 
@@ -1554,6 +1729,8 @@ func _on_outfit_tab_pressed() -> void:
 			btn.modulate = Color.WHITE
 	if is_instance_valid(btn_outfit_tab):
 		btn_outfit_tab.modulate = Color(1.0, 0.85, 0.25)
+	if is_instance_valid(_inventory_scroll):
+		_inventory_scroll.visible = false
 	if is_instance_valid(inventory_grid):
 		inventory_grid.visible = false
 	if is_instance_valid(outfit_section):

@@ -52,6 +52,7 @@ static var _shared_quad_mesh: QuadMesh = null
 static var _blob_shadow_mat: StandardMaterial3D = null
 static var _blob_shadow_quad: QuadMesh = null
 static var _shader_overhead_bars: Shader = null
+static var _shader_overhead_hp_single: Shader = null
 
 static func _get_shared_unit_quad() -> QuadMesh:
 	if _shared_quad_mesh == null:
@@ -123,23 +124,29 @@ void vertex() {
 }
 
 void fragment() {
-	float margin_x = 0.024;
+	float border_x = 0.016;
+	float border_y = 0.065;
+	bool is_rim = (UV.x < border_x || UV.x > 1.0 - border_x || UV.y < border_y || UV.y > 1.0 - border_y);
+	float margin_x = 0.032;
 	float u = clamp((UV.x - margin_x) / (1.0 - 2.0 * margin_x), 0.0, 1.0);
 	bool inside_x = (UV.x >= margin_x && UV.x <= 1.0 - margin_x);
-	vec3 col = vec3(0.04, 0.04, 0.08);
-	if (inside_x && UV.y >= 0.08 && UV.y <= 0.48) {
-		float inner_y = (UV.y - 0.08) / 0.40;
+	vec3 col = is_rim ? vec3(0.02, 0.02, 0.04) : vec3(0.04, 0.05, 0.09);
+	if (UV.x >= border_x && UV.x <= 1.0 - border_x && (abs(UV.y - border_y) < 0.028 || abs(UV.y - (1.0 - border_y)) < 0.028)) {
+		col = vec3(0.88, 0.72, 0.32);
+	}
+	if (inside_x && UV.y >= 0.14 && UV.y <= 0.50) {
+		float inner_y = (UV.y - 0.14) / 0.36;
 		if (u <= hp_ratio) {
-			col = mix(vec3(0.80, 0.07, 0.08), vec3(1.0, 0.25, 0.22), 1.0 - inner_y * 0.65);
+			col = mix(vec3(0.84, 0.08, 0.10), vec3(1.0, 0.30, 0.24), 1.0 - inner_y * 0.65);
 		} else {
-			col = vec3(0.18, 0.04, 0.05);
+			col = vec3(0.16, 0.03, 0.04);
 		}
-	} else if (inside_x && UV.y >= 0.56 && UV.y <= 0.92) {
-		float inner_y = (UV.y - 0.56) / 0.36;
+	} else if (inside_x && UV.y >= 0.58 && UV.y <= 0.86) {
+		float inner_y = (UV.y - 0.58) / 0.28;
 		if (u <= mp_ratio) {
-			col = mix(vec3(0.08, 0.44, 0.96), vec3(0.28, 0.74, 1.0), 1.0 - inner_y * 0.65);
+			col = mix(vec3(0.07, 0.42, 0.96), vec3(0.32, 0.78, 1.0), 1.0 - inner_y * 0.65);
 		} else {
-			col = vec3(0.04, 0.09, 0.22);
+			col = vec3(0.03, 0.08, 0.20);
 		}
 	}
 	ALBEDO = col;
@@ -171,6 +178,74 @@ static func update_overhead_bars_3d(target_node: Node3D, hp_cur: int, hp_max: in
 	if mat:
 		mat.set_shader_parameter("hp_ratio", clampf(float(hp_cur) / float(maxi(1, hp_max)), 0.0, 1.0))
 		mat.set_shader_parameter("mp_ratio", clampf(float(mp_cur) / float(maxi(1, mp_max)), 0.0, 1.0))
+
+## Thanh HP đơn sắc nét có viền đen & ánh kim cho Quái vật / Boss trên nền sáng
+static func attach_overhead_hp_bar_3d(target_node: Node3D, base_y: float = 2.25, width: float = 1.42, height: float = 0.17) -> MeshInstance3D:
+	if not is_instance_valid(target_node):
+		return null
+	var existing := target_node.get_node_or_null("OverheadHPBar3D") as MeshInstance3D
+	if existing:
+		existing.position = Vector3(0.0, base_y, 0.0)
+		return existing
+	if _shader_overhead_hp_single == null:
+		_shader_overhead_hp_single = Shader.new()
+		_shader_overhead_hp_single.code = """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform float hp_ratio : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 fill_col = vec3(0.92, 0.20, 0.18);
+
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
+		vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
+		vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
+		vec4(0.0, 0.0, 0.0, 1.0)
+	);
+}
+
+void fragment() {
+	float bx = 0.022;
+	float by = 0.14;
+	vec3 col = vec3(0.02, 0.02, 0.04);
+	if (UV.x >= bx && UV.x <= 1.0 - bx && UV.y >= by && UV.y <= 1.0 - by) {
+		float u = (UV.x - bx) / (1.0 - 2.0 * bx);
+		float vy = (UV.y - by) / (1.0 - 2.0 * by);
+		if (u <= hp_ratio) {
+			col = mix(fill_col * 0.72, fill_col * 1.18, 1.0 - vy * 0.7);
+		} else {
+			col = vec3(0.12, 0.04, 0.05);
+		}
+	}
+	ALBEDO = col;
+}
+"""
+	var qm := QuadMesh.new()
+	qm.size = Vector2(width, height)
+	var mat := ShaderMaterial.new()
+	mat.shader = _shader_overhead_hp_single
+	mat.set_shader_parameter("hp_ratio", 1.0)
+	mat.set_shader_parameter("fill_col", Vector3(0.92, 0.20, 0.18))
+	var bar_mi := MeshInstance3D.new()
+	bar_mi.name = "OverheadHPBar3D"
+	bar_mi.mesh = qm
+	bar_mi.material_override = mat
+	bar_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bar_mi.position = Vector3(0.0, base_y, 0.0)
+	target_node.add_child(bar_mi)
+	return bar_mi
+
+static func update_overhead_hp_bar_3d(target_node: Node3D, hp_cur: int, hp_max: int, visible_flag: bool = true, fill_color: Color = Color(0.92, 0.20, 0.18)) -> void:
+	if not is_instance_valid(target_node):
+		return
+	var bar_mi := target_node.get_node_or_null("OverheadHPBar3D") as MeshInstance3D
+	if not bar_mi:
+		return
+	bar_mi.visible = visible_flag
+	var mat := bar_mi.material_override as ShaderMaterial
+	if mat:
+		mat.set_shader_parameter("hp_ratio", clampf(float(hp_cur) / float(maxi(1, hp_max)), 0.0, 1.0))
+		mat.set_shader_parameter("fill_col", Vector3(fill_color.r, fill_color.g, fill_color.b))
 
 ## Tạo texture Noise 3 kênh liền mạch (R: Khói/Lửa FBM, G: Voronoi Vết Nứt/Băng, B: Hòa Tan Viền Tự Nhiên)
 static func _ensure_noise_texture() -> ImageTexture:
@@ -1100,9 +1175,15 @@ static func _get_combat_targets(tree_root: Node) -> Array:
 	var res: Array = tree.get_nodes_in_group("monster").duplicate()
 	var g := tree.root.get_node_or_null("/root/Global")
 	var safe_zone: bool = (g.get("is_in_safe_zone") == true) if g else false
+	var osm := tree.root.get_node_or_null("/root/OnlineSystemsManager")
+	var duel_on: bool = (osm != null and osm.get("duel_active") == true)
 	if not safe_zone:
 		for rp in tree.get_nodes_in_group("remote_player"):
 			if is_instance_valid(rp):
+				res.append(rp)
+	elif duel_on:
+		for rp in tree.get_nodes_in_group("remote_player"):
+			if is_instance_valid(rp) and osm.has_method("is_dueling_node") and bool(osm.call("is_dueling_node", rp)):
 				res.append(rp)
 	return res
 
@@ -1119,76 +1200,182 @@ static func create_glow_mat(color: Color, emission_mult: float = 1.6, _transpare
 	return mat
 
 # ==============================================================================
-# HÀO QUANG CƯỜNG HÓA VŨ KHÍ KIỂU MU ONLINE (phát sáng TOÀN BỘ mô hình vũ khí)
-# - Lớp vỏ Fresnel cộng sáng (additive) bám đúng hình dáng vũ khí, nhịp thở + vệt sáng chạy dọc thân
-# - Đèn Omni nhịp thở + tia lửa bay dọc thân vũ khí (từ +12)
+# HÀO QUANG CƯỜNG HÓA TINH TẾ CHO VŨ KHÍ & Y PHỤC (+5 / +9 / +12 / +15)
+# - Dùng material_overlay Fresnel + vệt ánh kim chạy mượt bám sát bề mặt (KHÔNG phồng vỏ, KHÔNG che nhân vật)
+# - Hạt linh quang tròn mềm (soft radial mote) nhỏ gọn, tinh tế ở cấp cao (+12 / +15)
+# - Y Phục dùng đúng Mask RGB của OutfitDye3D (100% không lem da mặt, mắt, tóc)
 # ==============================================================================
 static var _shader_weapon_enhance: Shader = null
+static var _shader_outfit_enhance: Shader = null
+static var _shader_soft_mote: Shader = null
 
 static func _get_weapon_enhance_shader() -> Shader:
 	if _shader_weapon_enhance == null:
 		_shader_weapon_enhance = Shader.new()
 		_shader_weapon_enhance.code = """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_back;
 uniform vec4 glow_color : source_color = vec4(0.3, 0.9, 1.0, 1.0);
-uniform float intensity = 1.6;
-uniform float inflate = 0.012;
-uniform float stripe_speed = 3.2;
-varying vec3 lpos;
+uniform float intensity = 0.85;
+uniform float stripe_speed = 2.6;
+varying vec3 wpos;
 void vertex() {
-	lpos = VERTEX;
-	VERTEX += NORMAL * inflate;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 1.8);
-	float pulse = 0.78 + 0.22 * sin(TIME * 3.4);
-	float stripe = 0.5 + 0.5 * sin((lpos.x + lpos.y + lpos.z) * 9.0 - TIME * stripe_speed);
-	float body = 0.42 + fres * 1.25 + stripe * 0.38;
-	ALBEDO = glow_color.rgb * intensity * body * pulse;
-	ALPHA = clamp(0.40 + fres * 0.60, 0.0, 1.0);
+	float fres = pow(1.0 - ndv, 3.0);
+	float pulse = 0.86 + 0.14 * sin(TIME * 2.4);
+	float wave = sin((wpos.y * 5.2 + wpos.x * 2.4 + wpos.z * 2.4) - TIME * stripe_speed);
+	float glint = pow(clamp(wave * 0.5 + 0.5, 0.0, 1.0), 4.5);
+	float strength = (0.045 + fres * 0.88 + glint * (0.20 + fres * 0.45)) * pulse;
+	vec3 col = mix(glow_color.rgb, vec3(1.0), clamp(fres * 0.32 + glint * 0.36, 0.0, 0.65));
+	ALBEDO = col * intensity * strength;
+	ALPHA = clamp(strength * 0.72, 0.0, 0.78);
 }
 """
 	return _shader_weapon_enhance
+
+static func _get_outfit_enhance_shader() -> Shader:
+	if _shader_outfit_enhance == null:
+		_shader_outfit_enhance = Shader.new()
+		_shader_outfit_enhance.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back;
+uniform sampler2D mask_tex : hint_default_white, filter_linear, repeat_disable;
+uniform bool has_mask = false;
+uniform vec4 glow_color : source_color = vec4(0.3, 0.9, 1.0, 1.0);
+uniform float intensity = 0.62;
+uniform float stripe_speed = 2.0;
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float cloth_w = 1.0;
+	float trim_boost = 1.0;
+	if (has_mask) {
+		vec3 m = texture(mask_tex, UV).rgb;
+		cloth_w = smoothstep(0.18, 0.52, max(m.r, max(m.g, m.b)));
+		trim_boost = 1.0 + smoothstep(0.20, 0.60, m.b) * 0.65;
+	}
+	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float fres = pow(1.0 - ndv, 3.4);
+	float pulse = 0.88 + 0.12 * sin(TIME * 2.1);
+	float wave = sin(wpos.y * 4.2 - TIME * stripe_speed);
+	float sheen = pow(clamp(wave * 0.5 + 0.5, 0.0, 1.0), 5.2);
+	float strength = (0.025 + fres * 0.78 + sheen * (0.16 + fres * 0.38)) * trim_boost * pulse * cloth_w;
+	vec3 col = mix(glow_color.rgb, vec3(1.0), clamp(fres * 0.28 + sheen * 0.30, 0.0, 0.55));
+	ALBEDO = col * intensity * strength;
+	ALPHA = clamp(strength * 0.62, 0.0, 0.65);
+}
+"""
+	return _shader_outfit_enhance
+
+static func _get_soft_mote_shader() -> Shader:
+	if _shader_soft_mote == null:
+		_shader_soft_mote = Shader.new()
+		_shader_soft_mote.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec4 glow_color : source_color = vec4(1.0, 0.9, 0.5, 1.0);
+uniform float intensity = 1.35;
+void vertex() {
+	vec3 s = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(
+		INV_VIEW_MATRIX[0] * s.x,
+		INV_VIEW_MATRIX[1] * s.y,
+		INV_VIEW_MATRIX[2] * s.z,
+		MODEL_MATRIX[3]
+	);
+}
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float d = length(p);
+	float core = exp(-d * d * 7.5);
+	float halo = pow(clamp(1.0 - d, 0.0, 1.0), 2.8) * 0.50;
+	float a = clamp((core + halo) * COLOR.a, 0.0, 1.0);
+	vec3 col = mix(glow_color.rgb, vec3(1.0), core * 0.65);
+	ALBEDO = col * intensity;
+	ALPHA = a;
+}
+"""
+	return _shader_soft_mote
+
+static func _build_soft_mote_particles(color: Color, amount: int, extents: Vector3, pos: Vector3, scale_min: float, scale_max: float) -> CPUParticles3D:
+	var sparks := CPUParticles3D.new()
+	sparks.emitting = true
+	sparks.amount = amount
+	sparks.lifetime = 1.15
+	sparks.preprocess = 0.2
+	sparks.position = pos
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	sparks.emission_box_extents = extents
+	sparks.direction = Vector3(0, 1, 0)
+	sparks.spread = 35.0
+	sparks.gravity = Vector3(0, 0.18, 0)
+	sparks.initial_velocity_min = 0.08
+	sparks.initial_velocity_max = 0.26
+	sparks.scale_amount_min = scale_min
+	sparks.scale_amount_max = scale_max
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.25, 0.78, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 0.0),
+		Color(1.0, 1.0, 1.0, 0.85),
+		Color(1.0, 1.0, 1.0, 0.55),
+		Color(1.0, 1.0, 1.0, 0.0)
+	])
+	sparks.color_ramp = grad
+	var spark_mesh := QuadMesh.new()
+	spark_mesh.size = Vector2(1.0, 1.0)
+	var spark_mat := ShaderMaterial.new()
+	spark_mat.shader = _get_soft_mote_shader()
+	spark_mat.set_shader_parameter("glow_color", color.lightened(0.18))
+	spark_mat.set_shader_parameter("intensity", 1.25)
+	spark_mesh.material = spark_mat
+	sparks.mesh = spark_mesh
+	return sparks
 
 static func clear_weapon_enhance_glow(weapon: Node) -> void:
 	if not is_instance_valid(weapon):
 		return
 	for child in weapon.find_children("*", "MeshInstance3D", true, false):
-		if is_instance_valid(child) and child.has_meta("enhance_glow_shell"):
-			child.queue_free()
+		var mi := child as MeshInstance3D
+		if not is_instance_valid(mi):
+			continue
+		if mi.has_meta("enhance_glow_shell"):
+			mi.queue_free()
+		elif mi.has_meta("weapon_enhance_overlay"):
+			mi.material_overlay = null
+			mi.remove_meta("weapon_enhance_overlay")
 	var old_fx := weapon.get_node_or_null("WeaponEnhanceGlow3D")
 	if old_fx:
 		old_fx.queue_free()
 
-static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, energy: float = 2.0, with_sparks: bool = false) -> Node3D:
+static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, energy: float = 1.2, with_sparks: bool = false) -> Node3D:
 	if not is_instance_valid(weapon) or tier <= 0:
 		return null
 	clear_weapon_enhance_glow(weapon)
 	var shader := _get_weapon_enhance_shader()
 	var combined: AABB = AABB()
 	var has_aabb: bool = false
-	var src_meshes: Array = []
+	var t_clamped: int = clampi(tier, 1, 4)
+	var tier_intensity: float = [0.55, 0.78, 1.02, 1.24][t_clamped - 1]
+	var tier_speed: float = 2.1 + float(t_clamped) * 0.45
+
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("glow_color", color)
+	mat.set_shader_parameter("intensity", tier_intensity)
+	mat.set_shader_parameter("stripe_speed", tier_speed)
+
 	for n in weapon.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi == null or mi.mesh == null or mi.has_meta("enhance_glow_shell"):
 			continue
-		src_meshes.append(mi)
-	for mi in src_meshes:
-		var shell := MeshInstance3D.new()
-		shell.name = "EnhanceGlowShell"
-		shell.mesh = mi.mesh
-		shell.set_meta("enhance_glow_shell", true)
-		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter("glow_color", color)
-		mat.set_shader_parameter("intensity", 1.0 + float(tier) * 0.45)
-		mat.set_shader_parameter("inflate", 0.008 + float(tier) * 0.0035)
-		mat.set_shader_parameter("stripe_speed", 2.6 + float(tier) * 0.7)
-		shell.material_override = mat
-		mi.add_child(shell)
+		mi.material_overlay = mat
+		mi.set_meta("weapon_enhance_overlay", true)
 		var rel_xform: Transform3D = Transform3D.IDENTITY
 		var cur_n: Node = mi
 		while cur_n != null and cur_n != weapon:
@@ -1202,46 +1389,96 @@ static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, e
 	var fx := Node3D.new()
 	fx.name = "WeaponEnhanceGlow3D"
 	weapon.add_child(fx)
-	var center: Vector3 = combined.get_center() if has_aabb else Vector3(0.0, 0.45, 0.0)
+	var center: Vector3 = combined.get_center() if has_aabb else Vector3(0.0, 0.35, 0.0)
 
+	# Ánh sáng nhẹ gọn ôm quanh vũ khí, không gây chói lóa / che nhân vật
 	var light := OmniLight3D.new()
 	light.light_color = color
-	light.light_energy = energy * 0.55
-	light.omni_range = 1.4 + float(tier) * 0.35
+	var base_e: float = clampf(0.20 + float(t_clamped) * 0.13 + energy * 0.05, 0.25, 0.85)
+	light.light_energy = base_e
+	light.omni_range = 0.72 + float(t_clamped) * 0.14
 	light.position = center
 	fx.add_child(light)
 	var tw := light.create_tween().set_loops()
-	tw.tween_property(light, "light_energy", energy * 0.85, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(light, "light_energy", energy * 0.40, 0.7).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(light, "light_energy", base_e * 1.18, 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(light, "light_energy", base_e * 0.82, 0.9).set_trans(Tween.TRANS_SINE)
 
 	if with_sparks and has_aabb:
-		var sparks := CPUParticles3D.new()
-		sparks.emitting = true
-		sparks.amount = 14 + tier * 6
-		sparks.lifetime = 0.9
-		sparks.position = center
-		sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		sparks.emission_box_extents = combined.size * 0.5
-		sparks.direction = Vector3(0, 1, 0)
-		sparks.spread = 180.0
-		sparks.gravity = Vector3(0, 0.6, 0)
-		sparks.initial_velocity_min = 0.15
-		sparks.initial_velocity_max = 0.55
-		sparks.scale_amount_min = 0.02
-		sparks.scale_amount_max = 0.06
-		var spark_mesh := QuadMesh.new()
-		spark_mesh.size = Vector2(1.0, 1.0)
-		var spark_mat := StandardMaterial3D.new()
-		spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		spark_mat.vertex_color_use_as_albedo = true
-		spark_mat.albedo_color = Color(color.r, color.g, color.b, 1.0)
-		spark_mesh.material = spark_mat
-		sparks.mesh = spark_mesh
-		sparks.color = color.lightened(0.35)
+		var raw_ext: Vector3 = combined.size * 0.42
+		var clamped_ext := Vector3(
+			clampf(raw_ext.x, 0.03, 0.16),
+			clampf(raw_ext.y, 0.06, 0.38),
+			clampf(raw_ext.z, 0.03, 0.16)
+		)
+		var mote_count: int = 6 if t_clamped <= 3 else 10
+		var sparks := _build_soft_mote_particles(color, mote_count, clamped_ext, center, 0.015, 0.028)
 		fx.add_child(sparks)
 	return fx
+
+static func clear_outfit_enhance_glow(model_root: Node, skip_branch: Node = null) -> void:
+	if not is_instance_valid(model_root):
+		return
+	_clear_outfit_glow_recursive(model_root, skip_branch)
+	var old_fx := model_root.get_node_or_null("OutfitEnhanceGlow3D")
+	if old_fx:
+		old_fx.queue_free()
+
+static func _clear_outfit_glow_recursive(node: Node, skip_branch: Node) -> void:
+	if node == skip_branch:
+		return
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.has_meta("outfit_enhance_overlay"):
+			mi.material_overlay = null
+			mi.remove_meta("outfit_enhance_overlay")
+	for c in node.get_children():
+		_clear_outfit_glow_recursive(c, skip_branch)
+
+static func apply_outfit_enhance_glow(model_root: Node3D, model_path: String, skip_branch: Node, color: Color, tier: int, with_sparks: bool = false) -> Node3D:
+	if not is_instance_valid(model_root) or tier <= 0:
+		return null
+	clear_outfit_enhance_glow(model_root, skip_branch)
+	var t_clamped: int = clampi(tier, 1, 4)
+	var tier_intensity: float = [0.36, 0.54, 0.74, 0.94][t_clamped - 1]
+	var tier_speed: float = 1.6 + float(t_clamped) * 0.35
+
+	var char_base := model_path.get_file().get_basename()
+	var mask_path := "res://assets_3d/masks/%s_mask.png" % char_base
+	var mask_tex: Texture2D = load(mask_path) if ResourceLoader.exists(mask_path) else null
+
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_outfit_enhance_shader()
+	mat.set_shader_parameter("glow_color", color)
+	mat.set_shader_parameter("intensity", tier_intensity)
+	mat.set_shader_parameter("stripe_speed", tier_speed)
+	if mask_tex != null:
+		mat.set_shader_parameter("mask_tex", mask_tex)
+		mat.set_shader_parameter("has_mask", true)
+	else:
+		mat.set_shader_parameter("has_mask", false)
+
+	_apply_outfit_glow_recursive(model_root, skip_branch, mat)
+
+	var fx := Node3D.new()
+	fx.name = "OutfitEnhanceGlow3D"
+	model_root.add_child(fx)
+
+	if with_sparks:
+		var mote_count: int = 5 if t_clamped <= 3 else 8
+		var sparks := _build_soft_mote_particles(color, mote_count, Vector3(0.24, 0.34, 0.18), Vector3(0.0, 0.92, 0.0), 0.014, 0.024)
+		fx.add_child(sparks)
+	return fx
+
+static func _apply_outfit_glow_recursive(node: Node, skip_branch: Node, mat: ShaderMaterial) -> void:
+	if node == skip_branch:
+		return
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null and not mi.has_meta("weapon_enhance_overlay") and not mi.has_meta("enhance_glow_shell"):
+			mi.material_overlay = mat
+			mi.set_meta("outfit_enhance_overlay", true)
+	for c in node.get_children():
+		_apply_outfit_glow_recursive(c, skip_branch, mat)
 
 static func create_rune_disk(radius: float, color: Color, intensity: float = 1.85) -> MeshInstance3D:
 	_ensure_shaders()

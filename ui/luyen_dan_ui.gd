@@ -10,7 +10,7 @@ var recipe_buttons: Array[Button] = []
 var status_label: Label = null
 
 func _ready() -> void:
-	layer = 54
+	layer = 57
 	panel.visible = false
 	Global.register_focusable_ui(self, panel)
 	apply_ancient_ui_styling()
@@ -24,37 +24,29 @@ func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 
 func apply_ancient_ui_styling() -> void:
 	if not panel: return
-	panel.custom_minimum_size = Vector2(700, 460)
-	panel.size = Vector2(700, 460)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -350
-	panel.offset_top = -230
-	panel.offset_right = 350
-	panel.offset_bottom = 230
-	
-	var main_style := StyleBoxFlat.new()
-	main_style.bg_color = Color(0.11, 0.16, 0.26, 0.96)
-	main_style.border_color = Color(0.95, 0.78, 0.35, 1.0)
-	main_style.set_border_width_all(3)
-	main_style.set_corner_radius_all(10)
-	panel.add_theme_stylebox_override("panel", main_style)
-	
+	UITheme.apply_ancient_window(panel, Vector2(700, 460))
+	UITheme.ensure_modal_backdrop(self, panel)
+
 	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
 	if title_lbl:
 		title_lbl.text = "✦ LÔ ĐỈNH LUYỆN ĐAN ✦"
 		title_lbl.position = Vector2(22, 16)
-		title_lbl.add_theme_font_size_override("font_size", 16)
-		title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
-		
+		title_lbl.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
+		title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+
 	var btn_close := panel.get_node_or_null("BtnClose") as Button
 	if not btn_close:
 		btn_close = Button.new()
 		btn_close.name = "BtnClose"
 		panel.add_child(btn_close)
-	btn_close.text = "✕"
-	btn_close.position = Vector2(654, 12)
-	btn_close.custom_minimum_size = Vector2(32, 28)
-	_apply_gold_button_style(btn_close, false)
+	UITheme.apply_close_button(btn_close)
+	var c_sz := UITheme.close_button_size()
+	btn_close.anchor_left = 1.0
+	btn_close.anchor_right = 1.0
+	btn_close.offset_left = -(c_sz.x + 12.0)
+	btn_close.offset_right = -12.0
+	btn_close.offset_top = 10.0
+	btn_close.offset_bottom = 10.0 + c_sz.y
 	btn_close.pressed.connect(func(): panel.visible = false)
 
 func setup_recipe_selector_ui() -> void:
@@ -134,12 +126,7 @@ func setup_animation_frame() -> void:
 		panel.add_child(anim_frame)
 	anim_frame.position = Vector2(400, 52)
 	anim_frame.size = Vector2(276, 380)
-	var frame_style := StyleBoxFlat.new()
-	frame_style.bg_color = Color(0.08, 0.12, 0.20, 0.92)
-	frame_style.border_color = Color(0.92, 0.76, 0.32, 0.90)
-	frame_style.set_border_width_all(2)
-	frame_style.set_corner_radius_all(8)
-	anim_frame.add_theme_stylebox_override("panel", frame_style)
+	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.17, 0.94), 2, 8, 6))
 	
 	if anim_sprite:
 		if anim_sprite.get_parent() != anim_frame:
@@ -263,6 +250,8 @@ func refresh_recipe_ui() -> void:
 		btn_luyen_dan.text = "Luyện %s (Thảo Dược: 0)" % target_name
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_R:
 			panel.visible = not panel.visible
@@ -270,6 +259,10 @@ func _input(event: InputEvent) -> void:
 				Global.bring_ui_to_front(self)
 				GameSFX.play("equip", -7.0)
 				refresh_recipe_ui()
+			get_viewport().set_input_as_handled()
+		elif panel.visible and event.keycode == KEY_ESCAPE:
+			panel.visible = false
+			get_viewport().set_input_as_handled()
 
 func _on_luyen_dan_pressed() -> void:
 	if is_crafting:

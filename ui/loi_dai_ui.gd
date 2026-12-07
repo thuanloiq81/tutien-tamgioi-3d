@@ -14,7 +14,7 @@ var btn_action_aux: Button = null
 var is_open: bool = false
 
 func _ready() -> void:
-	layer = 52
+	layer = 56
 	_build_ui()
 	panel.visible = false
 	Global.register_focusable_ui(self, panel)
@@ -29,13 +29,8 @@ func _build_ui() -> void:
 		panel.name = "LoiDaiPanel"
 		add_child(panel)
 
-	panel.custom_minimum_size = Vector2(720, 500)
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -360
-	panel.offset_right = 360
-	panel.offset_top = -250
-	panel.offset_bottom = 250
-	panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style())
+	UITheme.apply_ancient_window(panel, Vector2(740, 500))
+	UITheme.ensure_modal_backdrop(self, panel)
 
 	var root_vbox := panel.get_node_or_null("RootVBox") as VBoxContainer
 	if not root_vbox:
@@ -66,9 +61,11 @@ func _build_ui() -> void:
 		btn_tab_pve = Button.new()
 		btn_tab_pve.name = "BtnTabPvE"
 		top_bar.add_child(btn_tab_pve)
+	var th: float = 40.0 if UITheme.is_mobile() else 34.0
 	btn_tab_pve.text = "Tháp 42 Tầng (PvE)"
-	btn_tab_pve.custom_minimum_size = Vector2(142, 30)
-	btn_tab_pve.add_theme_font_size_override("font_size", 11)
+	btn_tab_pve.custom_minimum_size = Vector2(130, th)
+	btn_tab_pve.focus_mode = Control.FOCUS_NONE
+	btn_tab_pve.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	_apply_gold_button_style(btn_tab_pve, false)
 	btn_tab_pve.pressed.connect(func(): _switch_tab("pve"))
 
@@ -78,8 +75,9 @@ func _build_ui() -> void:
 		btn_tab_pvp.name = "BtnTabPvP"
 		top_bar.add_child(btn_tab_pvp)
 	btn_tab_pvp.text = "Đấu Pháp Đài (PvP)"
-	btn_tab_pvp.custom_minimum_size = Vector2(142, 30)
-	btn_tab_pvp.add_theme_font_size_override("font_size", 11)
+	btn_tab_pvp.custom_minimum_size = Vector2(130, th)
+	btn_tab_pvp.focus_mode = Control.FOCUS_NONE
+	btn_tab_pvp.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	_apply_gold_button_style(btn_tab_pvp, false)
 	btn_tab_pvp.pressed.connect(func(): _switch_tab("pvp"))
 
@@ -89,8 +87,9 @@ func _build_ui() -> void:
 		btn_action_aux.name = "BtnActionAux"
 		top_bar.add_child(btn_action_aux)
 	btn_action_aux.text = "Lọc: Tất Cả (42)"
-	btn_action_aux.custom_minimum_size = Vector2(138, 30)
-	btn_action_aux.add_theme_font_size_override("font_size", 11)
+	btn_action_aux.custom_minimum_size = Vector2(124, th)
+	btn_action_aux.focus_mode = Control.FOCUS_NONE
+	btn_action_aux.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	_apply_gold_button_style(btn_action_aux, false)
 	btn_action_aux.pressed.connect(_on_aux_button_pressed)
 
@@ -99,9 +98,7 @@ func _build_ui() -> void:
 		btn_close = Button.new()
 		btn_close.name = "BtnClose"
 		top_bar.add_child(btn_close)
-	btn_close.text = "✕"
-	btn_close.custom_minimum_size = Vector2(32, 28)
-	_apply_gold_button_style(btn_close, false)
+	UITheme.apply_close_button(btn_close)
 	btn_close.pressed.connect(close_ui)
 
 	header_info_label = root_vbox.get_node_or_null("HeaderInfoLabel") as Label
@@ -129,9 +126,12 @@ func _build_ui() -> void:
 	stage_list_vbox.add_theme_constant_override("separation", 6)
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if is_open and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			close_ui()
+			get_viewport().set_input_as_handled()
 
 func open_ui() -> void:
 	is_open = true

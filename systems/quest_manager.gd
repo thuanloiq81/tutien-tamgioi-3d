@@ -226,15 +226,23 @@ var current_tab: String = "story" # "story", "bounty"
 var is_tracker_collapsed: bool = false
 
 func _ready() -> void:
-	layer = 46
+	layer = 52
 	_load_quest_data()
 	_setup_scene_connections()
 	if is_instance_valid(tracker_panel):
 		tracker_panel.visible = false
 	if is_instance_valid(ui_panel):
-		ui_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 16))
-		UITheme.decorate_xianxia_panel(ui_panel, UITheme.GOLD_BRIGHT, 18.0, true)
+		UITheme.apply_ancient_window(ui_panel, Vector2(760, 490))
+		UITheme.ensure_modal_backdrop(self, ui_panel)
 		Global.register_focusable_ui(self, ui_panel)
+	if is_instance_valid(btn_close):
+		UITheme.apply_close_button(btn_close)
+	var th: float = 40.0 if UITheme.is_mobile() else 34.0
+	for tb in [btn_tab_story, btn_tab_bounty]:
+		if is_instance_valid(tb):
+			tb.custom_minimum_size = Vector2(0, th)
+			tb.focus_mode = Control.FOCUS_NONE
+			UITheme.apply_gold_button(tb, false)
 	sync_retroactive_progress(true)
 	_update_tracker_display()
 

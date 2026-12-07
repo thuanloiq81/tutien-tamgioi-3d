@@ -365,11 +365,13 @@ var _companion_pet_atk_cd: float = 0.0
 var _companion_pet_skill_cd: float = 0.0
 var _companion_pet_anim_lock: float = 0.0
 var _weapon_enhance_glow_node: Node3D = null
+var _outfit_enhance_glow_node: Node3D = null
 
 var stats_node: PlayerStats = null
 var overhead_label_3d: Label3D = null
 var overhead_title_3d: Label3D = null
 var overhead_vitals_3d: Label3D = null
+var _overhead_extra_y: float = 0.0
 var _title_glow_time: float = 0.0
 var target_ring_3d: MeshInstance3D = null
 var hp_bar: ProgressBar = null
@@ -603,33 +605,35 @@ func _setup_overhead_label_3d() -> void:
 		overhead_title_3d = Label3D.new()
 		overhead_title_3d.name = "OverheadTitle3D"
 		overhead_title_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		overhead_title_3d.position = Vector3(0, 2.98, 0)
-		overhead_title_3d.font_size = 24
-		overhead_title_3d.outline_size = 8
+		overhead_title_3d.position = Vector3(0, 3.00, 0)
+		overhead_title_3d.font_size = 22
+		overhead_title_3d.outline_size = 11
 		overhead_title_3d.shaded = false
-		overhead_title_3d.modulate = Color(1.0, 0.90, 0.35)
-		overhead_title_3d.outline_modulate = Color(0.85, 0.45, 0.05)
+		overhead_title_3d.modulate = Color(1.0, 0.92, 0.36)
+		overhead_title_3d.outline_modulate = Color(0.02, 0.01, 0.01, 1.0)
 		add_child(overhead_title_3d)
 	if not overhead_label_3d:
 		overhead_label_3d = Label3D.new()
 		overhead_label_3d.name = "OverheadLabel3D"
 		overhead_label_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		overhead_label_3d.position = Vector3(0, 2.58, 0)
-		overhead_label_3d.font_size = 32
-		overhead_label_3d.outline_size = 9
-		overhead_label_3d.modulate = Color(1.0, 0.92, 0.55)
-		overhead_label_3d.outline_modulate = Color(0.05, 0.03, 0.0)
+		overhead_label_3d.position = Vector3(0, 2.54, 0)
+		overhead_label_3d.font_size = 28
+		overhead_label_3d.outline_size = 12
+		overhead_label_3d.shaded = false
+		overhead_label_3d.modulate = Color(1.0, 0.94, 0.56)
+		overhead_label_3d.outline_modulate = Color(0.01, 0.01, 0.02, 1.0)
 		add_child(overhead_label_3d)
-	SkillVFX3D.attach_overhead_bars_3d(self, 2.18, 1.56, 0.30)
+	SkillVFX3D.attach_overhead_bars_3d(self, 2.08, 1.56, 0.28)
 	if not overhead_vitals_3d:
 		overhead_vitals_3d = Label3D.new()
 		overhead_vitals_3d.name = "OverheadVitals3D"
 		overhead_vitals_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		overhead_vitals_3d.position = Vector3(0, 1.92, 0)
-		overhead_vitals_3d.font_size = 15
-		overhead_vitals_3d.outline_size = 5
-		overhead_vitals_3d.modulate = Color(0.95, 0.96, 1.0)
-		overhead_vitals_3d.outline_modulate = Color(0.02, 0.04, 0.06)
+		overhead_vitals_3d.position = Vector3(0, 1.84, 0)
+		overhead_vitals_3d.font_size = 14
+		overhead_vitals_3d.outline_size = 7
+		overhead_vitals_3d.shaded = false
+		overhead_vitals_3d.modulate = Color(0.96, 0.97, 1.0)
+		overhead_vitals_3d.outline_modulate = Color(0.01, 0.01, 0.02, 1.0)
 		add_child(overhead_vitals_3d)
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm:
@@ -641,7 +645,19 @@ func _setup_overhead_label_3d() -> void:
 	if sm and not sm.guild_updated.is_connected(update_player_overhead_ui):
 		sm.guild_updated.connect(update_player_overhead_ui)
 	_setup_target_ring_3d()
+	_sync_overhead_vertical_positions()
 	update_player_overhead_ui()
+
+func _sync_overhead_vertical_positions() -> void:
+	if is_instance_valid(overhead_title_3d):
+		overhead_title_3d.position.y = 3.00 + _overhead_extra_y
+	if is_instance_valid(overhead_label_3d):
+		overhead_label_3d.position.y = 2.54 + _overhead_extra_y
+	var bar_mi := get_node_or_null("OverheadBars3D") as Node3D
+	if is_instance_valid(bar_mi):
+		bar_mi.position.y = 2.08 + _overhead_extra_y
+	if is_instance_valid(overhead_vitals_3d):
+		overhead_vitals_3d.position.y = 1.84 + _overhead_extra_y
 
 func _on_online_visual_updated(_tid: String = "") -> void:
 	update_player_overhead_ui()
@@ -657,10 +673,10 @@ func _process(delta: float) -> void:
 			var info: Dictionary = osm.get_equipped_title_info()
 			if not info.is_empty():
 				var base_c: Color = info.get("color", Color(1.0, 0.90, 0.35))
-				var glow_c: Color = info.get("glow", Color(0.95, 0.55, 0.10))
-				overhead_title_3d.modulate = base_c.lerp(Color.WHITE, pulse * 0.38)
-				overhead_title_3d.outline_modulate = glow_c.lerp(base_c, pulse * 0.45)
-				overhead_title_3d.position.y = 2.74 + sin(_title_glow_time * 0.8) * 0.04
+				# Giữ viền đen đậm tuyệt đối để không bao giờ bị chìm trên nền nước/cỏ sáng
+				overhead_title_3d.modulate = base_c.lerp(Color(1.0, 0.98, 0.84), pulse * 0.22)
+				overhead_title_3d.outline_modulate = Color(0.02, 0.01, 0.01, 1.0)
+				overhead_title_3d.position.y = 3.00 + _overhead_extra_y + sin(_title_glow_time * 0.8) * 0.035
 
 func _setup_target_ring_3d() -> void:
 	if is_instance_valid(target_ring_3d):
@@ -896,6 +912,7 @@ func _update_weapon_transforms():
 		equipped_weapon_node.rotation_degrees = sword_rotation_degrees
 		equipped_weapon_node.scale = sword_scale
 		_update_weapon_enhance_glow.call_deferred()
+	_update_outfit_enhance_glow.call_deferred()
 	if is_instance_valid(mining_pickaxe_node):
 		mining_pickaxe_node.position = sword_position
 		mining_pickaxe_node.rotation_degrees = sword_rotation_degrees
@@ -916,18 +933,10 @@ func _find_skeleton(node: Node) -> Skeleton3D:
 	return null
 
 func _is_chat_typing() -> bool:
-	var chat_node = get_node_or_null("/root/ChatSystem")
-	return chat_node != null and (chat_node.get("is_typing") == true)
+	return Global.is_hotkey_blocked()
 
 func _is_text_input_focused() -> bool:
-	if _is_chat_typing():
-		return true
-	var vp := get_viewport()
-	if vp:
-		var fo := vp.gui_get_focus_owner()
-		if fo is LineEdit or fo is TextEdit:
-			return true
-	return false
+	return Global.is_hotkey_blocked()
 
 func _physics_process(delta: float):
 	if Engine.is_editor_hint():
@@ -1217,6 +1226,7 @@ func _apply_outfit_dye() -> void:
 		return
 	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
 	OutfitDye3D.apply_outfit_dye(model_root, model_path, outfit_dye_index, equipped_weapon_node)
+	_update_outfit_enhance_glow()
 
 func set_class(new_class: String) -> void:
 	if new_class in ALL_CLASSES:
@@ -1459,17 +1469,13 @@ func toggle_beast_mount() -> void:
 		elif test_unlock_all_skills:
 			target_id = "ky_lan"
 		else:
-			show_floating_text(global_position, "Chưa có Thú Cưỡi! Hãy săn quái ở 12 Bí Cảnh (hoặc bật Test [F10] & bấm [M]).", Color(1.0, 0.78, 0.32))
+			show_floating_text(global_position, "Chưa có Thú Cưỡi! Hãy săn Boss Vương Thú ở 12 Bí Cảnh rồi bấm [M] để chọn thú.", Color(1.0, 0.78, 0.32))
 			return
 	mount_beast(target_id, false)
 
 func _set_overhead_mount_offset(extra_y: float) -> void:
-	if is_instance_valid(overhead_title_3d):
-		overhead_title_3d.position.y = 2.74 + extra_y
-	if is_instance_valid(overhead_label_3d):
-		overhead_label_3d.position.y = 2.38 + extra_y
-	if is_instance_valid(overhead_vitals_3d):
-		overhead_vitals_3d.position.y = 2.08 + extra_y
+	_overhead_extra_y = extra_y
+	_sync_overhead_vertical_positions()
 
 func _set_mount_hoof_clouds_scale(sc: float) -> void:
 	for hc in _mount_hoof_clouds:
@@ -1529,7 +1535,7 @@ func toggle_flight() -> void:
 	if is_busy and current_state != State.FLY:
 		return
 	if not is_flying and not test_unlock_all_skills and realm_index < 1:
-		show_floating_text(global_position, "Cần đạt Trúc Cơ Kỳ (hoặc bật Test Full Chiêu) để Đằng Vân!", Color(1.0, 0.55, 0.25))
+		show_floating_text(global_position, "Cần đạt Trúc Cơ Kỳ để Đằng Vân Giá Vụ!", Color(1.0, 0.55, 0.25))
 		return
 	if not is_flying and current_mp < FLY_MP_COST_PER_SEC:
 		show_floating_text(global_position, "Linh lực không đủ để Đằng Vân! (Cần %d MP/s)" % FLY_MP_COST_PER_SEC, Color(0.35, 0.78, 1.0))
@@ -1581,64 +1587,61 @@ func toggle_flight() -> void:
 		is_busy = false
 		_set_mining_tool_active(false)
 		_play_anim("fly_cloud", 0.25)
+		_set_overhead_mount_offset(0.32)
 		show_floating_text(global_position, "☁ Đằng Vân Giá Vụ!", Color(0.45, 0.95, 1.0))
 	else:
 		current_state = State.IDLE
 		velocity.y = 0.0
 		_play_anim("idle")
+		_set_overhead_mount_offset(0.0)
 
 func _input(event: InputEvent):
-	if Engine.is_editor_hint() or _is_chat_typing():
+	if Engine.is_editor_hint():
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_K:
-			cycle_character_class()
-		elif event.keycode == KEY_F10:
-			toggle_test_unlock_skills()
+		if Global.is_hotkey_blocked():
+			return
+		if event.keycode == KEY_J:
+			perform_attack()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_1:
+			cast_skill_1()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_2:
+			cast_skill_2()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_3:
+			cast_skill_3()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_4:
+			cast_skill_4()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_V:
 			toggle_flight()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_G:
 			toggle_beast_mount()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_Z:
+			toggle_meditation()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_F9:
 			toggle_pk_mode()
-		elif event.keycode == KEY_F1:
-			character_class = "Kiếm Tu (Nam)"
-		elif event.keycode == KEY_F2:
-			character_class = "Kiếm Tu (Nữ)"
-		elif event.keycode == KEY_F3:
-			character_class = "Thể Tu (Nam)"
-		elif event.keycode == KEY_F4:
-			character_class = "Pháp Tu (Nữ)"
-		elif event.keycode == KEY_F5:
-			character_class = "Đan Tu (Nam)"
-		elif event.keycode == KEY_F6:
-			character_class = "Đan Tu (Nữ)"
-		elif event.keycode == KEY_F7:
-			character_class = "Khí Tu (Nam)"
-		elif event.keycode == KEY_F8:
-			character_class = "Trận Tu (Nam)"
-		elif event.keycode == KEY_Z or event.keycode == KEY_B:
-			toggle_meditation()
-		elif event.keycode == KEY_1 or event.keycode == KEY_U:
-			cast_skill_1()
-		elif event.keycode == KEY_2 or event.keycode == KEY_I:
-			cast_skill_2()
-		elif event.keycode == KEY_3 or event.keycode == KEY_O:
-			cast_skill_3()
-		elif event.keycode == KEY_4 or event.keycode == KEY_P:
-			cast_skill_4()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_SPACE:
-			if not is_flying and not _is_text_input_focused():
+			if not is_flying:
 				perform_jump()
+				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_TAB:
 			cycle_combat_target()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
-			clear_target()
-		elif event.keycode == KEY_H:
-			perform_hurt()
-		elif event.keycode == KEY_X:
-			perform_death()
+			if is_instance_valid(current_target):
+				clear_target()
+				get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed:
+		if Global.is_auth_screen_active():
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			var hovered = get_viewport().gui_get_hovered_control()
 			if hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
@@ -1653,8 +1656,8 @@ func _input(event: InputEvent):
 			if is_mobile_touch:
 				return
 			if is_instance_valid(clicked_target):
-				# Trong Tiên Thành Hòa Bình: bấm vào người chơi khác chỉ khóa mục tiêu xem thông tin, không báo lỗi cấm võ
-				if Global.is_in_safe_zone and not is_in_arena and _is_target_player(clicked_target):
+				# Trong Tiên Thành Hòa Bình: bấm vào người chơi khác chỉ khóa mục tiêu xem thông tin, trừ khi đang Tỷ Thí với họ
+				if Global.is_in_safe_zone and not is_in_arena and _is_target_player(clicked_target) and not _is_active_duel_opponent(clicked_target):
 					return
 			perform_attack()
 		elif event.button_index == MOUSE_BUTTON_RIGHT:
@@ -1739,6 +1742,7 @@ func consume_perm_stat_pill(item_data: Dictionary, pill_mult: float = 1.0) -> bo
 func recalculate_stats() -> void:
 	if stats_node: stats_node.recalculate_stats()
 	_update_weapon_enhance_glow()
+	_update_outfit_enhance_glow()
 
 func get_total_atk() -> int:
 	return stats_node.get_total_atk() if stats_node else BASE_ATK
@@ -1909,7 +1913,7 @@ func update_player_overhead_ui() -> void:
 			overhead_title_3d.visible = true
 			overhead_title_3d.text = str(t_info.get("name", ""))
 			overhead_title_3d.modulate = t_info.get("color", Color(1.0, 0.90, 0.35))
-			overhead_title_3d.outline_modulate = t_info.get("glow", Color(0.95, 0.55, 0.10))
+			overhead_title_3d.outline_modulate = Color(0.02, 0.01, 0.01, 1.0)
 		else:
 			overhead_title_3d.visible = false
 
@@ -1983,6 +1987,16 @@ func fail_tribulation() -> void:
 	save_data_to_global()
 	show_floating_text(global_position, "⚡ Độ kiếp thất bại! Tổn thất 35% Tu Vi!", Color(1.0, 0.35, 0.35))
 
+func _is_in_active_duel() -> bool:
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	return osm != null and osm.get("duel_active") == true
+
+func _is_active_duel_opponent(node: Node) -> bool:
+	if not is_instance_valid(node):
+		return false
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	return osm != null and osm.has_method("is_dueling_node") and bool(osm.call("is_dueling_node", node))
+
 func _is_target_player(node: Node) -> bool:
 	if not is_instance_valid(node) or node == self:
 		return false
@@ -2000,6 +2014,9 @@ func is_valid_combat_target(node: Node3D, require_hostile: bool = false) -> bool
 		return true
 	if _is_target_player(node):
 		if not require_hostile:
+			return true
+		# Chỉ khi đối phương đồng ý Tỷ Thí mới được đánh ở mọi bản đồ / khu vực (kể cả Tiên Thành & cùng Tổ Đội)
+		if _is_active_duel_opponent(node):
 			return true
 		if Global.is_in_safe_zone or is_in_arena:
 			return false
@@ -2161,12 +2178,14 @@ func add_exp(amount: int, from_party_share: bool = false) -> void:
 			break
 	save_data_to_global()
 
-func take_damage(amount: int, attacker: Node = null) -> void:
+func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -> void:
 	if current_state == State.DEAD:
 		return
-	var pm = get_node_or_null("/root/PartyManager")
-	if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
-		return
+	var is_duel_hit: bool = force_duel or (is_instance_valid(attacker) and _is_active_duel_opponent(attacker))
+	if not is_duel_hit:
+		var pm = get_node_or_null("/root/PartyManager")
+		if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
+			return
 	var mitigated: int = max(1, amount - int(get_total_def() * 0.5))
 	if shield_hp > 0:
 		if shield_hp >= mitigated:
@@ -2177,6 +2196,21 @@ func take_damage(amount: int, attacker: Node = null) -> void:
 			mitigated -= shield_hp
 			shield_hp = 0
 			show_floating_text(global_position, "Vỡ Hộ Giáp!", Color(0.45, 0.85, 1.0))
+
+	if is_duel_hit and _is_in_active_duel():
+		var duel_floor_hp: int = maxi(1, int(ceil(float(MAX_HP) * 0.10)))
+		if current_hp - mitigated <= duel_floor_hp:
+			var applied_dmg: int = maxi(0, current_hp - duel_floor_hp)
+			current_hp = duel_floor_hp
+			_apply_defensive_gear_wear()
+			if applied_dmg > 0:
+				SkillVFX3D.spawn_damage_text(get_parent(), global_position + Vector3(0, 1.5, 0), applied_dmg, false)
+			update_player_overhead_ui()
+			save_data_to_global()
+			var osm := get_node_or_null("/root/OnlineSystemsManager")
+			if osm and osm.has_method("trigger_duel_10_percent_stop"):
+				osm.call("trigger_duel_10_percent_stop", true)
+			return
 
 	current_hp = max(0, current_hp - mitigated)
 	_apply_defensive_gear_wear()
@@ -2272,6 +2306,12 @@ func find_nearest_monster(max_dist: float = 28.0) -> Node3D:
 			return current_target
 	var tree = get_tree()
 	if not tree: return null
+	if _is_in_active_duel():
+		for rp in tree.get_nodes_in_group("remote_player"):
+			if is_instance_valid(rp) and rp is Node3D and _is_active_duel_opponent(rp):
+				if (rp as Node3D).global_position.distance_to(global_position) <= max_dist:
+					current_target = rp as Node3D
+					return rp as Node3D
 	var monsters = tree.get_nodes_in_group("monster")
 	var nearest: Node3D = null
 	var best_score: float = max_dist
@@ -2337,9 +2377,9 @@ func cast_skill(slot: int) -> void:
 		_: perform_attack()
 
 func _check_can_cast_slot(slot: int) -> bool:
-	# Thành Chính Tam Giới: Khóa cứng Hòa Bình — cấm rút kiếm / xuất chiêu đánh nhau (trừ khi đấu trong Lôi Đài!)
-	if Global.is_in_safe_zone and not is_in_arena:
-		show_floating_text(global_position, "🛡 Tiên Thành Hòa Bình — Cấm động võ! (Hãy vào 12 Bí Cảnh)", Color(0.45, 0.95, 0.72))
+	# Thành Chính Tam Giới: Khóa cứng Hòa Bình — cấm rút kiếm / xuất chiêu đánh nhau (trừ khi đấu trong Lôi Đài hoặc Tỷ Thí đã đồng ý!)
+	if Global.is_in_safe_zone and not is_in_arena and not _is_in_active_duel():
+		show_floating_text(global_position, "🛡 Tiên Thành Hòa Bình — Cấm động võ! (Hãy vào 12 Bí Cảnh hoặc mời Tỷ Thí)", Color(0.45, 0.95, 0.72))
 		return false
 	# Cho phép TẤN CÔNG & THI TRIỂN KỸ NĂNG ngay khi đang ngồi trên lưng Thú Cưỡi!
 	if is_meditating:
@@ -3251,7 +3291,7 @@ func _tick_auto_potion(delta: float) -> void:
 func _compute_auto_battle_move_and_cast(delta: float) -> Vector3:
 	if _auto_cast_cd > 0.0:
 		_auto_cast_cd = maxf(0.0, _auto_cast_cd - delta)
-	if Global.is_in_safe_zone and not is_in_arena:
+	if Global.is_in_safe_zone and not is_in_arena and not _is_in_active_duel():
 		return Vector3.ZERO
 	var target: Node3D = null
 	if is_valid_combat_target(current_target, true) and current_target.global_position.distance_to(global_position) <= 24.0:
@@ -3432,30 +3472,38 @@ func _update_nav_arrow_3d(_delta: float) -> void:
 		_nav_arrow_3d.rotation.y = world_yaw - rotation.y
 	_nav_arrow_3d.position.y = 0.28 + sin(Time.get_ticks_msec() * 0.006) * 0.08
 
-# --- HIỆU ỨNG PHÁT SÁNG 3D VŨ KHÍ THEO CẤP CƯỜNG HÓA (+5 / +9 / +12 / +15) ---
+# --- HIỆU ỨNG PHÁT SÁNG 3D TINH TẾ CHO VŨ KHÍ & Y PHỤC THEO CẤP CƯỜNG HÓA (+5 / +9 / +12 / +15) ---
 func _update_weapon_enhance_glow() -> void:
 	if is_instance_valid(_weapon_enhance_glow_node):
 		_weapon_enhance_glow_node.queue_free()
 		_weapon_enhance_glow_node = null
 	if is_instance_valid(equipped_weapon_node):
 		SkillVFX3D.clear_weapon_enhance_glow(equipped_weapon_node)
-	var best_item: Dictionary = equipped_phap_bao
-	var best_lv: int = VatPham.get_enhance_level(best_item)
-	for g in [equipped_y_phuc, equipped_non_mao, equipped_phu_kien, equipped_giay, equipped_tran_ban]:
-		var lv: int = VatPham.get_enhance_level(g)
-		if lv > best_lv:
-			best_lv = lv
-			best_item = g
-	var glow_info := VatPham.get_enhance_glow_info(best_item)
+	var glow_info := VatPham.get_enhance_glow_info(equipped_phap_bao)
+	var tier: int = int(glow_info.get("tier", 0))
+	if tier <= 0 or not is_instance_valid(equipped_weapon_node):
+		return
+	var col: Color = glow_info["color"]
+	_weapon_enhance_glow_node = SkillVFX3D.apply_weapon_enhance_glow(
+		equipped_weapon_node, col, tier, float(glow_info.get("energy", 1.2)), bool(glow_info.get("particles", false))
+	)
+
+func _update_outfit_enhance_glow() -> void:
+	if is_instance_valid(_outfit_enhance_glow_node):
+		_outfit_enhance_glow_node.queue_free()
+		_outfit_enhance_glow_node = null
+	var model_root := get_node_or_null("Model") as Node3D
+	if not is_instance_valid(model_root):
+		return
+	SkillVFX3D.clear_outfit_enhance_glow(model_root, equipped_weapon_node)
+	var glow_info := VatPham.get_enhance_glow_info(equipped_y_phuc)
 	var tier: int = int(glow_info.get("tier", 0))
 	if tier <= 0:
 		return
-	if not is_instance_valid(equipped_weapon_node):
-		return
-	# Phát sáng TOÀN BỘ mô hình vũ khí kiểu MU Online (vỏ Fresnel cộng sáng + đèn nhịp thở + tia lửa dọc thân)
+	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
 	var col: Color = glow_info["color"]
-	_weapon_enhance_glow_node = SkillVFX3D.apply_weapon_enhance_glow(
-		equipped_weapon_node, col, tier, float(glow_info.get("energy", 1.5)), bool(glow_info.get("particles", false))
+	_outfit_enhance_glow_node = SkillVFX3D.apply_outfit_enhance_glow(
+		model_root, model_path, equipped_weapon_node, col, tier, bool(glow_info.get("particles", false))
 	)
 
 # --- LINH SỦNG TRỢ CHIẾN 3D (CÓ HP, HỒI SINH 30S & DÙNG ĐẦY ĐỦ KỸ NĂNG NHƯ QUÁI VẬT) ---

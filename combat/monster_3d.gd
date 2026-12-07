@@ -450,20 +450,24 @@ func _setup_overhead_hud() -> void:
 		label_nameplate.name = "LabelNameplate"
 		label_nameplate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label_nameplate.font_size = 24 if is_boss_monster() else 20
-		label_nameplate.outline_size = 7
-		label_nameplate.outline_modulate = Color.BLACK
+		label_nameplate.outline_size = 11
+		label_nameplate.shaded = false
+		label_nameplate.outline_modulate = Color(0.01, 0.01, 0.02, 1.0)
 		add_child(label_nameplate)
-	label_nameplate.position = Vector3(0, y_top + 0.32, 0)
+	label_nameplate.position = Vector3(0, y_top + 0.36, 0)
+
+	SkillVFX3D.attach_overhead_hp_bar_3d(self, y_top + 0.06, 1.85 if is_boss_monster() else 1.40, 0.20 if is_boss_monster() else 0.16)
 
 	if not label_hp_bar:
 		label_hp_bar = Label3D.new()
 		label_hp_bar.name = "LabelHPBar"
 		label_hp_bar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label_hp_bar.font_size = 20 if is_boss_monster() else 17
-		label_hp_bar.outline_size = 6
-		label_hp_bar.outline_modulate = Color.BLACK
+		label_hp_bar.font_size = 17 if is_boss_monster() else 14
+		label_hp_bar.outline_size = 8
+		label_hp_bar.shaded = false
+		label_hp_bar.outline_modulate = Color(0.01, 0.01, 0.02, 1.0)
 		add_child(label_hp_bar)
-	label_hp_bar.position = Vector3(0, y_top, 0)
+	label_hp_bar.position = Vector3(0, y_top - 0.14, 0)
 
 func _update_overhead_hud() -> void:
 	if not label_nameplate or not label_hp_bar:
@@ -472,24 +476,19 @@ func _update_overhead_hud() -> void:
 	var display_title: String = custom_title if not custom_title.is_empty() else ("★ Thượng Cổ Ma Long ★" if is_world_boss else str(base.get("title", monster_type)))
 	label_nameplate.text = "%s [%s]" % [display_title, realm_tier]
 	if is_boss_monster():
-		label_nameplate.modulate = Color(1.0, 0.38, 0.28)
+		label_nameplate.modulate = Color(1.0, 0.42, 0.30)
 	elif realm_tier == "Tiên Giới":
-		label_nameplate.modulate = Color(1.0, 0.86, 0.28)
+		label_nameplate.modulate = Color(1.0, 0.88, 0.32)
 	elif realm_tier == "Thượng Giới":
-		label_nameplate.modulate = Color(0.65, 0.45, 1.0)
+		label_nameplate.modulate = Color(0.76, 0.56, 1.0)
 	else:
-		label_nameplate.modulate = Color(0.95, 0.88, 0.72)
+		label_nameplate.modulate = Color(0.98, 0.92, 0.78)
 
 	var ratio: float = clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
-	var filled: int = int(round(ratio * 10.0))
-	var bar_str: String = "█".repeat(filled) + "░".repeat(10 - filled)
-	label_hp_bar.text = "[%s] %d/%d" % [bar_str, current_hp, max_hp]
-	if ratio > 0.5:
-		label_hp_bar.modulate = Color(0.35, 0.95, 0.45)
-	elif ratio > 0.25:
-		label_hp_bar.modulate = Color(1.0, 0.82, 0.25)
-	else:
-		label_hp_bar.modulate = Color(1.0, 0.28, 0.25)
+	var bar_col := Color(0.32, 0.95, 0.45) if ratio > 0.5 else (Color(1.0, 0.82, 0.24) if ratio > 0.25 else Color(1.0, 0.26, 0.24))
+	SkillVFX3D.update_overhead_hp_bar_3d(self, current_hp, max_hp, current_hp > 0, bar_col)
+	label_hp_bar.text = "%d / %d" % [current_hp, max_hp]
+	label_hp_bar.modulate = Color(0.96, 0.97, 1.0)
 
 func _setup_monster_model() -> void:
 	var path: String = ""
@@ -1085,7 +1084,6 @@ func perform_skill() -> void:
 
 	var to_p: Vector3 = target_player.global_position - global_position
 	var fwd: Vector3 = Vector3(to_p.x, 0.0, to_p.z).normalized() if Vector2(to_p.x, to_p.z).length() > 0.05 else transform.basis.z.normalized()
-	var shoot_dir: Vector3 = ((target_player.global_position + Vector3(0, 0.9, 0)) - (global_position + Vector3(0, 1.0, 0))).normalized()
 
 	# === A. TÀ TU & ĐỐI THỦ LÔI ĐÀI DÙNG CHUNG BỘ KỸ NĂNG 6 HỆ PHÁI ===
 	if is_ta_tu or is_arena_opponent:
@@ -1312,6 +1310,18 @@ func take_damage(amount: int) -> void:
 		var def_reduce: int = int(round(float(defense_value) * (0.35 if is_arena_opponent else 0.45)))
 		mitigated = maxi(min_chip, amount - def_reduce)
 	var actual_dmg: int = maxi(1, mitigated)
+	if name == "DuelOpponent3D":
+		var duel_floor: int = maxi(1, int(ceil(float(max_hp) * 0.10)))
+		if current_hp - actual_dmg <= duel_floor:
+			var shown_d: int = maxi(0, current_hp - duel_floor)
+			current_hp = duel_floor
+			_update_overhead_hud()
+			if shown_d > 0:
+				_spawn_floating_text_3d("-%d" % shown_d, Color(1.0, 0.35, 0.25))
+			var osm := get_node_or_null("/root/OnlineSystemsManager")
+			if osm and osm.has_method("trigger_duel_10_percent_stop"):
+				osm.call("trigger_duel_10_percent_stop", false)
+			return
 	current_hp = maxi(0, current_hp - actual_dmg)
 	_update_overhead_hud()
 	_spawn_floating_text_3d("-%d" % actual_dmg, Color(1.0, 0.35, 0.25))
@@ -1373,6 +1383,7 @@ func perform_death() -> void:
 	_play_monster_sfx("dead")
 	_play_anim("dead")
 
+	SkillVFX3D.update_overhead_hp_bar_3d(self, 0, max_hp, false)
 	if label_hp_bar:
 		label_hp_bar.text = "[ ĐÃ CHIẾN THẮNG ]" if is_arena_opponent else "[ ĐÃ TRẢM SÁT ]"
 		label_hp_bar.modulate = Color(0.35, 1.0, 0.65) if is_arena_opponent else Color(0.7, 0.7, 0.7)

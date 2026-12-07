@@ -12,6 +12,10 @@ signal remote_skill_vfx_received(peer_id: int, skill_tag: String)
 signal friend_request_received(from_peer_id: int, from_name: String)
 signal friend_accepted_received(peer_id: int, peer_name: String)
 signal party_invite_received(party_id: String, from_peer_id: int, from_name: String)
+signal duel_invite_received(from_peer_id: int, from_name: String)
+signal duel_invite_result(accepted: bool, peer_name: String, message: String)
+signal duel_started(opp_peer_id: int, opp_name: String)
+signal duel_ended(winner_name: String, loser_name: String, reason: String)
 
 const DEFAULT_PORT: int = 8910
 const MAX_CLIENTS: int = 200
@@ -34,6 +38,10 @@ var current_map_channel: String = "tien_thanh_tam_gioi"
 var connected_players: Dictionary = {}
 # Quản lý tổ đội trên Server: { party_id: { "leader": peer_id, "members": Array[int] } }
 var active_parties: Dictionary = {}
+# Quản lý Tỷ Thí 1-1 trên Server (được phép đánh nhau ở mọi khu vực sau khi đối phương đồng ý):
+var active_duels: Dictionary = {}
+var pending_duel_invites: Dictionary = {}
+var _duel_relay: Node = null
 
 # Lưu trữ vĩnh viễn trên Cloud qua Firebase Firestore REST API (đọc từ biến môi trường Server)
 var firebase_project_id: String = ""
@@ -51,6 +59,12 @@ var _ping_timer: float = PING_HEARTBEAT_INTERVAL
 var _last_pong_ms: int = 0
 
 func _ready() -> void:
+	var duel_script := load("res://core/duel_rpc_relay.gd")
+	if duel_script:
+		_duel_relay = Node.new()
+		_duel_relay.name = "DuelRpcRelay"
+		_duel_relay.set_script(duel_script)
+		add_child(_duel_relay)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -249,6 +263,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if is_server:
 		_save_player_to_disk(id)
 		_leave_party_server(id)
+		_clear_duel_for_peer_server(id, "Đối phương đã rời khỏi trận.")
 		connected_players.erase(id)
 		for pid in connected_players.keys():
 			rpc_id(int(pid), "rpc_remove_remote_player", id)
@@ -486,7 +501,9 @@ func rpc_request_claim_ad_reward(_ad_token: String = "") -> void:
 		return
 	if claims_used >= SERVER_AD_MAX_CLAIMS:
 		var rem_sec: int = maxi(0, SERVER_AD_WINDOW_SECONDS - (now - win_start))
-		rpc_id(sender_id, "rpc_ad_reward_result", false, "⏳ Đã hết %d/%d lượt! Làm mới sau %d giờ %d phút." % [claims_used, SERVER_AD_MAX_CLAIMS, rem_sec / 3600, (rem_sec % 3600) / 60], cur_ngoc, claims_used)
+		var rem_hrs: int = int(float(rem_sec) / 3600.0)
+		var rem_mins: int = int(float(rem_sec % 3600) / 60.0)
+		rpc_id(sender_id, "rpc_ad_reward_result", false, "⏳ Đã hết %d/%d lượt! Làm mới sau %d giờ %d phút." % [claims_used, SERVER_AD_MAX_CLAIMS, rem_hrs, rem_mins], cur_ngoc, claims_used)
 		return
 
 	if win_start <= 0:
@@ -618,6 +635,49 @@ func rpc_friend_accepted(peer_id: int, peer_name: String) -> void:
 	if sm and sm.has_method("on_network_friend_accepted"):
 		sm.call("on_network_friend_accepted", peer_id, peer_name)
 	friend_accepted_received.emit(peer_id, peer_name)
+
+# ================= TỶ THÍ 1-1 MỌI KHU VỰC (PHẢI ĐỒNG Ý + DỪNG TẠI 10% HP) =================
+# RPC Tỷ Thí được đặt trên node con /root/NetworkManager/DuelRpcRelay để giữ nguyên 100% RPC checksum của /root/NetworkManager
+func _are_peers_dueling(p1: int, p2: int) -> bool:
+	return int(active_duels.get(p1, -1)) == p2 and int(active_duels.get(p2, -1)) == p1
+
+func _clear_duel_for_peer_server(peer_id: int, reason: String = "Trận đấu kết thúc.") -> void:
+	pending_duel_invites.erase(peer_id)
+	for k in pending_duel_invites.keys():
+		if int(pending_duel_invites[k].get("from", -1)) == peer_id:
+			pending_duel_invites.erase(k)
+	if active_duels.has(peer_id):
+		var opp_id: int = int(active_duels.get(peer_id, -1))
+		active_duels.erase(peer_id)
+		active_duels.erase(opp_id)
+		var loser_name: String = str(connected_players.get(peer_id, {}).get("name", "Đạo Hữu %d" % peer_id))
+		var winner_name: String = str(connected_players.get(opp_id, {}).get("name", "Đạo Hữu %d" % opp_id))
+		if connected_players.has(opp_id) and is_instance_valid(_duel_relay) and _duel_relay.has_method("notify_duel_ended_on_disconnect"):
+			_duel_relay.call("notify_duel_ended_on_disconnect", opp_id, winner_name, loser_name, reason)
+
+func request_duel_invite(target_peer_id: int, target_name: String = "") -> void:
+	if is_instance_valid(_duel_relay) and _duel_relay.has_method("request_duel_invite"):
+		_duel_relay.call("request_duel_invite", target_peer_id, target_name)
+
+func request_respond_duel(from_peer_id: int, accepted: bool) -> void:
+	if is_instance_valid(_duel_relay) and _duel_relay.has_method("request_respond_duel"):
+		_duel_relay.call("request_respond_duel", from_peer_id, accepted)
+
+func send_duel_finish(opponent_peer_id: int, loser_is_self: bool = true) -> void:
+	if is_instance_valid(_duel_relay) and _duel_relay.has_method("send_duel_finish"):
+		_duel_relay.call("send_duel_finish", opponent_peer_id, loser_is_self)
+
+func _emit_duel_invite_received(from_peer_id: int, from_name: String) -> void:
+	duel_invite_received.emit(from_peer_id, from_name)
+
+func _emit_duel_invite_result(accepted: bool, peer_name: String, message: String) -> void:
+	duel_invite_result.emit(accepted, peer_name, message)
+
+func _emit_duel_started(opp_peer_id: int, opp_name: String) -> void:
+	duel_started.emit(opp_peer_id, opp_name)
+
+func _emit_duel_ended(winner_name: String, loser_name: String, reason: String) -> void:
+	duel_ended.emit(winner_name, loser_name, reason)
 
 @rpc("any_peer", "call_remote", "reliable")
 func rpc_create_party() -> void:
@@ -1126,13 +1186,14 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 	var lbl := Label3D.new()
 	lbl.name = "RemoteOverheadLabel3D"
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.position = Vector3(0, 2.58, 0)
-	lbl.font_size = 30
-	lbl.outline_size = 8
-	lbl.modulate = Color(0.55, 0.95, 1.0)
-	lbl.outline_modulate = Color.BLACK
+	lbl.position = Vector3(0, 2.54, 0)
+	lbl.font_size = 28
+	lbl.outline_size = 11
+	lbl.shaded = false
+	lbl.modulate = Color(0.65, 0.96, 1.0)
+	lbl.outline_modulate = Color(0.01, 0.01, 0.02, 1.0)
 	avatar_root.add_child(lbl)
-	SkillVFX3D.attach_overhead_bars_3d(avatar_root, 2.18, 1.56, 0.30)
+	SkillVFX3D.attach_overhead_bars_3d(avatar_root, 2.08, 1.56, 0.28)
 	SkillVFX3D.attach_blob_shadow(avatar_root, 0.72)
 	avatar_root.setup_remote_info(peer_id, p_name, p_class, p_realm, 300, 300, 200, 200)
 	return avatar_root
@@ -1152,9 +1213,15 @@ func rpc_pvp_damage(target_peer_id: int, damage: int) -> void:
 		return
 	var s_ch: String = str(connected_players.get(sender_id, {}).get("channel", ""))
 	var t_ch: String = str(connected_players.get(target_peer_id, {}).get("channel", ""))
-	# Cấm PvP tại Tiên Thành, khác kênh Bí Cảnh hoặc cùng Tổ Đội
-	if s_ch == "tien_thanh_tam_gioi" or s_ch != t_ch or _are_peers_in_same_party(sender_id, target_peer_id):
-		return
+	var is_duel_match: bool = _are_peers_dueling(sender_id, target_peer_id)
+	if is_duel_match:
+		# Trong trận Tỷ Thí đã được hai bên đồng ý: cho phép giao đấu tại MỌI bản đồ / khu vực (kể cả Tiên Thành & cùng Tổ Đội)
+		if s_ch != t_ch:
+			return
+	else:
+		# Ngoài Tỷ Thí: cấm PvP tại Tiên Thành, khác kênh Bí Cảnh hoặc cùng Tổ Đội
+		if s_ch == "tien_thanh_tam_gioi" or s_ch != t_ch or _are_peers_in_same_party(sender_id, target_peer_id):
+			return
 	var now_ms: int = Time.get_ticks_msec()
 	var last_ms: int = int(connected_players[sender_id].get("last_pvp_ms", 0))
 	if now_ms - last_ms < 150:
@@ -1164,13 +1231,15 @@ func rpc_pvp_damage(target_peer_id: int, damage: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_apply_pvp_damage(attacker_peer_id: int, damage: int) -> void:
-	if Global.is_in_safe_zone:
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	var is_duel_attacker: bool = (osm != null and osm.has_method("is_dueling_peer") and bool(osm.call("is_dueling_peer", attacker_peer_id)))
+	if Global.is_in_safe_zone and not is_duel_attacker:
 		return
 	var players := get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("take_damage"):
 		var scene_root := get_tree().current_scene
 		var attacker_node: Node = scene_root.find_child("remote_player_%d" % attacker_peer_id, true, false) if scene_root else null
-		players[0].call("take_damage", damage, attacker_node)
+		players[0].call("take_damage", damage, attacker_node, is_duel_attacker)
 
 func remove_remote_player(peer_id: int) -> void:
 	var scene_root := get_tree().current_scene
@@ -1214,10 +1283,10 @@ func _count_server_linh_thach(pdata: Dictionary) -> int:
 	return total
 
 # 1. ĐỒNG BỘ THƯ & GỬI LINH THẠCH ONLINE (SERVER AUTHORITATIVE)
-func send_online_mail(recipient: String, subject: String, body: String, attach_lt: int = 0) -> bool:
+func send_online_mail(recipient: String, subject: String, body: String, _attach_lt: int = 0) -> bool:
 	if not is_online_connected() or is_server:
 		return false
-	rpc_id(1, "rpc_route_mail", Global.player_name, recipient, subject, body, attach_lt)
+	rpc_id(1, "rpc_route_mail", Global.player_name, recipient, subject, body, 0)
 	return true
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -1227,16 +1296,13 @@ func rpc_route_mail(_sender_name: String, recipient: String, subject: String, bo
 	var sender_id: int = multiplayer.get_remote_sender_id()
 	if not connected_players.has(sender_id):
 		return
+	if attach_lt > 0:
+		rpc_id(sender_id, "rpc_mail_rejected", "Thư tay không hỗ trợ gửi Linh Thạch! Hãy giao dịch qua Sàn Đấu Giá.")
+		return
 	var real_sender: String = str(connected_players[sender_id].get("name", "Đạo Hữu"))
-	var safe_lt: int = clampi(attach_lt, 0, 9999999)
-	if safe_lt > 0:
-		var s_data: Dictionary = connected_players[sender_id].get("data", {})
-		if _count_server_linh_thach(s_data) < safe_lt:
-			rpc_id(sender_id, "rpc_mail_rejected", "Không đủ Linh Thạch hợp lệ trên Server!")
-			return
 	var target_pid: int = _find_peer_by_player_name(recipient)
 	if target_pid > 0:
-		rpc_id(target_pid, "rpc_receive_mail", real_sender, subject, body, safe_lt)
+		rpc_id(target_pid, "rpc_receive_mail", real_sender, subject, body, 0)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_mail_rejected(reason: String) -> void:

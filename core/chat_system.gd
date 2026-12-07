@@ -33,7 +33,7 @@ const WORLD_RUMORS: Array[String] = [
 ]
 
 func _ready() -> void:
-	layer = 45
+	layer = 40
 	_build_chat_ui()
 	Global.register_focusable_ui(self, chat_panel)
 	add_system_message("Chào mừng đạo hữu bước vào tiên đồ!")
@@ -52,25 +52,41 @@ func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
 
 func _apply_input_style(line_edit: LineEdit) -> void:
-	if not line_edit: return
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.08, 0.12, 0.20, 0.95)
-	normal.border_color = Color(0.85, 0.68, 0.28, 0.75)
-	normal.set_border_width_all(1)
-	normal.set_corner_radius_all(6)
-	normal.content_margin_left = 8
-	normal.content_margin_right = 8
-	normal.content_margin_top = 4
-	normal.content_margin_bottom = 4
+	UITheme.apply_input_style(line_edit, UITheme.GOLD_BRIGHT)
 
-	var focus := normal.duplicate()
-	focus.border_color = Color(1.0, 0.88, 0.42, 1.0)
-	focus.set_border_width_all(2)
-
-	line_edit.add_theme_stylebox_override("normal", normal)
-	line_edit.add_theme_stylebox_override("focus", focus)
-	line_edit.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
-	line_edit.add_theme_color_override("font_placeholder_color", Color(0.55, 0.65, 0.78))
+func _position_chat_panel(expanded: bool) -> void:
+	if not is_instance_valid(chat_panel):
+		return
+	var is_mob: bool = UITheme.is_mobile()
+	chat_panel.anchor_left = 0.0
+	chat_panel.anchor_right = 0.0
+	chat_panel.anchor_top = 1.0
+	chat_panel.anchor_bottom = 1.0
+	var base_bottom: float = -212.0 if is_mob else -198.0
+	if not expanded:
+		chat_panel.offset_left = 12.0
+		chat_panel.offset_right = 152.0
+		chat_panel.offset_top = base_bottom - 38.0
+		chat_panel.offset_bottom = base_bottom
+		chat_panel.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0, 0, 0, 0))
+		var ov := chat_panel.get_node_or_null("XianxiaOrnamentOverlay") as Control
+		if ov:
+			ov.visible = false
+	else:
+		var vp := get_viewport()
+		var max_h: float = 220.0
+		if vp:
+			max_h = clampf(vp.get_visible_rect().size.y * 0.34, 170.0, 236.0)
+		var panel_w: float = 360.0 if is_mob else 390.0
+		chat_panel.offset_left = 12.0
+		chat_panel.offset_right = 12.0 + panel_w
+		chat_panel.offset_top = base_bottom - max_h
+		chat_panel.offset_bottom = base_bottom
+		chat_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 2, 9, 10))
+		UITheme.decorate_xianxia_panel(chat_panel, UITheme.GOLD_BRIGHT, 10.0, false)
+		var ov := chat_panel.get_node_or_null("XianxiaOrnamentOverlay") as Control
+		if ov:
+			ov.visible = true
 
 func _build_chat_ui() -> void:
 	var root := Control.new()
@@ -78,14 +94,9 @@ func _build_chat_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	# Đặt nút Truyền Âm ngang hàng với Tổ Đội ở dòng 1 (x = 132, y = 10) để tiết kiệm diện tích dọc
+	# Đặt Truyền Âm ở góc dưới-trái ngay trên Joystick để KHÔNG bao giờ che Quest Tracker / Chân Dung
 	chat_panel = PanelContainer.new()
 	chat_panel.name = "ChatPanel"
-	chat_panel.position = Vector2(132, 10)
-	chat_panel.size = Vector2(128, 36)
-
-	chat_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 2, 7, 4))
-	UITheme.decorate_xianxia_panel(chat_panel, UITheme.GOLD_BRIGHT, 8.0, false)
 	root.add_child(chat_panel)
 
 	var vbox := VBoxContainer.new()
@@ -99,16 +110,16 @@ func _build_chat_ui() -> void:
 	header_title.text = "✦ TRUYỀN ÂM NGỌC GIẢN"
 	header_title.visible = false
 	header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header_title.add_theme_font_size_override("font_size", 12)
+	header_title.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
 	header_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 	header_hbox.add_child(header_title)
 
 	btn_toggle_chat = Button.new()
-	btn_toggle_chat.text = "✦ Chat"
-	btn_toggle_chat.custom_minimum_size = Vector2(104, 24)
+	btn_toggle_chat.text = "✦ Truyền Âm"
+	btn_toggle_chat.custom_minimum_size = Vector2(132, 36)
 	btn_toggle_chat.focus_mode = Control.FOCUS_NONE
-	btn_toggle_chat.add_theme_font_size_override("font_size", 11)
-	btn_toggle_chat.modulate = Color(1.0, 0.88, 0.38)
+	btn_toggle_chat.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+	btn_toggle_chat.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 	_apply_gold_button_style(btn_toggle_chat, false)
 	btn_toggle_chat.pressed.connect(_toggle_chat_visibility)
 	header_hbox.add_child(btn_toggle_chat)
@@ -167,6 +178,7 @@ func _build_chat_ui() -> void:
 	_apply_gold_button_style(btn_send, true)
 	btn_send.pressed.connect(func(): _on_text_submitted(input_line.text))
 	input_hbox.add_child(btn_send)
+	_position_chat_panel(false)
 
 func _toggle_chat_visibility() -> void:
 	is_chat_hidden = not is_chat_hidden
@@ -176,40 +188,38 @@ func _toggle_chat_visibility() -> void:
 	var log_frame := chat_log.get_parent() as Control
 	if is_chat_hidden:
 		is_typing = false
-		layer = 45
+		layer = 40
 		input_line.release_focus()
 		if log_frame: log_frame.visible = false
 		input_hbox.visible = false
 		header_title.visible = false
-		chat_panel.position = Vector2(132, 10)
-		chat_panel.size = Vector2(128, 36)
-		btn_toggle_chat.custom_minimum_size = Vector2(112, 24)
+		btn_toggle_chat.custom_minimum_size = Vector2(132, 36)
 		btn_toggle_chat.text = "✦ Truyền Âm" if unread_count <= 0 else ("✦ Chat (%d)" % unread_count)
-		btn_toggle_chat.modulate = Color(1.0, 0.88, 0.38)
+		btn_toggle_chat.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
+		_position_chat_panel(false)
 	else:
 		unread_count = 0
 		Global.bring_ui_to_front(self)
 		if log_frame: log_frame.visible = true
 		input_hbox.visible = true
 		header_title.visible = true
-		chat_panel.position = Vector2(12, 50)
-		chat_panel.size = Vector2(390, 245)
-		btn_toggle_chat.custom_minimum_size = Vector2(56, 24)
+		btn_toggle_chat.custom_minimum_size = Vector2(68, 30)
 		btn_toggle_chat.text = "— Ẩn"
-		btn_toggle_chat.modulate = Color.WHITE
+		btn_toggle_chat.add_theme_color_override("font_color", Color.WHITE)
+		_position_chat_panel(true)
 
 func _input(event: InputEvent) -> void:
-	if is_chat_hidden:
+	if is_chat_hidden or Global.is_auth_screen_active():
 		return
 
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-			if not input_line.has_focus():
-				input_line.grab_focus()
-				get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_ESCAPE and input_line.has_focus():
+		if event.keycode == KEY_ESCAPE and input_line.has_focus():
 			input_line.release_focus()
 			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+			if not input_line.has_focus() and not Global.is_text_input_focused():
+				input_line.grab_focus()
+				get_viewport().set_input_as_handled()
 
 func _toggle_channel() -> void:
 	if get_node_or_null("/root/GameSFX"):

@@ -152,11 +152,23 @@ var _ult_cd: float = 0.0
 var _ult_poll: float = 0.0
 
 func _ready() -> void:
-	layer = 47
+	layer = 53
 	if is_instance_valid(window):
-		window.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 4, 10, 16))
-		UITheme.decorate_xianxia_panel(window, UITheme.GOLD_BRIGHT, 18.0, true)
+		UITheme.apply_ancient_window(window, Vector2(760, 500))
+		UITheme.ensure_modal_backdrop(self, window)
 		Global.register_focusable_ui(self, window)
+	if is_instance_valid(confirm_panel):
+		UITheme.attach_responsive_window(confirm_panel, Vector2(440, 200), 0.88, 0.72)
+		confirm_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 14))
+		UITheme.decorate_xianxia_panel(confirm_panel, UITheme.GOLD_BRIGHT, 10.0, false)
+	if is_instance_valid(btn_close):
+		UITheme.apply_close_button(btn_close)
+	var th: float = 40.0 if UITheme.is_mobile() else 34.0
+	for tb in [btn_tab_hall, btn_tab_library]:
+		if is_instance_valid(tb):
+			tb.custom_minimum_size = Vector2(0, th)
+			tb.focus_mode = Control.FOCUS_NONE
+			UITheme.apply_gold_button(tb, false)
 	if is_instance_valid(btn_sect):
 		btn_sect.visible = false
 	if is_instance_valid(btn_tab_mission):

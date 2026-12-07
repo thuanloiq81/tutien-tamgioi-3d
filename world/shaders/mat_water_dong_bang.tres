@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://world/shaders/water_surface.gdshader" id="1_water"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_water")
+shader_parameter/shallow_color = Color(0.28, 0.78, 0.75, 0.58)
+shader_parameter/deep_color = Color(0.11, 0.62, 0.66, 0.80)
+shader_parameter/streak_color = Color(0.86, 0.99, 1, 1)
+shader_parameter/foam_color = Color(0.92, 0.99, 1, 1)
+shader_parameter/wave_speed = 1.05
+shader_parameter/wave_height = 0.00045
+shader_parameter/wave_scale = 22.0
+shader_parameter/streak_strength = 0.52
+shader_parameter/foam_width = 0.16
+shader_parameter/roughness_val = 0.08
+shader_parameter/fresnel_strength = 0.3
+shader_parameter/ripple_normal_strength = 0.1

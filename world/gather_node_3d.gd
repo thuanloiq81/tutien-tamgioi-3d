@@ -203,15 +203,17 @@ func _process(delta: float) -> void:
 			label_prompt.visible = player_near
 
 func _input(event: InputEvent) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or Global.is_hotkey_blocked():
 		return
 	if not player_near or is_depleted or hit_cooldown > 0.0:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if resource_type == "Thảo Dược" and (event.keycode == KEY_F or event.keycode == KEY_E):
 			register_hit()
+			get_viewport().set_input_as_handled()
 		elif resource_type != "Thảo Dược" and event.keycode == KEY_E:
 			register_hit()
+			get_viewport().set_input_as_handled()
 
 func register_hit() -> void:
 	hit_cooldown = 0.45

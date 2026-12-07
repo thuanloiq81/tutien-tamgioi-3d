@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-@export var open_hotkey: Key = KEY_M
+@export var open_hotkey: Key = KEY_NONE
 
 @onready var panel: Panel = $Panel
 @onready var title_label: Label = $Panel/VBoxContainer/Header/TitleLabel
@@ -49,7 +49,7 @@ var dynamic_cong_phap_stock: Dictionary = {"Hạ Giới": [], "Thượng Giới"
 var btn_refresh_shop: Button = null
 
 func _ready() -> void:
-	layer = 48
+	layer = 55
 	visible = true
 	panel.visible = false
 	Global.register_focusable_ui(self, panel)
@@ -122,7 +122,8 @@ func _make_card_style(border_col: Color, border_w: int = 1) -> StyleBoxFlat:
 	return UITheme.make_card_style(border_col, border_w)
 
 func apply_ancient_ui_styling() -> void:
-	UITheme.apply_ancient_window(panel, Vector2(720, 500))
+	UITheme.apply_ancient_window(panel, Vector2(740, 500))
+	UITheme.ensure_modal_backdrop(self, panel)
 
 	var vbox = panel.get_node_or_null("VBoxContainer") as VBoxContainer
 	if vbox:
@@ -130,22 +131,22 @@ func apply_ancient_ui_styling() -> void:
 
 	if title_label:
 		title_label.text = "✦ THIÊN CƠ PHƯỜNG THỊ ✦"
-		title_label.add_theme_font_size_override("font_size", 16)
-		title_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+		title_label.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
+		title_label.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 
 	if btn_close:
-		btn_close.text = "✕"
-		btn_close.custom_minimum_size = Vector2(32, 28)
-		UITheme.apply_gold_button(btn_close, false)
+		UITheme.apply_close_button(btn_close)
 
 	if header_info_label:
-		header_info_label.add_theme_font_size_override("font_size", 12)
+		header_info_label.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
 		header_info_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 
+	var tab_h: float = 40.0 if UITheme.is_mobile() else 34.0
 	for b in [btn_mode_shop, btn_mode_bounty, btn_sell_junk, btn_realm_ha, btn_realm_thuong, btn_realm_tien]:
 		if b:
-			b.custom_minimum_size = Vector2(120, 32)
-			b.add_theme_font_size_override("font_size", 11)
+			b.custom_minimum_size = Vector2(110, tab_h)
+			b.focus_mode = Control.FOCUS_NONE
+			b.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 			_apply_gold_button_style(b, b == btn_sell_junk)
 
 	if list_container:
@@ -164,12 +165,16 @@ static func record_monster_kill() -> void:
 	Global.record_monster_kill()
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if open_hotkey != KEY_NONE and event.keycode == open_hotkey:
 			is_npc_locked_mode = false
 			toggle_panel()
+			get_viewport().set_input_as_handled()
 		elif panel.visible and event.keycode == KEY_ESCAPE:
 			close_panel()
+			get_viewport().set_input_as_handled()
 
 func open_for_npc(mode: String, realm_tab: String) -> void:
 	is_npc_locked_mode = true

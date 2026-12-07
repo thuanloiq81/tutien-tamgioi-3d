@@ -63,7 +63,7 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 
 [node name="QuestManager" type="CanvasLayer" unique_id=267220232]
-layer = 46
+layer = 52
 script = ExtResource("1_qm001")
 
 [node name="TrackerPanel" type="PanelContainer" parent="." unique_id=770564143]

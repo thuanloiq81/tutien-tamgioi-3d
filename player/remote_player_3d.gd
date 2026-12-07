@@ -304,15 +304,33 @@ func _update_overhead() -> void:
 func take_damage(amount: int, attacker: Node = null) -> void:
 	if current_state == 6:
 		return
-	# Khóa Hòa Bình tại Tiên Thành (cấm PvP)
-	if Global.is_in_safe_zone:
-		return
-	# Không đánh đồng đội trong Tổ Đội
-	var pm = get_node_or_null("/root/PartyManager")
-	if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
-		return
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	var is_duel_target: bool = (osm != null and osm.has_method("is_dueling_peer") and bool(osm.call("is_dueling_peer", peer_id)))
+	if not is_duel_target:
+		# Ngoài Tỷ Thí: Khóa Hòa Bình tại Tiên Thành (cấm PvP) & không đánh đồng đội trong Tổ Đội
+		if Global.is_in_safe_zone:
+			return
+		var pm = get_node_or_null("/root/PartyManager")
+		if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
+			return
 
 	var dmg: int = maxi(1, amount)
+	if is_duel_target:
+		# Luật Tỷ Thí: Dừng tại đúng ngưỡng 10% HP tối đa, chặn sát thương vượt ngưỡng & không tử vong
+		var duel_floor_hp: int = maxi(1, int(ceil(float(max_hp) * 0.10)))
+		if current_hp <= duel_floor_hp:
+			return
+		var shown_dmg: int = mini(dmg, current_hp - duel_floor_hp)
+		current_hp = maxi(duel_floor_hp, current_hp - dmg)
+		_update_overhead()
+		var p_parent_d := get_parent()
+		if p_parent_d and shown_dmg > 0:
+			SkillVFX3D.spawn_damage_text(p_parent_d, global_position + Vector3(0.0, 1.55, 0.0), shown_dmg, false)
+		var net_d := get_node_or_null("/root/NetworkManager")
+		if net_d and net_d.has_method("send_pvp_damage") and peer_id > 0:
+			net_d.call("send_pvp_damage", peer_id, dmg)
+		return
+
 	current_hp = maxi(0, current_hp - dmg)
 	if current_hp <= 0:
 		current_state = 6

@@ -47,6 +47,39 @@ var outfit_dye_index: int = -1 # -1 = chưa tự chọn màu riêng (dùng màu 
 func is_pk_allowed_here() -> bool:
 	return not is_in_safe_zone
 
+# ================= KHÓA PHÍM TẮT KHI NHẬP LIỆU HOẶC ĐĂNG NHẬP =================
+func is_auth_screen_active() -> bool:
+	var auth := get_node_or_null("/root/AuthCharacterCreation")
+	if not is_instance_valid(auth):
+		var scene := get_tree().current_scene
+		if scene:
+			auth = scene.find_child("AuthCharacterCreation", true, false)
+	if is_instance_valid(auth) and ("visible" in auth) and auth.visible:
+		var rc: Variant = auth.get("root_control")
+		if rc is Control and (rc as Control).visible:
+			return true
+		var lp: Variant = auth.get("login_panel")
+		if lp is Control and (lp as Control).visible:
+			return true
+		var cp: Variant = auth.get("creation_panel")
+		if cp is Control and (cp as Control).visible:
+			return true
+	return false
+
+func is_text_input_focused() -> bool:
+	var vp := get_viewport()
+	if vp:
+		var fo := vp.gui_get_focus_owner()
+		if fo is LineEdit or fo is TextEdit:
+			return true
+	var cs := get_node_or_null("/root/ChatSystem")
+	if cs and cs.get("is_typing") == true:
+		return true
+	return false
+
+func is_hotkey_blocked() -> bool:
+	return is_auth_screen_active() or is_text_input_focused()
+
 # ================= QUẢN LÝ THỨ TỰ HIỂN THỊ UI (ACTIVE WINDOW ON TOP) =================
 var _top_ui_layer: int = 100
 var _focusable_uis: Array[Dictionary] = []

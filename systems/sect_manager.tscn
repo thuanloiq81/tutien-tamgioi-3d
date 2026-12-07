@@ -75,7 +75,7 @@ corner_radius_bottom_right = 28
 corner_radius_bottom_left = 28
 
 [node name="SectManager" type="CanvasLayer" unique_id=410000001]
-layer = 47
+layer = 53
 script = ExtResource("1_sect01")
 
 [node name="BtnSect" type="Button" parent="." unique_id=410000002]
@@ -102,10 +102,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -210.0
-offset_top = -56.0
-offset_right = -158.0
-offset_bottom = -4.0
+offset_left = -396.0
+offset_top = -188.0
+offset_right = -340.0
+offset_bottom = -132.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 0

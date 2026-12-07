@@ -95,7 +95,7 @@ corner_radius_bottom_right = 5
 corner_radius_bottom_left = 5
 
 [node name="AuctionHouseUI" type="CanvasLayer" unique_id=987114401]
-layer = 60
+layer = 58
 visible = false
 script = ExtResource("1_aucui")
 

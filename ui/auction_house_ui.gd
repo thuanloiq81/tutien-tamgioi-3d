@@ -81,10 +81,24 @@ static func matches_market_type_filter(item_type: String, item_category: String,
 			return item_type == filter_type or item_category == filter_type
 
 func _ready() -> void:
-	layer = 55
+	layer = 58
 	visible = false
 	Global.register_focusable_ui(self, main_window)
-	btn_close.pressed.connect(close_ui)
+	if is_instance_valid(dark_overlay):
+		dark_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	if is_instance_valid(main_window):
+		UITheme.apply_ancient_window(main_window, Vector2(880, 540))
+	if is_instance_valid(btn_close):
+		UITheme.apply_close_button(btn_close)
+		btn_close.pressed.connect(close_ui)
+	if is_instance_valid(search_input):
+		UITheme.apply_input_style(search_input, UITheme.GOLD_BRIGHT)
+	var th: float = 40.0 if UITheme.is_mobile() else 34.0
+	for tb in [btn_tab_market, btn_tab_sell, btn_tab_my_listings]:
+		if is_instance_valid(tb):
+			tb.custom_minimum_size = Vector2(0, th)
+			tb.focus_mode = Control.FOCUS_NONE
+			UITheme.apply_gold_button(tb, false)
 	btn_tab_market.pressed.connect(func(): _switch_tab("market"))
 	btn_tab_sell.pressed.connect(func(): _switch_tab("sell"))
 	btn_tab_my_listings.pressed.connect(func(): _switch_tab("my_listings"))
@@ -133,12 +147,17 @@ func _process(delta: float) -> void:
 		_update_active_time_labels()
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if visible and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			close_ui()
+			get_viewport().set_input_as_handled()
 
 func open_ui() -> void:
 	visible = true
+	if is_instance_valid(main_window):
+		UITheme.fit_centered_window(main_window, Vector2(880, 540), 0.92, 0.88)
 	Global.bring_ui_to_front(self)
 	if not is_inside_tree() or not is_node_ready():
 		return

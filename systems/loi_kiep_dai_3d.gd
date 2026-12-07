@@ -181,11 +181,14 @@ func _update_prompt_text() -> void:
 		label_prompt.modulate = Color(1.0, 0.92, 0.35)
 
 func _input(event: InputEvent) -> void:
+	if Global.is_hotkey_blocked():
+		return
 	if not player_near or is_tribulation_active:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
 			try_start_tribulation()
+			get_viewport().set_input_as_handled()
 
 func try_start_tribulation() -> void:
 	if not is_instance_valid(target_player):
@@ -196,7 +199,7 @@ func try_start_tribulation() -> void:
 
 	var is_test_mode: bool = (target_player.get("test_unlock_all_skills") == true)
 	if not _is_player_ready(target_player) and not is_test_mode:
-		_show_banner("Tu Vi Chưa Viên Mãn!", "Hãy tu luyện đạt Tầng 9 đầy Tu Vi (hoặc bật Test Mode [F10] để thử nghiệm Độ Kiếp ngay).", 3.2)
+		_show_banner("Tu Vi Chưa Viên Mãn!", "Hãy tu luyện đạt Tầng 9 đầy Tu Vi để dẫn lôi Độ Kiếp đột phá cảnh giới.", 3.2)
 		return
 
 	var cfg: Dictionary = _build_tribulation_config(r_idx)
