@@ -1227,6 +1227,9 @@ func _apply_outfit_dye() -> void:
 	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
 	OutfitDye3D.apply_outfit_dye(model_root, model_path, outfit_dye_index, equipped_weapon_node)
 	_update_outfit_enhance_glow()
+	if is_instance_valid(realm_aura_3d) and realm_aura_3d.has_method("sync_outfit_accent"):
+		var preset := OutfitDye3D.get_preset(outfit_dye_index)
+		realm_aura_3d.sync_outfit_accent(preset["main"], bool(preset.get("enabled", false)))
 
 func set_class(new_class: String) -> void:
 	if new_class in ALL_CLASSES:
@@ -1275,6 +1278,8 @@ func _update_realm_visuals() -> void:
 		add_child(realm_aura_3d)
 	var eff_idx: int = get_effective_realm_index()
 	var model_root := get_node_or_null("Model")
+	var preset := OutfitDye3D.get_preset(outfit_dye_index)
+	realm_aura_3d.sync_outfit_accent(preset["main"], bool(preset.get("enabled", false)))
 	realm_aura_3d.apply_realm(eff_idx, model_root, equipped_weapon_node)
 	if is_instance_valid(cloud_mount) and cloud_mount.has_method("set_realm_color"):
 		var style := RealmAura3D.get_realm_style(eff_idx)
@@ -1404,6 +1409,8 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 
 	_set_overhead_mount_offset(0.75)
 	_update_beast_mount_rider_pose()
+	if is_instance_valid(realm_aura_3d):
+		realm_aura_3d.call("_sync_phap_tuong_transform", 0.0)
 	_play_rider_seat_anim(true)
 
 	var can_fly_mount: bool = bool(cfg.get("can_fly", false))
@@ -1446,6 +1453,8 @@ func dismount_beast(silent: bool = false) -> void:
 	if is_instance_valid(char_model):
 		char_model.position = Vector3.ZERO
 		char_model.rotation = Vector3.ZERO
+	if is_instance_valid(realm_aura_3d):
+		realm_aura_3d.call("_sync_phap_tuong_transform", 0.0)
 	_set_overhead_mount_offset(0.0)
 
 	if is_flying:
@@ -3778,6 +3787,8 @@ func equip_outfit_3d(outfit_id: String) -> bool:
 		call("_apply_outfit_tint")
 	else:
 		_apply_outfit_dye()
+	if is_instance_valid(realm_aura_3d):
+		realm_aura_3d.refresh_avatar_rig(model_root, equipped_weapon_node)
 
 	return true
 

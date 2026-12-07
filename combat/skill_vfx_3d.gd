@@ -1424,7 +1424,7 @@ static func clear_outfit_enhance_glow(model_root: Node, skip_branch: Node = null
 		old_fx.queue_free()
 
 static func _clear_outfit_glow_recursive(node: Node, skip_branch: Node) -> void:
-	if node == skip_branch:
+	if node == skip_branch or node is BoneAttachment3D or node.is_in_group("aura") or node.has_meta("phap_tuong_root"):
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
@@ -1470,11 +1470,11 @@ static func apply_outfit_enhance_glow(model_root: Node3D, model_path: String, sk
 	return fx
 
 static func _apply_outfit_glow_recursive(node: Node, skip_branch: Node, mat: ShaderMaterial) -> void:
-	if node == skip_branch:
+	if node == skip_branch or node is BoneAttachment3D or node.is_in_group("aura") or node.has_meta("phap_tuong_root"):
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
-		if mi.mesh != null and not mi.has_meta("weapon_enhance_overlay") and not mi.has_meta("enhance_glow_shell"):
+		if mi.mesh != null and not mi.has_meta("weapon_enhance_overlay") and not mi.has_meta("enhance_glow_shell") and not mi.has_meta("phap_tuong_mesh"):
 			mi.material_overlay = mat
 			mi.set_meta("outfit_enhance_overlay", true)
 	for c in node.get_children():

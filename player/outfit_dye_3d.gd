@@ -159,7 +159,7 @@ static func apply_outfit_dye(model_root: Node, model_path: String, preset_idx: i
 	_apply_recursive(model_root, preset, mask_tex, skip_branch)
 
 static func _apply_recursive(node: Node, preset: Dictionary, mask_tex: Texture2D, skip_branch: Node) -> void:
-	if node == skip_branch:
+	if node == skip_branch or node is BoneAttachment3D or node.is_in_group("aura") or node.has_meta("phap_tuong_root") or node.has_meta("phap_tuong_mesh"):
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
