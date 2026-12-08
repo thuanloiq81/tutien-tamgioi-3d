@@ -51,6 +51,9 @@ var _server_autosave_accum: float = 0.0
 var _snapshot_dirty: bool = false
 var _snapshot_cooldown: float = 0.0
 var _snapshot_periodic_timer: float = 15.0
+var _manual_exit_synced: bool = false
+var _firestore_in_flight: Dictionary = {}
+var _firestore_pending: Dictionary = {}
 var _target_server_url: String = ""
 var _auto_retry_enabled: bool = false
 var _retry_attempt: int = 0
@@ -174,10 +177,18 @@ func _sync_active_player_to_global() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if is_online_connected() and not is_server and Global.get_meta("has_authenticated", false):
+		if not is_server and Global.get_meta("has_authenticated", false):
+			var osm := get_node_or_null("/root/OnlineSystemsManager")
+			if osm and osm.has_method("save_data"):
+				osm.call("save_data", false)
+			var sm := get_node_or_null("/root/SocialManager")
+			if sm and sm.has_method("save_data"):
+				sm.call("save_data", false)
 			_sync_active_player_to_global()
+			Global.bump_save_revision()
 			Global.save_online_cache()
-			request_sync_player_snapshot()
+			if is_online_connected() and not _manual_exit_synced:
+				request_sync_player_snapshot()
 
 func connect_to_server(ip_or_url: String, port: int = DEFAULT_PORT, enable_retry: bool = true) -> void:
 	var url: String = normalize_server_url(ip_or_url, port)
@@ -288,16 +299,23 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 			return
 
 	var save_data: Dictionary = {}
+	var loaded_from_cloud: bool = false
 	if _is_firestore_enabled():
 		save_data = await _firestore_load_account(clean_acc, password_hash)
 		if not is_online_connected() or not (sender_id in multiplayer.get_peers()):
 			return
+		if bool(save_data.get("_firestore_error", false)):
+			rpc_id(sender_id, "rpc_login_result", false, {}, "Máy chủ lưu trữ Cloud đang bận, vui lòng thử đăng nhập lại sau vài giây!")
+			return
+		loaded_from_cloud = true
 	else:
 		save_data = _load_player_from_disk(clean_acc, password_hash)
 	if save_data.is_empty():
 		rpc_id(sender_id, "rpc_login_result", false, {}, "Sai tài khoản hoặc mật khẩu!")
 		return
 
+	save_data.erase("_firestore_error")
+	save_data["account_id"] = clean_acc
 	var st: Dictionary = save_data.get("stats", {})
 	var p_name: String = str(st.get("name", clean_acc))
 	var p_class: String = str(st.get("selected_class", "Kiếm Tu"))
@@ -320,7 +338,8 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 		"last_chat_ms": 0,
 		"last_vfx_ms": 0
 	}
-	_save_player_to_disk(sender_id)
+	# Chỉ ghi mirror ra ổ đĩa cục bộ khi vừa tải từ Firestore, KHÔNG bắn PATCH ngược lên Cloud lúc vừa đăng nhập
+	_save_player_to_disk(sender_id, not loaded_from_cloud)
 
 	var client_payload: Dictionary = save_data.duplicate(true)
 	client_payload.erase("_auth_hash")
@@ -329,8 +348,39 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void:
 	if success:
-		Global.import_save_data(save_data)
+		_manual_exit_synced = false
+		var acc_id: String = str(save_data.get("account_id", Global.current_account_id)).strip_edges().validate_filename()
+		if not acc_id.is_empty():
+			Global.current_account_id = acc_id
+		var final_data: Dictionary = save_data.duplicate(true)
+		var needs_resync_to_cloud: bool = false
+
+		# Nếu bản đệm cục bộ của ĐÚNG tài khoản này mới hơn (ví dụ vừa đột phá cảnh giới rồi rớt mạng/thoát gấp),
+		# giữ tiến độ mới hơn nhưng luôn tôn trọng tiền tệ Tiên Ngọc & Ngoại Trang chuẩn của Server!
+		var local_cache: Dictionary = Global.load_online_cache(acc_id)
+		if not local_cache.is_empty() and str(local_cache.get("account_id", "")).strip_edges().validate_filename() == acc_id:
+			if Global.is_snapshot_newer_than(local_cache, final_data):
+				var recovered: Dictionary = local_cache.duplicate(true)
+				recovered["tien_ngoc"] = int(final_data.get("tien_ngoc", 0))
+				recovered["unlocked_outfits"] = (final_data.get("unlocked_outfits", []) as Array).duplicate() if final_data.get("unlocked_outfits") is Array else []
+				if final_data.has("_ad_state"):
+					recovered["_ad_state"] = final_data["_ad_state"]
+				recovered["save_revision"] = maxi(int(recovered.get("save_revision", 0)), int(final_data.get("save_revision", 0))) + 1
+				final_data = recovered
+				needs_resync_to_cloud = true
+
+		# Nếu tài khoản Cloud cũ chưa có mục online_systems (v1 -> v2), đồng bộ bảo lưu mốc phúc lợi hôm nay
+		var has_cloud_online_sys: bool = (final_data.get("online_systems") is Dictionary) and not (final_data["online_systems"] as Dictionary).is_empty()
+		Global.import_save_data(final_data)
+		if not has_cloud_online_sys:
+			needs_resync_to_cloud = true
+		elif local_cache.get("online_systems") is Dictionary and str(local_cache.get("account_id", "")).strip_edges().validate_filename() == acc_id:
+			var osm := get_node_or_null("/root/OnlineSystemsManager")
+			if osm and osm.has_method("import_sync_data"):
+				osm.call("import_sync_data", local_cache["online_systems"], true)
 		Global.save_online_cache()
+		if needs_resync_to_cloud:
+			call_deferred("request_sync_player_snapshot")
 		player_data_loaded.emit()
 	else:
 		cancel_auto_retry(false)
@@ -339,6 +389,7 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 
 func request_sync_player_snapshot() -> void:
 	if is_online_connected() and not is_server:
+		Global.bump_save_revision()
 		rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data())
 
 func schedule_sync_player_snapshot(immediate: bool = false) -> void:
@@ -361,17 +412,25 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 		return
 	var entry: Dictionary = connected_players[sender_id]
 	var cur_data: Dictionary = entry.get("data", {})
+	var cur_rev: int = int(cur_data.get("save_revision", 0))
+	var req_rev: int = int(snapshot.get("save_revision", 0))
+	# Chặn gói snapshot cũ đến muộn ghi đè ngược tiến độ mới hơn
+	if req_rev > 0 and cur_rev > 0 and req_rev < cur_rev:
+		return
+
 	var cur_stats: Dictionary = cur_data.get("stats", {})
 	var new_stats: Dictionary = snapshot.get("stats", {}) if snapshot.get("stats") is Dictionary else {}
 
-	# Kiểm duyệt server-side chống sửa file save / nhảy cấp / bơm tiền phi lý
+	# Kiểm duyệt server-side linh hoạt theo cảnh giới (không bóp nghẹt EXP Nguyên Anh -> Hóa Thần+)
 	var old_realm: int = int(cur_stats.get("realm_index", 0))
 	var req_realm: int = int(new_stats.get("realm_index", old_realm))
-	var safe_realm: int = clampi(req_realm, old_realm, mini(Global.REALM_NAMES.size() - 1, old_realm + 1))
+	var safe_realm: int = clampi(req_realm, old_realm, mini(Global.REALM_NAMES.size() - 1, old_realm + 2))
 
 	var old_exp: int = int(cur_stats.get("exp", 0))
 	var req_exp: int = int(new_stats.get("exp", old_exp))
-	var safe_exp: int = maxi(0, mini(req_exp, old_exp + 200000))
+	var req_max_exp: int = maxi(500000, int(new_stats.get("max_exp", 500000)))
+	var max_exp_gain: int = maxi(500000, req_max_exp * 4)
+	var safe_exp: int = maxi(0, req_exp) if safe_realm > old_realm else maxi(0, mini(req_exp, old_exp + max_exp_gain))
 
 	var old_ngoc: int = int(cur_data.get("tien_ngoc", 0))
 	var req_ngoc: int = int(snapshot.get("tien_ngoc", old_ngoc))
@@ -393,6 +452,9 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 
 	var merged: Dictionary = snapshot.duplicate(true)
 	merged.erase("_auth_hash")
+	merged["account_id"] = str(entry.get("account_id", ""))
+	merged["save_revision"] = maxi(cur_rev + 1, req_rev)
+	merged["saved_at_unix"] = int(Time.get_unix_time_from_system())
 	if not new_stats.is_empty():
 		var ms: Dictionary = merged.get("stats", {})
 		ms["realm_index"] = safe_realm
@@ -407,11 +469,65 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 	merged["unlocked_outfits"] = server_outfits
 	merged["active_outfit_id"] = safe_active_outfit
 	merged["outfit_dye_index"] = safe_dye_idx
+
+	# Hợp nhất đơn điệu dữ liệu phúc lợi / quà online / danh hiệu (chống reset hoặc nhận lại mốc quà online)
+	var old_os: Dictionary = cur_data.get("online_systems", {}) if cur_data.get("online_systems") is Dictionary else {}
+	var new_os: Dictionary = merged.get("online_systems", {}) if merged.get("online_systems") is Dictionary else {}
+	if not old_os.is_empty() or not new_os.is_empty():
+		merged["online_systems"] = _merge_online_systems_server(old_os, new_os)
+
 	if cur_data.has("_ad_state") and cur_data["_ad_state"] is Dictionary:
 		merged["_ad_state"] = (cur_data["_ad_state"] as Dictionary).duplicate(true)
 	merged["_auth_hash"] = str(entry.get("auth_hash", ""))
 	entry["data"] = merged
-	_save_player_to_disk(sender_id)
+	_save_player_to_disk(sender_id, true)
+
+func _merge_online_systems_server(old_os: Dictionary, new_os: Dictionary) -> Dictionary:
+	var out: Dictionary = new_os.duplicate(true) if not new_os.is_empty() else old_os.duplicate(true)
+	if old_os.is_empty():
+		return out
+	out["duel_wins"] = maxi(int(old_os.get("duel_wins", 0)), int(out.get("duel_wins", 0)))
+	out["pills_crafted_count"] = maxi(int(old_os.get("pills_crafted_count", 0)), int(out.get("pills_crafted_count", 0)))
+	var old_cd := str(old_os.get("last_checkin_date", ""))
+	var new_cd := str(out.get("last_checkin_date", ""))
+	if old_cd > new_cd:
+		out["last_checkin_date"] = old_cd
+		out["checkin_days_claimed"] = int(old_os.get("checkin_days_claimed", 0))
+	elif old_cd == new_cd:
+		out["checkin_days_claimed"] = maxi(int(old_os.get("checkin_days_claimed", 0)), int(out.get("checkin_days_claimed", 0)))
+	var old_od := str(old_os.get("online_date", ""))
+	var new_od := str(out.get("online_date", ""))
+	if old_od > new_od:
+		out["online_date"] = old_od
+		out["online_seconds_today"] = int(old_os.get("online_seconds_today", 0))
+		out["online_milestones_claimed"] = (old_os.get("online_milestones_claimed", []) as Array).duplicate()
+	elif old_od == new_od and not old_od.is_empty():
+		out["online_seconds_today"] = maxi(int(old_os.get("online_seconds_today", 0)), int(out.get("online_seconds_today", 0)))
+		var merged_ms: Array = []
+		for x in old_os.get("online_milestones_claimed", []):
+			var xi := int(x)
+			if not merged_ms.has(xi): merged_ms.append(xi)
+		for x in out.get("online_milestones_claimed", []):
+			var xi := int(x)
+			if not merged_ms.has(xi): merged_ms.append(xi)
+		out["online_milestones_claimed"] = merged_ms
+	var merged_goals: Array = []
+	for g in old_os.get("newbie_goals_claimed", []):
+		var gs := str(g)
+		if not gs.is_empty() and not merged_goals.has(gs): merged_goals.append(gs)
+	for g in out.get("newbie_goals_claimed", []):
+		var gs := str(g)
+		if not gs.is_empty() and not merged_goals.has(gs): merged_goals.append(gs)
+	out["newbie_goals_claimed"] = merged_goals
+	var merged_titles: Array = []
+	for t in old_os.get("unlocked_titles", []):
+		var ts := str(t)
+		if not ts.is_empty() and not merged_titles.has(ts): merged_titles.append(ts)
+	for t in out.get("unlocked_titles", []):
+		var ts := str(t)
+		if not ts.is_empty() and not merged_titles.has(ts): merged_titles.append(ts)
+	out["unlocked_titles"] = merged_titles
+	return out
 
 # ================= XÁC THỰC NGOẠI TRANG & THƯỞNG QUẢNG CÁO (SERVER AUTHORITATIVE) =================
 func request_unlock_outfit(outfit_id: String) -> bool:
@@ -826,7 +942,7 @@ func _load_player_from_disk(account_id: String, password_hash: String) -> Dictio
 		parsed["_auth_hash"] = password_hash
 	return parsed
 
-func _save_player_to_disk(peer_id: int) -> void:
+func _save_player_to_disk(peer_id: int, sync_cloud: bool = true) -> void:
 	if not connected_players.has(peer_id):
 		return
 	DirAccess.make_dir_recursive_absolute("user://accounts")
@@ -840,7 +956,7 @@ func _save_player_to_disk(peer_id: int) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(save_dict, "\t"))
-	if _is_firestore_enabled():
+	if sync_cloud and _is_firestore_enabled():
 		_firestore_save_account(acc_id, save_dict)
 
 # ================= LƯU TRỮ CLOUD VĨNH VIỄN (FIREBASE FIRESTORE REST) =================
@@ -873,18 +989,19 @@ func _firestore_load_account(account_id: String, password_hash: String) -> Dicti
 	var body_txt: String = body_bytes.get_string_from_utf8()
 
 	if result_code != HTTPRequest.RESULT_SUCCESS:
-		push_warning("[FIRESTORE] Lỗi mạng khi tải %s (res=%d), dùng cache cục bộ." % [account_id, result_code])
-		return _load_player_from_disk(account_id, password_hash)
+		push_warning("[FIRESTORE] Lỗi mạng khi tải %s (res=%d) — chặn fallback tránh ghi đè ngược Cloud." % [account_id, result_code])
+		return {"_firestore_error": true}
 
 	if http_code == 404:
 		var fresh: Dictionary = Global.export_save_data()
+		fresh["account_id"] = account_id
 		fresh["_auth_hash"] = password_hash
 		_firestore_save_account(account_id, fresh)
 		return fresh
 
 	if http_code != 200:
 		push_warning("[FIRESTORE] HTTP %d khi tải %s: %s" % [http_code, account_id, body_txt.substr(0, 180)])
-		return _load_player_from_disk(account_id, password_hash)
+		return {"_firestore_error": true}
 
 	var parsed = JSON.parse_string(body_txt)
 	if not (parsed is Dictionary):
@@ -903,15 +1020,26 @@ func _firestore_load_account(account_id: String, password_hash: String) -> Dicti
 		save_dict["_auth_hash"] = password_hash
 	return save_dict
 
-func _firestore_save_account(account_id: String, save_dict: Dictionary) -> void:
+func _firestore_save_account(account_id: String, save_dict: Dictionary, retry_left: int = 2) -> void:
 	if not _is_firestore_enabled():
 		return
+	var clean_acc: String = account_id.validate_filename()
+	if clean_acc.is_empty():
+		return
+	# Tuần tự hóa PATCH theo từng tài khoản: nếu đang có PATCH bay đi, gom bản mới nhất vào hàng đợi
+	# để ngăn tuyệt đối tình trạng PATCH cũ đến sau ghi đè ngược lên bản mới!
+	if bool(_firestore_in_flight.get(clean_acc, false)):
+		_firestore_pending[clean_acc] = save_dict.duplicate(true)
+		return
+	_firestore_in_flight[clean_acc] = true
+
 	var st: Dictionary = save_dict.get("stats", {}) if save_dict.get("stats") is Dictionary else {}
 	var payload: Dictionary = {
 		"fields": {
-			"account_id": {"stringValue": account_id},
+			"account_id": {"stringValue": clean_acc},
 			"player_name": {"stringValue": str(st.get("name", "Đạo Hữu"))},
 			"realm_index": {"integerValue": str(int(st.get("realm_index", 0)))},
+			"save_revision": {"integerValue": str(int(save_dict.get("save_revision", 0)))},
 			"save_json": {"stringValue": JSON.stringify(save_dict)},
 			"updated_at": {"integerValue": str(int(Time.get_unix_time_from_system()))}
 		}
@@ -919,14 +1047,31 @@ func _firestore_save_account(account_id: String, save_dict: Dictionary) -> void:
 	var http := HTTPRequest.new()
 	http.timeout = 8.0
 	add_child(http)
-	http.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, b: PackedByteArray):
-		if code >= 400:
-			push_warning("[FIRESTORE] Lưu %s thất bại (HTTP %d): %s" % [account_id, code, b.get_string_from_utf8().substr(0, 160)])
+	var sent_copy: Dictionary = save_dict.duplicate(true)
+	http.request_completed.connect(func(res_code: int, code: int, _h: PackedStringArray, b: PackedByteArray):
 		http.queue_free()
+		_firestore_in_flight.erase(clean_acc)
+		var failed: bool = (res_code != HTTPRequest.RESULT_SUCCESS or code >= 400)
+		if failed:
+			push_warning("[FIRESTORE] Lưu %s thất bại (res=%d HTTP %d): %s" % [clean_acc, res_code, code, b.get_string_from_utf8().substr(0, 160)])
+			if retry_left > 0 and not _firestore_pending.has(clean_acc):
+				get_tree().create_timer(1.5).timeout.connect(func():
+					_firestore_save_account(clean_acc, sent_copy, retry_left - 1)
+				, CONNECT_ONE_SHOT)
+				return
+		if _firestore_pending.has(clean_acc):
+			var next_dict: Dictionary = _firestore_pending[clean_acc]
+			_firestore_pending.erase(clean_acc)
+			_firestore_save_account(clean_acc, next_dict, 2)
 	, CONNECT_ONE_SHOT)
-	var err := http.request(_firestore_doc_url(account_id), ["Content-Type: application/json"], HTTPClient.METHOD_PATCH, JSON.stringify(payload))
+	var err := http.request(_firestore_doc_url(clean_acc), ["Content-Type: application/json"], HTTPClient.METHOD_PATCH, JSON.stringify(payload))
 	if err != OK:
 		http.queue_free()
+		_firestore_in_flight.erase(clean_acc)
+		if _firestore_pending.has(clean_acc):
+			var next_dict: Dictionary = _firestore_pending[clean_acc]
+			_firestore_pending.erase(clean_acc)
+			_firestore_save_account(clean_acc, next_dict, 1)
 
 # ================= QUẢN LÝ KÊNH PHÒNG CHƠI 3 GIỚI & AVATAR TỪ XA =================
 func set_map_channel(channel_id: String) -> void:

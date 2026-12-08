@@ -1522,21 +1522,33 @@ func _render_settings() -> void:
 		b_save.disabled = true
 		var players := get_tree().get_nodes_in_group("player")
 		if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("save_data_to_global"):
+			players[0].set_meta("_skip_net_sync", true)
 			players[0].call("save_data_to_global")
-		osm.save_data()
+			players[0].remove_meta("_skip_net_sync")
+		osm.save_data(false)
 		var sm := get_node_or_null("/root/SocialManager")
-		if sm: sm.save_data()
+		if sm: sm.save_data(false)
+		Global.bump_save_revision()
+		Global.save_online_cache()
 		var nm := get_node_or_null("/root/NetworkManager")
 		if nm and nm.has_method("request_sync_player_snapshot"):
+			nm.set("_manual_exit_synced", true)
 			nm.call("request_sync_player_snapshot")
-		var auth := get_node_or_null("/root/AuthCharacterCreation")
-		if auth and auth.has_method("save_current_character"): auth.save_current_character()
 		_set_feedback("⏳ Đang đồng bộ dữ liệu lên Cloud trước khi thoát...")
-		get_tree().create_timer(0.65).timeout.connect(func():
+		get_tree().create_timer(1.15).timeout.connect(func():
 			get_tree().quit()
 		)
 	)
 	ahb.add_child(b_save)
+
+	var b_preview := Button.new(); b_preview.text = "✨ Xem Trước 3D & Test Hiệu Ứng"; UITheme.apply_gold_button(b_preview, false, Color(0.42, 0.90, 1.0))
+	b_preview.pressed.connect(func():
+		close_modal()
+		var auth := get_node_or_null("/root/AuthCharacterCreation")
+		if auth and auth.has_method("open_preview_studio_from_game"):
+			auth.call("open_preview_studio_from_game")
+	)
+	ahb.add_child(b_preview)
 
 	var b_layout := Button.new(); b_layout.text = "📐 Sắp Xếp Giao Diện Thủ Công [F8]"; UITheme.apply_gold_button(b_layout, false)
 	b_layout.pressed.connect(func():

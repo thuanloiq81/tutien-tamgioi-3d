@@ -64,6 +64,9 @@ func is_auth_screen_active() -> bool:
 		var cp: Variant = auth.get("creation_panel")
 		if cp is Control and (cp as Control).visible:
 			return true
+		var ps: Variant = auth.get("_preview_studio")
+		if is_instance_valid(ps) and ("visible" in ps) and bool(ps.get("visible")):
+			return true
 	return false
 
 func is_text_input_focused() -> bool:
@@ -772,16 +775,24 @@ func _notify_character_ui_refresh() -> void:
 			ui.call("_refresh_outfit_section")
 
 const ONLINE_CACHE_FILE: String = "user://online_cache_save.json"
+var current_account_id: String = ""
+var save_revision: int = 0
 
-# Lưu đệm an toàn cục bộ (chỉ dùng làm bản đệm hiển thị/khôi phục tùy chọn ngoại trang, không ghi đè tiền tệ trên Server)
-func save_online_cache() -> bool:
-	var payload: Dictionary = export_save_data()
-	payload["cached_at_unix"] = int(Time.get_unix_time_from_system())
-	var json_txt: String = JSON.stringify(payload)
-	var tmp_path: String = ONLINE_CACHE_FILE + ".tmp"
+func bump_save_revision() -> int:
+	save_revision += 1
+	return save_revision
+
+func _get_account_cache_path(acc_id: String = "") -> String:
+	var clean := (acc_id if not acc_id.is_empty() else current_account_id).strip_edges().validate_filename()
+	if clean.is_empty():
+		return ONLINE_CACHE_FILE
+	return "user://online_cache_%s.json" % clean
+
+func _write_json_atomic(target_path: String, json_txt: String) -> bool:
+	var tmp_path: String = target_path + ".tmp"
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if not f:
-		f = FileAccess.open(ONLINE_CACHE_FILE, FileAccess.WRITE)
+		f = FileAccess.open(target_path, FileAccess.WRITE)
 		if not f:
 			return false
 		f.store_string(json_txt)
@@ -789,28 +800,77 @@ func save_online_cache() -> bool:
 		return true
 	f.store_string(json_txt)
 	f.close()
-	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp_path), ProjectSettings.globalize_path(ONLINE_CACHE_FILE))
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp_path), ProjectSettings.globalize_path(target_path))
 	if err != OK:
-		var f2 := FileAccess.open(ONLINE_CACHE_FILE, FileAccess.WRITE)
+		var f2 := FileAccess.open(target_path, FileAccess.WRITE)
 		if f2:
 			f2.store_string(json_txt)
 			f2.close()
 	return true
 
-func load_online_cache() -> Dictionary:
-	if not FileAccess.file_exists(ONLINE_CACHE_FILE):
-		return {}
-	var f := FileAccess.open(ONLINE_CACHE_FILE, FileAccess.READ)
-	if not f:
-		return {}
-	var raw: String = f.get_as_text()
-	f.close()
-	if raw.strip_edges().is_empty():
-		return {}
-	var parsed = JSON.parse_string(raw)
-	if parsed is Dictionary:
-		return parsed as Dictionary
+# Lưu đệm an toàn cục bộ theo từng tài khoản (không ghi đè tiền tệ/ngoại trang chưa sở hữu trên Server)
+func save_online_cache() -> bool:
+	var payload: Dictionary = export_save_data()
+	payload["cached_at_unix"] = int(Time.get_unix_time_from_system())
+	var json_txt: String = JSON.stringify(payload)
+	var ok := _write_json_atomic(ONLINE_CACHE_FILE, json_txt)
+	var acc_path := _get_account_cache_path()
+	if acc_path != ONLINE_CACHE_FILE:
+		_write_json_atomic(acc_path, json_txt)
+	return ok
+
+func load_online_cache(acc_id: String = "") -> Dictionary:
+	var paths: Array[String] = []
+	var acc_path := _get_account_cache_path(acc_id)
+	if acc_path != ONLINE_CACHE_FILE:
+		paths.append(acc_path)
+	paths.append(ONLINE_CACHE_FILE)
+	for path in paths:
+		if not FileAccess.file_exists(path):
+			continue
+		var f := FileAccess.open(path, FileAccess.READ)
+		if not f:
+			continue
+		var raw: String = f.get_as_text()
+		f.close()
+		if raw.strip_edges().is_empty():
+			continue
+		var parsed = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			var d := parsed as Dictionary
+			var target_acc := (acc_id if not acc_id.is_empty() else current_account_id).strip_edges().validate_filename()
+			var cached_acc := str(d.get("account_id", "")).strip_edges().validate_filename()
+			if not target_acc.is_empty() and not cached_acc.is_empty() and cached_acc != target_acc:
+				continue
+			return d
 	return {}
+
+func _calc_realm_progress_score(data: Dictionary) -> int:
+	var st: Dictionary = data.get("stats", {}) if data.get("stats") is Dictionary else {}
+	var r_idx: int = int(st.get("realm_index", 0))
+	var s_lay: int = int(st.get("sub_layer", 1))
+	return r_idx * 100 + s_lay
+
+func is_snapshot_newer_than(cand: Dictionary, base: Dictionary) -> bool:
+	if cand.is_empty():
+		return false
+	if base.is_empty():
+		return true
+	var c_score: int = _calc_realm_progress_score(cand)
+	var b_score: int = _calc_realm_progress_score(base)
+	if c_score != b_score:
+		return c_score > b_score
+	var c_rev: int = int(cand.get("save_revision", 0))
+	var b_rev: int = int(base.get("save_revision", 0))
+	if c_rev != b_rev and (c_rev > 0 or b_rev > 0):
+		return c_rev > b_rev
+	var c_st: Dictionary = cand.get("stats", {}) if cand.get("stats") is Dictionary else {}
+	var b_st: Dictionary = base.get("stats", {}) if base.get("stats") is Dictionary else {}
+	var c_exp: int = int(c_st.get("exp", 0))
+	var b_exp: int = int(b_st.get("exp", 0))
+	if c_exp != b_exp:
+		return c_exp > b_exp
+	return int(cand.get("saved_at_unix", cand.get("cached_at_unix", 0))) > int(base.get("saved_at_unix", base.get("cached_at_unix", 0)))
 
 # Khôi phục an toàn tùy chọn hình ảnh cục bộ (KHÔNG bao giờ tin/khôi phục tien_ngoc hay ngoại trang chưa sở hữu từ cache)
 func restore_visual_preferences_from_cache() -> bool:
@@ -831,8 +891,13 @@ func restore_visual_preferences_from_cache() -> bool:
 	return changed
 
 func export_save_data() -> Dictionary:
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	var sm := get_node_or_null("/root/SocialManager")
 	return {
-		"version": 1,
+		"version": 2,
+		"account_id": current_account_id,
+		"save_revision": save_revision,
+		"saved_at_unix": int(Time.get_unix_time_from_system()),
 		"stats": {
 			"name": player_name,
 			"gender": gender,
@@ -871,11 +936,14 @@ func export_save_data() -> Dictionary:
 		"bounty_state": get_meta("bounty_state", {}).duplicate(true),
 		"quest_data": get_meta("quest_data", {}).duplicate(true),
 		"sect_data": get_meta("sect_data", {}).duplicate(true),
+		"online_systems": osm.call("export_sync_data") if (osm and osm.has_method("export_sync_data")) else {},
+		"social_data": sm.call("export_sync_data") if (sm and sm.has_method("export_sync_data")) else {},
 		"tien_ngoc": tien_ngoc,
 		"mounts": {
 			"unlocked": unlocked_mounts.duplicate(),
 			"levels": mount_upgrade_levels.duplicate(true),
-			"active": active_mount_id
+			"active": active_mount_id,
+			"companion_pet": active_companion_pet_id
 		},
 		"unlocked_outfits": unlocked_outfits.duplicate(),
 		"active_outfit_id": active_outfit_id,
@@ -886,6 +954,10 @@ func export_save_data() -> Dictionary:
 func import_save_data(data: Dictionary) -> void:
 	if data.is_empty():
 		return
+	var acc_in := str(data.get("account_id", "")).strip_edges().validate_filename()
+	if not acc_in.is_empty():
+		current_account_id = acc_in
+	save_revision = maxi(save_revision, int(data.get("save_revision", 0)))
 	var st: Dictionary = data.get("stats", {})
 	if st.has("name"):
 		player_name = str(st.get("name", "Đạo Hữu"))
@@ -959,6 +1031,7 @@ func import_save_data(data: Dictionary) -> void:
 		if lv_dict is Dictionary:
 			mount_upgrade_levels = lv_dict.duplicate(true)
 		active_mount_id = str(md.get("active", ""))
+		active_companion_pet_id = str(md.get("companion_pet", ""))
 	unlocked_outfits.clear()
 	var u_outfits = data.get("unlocked_outfits", [])
 	if u_outfits is Array:
@@ -972,6 +1045,17 @@ func import_save_data(data: Dictionary) -> void:
 	else:
 		active_outfit_id = ""
 	outfit_dye_index = clampi(int(data.get("outfit_dye_index", -1)), -1, OutfitDye3D.OUTFIT_PRESETS.size() - 1)
+
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	if osm and osm.has_method("import_sync_data"):
+		var os_dict: Dictionary = data.get("online_systems", {}) if data.get("online_systems") is Dictionary else {}
+		if not os_dict.is_empty():
+			osm.call("import_sync_data", os_dict, false)
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("import_sync_data"):
+		var sd_dict: Dictionary = data.get("social_data", {}) if data.get("social_data") is Dictionary else {}
+		if not sd_dict.is_empty():
+			sm.call("import_sync_data", sd_dict)
 
 	var qm = get_node_or_null("/root/QuestManager")
 	if qm and qm.has_method("reload_quest_data"):

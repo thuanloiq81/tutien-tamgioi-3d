@@ -134,6 +134,7 @@ uniform vec4 secondary_col : source_color = vec4(0.62, 0.38, 1.0, 1.0);
 uniform vec4 accent_col : source_color = vec4(1.0, 0.92, 0.65, 1.0);
 uniform float accent_mix = 0.0;
 uniform float intensity = 1.1;
+uniform float alpha_mult = 1.0;
 uniform float waist_cut_y = 0.95;
 uniform float fade_band = 0.28;
 uniform float energy_speed = 2.6;
@@ -168,7 +169,7 @@ void fragment() {
 	vec3 final_col = mix(realm_col, vec3(1.0, 0.99, 0.96), clamp(fres * 0.36 + qi_wave * 0.24 + waist_mist * 0.32, 0.0, 0.62));
 
 	ALBEDO = final_col * intensity * pulse;
-	ALPHA = clamp(body_glow * waist_fade * clamp(0.54 + intensity * 0.18, 0.52, 0.82), 0.0, 0.84);
+	ALPHA = clamp(body_glow * waist_fade * clamp(0.54 + intensity * 0.18, 0.52, 0.82) * alpha_mult, 0.0, 0.94);
 }
 """
 	if _shader_ground_lotus == null:
@@ -272,6 +273,45 @@ func refresh_overlays(model_root: Node = null, weapon_root: Node = null) -> void
 		return
 	_apply_overlay_materials(REALM_STYLES[current_realm_index], model_root, weapon_root)
 
+func apply_tuning_live() -> void:
+	if current_realm_index < 0:
+		return
+	var style := REALM_STYLES[current_realm_index]
+	_avatar_scale = float(style["avatar_scale"]) * clampf(VFXTuningConfig.get_float("avatar_scale_mult"), 0.4, 2.5)
+	_avatar_back_dist = maxf(0.05, float(style["avatar_back"]) + VFXTuningConfig.get_float("avatar_back_offset"))
+	_avatar_lift_y = float(style["avatar_lift"]) + VFXTuningConfig.get_float("avatar_lift_offset")
+
+	var pt_on: bool = VFXTuningConfig.get_bool("enable_phap_tuong")
+	if is_instance_valid(_avatar_pivot):
+		_avatar_pivot.visible = pt_on
+	elif pt_on and int(style["avatar_tier"]) > 0 and is_instance_valid(_bound_model_root):
+		_rebuild_phap_tuong(style)
+
+	if is_instance_valid(_avatar_mesh_holder):
+		_avatar_mesh_holder.scale = Vector3.ONE * _avatar_scale
+	if is_instance_valid(_avatar_mat):
+		_avatar_mat.set_shader_parameter("intensity", float(style["avatar_energy"]) * VFXTuningConfig.get_float("avatar_intensity_mult"))
+		_avatar_mat.set_shader_parameter("alpha_mult", VFXTuningConfig.get_float("avatar_alpha_mult"))
+		_avatar_mat.set_shader_parameter("fade_band", clampf(VFXTuningConfig.get_float("avatar_fade_band"), 0.06, 0.65))
+	if is_instance_valid(_avatar_waist_particles):
+		var mist_on: bool = pt_on and VFXTuningConfig.get_bool("enable_phap_tuong_mist")
+		_avatar_waist_particles.visible = mist_on
+		_avatar_waist_particles.emitting = mist_on
+
+	if is_instance_valid(_orb_pivot):
+		_orb_pivot.visible = VFXTuningConfig.get_bool("enable_realm_orbs")
+	if is_instance_valid(_ground_pivot):
+		_ground_pivot.visible = VFXTuningConfig.get_bool("enable_ground_lotus")
+	if is_instance_valid(_particles):
+		var rp_on: bool = VFXTuningConfig.get_bool("enable_realm_particles")
+		_particles.visible = rp_on
+		_particles.emitting = rp_on
+	if is_instance_valid(_aura_light):
+		_aura_light.visible = VFXTuningConfig.get_bool("enable_realm_light")
+
+	_apply_overlay_materials(style, _bound_model_root, _bound_weapon_root)
+	_sync_phap_tuong_transform(0.0)
+
 func get_attached_spine_bone() -> String:
 	return _attached_bone_name
 
@@ -352,10 +392,10 @@ func _rebuild_phap_tuong(style: Dictionary) -> void:
 
 	var p_col: Color = style["primary"]
 	var s_col: Color = style["secondary"]
-	_avatar_scale = float(style["avatar_scale"])
-	_avatar_back_dist = float(style["avatar_back"])
-	_avatar_lift_y = float(style["avatar_lift"])
-	var avatar_energy: float = float(style["avatar_energy"])
+	_avatar_scale = float(style["avatar_scale"]) * clampf(VFXTuningConfig.get_float("avatar_scale_mult"), 0.4, 2.5)
+	_avatar_back_dist = maxf(0.05, float(style["avatar_back"]) + VFXTuningConfig.get_float("avatar_back_offset"))
+	_avatar_lift_y = float(style["avatar_lift"]) + VFXTuningConfig.get_float("avatar_lift_offset")
+	var avatar_energy: float = float(style["avatar_energy"]) * VFXTuningConfig.get_float("avatar_intensity_mult")
 
 	# 1. Tìm Skeleton3D & xương lưng (Spine1 / Spine2 / Chest / Spine) để gắn BoneAttachment3D
 	_bound_skeleton = _find_skeleton(_bound_model_root)
@@ -402,8 +442,9 @@ func _rebuild_phap_tuong(style: Dictionary) -> void:
 	_avatar_mat.set_shader_parameter("accent_col", _outfit_accent_color)
 	_avatar_mat.set_shader_parameter("accent_mix", _outfit_accent_strength)
 	_avatar_mat.set_shader_parameter("intensity", avatar_energy)
+	_avatar_mat.set_shader_parameter("alpha_mult", VFXTuningConfig.get_float("avatar_alpha_mult"))
 	_avatar_mat.set_shader_parameter("waist_cut_y", _avatar_rest_waist_y)
-	_avatar_mat.set_shader_parameter("fade_band", 0.28)
+	_avatar_mat.set_shader_parameter("fade_band", clampf(VFXTuningConfig.get_float("avatar_fade_band"), 0.06, 0.65))
 	_avatar_mat.set_shader_parameter("energy_speed", 2.2 + float(avatar_tier) * 0.45)
 
 	# 3. Nhân bản nhẹ Mesh nửa thân trên dùng chung Skeleton3D của nhân vật (đồng bộ dáng & trang phục 100%)
@@ -469,6 +510,11 @@ func _rebuild_phap_tuong(style: Dictionary) -> void:
 		_avatar_waist_particles.add_to_group("aura")
 		_avatar_pivot.add_child(_avatar_waist_particles)
 
+	_avatar_pivot.visible = VFXTuningConfig.get_bool("enable_phap_tuong")
+	if is_instance_valid(_avatar_waist_particles):
+		var mist_on: bool = _avatar_pivot.visible and VFXTuningConfig.get_bool("enable_phap_tuong_mist")
+		_avatar_waist_particles.visible = mist_on
+		_avatar_waist_particles.emitting = mist_on
 	_sync_phap_tuong_transform(0.0)
 
 func _build_fallback_upper_silhouette() -> void:
@@ -658,12 +704,23 @@ func _rebuild_visuals(style: Dictionary) -> void:
 		_aura_light.position = Vector3(0.0, 1.35, -0.35)
 		add_child(_aura_light)
 
+	if is_instance_valid(_orb_pivot):
+		_orb_pivot.visible = VFXTuningConfig.get_bool("enable_realm_orbs")
+	if is_instance_valid(_ground_pivot):
+		_ground_pivot.visible = VFXTuningConfig.get_bool("enable_ground_lotus")
+	if is_instance_valid(_particles):
+		var rp_on: bool = VFXTuningConfig.get_bool("enable_realm_particles")
+		_particles.visible = rp_on
+		_particles.emitting = rp_on
+	if is_instance_valid(_aura_light):
+		_aura_light.visible = VFXTuningConfig.get_bool("enable_realm_light")
+
 func _apply_overlay_materials(style: Dictionary, model_root: Node, weapon_root: Node) -> void:
 	_ensure_shaders()
 	var p_col: Color = style["primary"]
 	var s_col: Color = style["secondary"]
-	var body_rim: float = float(style["body_rim"])
-	var weapon_glow: float = float(style["weapon_glow"])
+	var body_rim: float = float(style["body_rim"]) if VFXTuningConfig.get_bool("enable_realm_body_rim") else 0.0
+	var weapon_glow: float = float(style["weapon_glow"]) if VFXTuningConfig.get_bool("enable_realm_body_rim") else 0.0
 
 	if body_rim > 0.01:
 		if _body_rim_mat == null:

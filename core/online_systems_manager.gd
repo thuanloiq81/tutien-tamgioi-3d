@@ -149,6 +149,7 @@ const TITLES_DB: Array[Dictionary] = [
 ]
 
 var _ach_check_timer: float = 2.0
+var _online_autosave_timer: float = 20.0
 var _last_applied_scene_id: int = 0
 
 func is_mobile_device() -> bool:
@@ -211,6 +212,15 @@ func _patch_scroll_children_deferred(sc: Variant) -> void:
 
 func _process(delta: float) -> void:
 	online_seconds_today += delta
+	_online_autosave_timer -= delta
+	if _online_autosave_timer <= 0.0:
+		_online_autosave_timer = 20.0
+		var today := Time.get_date_string_from_system()
+		if online_date != today:
+			online_date = today
+			online_seconds_today = 0.0
+			online_milestones_claimed.clear()
+		save_data(false)
 	_ach_check_timer -= delta
 	if _ach_check_timer <= 0.0:
 		_ach_check_timer = 3.0
@@ -668,7 +678,100 @@ func apply_server_ad_reward(success: bool, msg: String, _server_ngoc: int, serve
 	Global.show_announcement(msg, Color.GREEN if success else Color.RED)
 	welfare_updated.emit()
 
-func save_data() -> void:
+func export_sync_data() -> Dictionary:
+	return {
+		"pk_mode": pk_mode,
+		"duel_wins": duel_wins,
+		"checkin_days_claimed": checkin_days_claimed,
+		"last_checkin_date": last_checkin_date,
+		"online_seconds_today": int(floor(online_seconds_today)),
+		"online_date": online_date,
+		"online_milestones_claimed": online_milestones_claimed.duplicate(),
+		"newbie_goals_claimed": newbie_goals_claimed.duplicate(),
+		"unlocked_titles": unlocked_titles.duplicate(),
+		"equipped_title_id": equipped_title_id,
+		"pills_crafted_count": pills_crafted_count,
+		"ad_claims_used": ad_claims_used,
+		"ad_window_start_unix": ad_window_start_unix,
+		"ad_last_claim_unix": ad_last_claim_unix
+	}
+
+func import_sync_data(d: Dictionary, merge_monotonic: bool = false) -> void:
+	if d.is_empty():
+		return
+	var today := Time.get_date_string_from_system()
+	var incoming_date := str(d.get("online_date", ""))
+	if merge_monotonic:
+		duel_wins = maxi(duel_wins, int(d.get("duel_wins", 0)))
+		pills_crafted_count = maxi(pills_crafted_count, int(d.get("pills_crafted_count", 0)))
+		var inc_checkin_date := str(d.get("last_checkin_date", ""))
+		var inc_checkin_days := int(d.get("checkin_days_claimed", 0))
+		if inc_checkin_date > last_checkin_date or (inc_checkin_date == last_checkin_date and inc_checkin_days > checkin_days_claimed):
+			last_checkin_date = inc_checkin_date
+			checkin_days_claimed = inc_checkin_days
+		if incoming_date == today:
+			if online_date != today:
+				online_date = today
+				online_seconds_today = 0.0
+				online_milestones_claimed.clear()
+			online_seconds_today = maxf(online_seconds_today, float(d.get("online_seconds_today", 0.0)))
+			for x in d.get("online_milestones_claimed", []):
+				var m_int: int = int(x)
+				if not online_milestones_claimed.has(m_int):
+					online_milestones_claimed.append(m_int)
+		for g in d.get("newbie_goals_claimed", []):
+			var gs := str(g)
+			if not gs.is_empty() and not newbie_goals_claimed.has(gs):
+				newbie_goals_claimed.append(gs)
+		for t in d.get("unlocked_titles", []):
+			var ts := str(t)
+			if not ts.is_empty() and not unlocked_titles.has(ts):
+				unlocked_titles.append(ts)
+		var inc_eq_title := str(d.get("equipped_title_id", ""))
+		if not inc_eq_title.is_empty() and unlocked_titles.has(inc_eq_title):
+			equipped_title_id = inc_eq_title
+	else:
+		pk_mode = int(d.get("pk_mode", pk_mode))
+		duel_wins = int(d.get("duel_wins", 0))
+		pills_crafted_count = int(d.get("pills_crafted_count", 0))
+		checkin_days_claimed = int(d.get("checkin_days_claimed", 0))
+		last_checkin_date = str(d.get("last_checkin_date", ""))
+		if incoming_date == today:
+			online_date = today
+			online_seconds_today = float(d.get("online_seconds_today", 0.0))
+			online_milestones_claimed.clear()
+			for x in d.get("online_milestones_claimed", []):
+				var m_int: int = int(x)
+				if not online_milestones_claimed.has(m_int):
+					online_milestones_claimed.append(m_int)
+		else:
+			online_date = today
+			online_seconds_today = 0.0
+			online_milestones_claimed.clear()
+		newbie_goals_claimed.clear()
+		for g in d.get("newbie_goals_claimed", []):
+			var gs := str(g)
+			if not gs.is_empty() and not newbie_goals_claimed.has(gs):
+				newbie_goals_claimed.append(gs)
+		unlocked_titles.clear()
+		for t in d.get("unlocked_titles", ["tien_dao_so_thanh"]):
+			var ts := str(t)
+			if not ts.is_empty() and not unlocked_titles.has(ts):
+				unlocked_titles.append(ts)
+		if not unlocked_titles.has("tien_dao_so_thanh"):
+			unlocked_titles.insert(0, "tien_dao_so_thanh")
+		equipped_title_id = str(d.get("equipped_title_id", "tien_dao_so_thanh"))
+	if d.has("ad_claims_used"):
+		ad_claims_used = int(d.get("ad_claims_used", ad_claims_used))
+	if d.has("ad_window_start_unix"):
+		ad_window_start_unix = int(d.get("ad_window_start_unix", ad_window_start_unix))
+	if d.has("ad_last_claim_unix"):
+		ad_last_claim_unix = int(d.get("ad_last_claim_unix", ad_last_claim_unix))
+	_refresh_ad_window()
+	save_data(false)
+	welfare_updated.emit()
+
+func save_data(trigger_cloud_sync: bool = true) -> void:
 	var payload := {
 		"pk_mode": pk_mode,
 		"duel_wins": duel_wins,
@@ -693,6 +796,12 @@ func save_data() -> void:
 	if f:
 		f.store_string(JSON.stringify(payload))
 		f.close()
+	if trigger_cloud_sync and Global.get_meta("has_authenticated", false):
+		Global.bump_save_revision()
+		Global.save_online_cache()
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("schedule_sync_player_snapshot"):
+			nm.call("schedule_sync_player_snapshot", false)
 
 func load_data() -> void:
 	if not FileAccess.file_exists(SAVE_FILE):

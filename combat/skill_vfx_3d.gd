@@ -1195,8 +1195,9 @@ static func create_glow_mat(color: Color, emission_mult: float = 1.6, _transpare
 	mat.set_shader_parameter("core_color", pal["core"])
 	mat.set_shader_parameter("mid_color", pal["mid"])
 	mat.set_shader_parameter("edge_color", pal["edge"])
-	mat.set_shader_parameter("intensity", clampf(emission_mult * 1.15, 1.2, 2.8))
-	mat.set_shader_parameter("alpha_mult", 1.0)
+	var b_mult: float = VFXTuningConfig.get_float("skill_brightness_mult")
+	mat.set_shader_parameter("intensity", clampf(emission_mult * 1.15 * b_mult, 0.3, 4.0))
+	mat.set_shader_parameter("alpha_mult", 1.0 if VFXTuningConfig.get_bool("enable_skill_vfx") else 0.0)
 	return mat
 
 # ==============================================================================
@@ -1357,11 +1358,14 @@ static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, e
 	if not is_instance_valid(weapon) or tier <= 0:
 		return null
 	clear_weapon_enhance_glow(weapon)
+	if not VFXTuningConfig.get_bool("enable_weapon_enhance"):
+		return null
 	var shader := _get_weapon_enhance_shader()
 	var combined: AABB = AABB()
 	var has_aabb: bool = false
 	var t_clamped: int = clampi(tier, 1, 4)
-	var tier_intensity: float = [0.55, 0.78, 1.02, 1.24][t_clamped - 1]
+	var w_mult: float = VFXTuningConfig.get_float("weapon_glow_mult")
+	var tier_intensity: float = [0.55, 0.78, 1.02, 1.24][t_clamped - 1] * w_mult
 	var tier_speed: float = 2.1 + float(t_clamped) * 0.45
 
 	var mat := ShaderMaterial.new()
@@ -1392,25 +1396,28 @@ static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, e
 	var center: Vector3 = combined.get_center() if has_aabb else Vector3(0.0, 0.35, 0.0)
 
 	# Ánh sáng nhẹ gọn ôm quanh vũ khí, không gây chói lóa / che nhân vật
-	var light := OmniLight3D.new()
-	light.light_color = color
-	var base_e: float = clampf(0.20 + float(t_clamped) * 0.13 + energy * 0.05, 0.25, 0.85)
-	light.light_energy = base_e
-	light.omni_range = 0.72 + float(t_clamped) * 0.14
-	light.position = center
-	fx.add_child(light)
-	var tw := light.create_tween().set_loops()
-	tw.tween_property(light, "light_energy", base_e * 1.18, 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(light, "light_energy", base_e * 0.82, 0.9).set_trans(Tween.TRANS_SINE)
+	var l_mult: float = VFXTuningConfig.get_float("weapon_light_mult")
+	if l_mult > 0.02:
+		var light := OmniLight3D.new()
+		light.light_color = color
+		var base_e: float = clampf((0.20 + float(t_clamped) * 0.13 + energy * 0.05) * l_mult, 0.05, 2.2)
+		light.light_energy = base_e
+		light.omni_range = 0.72 + float(t_clamped) * 0.14
+		light.position = center
+		fx.add_child(light)
+		var tw := light.create_tween().set_loops()
+		tw.tween_property(light, "light_energy", base_e * 1.18, 0.9).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(light, "light_energy", base_e * 0.82, 0.9).set_trans(Tween.TRANS_SINE)
 
-	if with_sparks and has_aabb:
+	if with_sparks and has_aabb and VFXTuningConfig.get_bool("enable_weapon_sparks"):
 		var raw_ext: Vector3 = combined.size * 0.42
 		var clamped_ext := Vector3(
 			clampf(raw_ext.x, 0.03, 0.16),
 			clampf(raw_ext.y, 0.06, 0.38),
 			clampf(raw_ext.z, 0.03, 0.16)
 		)
-		var mote_count: int = 6 if t_clamped <= 3 else 10
+		var wm_mult: float = VFXTuningConfig.get_float("weapon_mote_mult")
+		var mote_count: int = clampi(int(round((6.0 if t_clamped <= 3 else 10.0) * wm_mult)), 1, 28)
 		var sparks := _build_soft_mote_particles(color, mote_count, clamped_ext, center, 0.015, 0.028)
 		fx.add_child(sparks)
 	return fx
@@ -1438,8 +1445,11 @@ static func apply_outfit_enhance_glow(model_root: Node3D, model_path: String, sk
 	if not is_instance_valid(model_root) or tier <= 0:
 		return null
 	clear_outfit_enhance_glow(model_root, skip_branch)
+	if not VFXTuningConfig.get_bool("enable_outfit_enhance"):
+		return null
 	var t_clamped: int = clampi(tier, 1, 4)
-	var tier_intensity: float = [0.36, 0.54, 0.74, 0.94][t_clamped - 1]
+	var o_mult: float = VFXTuningConfig.get_float("outfit_glow_mult")
+	var tier_intensity: float = [0.36, 0.54, 0.74, 0.94][t_clamped - 1] * o_mult
 	var tier_speed: float = 1.6 + float(t_clamped) * 0.35
 
 	var char_base := model_path.get_file().get_basename()
@@ -1463,8 +1473,9 @@ static func apply_outfit_enhance_glow(model_root: Node3D, model_path: String, sk
 	fx.name = "OutfitEnhanceGlow3D"
 	model_root.add_child(fx)
 
-	if with_sparks:
-		var mote_count: int = 5 if t_clamped <= 3 else 8
+	if with_sparks and VFXTuningConfig.get_bool("enable_outfit_sparks"):
+		var om_mult: float = VFXTuningConfig.get_float("outfit_mote_mult")
+		var mote_count: int = clampi(int(round((5.0 if t_clamped <= 3 else 8.0) * om_mult)), 1, 24)
 		var sparks := _build_soft_mote_particles(color, mote_count, Vector3(0.24, 0.34, 0.18), Vector3(0.0, 0.92, 0.0), 0.014, 0.024)
 		fx.add_child(sparks)
 	return fx
@@ -1499,7 +1510,7 @@ static func create_rune_disk(radius: float, color: Color, intensity: float = 1.8
 	return mi
 
 static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, count: int = 28, speed: float = 6.0, part_scale: float = 0.14) -> void:
-	if not parent or _active_vfx_count >= HARD_VFX_CAP:
+	if not parent or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
 		return
 	var pal := _get_palette(color)
 	var gpu := GPUParticles3D.new()
@@ -1507,7 +1518,9 @@ static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, coun
 	gpu.emitting = true
 	gpu.one_shot = true
 	gpu.explosiveness = 0.94
-	gpu.amount = get_lod_particle_count(count, parent, pos)
+	var p_mult: float = clampf(VFXTuningConfig.get_float("skill_particle_mult"), 0.15, 2.5)
+	var s_mult: float = clampf(VFXTuningConfig.get_float("skill_scale_mult"), 0.4, 2.0)
+	gpu.amount = maxi(2, int(round(float(get_lod_particle_count(count, parent, pos)) * p_mult)))
 	gpu.lifetime = 1.45
 
 	var p_mat := ParticleProcessMaterial.new()
@@ -1518,8 +1531,8 @@ static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, coun
 	p_mat.gravity = Vector3(0, -3.2, 0)
 	p_mat.damping_min = 1.5
 	p_mat.damping_max = 3.5
-	p_mat.scale_min = part_scale * 0.45
-	p_mat.scale_max = part_scale * 1.45
+	p_mat.scale_min = part_scale * 0.45 * s_mult
+	p_mat.scale_max = part_scale * 1.45 * s_mult
 
 	var grad := Gradient.new()
 	grad.set_color(0, pal["core"])
@@ -1537,7 +1550,7 @@ static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, coun
 	var m_mat := ShaderMaterial.new()
 	m_mat.shader = _shader_soft_spark
 	m_mat.set_shader_parameter("tint_color", pal["mid"])
-	m_mat.set_shader_parameter("intensity", 2.5)
+	m_mat.set_shader_parameter("intensity", 2.5 * VFXTuningConfig.get_float("skill_brightness_mult"))
 	quad_spark.material = m_mat
 	gpu.draw_pass_1 = quad_spark
 
@@ -1548,7 +1561,8 @@ static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, coun
 	tw.tween_callback(gpu.queue_free)
 
 static func spawn_explosion(tree_root: Node, pos: Vector3, color: Color, radius: float = 2.2, with_env_fx: bool = true):
-	if not tree_root: return
+	if not tree_root or not VFXTuningConfig.get_bool("enable_skill_vfx"): return
+	radius = maxf(0.4, radius * clampf(VFXTuningConfig.get_float("skill_scale_mult"), 0.4, 2.0))
 	_ensure_shaders()
 	var n_tex := _ensure_noise_texture()
 	var pal := _get_palette(color)
@@ -1564,7 +1578,7 @@ static func spawn_explosion(tree_root: Node, pos: Vector3, color: Color, radius:
 	# 1. Ánh sáng động chiếu xuống mặt đất & quái xung quanh (giới hạn tối đa 3 đèn toàn màn hình để không tụt FPS!)
 	var flash: OmniLight3D = null
 	if not low_lod:
-		flash = _try_acquire_vfx_light(exp_node, pal["mid"], 4.2, radius * 3.0)
+		flash = _try_acquire_vfx_light(exp_node, pal["mid"], 4.2 * VFXTuningConfig.get_float("skill_brightness_mult"), radius * 3.0)
 
 	# 2. Vòng sóng áp suất nhẹ (giảm mờ, thu gọn thời gian để không đè lên lớp cháy nổ thật)
 	var ring := MeshInstance3D.new()

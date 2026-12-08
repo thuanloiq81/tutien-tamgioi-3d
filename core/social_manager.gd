@@ -583,7 +583,40 @@ func _notify_chat(msg: String) -> void:
 	if cs and cs.has_method("add_system_message"):
 		cs.add_system_message(msg)
 
-func save_data() -> void:
+func export_sync_data() -> Dictionary:
+	return {
+		"friends": friends.duplicate(true),
+		"friend_requests": friend_requests.duplicate(true),
+		"blacklist": blacklist.duplicate(),
+		"guild_data": guild_data.duplicate(true),
+		"mails": mails.duplicate(true),
+		"next_mail_id": _next_mail_id
+	}
+
+func import_sync_data(parsed: Dictionary) -> void:
+	if parsed.is_empty():
+		return
+	friends.clear()
+	for x in parsed.get("friends", []):
+		if x is Dictionary: friends.append((x as Dictionary).duplicate(true))
+	friend_requests.clear()
+	for x in parsed.get("friend_requests", []):
+		if x is Dictionary: friend_requests.append((x as Dictionary).duplicate(true))
+	blacklist.clear()
+	for x in parsed.get("blacklist", []):
+		blacklist.append(str(x))
+	var gd = parsed.get("guild_data", {})
+	guild_data = (gd as Dictionary).duplicate(true) if gd is Dictionary else {}
+	mails.clear()
+	for x in parsed.get("mails", []):
+		if x is Dictionary: mails.append((x as Dictionary).duplicate(true))
+	_next_mail_id = int(parsed.get("next_mail_id", 100))
+	save_data(false)
+	social_updated.emit()
+	guild_updated.emit()
+	mail_updated.emit()
+
+func save_data(trigger_cloud_sync: bool = true) -> void:
 	var payload := {
 		"friends": friends,
 		"friend_requests": friend_requests,
@@ -596,6 +629,12 @@ func save_data() -> void:
 	if f:
 		f.store_string(JSON.stringify(payload))
 		f.close()
+	if trigger_cloud_sync and Global.get_meta("has_authenticated", false):
+		Global.bump_save_revision()
+		Global.save_online_cache()
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("schedule_sync_player_snapshot"):
+			nm.call("schedule_sync_player_snapshot", false)
 
 func load_data() -> void:
 	if not FileAccess.file_exists(SAVE_FILE):

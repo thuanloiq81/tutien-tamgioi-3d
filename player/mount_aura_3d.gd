@@ -102,8 +102,9 @@ func setup(mount_id: String, cfg: Dictionary) -> void:
 	r_mat.shader = _rune_shader
 	r_mat.set_shader_parameter("core_color", c_core)
 	r_mat.set_shader_parameter("edge_color", c_edge)
-	r_mat.set_shader_parameter("intensity", 1.35 + float(_tier_level) * 0.35)
-	r_mat.set_shader_parameter("alpha_mult", 0.58 + float(_tier_level) * 0.12)
+	var m_mult: float = VFXTuningConfig.get_float("mount_aura_mult")
+	r_mat.set_shader_parameter("intensity", (1.35 + float(_tier_level) * 0.35) * m_mult)
+	r_mat.set_shader_parameter("alpha_mult", clampf((0.58 + float(_tier_level) * 0.12) * m_mult, 0.1, 0.95))
 	_ground_ring.material_override = r_mat
 	add_child(_ground_ring)
 
@@ -111,12 +112,13 @@ func setup(mount_id: String, cfg: Dictionary) -> void:
 	_aura_light = OmniLight3D.new()
 	_aura_light.name = "MountAuraLight"
 	_aura_light.light_color = c_core.lerp(c_edge, 0.35)
-	_base_light_energy = 0.85 if _tier_level == 1 else (1.25 if _tier_level == 2 else 1.75)
+	_base_light_energy = (0.85 if _tier_level == 1 else (1.25 if _tier_level == 2 else 1.75)) * m_mult
 	_aura_light.light_energy = _base_light_energy
 	_aura_light.omni_range = 3.8 + float(_tier_level) * 1.1
 	_aura_light.omni_attenuation = 1.6
 	_aura_light.position = Vector3(0.0, body_center_y + 0.35, 0.15)
 	add_child(_aura_light)
+	visible = VFXTuningConfig.get_bool("enable_mount_aura")
 
 	# 3. Vòng linh khí xoay nghiêng quanh thân (Thượng Giới: 1 vòng · Tiên Giới: 2 vòng đan chéo!)
 	if _tier_level >= 2:

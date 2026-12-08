@@ -89,6 +89,8 @@ var _pending_pass_hash: String = ""
 var _pending_is_register: bool = false
 var _auth_in_flight: bool = false
 var _auth_attempt_id: int = 0
+var _preview_studio: CharacterPreviewStudio = null
+var _preview_from_in_game: bool = false
 
 func _ready() -> void:
 	var all_args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
@@ -409,6 +411,7 @@ func _begin_online_auth(acc: String, pass_str: String, is_register: bool) -> voi
 		return
 	var url: String = _get_server_url()
 	_pending_acc = acc
+	Global.current_account_id = acc.strip_edges().validate_filename()
 	_pending_pass_hash = pass_str.sha256_text()
 	_pending_is_register = is_register
 	_auth_attempt_id += 1
@@ -483,9 +486,7 @@ func _on_net_data_loaded() -> void:
 		if not locked_g.is_empty():
 			Global.gender = locked_g
 		Global.set_meta("has_authenticated", true)
-		_apply_character_to_world()
-		_notify_player_online_join()
-		_hide_all()
+		_open_preview_before_world()
 
 func _notify_player_online_join() -> void:
 	for p in get_tree().get_nodes_in_group("player"):
@@ -604,8 +605,37 @@ func _on_start_journey_pressed() -> void:
 		nm.call("request_sync_player_snapshot")
 
 	GameSFX.play("rune", -3.0)
-	_apply_character_to_world()
-	_notify_player_online_join()
+	_open_preview_before_world()
+
+func _ensure_preview_studio() -> CharacterPreviewStudio:
+	if not is_instance_valid(_preview_studio):
+		_preview_studio = CharacterPreviewStudio.new()
+		_preview_studio.name = "CharacterPreviewStudio"
+		add_child(_preview_studio)
+		_preview_studio.enter_game_requested.connect(_on_preview_enter_game)
+	return _preview_studio
+
+func _open_preview_before_world() -> void:
+	_preview_from_in_game = false
+	if is_instance_valid(login_panel): login_panel.visible = false
+	if is_instance_valid(creation_panel): creation_panel.visible = false
+	if is_instance_valid(root_control): root_control.visible = false
+	visible = true
+	var studio := _ensure_preview_studio()
+	studio.open_preview()
+
+func open_preview_studio_from_game() -> void:
+	_preview_from_in_game = true
+	visible = true
+	if is_instance_valid(root_control): root_control.visible = false
+	var studio := _ensure_preview_studio()
+	studio.open_preview()
+
+func _on_preview_enter_game() -> void:
+	if not _preview_from_in_game:
+		_apply_character_to_world()
+		_notify_player_online_join()
+	_preview_from_in_game = false
 	_hide_all()
 
 func save_current_character() -> void:
@@ -615,6 +645,8 @@ func save_current_character() -> void:
 
 func open_auth_screen() -> void:
 	_set_auth_busy(false)
+	if is_instance_valid(_preview_studio):
+		_preview_studio.close_preview()
 	Global.set_meta("has_authenticated", false)
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("cancel_auto_retry"):

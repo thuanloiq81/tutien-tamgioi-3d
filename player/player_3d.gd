@@ -1502,9 +1502,25 @@ func _update_beast_mount_rider_pose() -> void:
 		var cur_p := beast_mount_skel.get_bone_global_pose(_mount_spine_bone_idx).origin
 		var sc_val: float = float(beast_mount_cfg.get("mount_scale", 1.10))
 		bone_delta = (cur_p - _mount_spine_rest_pos) * sc_val
-	char_model.position = _mount_base_saddle_pos + bone_delta
+	var mount_tune_offset := Vector3(0.0, VFXTuningConfig.get_float("mount_height_offset"), VFXTuningConfig.get_float("mount_z_offset"))
+	char_model.position = _mount_base_saddle_pos + bone_delta + mount_tune_offset
 	if is_instance_valid(beast_mount_root):
 		char_model.rotation.z = beast_mount_root.rotation.z * 0.6
+
+func apply_vfx_tuning_live() -> void:
+	_apply_outfit_dye()
+	_update_weapon_enhance_glow()
+	_update_outfit_enhance_glow()
+	if is_instance_valid(realm_aura_3d) and realm_aura_3d.has_method("apply_tuning_live"):
+		realm_aura_3d.call("apply_tuning_live")
+	if is_mounted_beast:
+		_update_beast_mount_rider_pose()
+		if is_instance_valid(beast_mount_root):
+			var ma := beast_mount_root.get_node_or_null("MountAura3D")
+			if is_instance_valid(ma):
+				ma.visible = VFXTuningConfig.get_bool("enable_mount_aura")
+				if ma.has_method("setup"):
+					ma.call("setup", active_mount_id, beast_mount_cfg)
 
 func _play_beast_mount_anim(anim_name: String, force_restart: bool = false) -> void:
 	if not is_instance_valid(beast_mount_anim):
@@ -1843,13 +1859,13 @@ func load_data_from_global() -> void:
 		outfit_dye_index = OutfitDye3D.get_class_default_dye(selected_class)
 	is_ready_for_tribulation = Global.is_ready_for_tribulation or (sub_layer == 9 and current_exp >= max_exp and realm_index < REALMS.size() - 1)
 
-	equipped_phap_bao = Global.equipped_phap_bao.duplicate()
-	equipped_y_phuc = Global.equipped_y_phuc.duplicate()
-	equipped_non_mao = Global.equipped_non_mao.duplicate()
-	equipped_phu_kien = Global.equipped_phu_kien.duplicate()
-	equipped_giay = Global.equipped_giay.duplicate()
-	equipped_tran_ban = Global.equipped_tran_ban.duplicate()
-	active_cong_phap = Global.active_cong_phap.duplicate()
+	equipped_phap_bao = Global.equipped_phap_bao.duplicate(true)
+	equipped_y_phuc = Global.equipped_y_phuc.duplicate(true)
+	equipped_non_mao = Global.equipped_non_mao.duplicate(true)
+	equipped_phu_kien = Global.equipped_phu_kien.duplicate(true)
+	equipped_giay = Global.equipped_giay.duplicate(true)
+	equipped_tran_ban = Global.equipped_tran_ban.duplicate(true)
+	active_cong_phap = Global.active_cong_phap.duplicate(true)
 
 	var saved_perm = Global.get("perm_pill_data")
 	if saved_perm is Dictionary:
@@ -1874,13 +1890,14 @@ func save_data_to_global() -> void:
 	Global.is_ready_for_tribulation = is_ready_for_tribulation
 	Global.selected_class = selected_class
 
-	Global.equipped_phap_bao = equipped_phap_bao.duplicate()
-	Global.equipped_y_phuc = equipped_y_phuc.duplicate()
-	Global.equipped_non_mao = equipped_non_mao.duplicate()
-	Global.equipped_phu_kien = equipped_phu_kien.duplicate()
-	Global.equipped_giay = equipped_giay.duplicate()
-	Global.equipped_tran_ban = equipped_tran_ban.duplicate()
-	Global.active_cong_phap = active_cong_phap.duplicate()
+	Global.equipped_phap_bao = equipped_phap_bao.duplicate(true)
+	Global.equipped_y_phuc = equipped_y_phuc.duplicate(true)
+	Global.equipped_non_mao = equipped_non_mao.duplicate(true)
+	Global.equipped_phu_kien = equipped_phu_kien.duplicate(true)
+	Global.equipped_giay = equipped_giay.duplicate(true)
+	Global.equipped_tran_ban = equipped_tran_ban.duplicate(true)
+	Global.active_cong_phap = active_cong_phap.duplicate(true)
+	Global.outfit_dye_index = outfit_dye_index
 
 	if "perm_pill_data" in Global:
 		Global.perm_pill_data = {
@@ -1890,8 +1907,12 @@ func save_data_to_global() -> void:
 			"def": perm_bonus_def,
 			"atk_speed": perm_bonus_atk_speed,
 			"speed": perm_bonus_speed,
-			"used_by_realm": perm_pills_used_by_realm.duplicate()
+			"used_by_realm": perm_pills_used_by_realm.duplicate(true)
 		}
+
+	if realm_changed and Global.get_meta("has_authenticated", false):
+		Global.bump_save_revision()
+		Global.save_online_cache()
 
 	if not has_meta("_skip_net_sync") and Global.get_meta("has_authenticated", false):
 		var nm := get_node_or_null("/root/NetworkManager")

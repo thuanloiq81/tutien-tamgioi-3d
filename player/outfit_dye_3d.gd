@@ -71,6 +71,8 @@ uniform bool has_normal = false;
 uniform bool has_orm = false;
 uniform bool protect_skin = true;
 uniform float dye_strength : hint_range(0.0, 1.0) = 0.0;
+uniform float dye_brightness : hint_range(0.4, 2.0) = 1.0;
+uniform vec3 dye_tint = vec3(1.0, 1.0, 1.0);
 uniform vec4 main_color : source_color = vec4(1.0);
 uniform vec4 sub_color : source_color = vec4(1.0);
 uniform vec4 trim_color : source_color = vec4(1.0, 0.85, 0.35, 1.0);
@@ -127,7 +129,18 @@ void fragment() {
 		final_col = mix(base.rgb, target_col, dye_strength);
 	}
 
-	ALBEDO = final_col;
+	// Áp dụng độ sáng & sắc màu tinh chỉnh riêng cho vùng vải (không lem da mặt/tóc)
+	float cloth_area = clamp(smoothstep(0.18, 0.55, max(m.r, max(m.g, m.b))), 0.0, 1.0);
+	if (protect_skin && cloth_area > 0.01) {
+		vec3 hsv2 = _rgb2hsv(base.rgb);
+		float is_p2 = step(0.010, hsv2.x) * (1.0 - step(0.108, hsv2.x));
+		float is_s2 = smoothstep(0.08, 0.14, hsv2.y) * (1.0 - smoothstep(0.46, 0.56, hsv2.y));
+		float is_v2 = smoothstep(0.42, 0.52, hsv2.z);
+		float is_r2 = step(base.g, base.r) * step(base.b, base.g + 0.02);
+		cloth_area *= (1.0 - clamp(is_p2 * is_s2 * is_v2 * is_r2, 0.0, 1.0));
+	}
+	vec3 tuned_cloth = clamp(final_col * dye_tint * dye_brightness, vec3(0.0), vec3(2.0));
+	ALBEDO = mix(final_col, tuned_cloth, cloth_area);
 
 	if (has_orm) {
 		vec3 orm = texture(orm_tex, UV).rgb;
@@ -164,7 +177,13 @@ static func _apply_recursive(node: Node, preset: Dictionary, mask_tex: Texture2D
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
-			if not bool(preset.get("enabled", false)) or mask_tex == null:
+			var dye_enabled: bool = bool(preset.get("enabled", false))
+			var t_bright: float = VFXTuningConfig.get_float("dye_brightness")
+			var t_r: float = VFXTuningConfig.get_float("dye_tint_r")
+			var t_g: float = VFXTuningConfig.get_float("dye_tint_g")
+			var t_b: float = VFXTuningConfig.get_float("dye_tint_b")
+			var has_tuning: bool = absf(t_bright - 1.0) > 0.01 or absf(t_r - 1.0) > 0.01 or absf(t_g - 1.0) > 0.01 or absf(t_b - 1.0) > 0.01
+			if (not dye_enabled and not has_tuning) or mask_tex == null:
 				for s_i in range(mi.mesh.get_surface_count()):
 					mi.set_surface_override_material(s_i, null)
 			else:
@@ -191,7 +210,9 @@ static func _apply_recursive(node: Node, preset: Dictionary, mask_tex: Texture2D
 						smat = new_mat
 					var sh_mat := smat as ShaderMaterial
 					sh_mat.set_shader_parameter("mask_tex", mask_tex)
-					sh_mat.set_shader_parameter("dye_strength", 0.97)
+					sh_mat.set_shader_parameter("dye_strength", VFXTuningConfig.get_float("dye_strength") if dye_enabled else 0.0)
+					sh_mat.set_shader_parameter("dye_brightness", t_bright)
+					sh_mat.set_shader_parameter("dye_tint", Vector3(t_r, t_g, t_b))
 					sh_mat.set_shader_parameter("main_color", preset["main"])
 					sh_mat.set_shader_parameter("sub_color", preset["sub"])
 					sh_mat.set_shader_parameter("trim_color", preset["trim"])
