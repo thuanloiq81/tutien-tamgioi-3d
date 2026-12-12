@@ -11,7 +11,7 @@ class_name NPC3D
 
 @export_enum("luyen_dan", "luyen_khi", "luyen_tran", "phuong_thi", "dau_gia", "bounty", "arena", "chuong_mon", "tang_kinh") var interaction_type: String = "luyen_dan"
 @export var outfit_tint: Color = Color(0.2, 0.9, 0.4) # Giữ tương thích scene cũ (màu nhuộm chuẩn dùng OutfitDye3D bên dưới)
-@export_range(-1, 8) var outfit_dye_index: int = -1 # -1 = tự chọn theo chức năng NPC, 0 = giữ màu gốc
+@export_range(-1, 18) var outfit_dye_index: int = -1 # -1 = tự chọn theo chức năng NPC, 0 = giữ màu gốc
 @export var aura_color: Color = Color(0.1, 0.8, 0.3)  # Màu vòng hào quang trận pháp dưới chân
 
 const NPC_DYE_PRESETS: Dictionary = {
@@ -27,14 +27,14 @@ const NPC_DYE_PRESETS: Dictionary = {
 }
 
 const MODEL_PATHS: Dictionary = {
-	"Kiếm Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Kiếm Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Thể Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Pháp Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Đan Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Đan Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Khí Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Trận Tu (Nam)": "res://assets_3d/khi_tu_nam.glb"
+	"Kiếm Tu (Nam)": "res://assets_3d/nam.glb",
+	"Kiếm Tu (Nữ)": "res://assets_3d/nu.glb",
+	"Thể Tu (Nam)": "res://assets_3d/nam.glb",
+	"Pháp Tu (Nữ)": "res://assets_3d/nu.glb",
+	"Đan Tu (Nam)": "res://assets_3d/nam.glb",
+	"Đan Tu (Nữ)": "res://assets_3d/nu.glb",
+	"Khí Tu (Nam)": "res://assets_3d/nam.glb",
+	"Trận Tu (Nam)": "res://assets_3d/nam.glb"
 }
 
 var player_near: bool = false
@@ -51,7 +51,7 @@ func _ready():
 
 func _setup_npc():
 	# 1. Nạp Model
-	var path: String = MODEL_PATHS.get(character_model, "res://assets_3d/khi_tu_nam.glb")
+	var path: String = MODEL_PATHS.get(character_model, "res://assets_3d/nam.glb")
 	if not ResourceLoader.exists(path): return
 	
 	var cur_model = get_node_or_null("Model")
@@ -83,17 +83,18 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 
 func _setup_animation():
 	if anim_player:
-		# Phát hoạt ảnh đứng yên ung dung của tiên nhân
-		if anim_player.has_animation("Short_Breathe_and_Look_Around"):
-			var anim = anim_player.get_animation("Short_Breathe_and_Look_Around")
+		# Phát hoạt ảnh đứng yên ung dung của tiên nhân (ưu tiên bộ animation thống nhất `idle`)
+		var idle_name := "idle" if anim_player.has_animation("idle") else "Short_Breathe_and_Look_Around"
+		if anim_player.has_animation(idle_name):
+			var anim = anim_player.get_animation(idle_name)
 			anim.loop_mode = Animation.LOOP_LINEAR
-			anim_player.play("Short_Breathe_and_Look_Around")
+			anim_player.play(idle_name)
 
 # Đổi màu trang phục chuẩn RGB Mask qua OutfitDye3D (100% không lem da mặt, tóc, mắt)
 func _apply_outfit_tint(node: Node, model_path: String = "") -> void:
 	var resolved_path: String = model_path
 	if resolved_path.is_empty():
-		resolved_path = MODEL_PATHS.get(character_model, "res://assets_3d/khi_tu_nam.glb")
+		resolved_path = MODEL_PATHS.get(character_model, "res://assets_3d/nam.glb")
 	var dye_idx: int = outfit_dye_index
 	if dye_idx < 0:
 		dye_idx = int(NPC_DYE_PRESETS.get(interaction_type, 0))

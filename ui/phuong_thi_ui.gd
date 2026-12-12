@@ -378,7 +378,7 @@ func _build_shop_rows() -> void:
 		_render_shop_entry(entry, player_realm)
 
 func _render_shop_entry(entry: Dictionary, player_realm: int) -> void:
-	var item_dict: Dictionary = entry["item"]
+	var item_dict: Dictionary = VatPham.normalize_equipment_item(entry["item"])
 	var cost: int = int(entry["cost"])
 	var req_realm: int = int(entry["min_realm"])
 	var req_name: String = Global.REALM_NAMES[clamp(req_realm, 0, Global.REALM_NAMES.size() - 1)]
@@ -392,6 +392,13 @@ func _render_shop_entry(entry: Dictionary, player_realm: int) -> void:
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 10)
 	row.add_child(hbox)
+
+	var icon_rect := TextureRect.new()
+	icon_rect.custom_minimum_size = Vector2(40, 40)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture = VatPham.get_item_texture(item_dict)
+	hbox.add_child(icon_rect)
 
 	var info_vb := VBoxContainer.new()
 	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -409,6 +416,15 @@ func _render_shop_entry(entry: Dictionary, player_realm: int) -> void:
 	lbl_desc.add_theme_font_size_override("font_size", 11)
 	lbl_desc.modulate = Color(0.82, 0.88, 0.96)
 	info_vb.add_child(lbl_desc)
+
+	var req_txt: String = VatPham.format_class_requirement_text(item_dict, Global.selected_class)
+	if not req_txt.is_empty():
+		var lbl_req := Label.new()
+		lbl_req.text = req_txt
+		lbl_req.add_theme_font_size_override("font_size", 10)
+		var chk := VatPham.can_class_equip(item_dict, Global.selected_class)
+		lbl_req.modulate = Color(0.55, 0.95, 0.85) if bool(chk.get("ok", true)) else Color(1.0, 0.62, 0.38)
+		info_vb.add_child(lbl_req)
 
 	var btn_buy := Button.new()
 	btn_buy.custom_minimum_size = Vector2(120, 42)
@@ -491,29 +507,57 @@ func _build_bounty_rows() -> void:
 		hbox.add_child(btn_act)
 
 func _on_buy_item(entry: Dictionary) -> void:
-	var cost: int = int(entry["cost"])
-	var item_copy: Dictionary = entry["item"].duplicate(true)
+	var cost: int = maxi(1, int(entry.get("cost", 0)))
+	var req_realm: int = int(entry.get("min_realm", 0))
+	if Global.realm_index < req_realm:
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Chưa đủ cảnh giới để mua vật phẩm này!"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+		return
+	var item_copy: Dictionary = VatPham.normalize_equipment_item(entry["item"])
 	item_copy["_skip_gather_quest"] = true
 	if _count_all_linh_thach() < cost:
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Không đủ %s!" % VatPham.format_linh_thach_price(cost)
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 		return
-	if not _give_item(item_copy):
+	if not Global.can_add_item_to_inventory(item_copy):
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Túi đồ đã đầy (49/49 ô)!"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 		return
-	_spend_linh_thach(cost)
+	if not _spend_linh_thach(cost):
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Trừ Linh Thạch thất bại!"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+		return
+	if not _give_item(item_copy):
+		Global.add_linh_thach_value(cost, false)
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Túi đồ đã đầy (49/49 ô), đã hoàn trả Linh Thạch!"
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
+		return
 	if entry.get("is_dynamic") == true:
 		var stock: Array = dynamic_cong_phap_stock.get(current_realm_tab, [])
 		stock.erase(entry)
+	var players_b := get_tree().get_nodes_in_group("player")
+	if not players_b.is_empty() and players_b[0].has_method("save_data_to_global"):
+		players_b[0].call("save_data_to_global")
 	GameSFX.play("craft", -4.0)
 	refresh_ui()
-	status_label.text = "Đã mua: %s (-%s)" % [item_copy["name"], VatPham.format_linh_thach_price(cost)]
+	var extra_note := ""
+	var eq_chk := VatPham.can_class_equip(item_copy, Global.selected_class)
+	if not bool(eq_chk.get("ok", true)):
+		extra_note = " · (Lệch hệ — giữ túi/bán/đấu giá)"
+	status_label.text = "Đã mua: %s (-%s)%s" % [item_copy["name"], VatPham.format_linh_thach_price(cost), extra_note]
 	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
 
 func _claim_bounty_reward(q: Dictionary) -> void:
+	var state := _get_bounty_state()
+	var q_prog: Dictionary = state.get(q["id"], {})
+	if str(q_prog.get("status", "")) != "active" or int(q_prog.get("kills", 0)) < int(q["target_kills"]):
+		refresh_ui()
+		return
 	var stone_item := {
 		"type": "Linh Thạch",
 		"name": q["reward_stone_qual"] + " Linh Thạch (Khóa)",
@@ -528,10 +572,10 @@ func _claim_bounty_reward(q: Dictionary) -> void:
 		status_label.text = "Túi đồ đầy (49/49 ô), không thể nhận thưởng!"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 		return
+	state[q["id"]] = {"status": "available", "kills": 0}
 	var players := get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and players[0].has_method("add_exp"):
 		players[0].add_exp(int(q["reward_exp"]))
-	_get_bounty_state()[q["id"]] = {"status": "available", "kills": 0}
 	GameSFX.play("craft", -3.0)
 	refresh_ui()
 	var qm = get_node_or_null("/root/QuestManager")
@@ -564,8 +608,12 @@ func get_item_sell_price(item: Dictionary) -> int:
 	var t := str(item.get("type", ""))
 	var is_gear: bool = t in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]
 	var unit_p: int = base_p if is_gear else maxi(5, int(round(float(base_p) * 0.5)))
+	if is_gear:
+		var enh_lv: int = VatPham.get_enhance_level(item)
+		if enh_lv > 0:
+			unit_p = int(round(float(unit_p) * (1.0 + float(enh_lv) * 0.15)))
 	var qty: int = maxi(1, int(item.get("count", 1)))
-	return unit_p * qty
+	return maxi(1, unit_p * qty)
 
 func stage_item_for_sell(inv_idx: int) -> bool:
 	var inv := _get_live_inventory()
@@ -616,13 +664,20 @@ func stage_low_tier_items() -> int:
 
 func confirm_sell_staged_items() -> Dictionary:
 	var inv := _get_live_inventory()
-	var total_lt: int = 0
+	var bound_lt: int = 0
+	var unbound_lt: int = 0
 	var sold_slots: int = 0
 	var valid_indices: Array[int] = []
 	for idx in staged_sell_indices:
 		if idx >= 0 and idx < inv.size() and _is_item_sellable(inv[idx]):
-			total_lt += get_item_sell_price(inv[idx])
+			var it: Dictionary = inv[idx]
+			var p_val: int = get_item_sell_price(it)
+			if bool(it.get("is_bound", false)):
+				bound_lt += p_val
+			else:
+				unbound_lt += p_val
 			valid_indices.append(idx)
+	var total_lt: int = bound_lt + unbound_lt
 	if valid_indices.is_empty():
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Hãy chọn trang bị từ túi bên trái đặt vào ô thu mua của NPC trước!"
@@ -634,12 +689,19 @@ func confirm_sell_staged_items() -> Dictionary:
 		sold_slots += 1
 	staged_sell_indices.clear()
 
-	_give_item({"type": "Linh Thạch", "name": "Hạ phẩm Linh Thạch", "quality": "Hạ phẩm", "count": total_lt, "stackable": true})
+	# Tách bạch LT Khóa (từ đồ Khóa) và LT Không Khóa (từ đồ Không Khóa) + quy đổi mệnh giá chuẩn chống tràn stack
+	if unbound_lt > 0:
+		Global.add_linh_thach_value(unbound_lt, false)
+	if bound_lt > 0:
+		Global.add_linh_thach_value(bound_lt, true)
 	var scene := get_tree().current_scene
 	if scene:
 		var ui = scene.find_child("CharacterUI", true, false)
 		if ui and ui.has_method("refresh_inventory_ui"):
 			ui.call("refresh_inventory_ui")
+	var players_s := get_tree().get_nodes_in_group("player")
+	if not players_s.is_empty() and players_s[0].has_method("save_data_to_global"):
+		players_s[0].call("save_data_to_global")
 	GameSFX.play("craft", -3.0)
 	refresh_ui()
 	status_label.text = "✦ Giao dịch thành công! Đã bán %d món cho NPC Thương Hội (+%d Linh Thạch)!" % [sold_slots, total_lt]
@@ -702,7 +764,9 @@ func _build_npc_sell_counter() -> void:
 		b.icon = VatPham.get_item_texture(item)
 		b.expand_icon = true
 		b.modulate = q_col
-		b.tooltip_text = "[%s] %s\nGiá thu mua: +%d Linh Thạch\n(Nhấp để đặt vào quầy NPC)" % [str(item.get("quality", "")), str(item.get("name", "")), price]
+		var cls_hint: String = VatPham.format_class_requirement_text(item, Global.selected_class)
+		var extra_tt: String = ("\n" + cls_hint) if not cls_hint.is_empty() else ""
+		b.tooltip_text = "[%s] %s%s\nGiá thu mua: +%d Linh Thạch\n(Nhấp để đặt vào quầy NPC)" % [str(item.get("quality", "")), str(item.get("name", "")), extra_tt, price]
 		UITheme.apply_gold_button(b, false, q_col)
 		var cap_i: int = i
 		b.pressed.connect(func(): stage_item_for_sell(cap_i))

@@ -9,7 +9,9 @@ extends Control
 # ==============================================================================
 
 var player_ref: Node3D = null
-var radar_range: float = 62.0
+var radar_range: float = 68.0
+var _current_island_id: String = ""
+var _cam_height: float = 95.0
 var _pulse_t: float = 0.0
 const MINIMAP_UPDATE_INTERVAL: float = 0.083 # ~12 FPS để tiết kiệm GPU trên Mobile
 var _update_accum: float = 1.0 # Render ngay frame đầu tiên
@@ -67,8 +69,9 @@ func _setup_terrain_subviewport() -> void:
 	_mini_cam.name = "MinimapTopCamera3D"
 	_mini_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_mini_cam.size = radar_range * 2.0
+	_mini_cam.cull_mask = 1 # Ẩn vòm kết giới layer 2 để địa hình minimap luôn trong nét
 	_mini_cam.near = 0.5
-	_mini_cam.far = 240.0
+	_mini_cam.far = 360.0
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -112,7 +115,20 @@ void fragment() {
 	_tex_rect.material = sm
 	add_child(_tex_rect)
 
+func _sync_map_metrics() -> void:
+	var sc := get_tree().current_scene if is_inside_tree() else null
+	if not sc or sc.scene_file_path.is_empty():
+		return
+	var sid := BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
+	if sid == _current_island_id:
+		return
+	_current_island_id = sid
+	var info := BiCanhConfig.get_map_bounds_info(sid)
+	radar_range = float(info.get("radar_range", 68.0))
+	_cam_height = 140.0 if sid == "great_island" else 95.0
+
 func _update_basis_and_camera() -> void:
+	_sync_map_metrics()
 	var vp := get_viewport()
 	if not vp:
 		return
@@ -136,7 +152,7 @@ func _update_basis_and_camera() -> void:
 
 	if is_instance_valid(_mini_cam) and is_instance_valid(player_ref):
 		_mini_cam.size = radar_range * 2.0
-		var cam_pos := player_ref.global_position + Vector3(0.0, 88.0, 0.0)
+		var cam_pos := player_ref.global_position + Vector3(0.0, _cam_height, 0.0)
 		var b := Basis(_cam_right_xz, _cam_fwd_xz, Vector3.UP)
 		_mini_cam.global_transform = Transform3D(b, cam_pos)
 
@@ -153,14 +169,17 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_overlay_canvas):
 		_overlay_canvas.queue_redraw()
 
-func world_to_radar_offset(world_pos: Vector3, radius: float) -> Vector2:
+func world_to_radar_norm(world_pos: Vector3) -> Vector2:
 	if not is_instance_valid(player_ref):
 		return Vector2.ZERO
 	var diff: Vector3 = world_pos - player_ref.global_position
-	var rx: float = diff.dot(_cam_right_xz) / radar_range
-	var ry: float = -diff.dot(_cam_fwd_xz) / radar_range
-	var rel := Vector2(rx, ry)
-	if rel.length() > 0.90:
+	var rx: float = diff.dot(_cam_right_xz) / maxf(1.0, radar_range)
+	var ry: float = -diff.dot(_cam_fwd_xz) / maxf(1.0, radar_range)
+	return Vector2(rx, ry)
+
+func world_to_radar_offset(world_pos: Vector3, radius: float, clamp_rim: bool = true) -> Vector2:
+	var rel := world_to_radar_norm(world_pos)
+	if clamp_rim and rel.length() > 0.90:
 		rel = rel.normalized() * 0.90
 	return rel * radius
 
@@ -183,6 +202,7 @@ func _draw_radar_overlay(canvas: Control) -> void:
 	var c := size * 0.5
 	var outer_r: float = minf(size.x, size.y) * 0.5 - 3.0
 	var inner_r: float = outer_r - 5.0
+	var tex_r: float = minf(size.x, size.y) * 0.5 - 6.0 # Khớp 1:1 bán kính 68px của TerrainCircleTex & MinimapTopCamera3D
 
 	# 1. Lưới Bát Quái mờ trên mặt gương linh cảnh
 	canvas.draw_arc(c, inner_r * 0.55, 0.0, TAU, 36, Color(0.95, 0.84, 0.48, 0.18), 1.0, true)
@@ -218,25 +238,28 @@ func _draw_radar_overlay(canvas: Control) -> void:
 	var tree := get_tree()
 	var sc := tree.current_scene
 
-	# 3. Mỏ tài nguyên (chấm lục bảo nhỏ — đọc cả group gather_nodes + fallback group cố định)
+	# 3. Mỏ tài nguyên trong tầm radar (chỉ vẽ các mỏ nằm trong radar_range, không dồn ra viền!)
 	if sc:
 		var g_drawn: Dictionary = {}
 		for g in tree.get_nodes_in_group("gather_nodes"):
 			if is_instance_valid(g) and g is Node3D and (g as Node3D).visible and not bool(g.get("is_depleted")):
 				g_drawn[g.get_instance_id()] = true
-				var g_pt := c + world_to_radar_offset((g as Node3D).global_position, inner_r)
-				canvas.draw_circle(g_pt, 2.3, Color(0.28, 0.95, 0.52, 0.88))
-		var gather_grp := sc.get_node_or_null("=== MO_KHAI_THAC_TAI_NGUYEN_3D ===")
-		if gather_grp:
-			for g in gather_grp.get_children():
-				if g is Node3D and (g as Node3D).visible and not g_drawn.has(g.get_instance_id()):
-					var g_pt := c + world_to_radar_offset((g as Node3D).global_position, inner_r)
-					canvas.draw_circle(g_pt, 2.3, Color(0.28, 0.95, 0.52, 0.88))
+				var rel_g := world_to_radar_norm((g as Node3D).global_position)
+				if rel_g.length() <= 0.92:
+					canvas.draw_circle(c + rel_g * tex_r, 2.3, Color(0.28, 0.95, 0.52, 0.88))
+		for grp_name in ["=== MO_KHAI_THAC_TAI_NGUYEN_3D ===", "=== MO_KHAI_THAC_5_VUNG ==="]:
+			var gather_grp := sc.find_child(grp_name, true, false)
+			if gather_grp:
+				for g in gather_grp.get_children():
+					if g is Node3D and (g as Node3D).visible and not g_drawn.has(g.get_instance_id()):
+						var rel_g2 := world_to_radar_norm((g as Node3D).global_position)
+						if rel_g2.length() <= 0.92:
+							canvas.draw_circle(c + rel_g2 * tex_r, 2.3, Color(0.28, 0.95, 0.52, 0.88))
 
-		# 4. Cổng Truyền Tống & Lôi Kiếp Đài
-		var portal := sc.get_node_or_null("CongDichChuyen3D") as Node3D
+		# 4. Cổng Truyền Tống (luôn giữ trên viền chỉ hướng khi ở xa) & Lôi Kiếp Đài
+		var portal := sc.find_child("CongDichChuyen3D", true, false) as Node3D
 		if is_instance_valid(portal):
-			var p_pt := c + world_to_radar_offset(portal.global_position, inner_r)
+			var p_pt := c + world_to_radar_offset(portal.global_position, tex_r, true)
 			var pts := PackedVector2Array([
 				p_pt + Vector2(0, -5.5), p_pt + Vector2(5.5, 0),
 				p_pt + Vector2(0, 5.5), p_pt + Vector2(-5.5, 0)
@@ -246,43 +269,63 @@ func _draw_radar_overlay(canvas: Control) -> void:
 
 		var trib := sc.find_child("LoiKiepDai3D", true, false) as Node3D
 		if is_instance_valid(trib):
-			var t_pt := c + world_to_radar_offset(trib.global_position, inner_r)
-			canvas.draw_circle(t_pt, 4.6, Color(0.78, 0.42, 1.0, 0.96))
-			canvas.draw_arc(t_pt, 5.5, 0.0, TAU, 16, Color(1.0, 0.9, 0.5, 0.85), 1.0)
+			var rel_t := world_to_radar_norm(trib.global_position)
+			if rel_t.length() <= 0.95:
+				var t_pt := c + rel_t * tex_r
+				canvas.draw_circle(t_pt, 4.6, Color(0.78, 0.42, 1.0, 0.96))
+				canvas.draw_arc(t_pt, 5.5, 0.0, TAU, 16, Color(1.0, 0.9, 0.5, 0.85), 1.0)
 
-	# 5. NPC (chấm vàng ngọc)
+	# 5. NPC (chỉ vẽ trong tầm radar)
 	for npc in tree.get_nodes_in_group("npc"):
 		if is_instance_valid(npc) and npc is Node3D and (npc as Node3D).visible:
-			var n_pt := c + world_to_radar_offset((npc as Node3D).global_position, inner_r)
-			canvas.draw_circle(n_pt, 3.4, Color(0.35, 1.0, 0.68, 0.98))
-			canvas.draw_arc(n_pt, 3.8, 0.0, TAU, 12, Color(0.05, 0.12, 0.10, 0.9), 1.0)
+			var rel_n := world_to_radar_norm((npc as Node3D).global_position)
+			if rel_n.length() <= 0.92:
+				var n_pt := c + rel_n * tex_r
+				canvas.draw_circle(n_pt, 3.4, Color(0.35, 1.0, 0.68, 0.98))
+				canvas.draw_arc(n_pt, 3.8, 0.0, TAU, 12, Color(0.05, 0.12, 0.10, 0.9), 1.0)
 
-	# 6. Đạo Hữu Online (chấm lam ngọc)
+	# 6. Đạo Hữu Online
 	for rp in tree.get_nodes_in_group("remote_player"):
 		if is_instance_valid(rp) and rp is Node3D and (rp as Node3D).visible:
-			var r_pt := c + world_to_radar_offset((rp as Node3D).global_position, inner_r)
-			canvas.draw_circle(r_pt, 3.6, Color(0.35, 0.78, 1.0, 1.0))
+			var rel_r := world_to_radar_norm((rp as Node3D).global_position)
+			if rel_r.length() <= 0.94:
+				canvas.draw_circle(c + rel_r * tex_r, 3.6, Color(0.35, 0.78, 1.0, 1.0))
 
-	# 7. Quái Vật & Boss (Quái thường đỏ, Vương Thú & Boss Thế Giới hào quang nhấp nháy)
+	# 7. Quái Vật & Boss (Quái thường chỉ vẽ trong tầm radar; Boss Thế Giới luôn hiển thị chỉ hướng kể cả khi ngủ xa >48m!)
 	var pulse_r: float = 5.0 + sin(_pulse_t) * 1.2
+	var wb_drawn := false
 	for mob in tree.get_nodes_in_group("monster"):
 		if not is_instance_valid(mob) or not (mob is Node3D):
 			continue
 		var m3 := mob as Node3D
-		if not m3.visible or m3.get("current_state") == 6:
+		if m3.get("current_state") == 6:
 			continue
-		var m_pt := c + world_to_radar_offset(m3.global_position, inner_r)
 		var is_wb: bool = (m3.get("is_world_boss") == true)
 		var is_king: bool = (m3.get("is_corner_king") == true)
 		if is_wb:
-			canvas.draw_circle(m_pt, pulse_r + 1.8, Color(1.0, 0.18, 0.14, 0.50))
+			wb_drawn = true
+			var m_pt := c + world_to_radar_offset(m3.global_position, tex_r, true)
+			canvas.draw_circle(m_pt, pulse_r + 1.8, Color(1.0, 0.18, 0.14, 0.52))
 			canvas.draw_circle(m_pt, 4.6, Color(1.0, 0.88, 0.22, 1.0))
 			canvas.draw_arc(m_pt, 5.2, 0.0, TAU, 16, Color(0.95, 0.15, 0.12, 1.0), 1.4)
-		elif is_king:
-			canvas.draw_circle(m_pt, pulse_r, Color(1.0, 0.48, 0.12, 0.45))
-			canvas.draw_circle(m_pt, 3.8, Color(1.0, 0.75, 0.18, 1.0))
+			continue
+		var rel_m := world_to_radar_norm(m3.global_position)
+		if rel_m.length() > 0.92:
+			continue
+		if not is_king and not m3.visible:
+			continue
+		var m_pt2 := c + rel_m * tex_r
+		if is_king:
+			canvas.draw_circle(m_pt2, pulse_r, Color(1.0, 0.48, 0.12, 0.45))
+			canvas.draw_circle(m_pt2, 3.8, Color(1.0, 0.75, 0.18, 1.0))
 		else:
-			canvas.draw_circle(m_pt, 2.3, Color(0.96, 0.24, 0.22, 0.90))
+			canvas.draw_circle(m_pt2, 2.3, Color(0.96, 0.24, 0.22, 0.90))
+
+	# Dự phòng trên Đại Đảo: nếu Boss chưa spawn/đang hồi sinh, vẫn đánh dấu hướng Tâm Thiên Ma Huyết Đài (0, 3.65, 0)
+	if not wb_drawn and _current_island_id == "great_island":
+		var boss_pt := c + world_to_radar_offset(Vector3(0.0, 3.65, 0.0), tex_r, true)
+		canvas.draw_circle(boss_pt, 4.2, Color(0.85, 0.22, 0.20, 0.78))
+		canvas.draw_arc(boss_pt, 5.0, 0.0, TAU, 14, Color(1.0, 0.78, 0.28, 0.85), 1.2)
 
 	# 8. Mũi tên Kim Kiếm của Nhân Vật ở chính tâm xoay chuẩn theo hướng di chuyển màn hình
 	var fwd := get_player_radar_forward()

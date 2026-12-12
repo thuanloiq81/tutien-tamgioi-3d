@@ -6,7 +6,11 @@
 export/
 export_templates/
 _backup_2d_old/
+assets_3d/raw_meshy/
+assets_3d/backup_legacy_models/
 tools/net_qa_logs/
+tools/__pycache__/
+*.pyc
 *.apk
 *.exe
 *.blend

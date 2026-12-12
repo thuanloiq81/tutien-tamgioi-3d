@@ -67,6 +67,7 @@ const TYPE_PRICE_MULTIPLIER: Dictionary = {
 
 var listings: Array[Dictionary] = []
 var pending_revenues: Dictionary = {} # { "player_name": int }
+var pending_items: Dictionary = {} # { "player_name": Array[Dictionary] } — bảo toàn vật phẩm thắng/hết hạn khi túi đầy!
 
 # Biến đếm thời gian kiểm tra kết thúc đấu giá
 var check_timer: float = 0.0
@@ -94,11 +95,22 @@ func get_my_listings(player_name: String) -> Array[Dictionary]:
 	return result
 
 func get_pending_revenue(player_name: String) -> int:
-	return pending_revenues.get(player_name, 0)
+	return int(pending_revenues.get(player_name, 0))
+
+func get_pending_items(player_name: String) -> Array:
+	var arr = pending_items.get(player_name, [])
+	return arr if arr is Array else []
+
+func _queue_pending_item(owner_name: String, item: Dictionary) -> void:
+	if owner_name.is_empty() or item.is_empty():
+		return
+	if not pending_items.has(owner_name) or not (pending_items[owner_name] is Array):
+		pending_items[owner_name] = []
+	(pending_items[owner_name] as Array).append(item.duplicate(true))
 
 # ================= TÍNH TOÁN GIÁ MIN / MAX THEO VẬT PHẨM =================
-# Trả về Dictionary: { "min_price": int, "max_price": int, "base_price": int }
-func get_item_price_bounds(item_data: Dictionary) -> Dictionary:
+# Trả về Dictionary: { "min_price": int, "max_price": int, "base_price": int } (đơn giá cho 1 đơn vị, đã tính cấp cường hóa)
+func get_item_price_bounds(item_data: Dictionary, quantity: int = 1) -> Dictionary:
 	var qual: String = Global.normalize_quality(str(item_data.get("quality", "Hạ phẩm")))
 	var item_type: String = str(item_data.get("type", ""))
 	var item_cat: String = str(item_data.get("category", ""))
@@ -111,12 +123,17 @@ func get_item_price_bounds(item_data: Dictionary) -> Dictionary:
 	elif TYPE_PRICE_MULTIPLIER.has(item_cat):
 		mult = float(TYPE_PRICE_MULTIPLIER[item_cat])
 
-	var ref_price: int = maxi(1, int(round(base_val * mult)))
+	# Tính thêm giá trị cấp cường hóa (+1..+15) để trang bị cộng cao có khung giá hợp lý
+	var enh_lv: int = VatPham.get_enhance_level(item_data)
+	var enh_mult: float = 1.0 + float(enh_lv) * 0.12
+
+	var qty: int = maxi(1, quantity)
+	var ref_price: int = maxi(1, int(round(base_val * mult * enh_mult))) * qty
 
 	# Biên độ cho phép: Min = 30% giá chuẩn (sàn tối thiểu 1 LT), Max = 300% giá chuẩn
 	# Giới hạn trần cứng tuyệt đối để không ai có thể đẩy giá 1 món rác lên hàng trăm ngàn LT
-	var min_p: int = maxi(1, int(floor(ref_price * 0.3)))
-	var max_p: int = maxi(min_p + 1, int(ceil(ref_price * 3.0)))
+	var min_p: int = maxi(1, int(floor(float(ref_price) * 0.3)))
+	var max_p: int = maxi(min_p + 1, int(ceil(float(ref_price) * 3.0)))
 
 	return {
 		"base_price": ref_price,
@@ -133,8 +150,8 @@ func list_item(item_data: Dictionary, quantity: int, starting_price: int, durati
 	if bool(item_data.get("is_bound", false)):
 		return {"success": false, "message": "Vật phẩm này đã bị Khóa, không thể đăng bán trên Nhà Đấu Giá!"}
 
-	# Kiểm tra khung giá chống gian lận
-	var bounds: Dictionary = get_item_price_bounds(item_data)
+	# Kiểm tra khung giá chống gian lận (theo tổng số lượng lô hàng)
+	var bounds: Dictionary = get_item_price_bounds(item_data, quantity)
 	var min_p: int = bounds.min_price
 	var max_p: int = bounds.max_price
 
@@ -154,7 +171,7 @@ func list_item(item_data: Dictionary, quantity: int, starting_price: int, durati
 	var now: int = int(Time.get_unix_time_from_system())
 	var end_time: int = now + (valid_duration * 60)
 
-	var item_copy: Dictionary = item_data.duplicate(true)
+	var item_copy: Dictionary = VatPham.normalize_equipment_item(item_data)
 	item_copy["count"] = quantity
 
 	var listing_id: String = "auc_%d_%d" % [now, randi() % 10000]
@@ -214,7 +231,10 @@ func place_bid(listing_id: String, bidder_name: String, bid_amount: int) -> Dict
 		return {"success": false, "message": "Phiên đấu giá cho vật phẩm này đã kết thúc!"}
 
 	var current_bid: int = int(target_listing.get("current_bid", 0))
-	var has_bidder: bool = not str(target_listing.get("current_bidder", "")).is_empty()
+	var prev_bidder_chk: String = str(target_listing.get("current_bidder", ""))
+	var has_bidder: bool = not prev_bidder_chk.is_empty()
+	if has_bidder and prev_bidder_chk == bidder_name:
+		return {"success": false, "message": "Ngươi đang là người trả giá cao nhất cho vật phẩm này!"}
 
 	# Giá đặt tối thiểu: nếu đã có người bid thì phải cao hơn ít nhất 5% hoặc +5 LT
 	var min_bid: int = current_bid
@@ -290,8 +310,22 @@ func apply_remote_auction_event(action: String, payload: Dictionary) -> void:
 	elif action == "create" and payload.has("listing"):
 		var new_l = payload["listing"]
 		if new_l is Dictionary:
-			listings.insert(0, new_l)
-			listing_created.emit(new_l)
+			var new_id := str(new_l.get("id", ""))
+			var exists := false
+			for existing in listings:
+				if str(existing.get("id", "")) == new_id and not new_id.is_empty():
+					exists = true
+					break
+			if not exists:
+				listings.insert(0, new_l)
+				listing_created.emit(new_l)
+	elif action == "cancel" and not lid.is_empty():
+		for i in range(listings.size() - 1, -1, -1):
+			if str(listings[i].get("id", "")) == lid:
+				var cancelled: Dictionary = listings[i]
+				listings.remove_at(i)
+				listing_cancelled.emit(cancelled)
+				break
 
 # ================= MUA NGAY (BUYOUT) =================
 func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
@@ -311,28 +345,38 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 	if seller_name == buyer_name:
 		return {"success": false, "message": "Không thể tự mua vật phẩm của chính mình!"}
 
-	var total_price: int = int(target_listing.get("buyout_price", target_listing.get("current_bid", 0)))
+	var now_buy: int = int(Time.get_unix_time_from_system())
+	var end_t_buy: int = int(target_listing.get("end_time", 0))
+	if end_t_buy > 0 and now_buy >= end_t_buy:
+		return {"success": false, "message": "Phiên đấu giá đã kết thúc, vui lòng tải lại sàn!"}
+
+	var total_price: int = maxi(1, int(target_listing.get("buyout_price", target_listing.get("current_bid", 0))))
 	var buyer_lt: int = Global.count_all_linh_thach(false) # CHỈ dùng Linh Thạch Không Khóa
 	if buyer_lt < total_price:
 		return {"success": false, "message": "Không đủ %d Linh Thạch Không Khóa để mua ngay vật phẩm này!" % total_price}
+
+	# Kiểm tra chỗ trống túi đồ TRƯỚC KHI trừ tiền hay hoàn tiền người bid cũ (chống nhân bản tiền tệ!)
+	var item_to_give: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
+	if not Global.can_add_item_to_inventory(item_to_give):
+		return {"success": false, "message": "Túi đồ đã đầy, không thể nhận thêm vật phẩm!"}
 
 	# Trừ tiền người mua (CHỈ Linh Thạch Không Khóa)
 	if not Global.spend_linh_thach(total_price, false):
 		return {"success": false, "message": "Trừ Linh Thạch thất bại!"}
 
-	# Hoàn lại tiền cho người đang giữ bid cao nhất (nếu có)
+	# Chuyển vật phẩm cho người mua
+	var give_success: bool = Global.add_item_to_inventory(item_to_give)
+	if not give_success:
+		# Hoàn lại tiền bằng mệnh giá chuẩn (chống tràn stack 9999)
+		if not Global.add_linh_thach_value(total_price, false):
+			pending_revenues[buyer_name] = int(pending_revenues.get(buyer_name, 0)) + total_price
+		return {"success": false, "message": "Túi đồ đã đầy, đã hoàn lại Linh Thạch!"}
+
+	# Chỉ hoàn tiền cho người đang giữ bid cao nhất SAU KHI giao dịch mua ngay chắc chắn thành công!
 	var prev_bidder: String = str(target_listing.get("current_bidder", ""))
 	var prev_bid: int = int(target_listing.get("current_bid", 0))
 	if not prev_bidder.is_empty() and prev_bid > 0:
 		_refund_outbid_player(prev_bidder, prev_bid)
-
-	# Chuyển vật phẩm cho người mua
-	var item_to_give: Dictionary = target_listing.get("item", {}).duplicate(true)
-	var give_success: bool = Global.add_item_to_inventory(item_to_give)
-	if not give_success:
-		# Hoàn lại tiền nếu túi đồ đầy
-		Global.add_item_to_inventory({"name": "Linh Thạch", "type": "Linh Thạch", "count": total_price, "quality": "Hạ phẩm"})
-		return {"success": false, "message": "Túi đồ đã đầy, không thể nhận thêm vật phẩm!"}
 
 	# Tính phí sàn 5%
 	var tax_amount: int = int(ceil(total_price * TAX_RATE))
@@ -375,9 +419,10 @@ func settle_expired_auctions() -> void:
 		var item: Dictionary = l.get("item", {}).duplicate(true)
 
 		if winner.is_empty():
-			# Không ai trả giá -> hoàn trả vật phẩm cho người bán
+			# Không ai trả giá -> hoàn trả vật phẩm cho người bán (nếu túi đầy, lưu vào kho chờ nhận để 0% mất đồ!)
 			if l.get("seller_is_player", false) and seller == Global.player_name:
-				Global.add_item_to_inventory(item)
+				if not Global.add_item_to_inventory(item):
+					_queue_pending_item(seller, item)
 		else:
 			# Có người thắng đấu giá!
 			var tax: int = int(ceil(winning_bid * TAX_RATE))
@@ -388,10 +433,11 @@ func settle_expired_auctions() -> void:
 				var cur_rev: int = pending_revenues.get(seller, 0)
 				pending_revenues[seller] = cur_rev + payout
 
-			# Nếu người thắng là người chơi hiện tại -> nhận vật phẩm
+			# Nếu người thắng là người chơi hiện tại -> nhận vật phẩm (nếu túi đầy, đưa vào kho chờ nhận!)
 			if winner == Global.player_name:
-				Global.add_item_to_inventory(item)
-				if get_node_or_null("/root/GameSFX"):
+				if not Global.add_item_to_inventory(item):
+					_queue_pending_item(winner, item)
+				elif get_node_or_null("/root/GameSFX"):
 					GameSFX.play("rune", -2.0)
 
 			listing_settled.emit(l, winner)
@@ -405,12 +451,15 @@ func settle_expired_auctions() -> void:
 			listings.remove_at(idx)
 		save_auction_data()
 
-# Hoàn tiền cho người chơi bị trả giá cao hơn
+# Hoàn tiền cho người chơi bị trả giá cao hơn (quy đổi mệnh giá chuẩn, nếu túi đầy đưa vào pending_revenues)
 func _refund_outbid_player(bidder_name: String, amount: int) -> void:
+	if amount <= 0:
+		return
 	if bidder_name == Global.player_name:
-		Global.add_item_to_inventory({"name": "Linh Thạch", "type": "Linh Thạch", "count": amount, "quality": "Hạ phẩm"})
+		if not Global.add_linh_thach_value(amount, false):
+			pending_revenues[bidder_name] = int(pending_revenues.get(bidder_name, 0)) + amount
 	else:
-		var cur: int = pending_revenues.get(bidder_name, 0)
+		var cur: int = int(pending_revenues.get(bidder_name, 0))
 		pending_revenues[bidder_name] = cur + amount
 
 # ================= HỦY ĐƠN HÀNG =================
@@ -434,7 +483,7 @@ func cancel_listing(listing_id: String, player_name: String) -> Dictionary:
 	if not str(target_listing.get("current_bidder", "")).is_empty():
 		return {"success": false, "message": "Đã có tu sĩ trả giá cho vật phẩm này, không thể tự ý hủy đơn!"}
 
-	var item_to_return: Dictionary = target_listing.get("item", {}).duplicate(true)
+	var item_to_return: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
 	var add_ok: bool = Global.add_item_to_inventory(item_to_return)
 	if not add_ok:
 		return {"success": false, "message": "Túi đồ đã đầy, không thể thu hồi vật phẩm!"}
@@ -442,22 +491,47 @@ func cancel_listing(listing_id: String, player_name: String) -> Dictionary:
 	listings.remove_at(target_index)
 	save_auction_data()
 	listing_cancelled.emit(target_listing)
+	var nm_c := get_node_or_null("/root/NetworkManager")
+	if nm_c and nm_c.has_method("send_auction_event"):
+		nm_c.call("send_auction_event", "cancel", {"id": listing_id})
 	return {"success": true, "message": "Đã hủy đơn hàng và hoàn trả vật phẩm về túi đồ!"}
 
-# Người chơi rút Linh Thạch doanh thu bán hàng (đã trừ 5% thuế)
+# Người chơi rút Linh Thạch doanh thu bán hàng (đã trừ 5% thuế) + vật phẩm chờ nhận khi túi từng đầy
 func claim_pending_revenue(player_name: String) -> Dictionary:
-	var amount: int = pending_revenues.get(player_name, 0)
-	if amount <= 0:
-		return {"success": false, "amount": 0, "message": "Không có Linh Thạch nào chờ nhận!"}
+	var amount: int = int(pending_revenues.get(player_name, 0))
+	var p_items: Array = get_pending_items(player_name)
+	if amount <= 0 and p_items.is_empty():
+		return {"success": false, "amount": 0, "claimed_items": 0, "message": "Không có Linh Thạch hay vật phẩm nào chờ nhận!"}
 
-	var added: bool = Global.add_item_to_inventory({"name": "Linh Thạch", "type": "Linh Thạch", "count": amount, "quality": "Hạ phẩm"})
-	if not added:
-		return {"success": false, "amount": 0, "message": "Túi đồ đầy, không thể nhận Linh Thạch!"}
+	var claimed_lt: int = 0
+	var claimed_items: int = 0
+	if amount > 0:
+		if Global.add_linh_thach_value(amount, false):
+			pending_revenues[player_name] = 0
+			claimed_lt = amount
+		elif p_items.is_empty():
+			return {"success": false, "amount": 0, "claimed_items": 0, "message": "Túi đồ đầy, không thể nhận Linh Thạch!"}
 
-	pending_revenues[player_name] = 0
+	if not p_items.is_empty():
+		var remaining_items: Array = []
+		for it in p_items:
+			if it is Dictionary and Global.add_item_to_inventory(it):
+				claimed_items += 1
+			elif it is Dictionary:
+				remaining_items.append(it)
+		pending_items[player_name] = remaining_items
+
+	if claimed_lt <= 0 and claimed_items <= 0:
+		return {"success": false, "amount": 0, "claimed_items": 0, "message": "Túi đồ đã đầy (49/49 ô), hãy dọn trống ô trước khi nhận!"}
+
 	save_auction_data()
-	revenue_claimed.emit(amount)
-	return {"success": true, "amount": amount, "message": "Đã nhận thành công %d Linh Thạch doanh thu!" % amount}
+	revenue_claimed.emit(claimed_lt)
+	var parts: Array[String] = []
+	if claimed_lt > 0:
+		parts.append("%d Linh Thạch" % claimed_lt)
+	if claimed_items > 0:
+		parts.append("%d vật phẩm" % claimed_items)
+	return {"success": true, "amount": claimed_lt, "claimed_items": claimed_items, "message": "Đã nhận thành công %s!" % " & ".join(parts)}
 
 # ================= LƯU VÀ TẢI DỮ LIỆU ĐẤU GIÁ =================
 func save_auction_data() -> void:
@@ -465,7 +539,8 @@ func save_auction_data() -> void:
 	if fa:
 		var data = {
 			"listings": listings,
-			"pending_revenues": pending_revenues
+			"pending_revenues": pending_revenues,
+			"pending_items": pending_items
 		}
 		fa.store_var(data)
 		fa.close()
@@ -479,7 +554,13 @@ func load_auction_data() -> void:
 		fa.close()
 		if typeof(data) == TYPE_DICTIONARY:
 			listings = data.get("listings", [])
+			for i in range(listings.size()):
+				if listings[i] is Dictionary and listings[i].has("item") and listings[i]["item"] is Dictionary:
+					listings[i]["item"] = VatPham.normalize_equipment_item(listings[i]["item"])
 			pending_revenues = data.get("pending_revenues", {})
+			var loaded_pi = data.get("pending_items", {})
+			if loaded_pi is Dictionary:
+				pending_items = loaded_pi
 
 # Khởi tạo thị trường ban đầu với thời gian đấu giá phong phú (30, 60, 90, 120 phút)
 func _init_initial_market() -> void:
@@ -489,16 +570,22 @@ func _init_initial_market() -> void:
 		"Linh Kiếm Tiên Đồng", "Luyện Khí Tông Sư"
 	]
 
-	# Trang bị chuẩn (100% đeo & dùng được sau khi mua)
+	# Trang bị chuẩn đầy đủ 5 slot mặc trên người + Trận Bàn (100% đồng bộ 3 chặng & phối màu)
 	var eq1 = VatPham.create_equipment("Pháp Bảo", "Trung phẩm")
 	var eq2 = VatPham.create_equipment("Y Phục", "Thượng phẩm")
 	var eq3 = VatPham.create_equipment("Pháp Bảo", "Cực phẩm")
 	var eq4 = VatPham.create_equipment("Trận Bàn", "Trung phẩm")
+	var eq5 = VatPham.create_equipment("Nón Mão", "Thượng phẩm")
+	var eq6 = VatPham.create_equipment("Phụ Kiện", "Trung phẩm")
+	var eq7 = VatPham.create_equipment("Giày", "Thượng phẩm")
 
 	list_item(eq1, 1, 100, 30, sellers[0], false)
 	list_item(eq2, 1, 350, 60, sellers[1], false)
 	list_item(eq3, 1, 1100, 120, sellers[4], false)
 	list_item(eq4, 1, 120, 90, sellers[7], false)
+	list_item(eq5, 1, 280, 60, sellers[6], false)
+	list_item(eq6, 1, 110, 90, sellers[2], false)
+	list_item(eq7, 1, 260, 120, sellers[5], false)
 
 	# Đan dược chuẩn (dùng hồi HP/MP/EXP được ngay)
 	var p1 = VatPham.create_pill("Trung phẩm", Global.PILL_SUBTYPES_DB[0])

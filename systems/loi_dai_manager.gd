@@ -84,18 +84,33 @@ func get_arena_center() -> Vector3:
 			var b := sc.find_child("Building_LoiDaiArena", true, false) as Node3D
 			if b:
 				base_pos = b.global_position
-	# Raycast xuống mặt sàn Lôi Đài để đặt người chơi & NPC đứng chuẩn trên bục đá
+	# Raycast xuống mặt sàn Lôi Đài (từ +4.5m dưới mái đình) để đặt người chơi & NPC đứng chuẩn trên bục đá
 	if is_inside_tree() and get_world_3d():
 		var space := get_world_3d().direct_space_state
 		if space:
 			var q := PhysicsRayQueryParameters3D.create(
-				Vector3(base_pos.x, base_pos.y + 8.0, base_pos.z),
-				Vector3(base_pos.x, base_pos.y - 6.0, base_pos.z)
+				Vector3(base_pos.x, base_pos.y + 4.5, base_pos.z),
+				Vector3(base_pos.x, base_pos.y - 4.0, base_pos.z)
 			)
+			q.collision_mask = 1
 			var hit := space.intersect_ray(q)
 			if not hit.is_empty():
 				return Vector3(base_pos.x, float(hit["position"].y) + 0.08, base_pos.z)
 	return base_pos
+
+func _ground_duel_pos(pos: Vector3) -> Vector3:
+	if is_inside_tree() and get_world_3d():
+		var space := get_world_3d().direct_space_state
+		if space:
+			var q := PhysicsRayQueryParameters3D.create(
+				Vector3(pos.x, pos.y + 3.5, pos.z),
+				Vector3(pos.x, pos.y - 5.0, pos.z)
+			)
+			q.collision_mask = 1
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty():
+				return Vector3(pos.x, float(hit["position"].y) + 0.12, pos.z)
+	return pos
 
 func _process(_delta: float) -> void:
 	if not is_match_running:
@@ -124,10 +139,6 @@ func _generate_42_stages() -> void:
 		{"sub_name": "Tụ Khí Đan",    "stat": "perm_atk_speed", "base": 0.02},
 		{"sub_name": "Thần Hành Đan", "stat": "perm_speed",     "base": 5.0}
 	]
-	var exp_map: Dictionary = {
-		"Hạ phẩm": 50, "Trung phẩm": 150, "Thượng phẩm": 450, "Cực phẩm": 1200,
-		"Tiên phẩm": 4000, "Hậu Thiên Linh Bảo": 12000, "Tiên Thiên Linh Bảo": 36000, "Thánh Khí": 100000
-	}
 
 	var stage_id: int = 1
 	for r_idx in range(REALMS.size()):
@@ -147,31 +158,8 @@ func _generate_42_stages() -> void:
 			var cong_phap_reward: Dictionary = {}
 			if t_idx == 2:
 				var pill_cfg: Dictionary = pill_pool[r_idx % pill_pool.size()]
-				var stat_key: String = pill_cfg["stat"]
-				var mult: float = Global.CRAFT_STAT_SCALES.get(realm_quality, 1.0)
-				var raw_val: float = float(pill_cfg["base"]) * mult
-				var final_val: Variant
-				if stat_key == "perm_atk_speed":
-					final_val = snappedf(raw_val, 0.01)
-				else:
-					final_val = int(round(raw_val))
-				var pill_exp: int = exp_map.get(realm_quality, 50)
-
-				var stat_desc: String = ""
-				match stat_key:
-					"perm_atk": stat_desc = "+%d ATK vĩnh viễn & +%d Tu Vi" % [int(final_val), pill_exp]
-					"perm_def": stat_desc = "+%d DEF vĩnh viễn & +%d Tu Vi" % [int(final_val), pill_exp]
-					"perm_atk_speed": stat_desc = "+%.2f Tốc Đánh vĩnh viễn & +%d Tu Vi" % [float(final_val), pill_exp]
-					"perm_speed": stat_desc = "+%d Tốc Chạy vĩnh viễn & +%d Tu Vi" % [int(final_val), pill_exp]
-
-				perm_reward = {
-					"type": "Đan Dược",
-					"name": "%s %s" % [realm_quality, pill_cfg["sub_name"]],
-					"quality": realm_quality,
-					"exp_gain": pill_exp,
-					"stat_label": stat_desc,
-					stat_key: final_val
-				}
+				# Dùng chung VatPham.create_pill để cân bằng tốc độ/chỉ số vĩnh viễn đồng nhất toàn game (không vỡ trần 520x!)
+				perm_reward = VatPham.create_pill(realm_quality, pill_cfg)
 				cong_phap_reward = VatPham.create_cong_phap(realm_quality, "", stage_realm)
 
 			stages.append({
@@ -362,11 +350,24 @@ func _begin_arena_match(stage_dict: Dictionary) -> void:
 		_spawn_3d_arena_opponent_and_duel(p_node as Node3D, stage_dict)
 
 func _give_reward_item(item_dict: Dictionary) -> bool:
+	var norm_item: Dictionary = VatPham.normalize_equipment_item(item_dict)
 	var scene := get_tree().current_scene
 	var char_ui = scene.find_child("CharacterUI", true, false) if scene else null
+	var ok: bool = false
 	if char_ui and char_ui.has_method("add_item"):
-		return char_ui.add_item(item_dict)
-	return Global.add_item_to_inventory(item_dict)
+		ok = bool(char_ui.call("add_item", norm_item))
+	else:
+		ok = Global.add_item_to_inventory(norm_item)
+	if not ok:
+		# Fallback an toàn khi túi đồ đầy 49/49 ô: không để thất thoát thưởng Lôi Đài!
+		var am := get_node_or_null("/root/AuctionManager")
+		if am and am.has_method("_queue_pending_item") and not Global.player_name.is_empty():
+			am.call("_queue_pending_item", Global.player_name, norm_item)
+			am.call("save_auction_data")
+			if is_instance_valid(active_player_3d) and active_player_3d.has_method("show_floating_text"):
+				active_player_3d.call("show_floating_text", active_player_3d.global_position + Vector3(0, 2.2, 0), "📦 Túi đầy — Đã gửi thưởng [%s] vào Kho Chờ Đấu Giá!" % str(norm_item.get("name", "Vật phẩm")), Color(1.0, 0.85, 0.35))
+			return true
+	return ok
 
 # Triệu hồi trực tiếp NPC Tu Sĩ Thủ Đài 3D lên Lôi Đài để giao chiến thực tế với người chơi
 func _spawn_3d_arena_opponent_and_duel(player3d: Node3D, stage_dict: Dictionary) -> void:
@@ -396,8 +397,8 @@ func _spawn_3d_arena_opponent_and_duel(player3d: Node3D, stage_dict: Dictionary)
 	player3d.set("current_hp", int(player3d.get("MAX_HP")))
 	player3d.set("current_mp", int(player3d.get("MAX_MP")))
 	var arena_center: Vector3 = get_arena_center()
-	var player_duel_pos: Vector3 = arena_center + Vector3(-2.6, 0.25, 1.4)
-	var opp_duel_pos: Vector3 = arena_center + Vector3(2.8, 0.25, -1.6)
+	var player_duel_pos: Vector3 = _ground_duel_pos(arena_center + Vector3(-2.6, 0.25, 1.4))
+	var opp_duel_pos: Vector3 = _ground_duel_pos(arena_center + Vector3(2.8, 0.25, -1.6))
 	player3d.global_position = player_duel_pos
 	if player3d.has_method("face_target_pos"):
 		player3d.call("face_target_pos", opp_duel_pos)
@@ -440,6 +441,8 @@ func _capture_player_combat_snapshot(player3d: Node3D, rank_num: int) -> Diction
 	var snap_atk: int = maxi(15, int(player3d.call("get_total_atk")) if (is_instance_valid(player3d) and player3d.has_method("get_total_atk")) else 30)
 	var snap_def: int = maxi(5, int(player3d.call("get_total_def")) if (is_instance_valid(player3d) and player3d.has_method("get_total_def")) else 12)
 	var snap_spd: float = snappedf(float(player3d.call("get_total_atk_speed")) if (is_instance_valid(player3d) and player3d.has_method("get_total_atk_speed")) else 1.0, 0.01)
+	var snap_combat_spd: float = round(float(player3d.call("get_combat_speed"))) if (is_instance_valid(player3d) and player3d.has_method("get_combat_speed")) else VatPham.calc_realm_base_combat_speed(r_idx, sub_l)
+	var snap_armor_pierce: float = snappedf(float(player3d.call("get_total_armor_pierce")), 0.01) if (is_instance_valid(player3d) and player3d.has_method("get_total_armor_pierce")) else 0.0
 
 	var snap_dye: int = int(player3d.get("outfit_dye_index")) if (is_instance_valid(player3d) and player3d.get("outfit_dye_index") != null) else Global.outfit_dye_index
 
@@ -457,6 +460,8 @@ func _capture_player_combat_snapshot(player3d: Node3D, rank_num: int) -> Diction
 		"snapshot_atk": snap_atk,
 		"snapshot_def": snap_def,
 		"snapshot_atk_speed": snap_spd,
+		"snapshot_combat_speed": snap_combat_spd,
+		"snapshot_armor_pierce": snap_armor_pierce,
 		"pvp_points": Global.pvp_points,
 		"captured_time": Time.get_datetime_string_from_system()
 	}
@@ -480,6 +485,17 @@ func _finish_3d_arena_match(won: bool) -> void:
 		nm.call("set_arena_phasing", false)
 	if is_instance_valid(arena_ring_mesh):
 		arena_ring_mesh.visible = false
+
+	var player3d: Node3D = active_player_3d
+	if not is_instance_valid(player3d):
+		var players := get_tree().get_nodes_in_group("player")
+		if not players.is_empty() and players[0] is Node3D:
+			player3d = players[0] as Node3D
+
+	# Gỡ target của người chơi TRƯỚC khi giải phóng NPC đối thủ để không bao giờ giữ <Freed Object>
+	if is_instance_valid(player3d):
+		player3d.set("current_target", null)
+
 	if is_instance_valid(current_opponent_3d) and not won:
 		current_opponent_3d.queue_free()
 	current_opponent_3d = null
@@ -489,12 +505,6 @@ func _finish_3d_arena_match(won: bool) -> void:
 			for child in cur_sc.get_children():
 				if is_instance_valid(child) and child.name.begins_with("ArenaOpponent3D"):
 					child.queue_free()
-
-	var player3d: Node3D = active_player_3d
-	if not is_instance_valid(player3d):
-		var players := get_tree().get_nodes_in_group("player")
-		if not players.is_empty() and players[0] is Node3D:
-			player3d = players[0] as Node3D
 
 	if is_instance_valid(player3d):
 		player3d.set("is_in_arena", false)
@@ -533,7 +543,7 @@ func _finish_3d_arena_match(won: bool) -> void:
 			if is_instance_valid(player3d) and player3d.has_method("add_exp"):
 				player3d.call("add_exp", exp_gain_pvp)
 			if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
-				player3d.call("save_data_to_global")
+				player3d.call("save_data_to_global", true)
 
 			var rank_up_str: String = " (Chiếm Đài Hạng #%d!)" % opp_rank if opp_rank <= old_rank else " (Hạng #%d)" % Global.pvp_top_rank
 			var msg := "👑 ĐẮC THẮNG PVP%s [Lưu Phân Thân HP:%d · ATK:%d · DEF:%d] | +%d %s Linh Thạch" % [
@@ -542,6 +552,19 @@ func _finish_3d_arena_match(won: bool) -> void:
 			]
 			if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 				player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), msg, Color(0.35, 1.0, 0.75))
+			CelebrationPopupUI.show_loi_dai_victory({
+				"mode": "pvp",
+				"opponent_name": str(stage_dict.get("name", "Cao Thủ Lôi Đài")),
+				"old_rank": old_rank,
+				"new_rank": Global.pvp_top_rank,
+				"pvp_points_gain": gain_pts,
+				"stones": stones,
+				"stone_quality": reward_q,
+				"daily_stones": int(rank_reward.get("daily_stones", 0)),
+				"exp_gain": exp_gain_pvp,
+				"snapshot": snap_record,
+				"items": []
+			})
 			refresh_pvp_opponents()
 			arena_ended.emit(true, stage_dict, msg)
 			return
@@ -550,6 +573,8 @@ func _finish_3d_arena_match(won: bool) -> void:
 			var loss_pts: int = int(stage_dict.get("lose_points", 12))
 			Global.pvp_points = max(800, Global.pvp_points - loss_pts)
 			Global.pvp_losses += 1
+			if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
+				player3d.call("save_data_to_global")
 			var msg := "Thất bại PvP! -%d Danh Vọng (Hãy nâng cấp cảnh giới hoặc trang bị)" % loss_pts
 			if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 				player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), msg, Color(1.0, 0.35, 0.35))
@@ -577,20 +602,39 @@ func _finish_3d_arena_match(won: bool) -> void:
 		if is_instance_valid(player3d) and player3d.has_method("add_exp"):
 			player3d.call("add_exp", exp_gain)
 
+		var awarded_items: Array[Dictionary] = []
 		var perm_item: Dictionary = stage_dict.get("perm_item", {})
 		if is_first_clear and not perm_item.is_empty():
 			var pill_to_add: Dictionary = perm_item.duplicate(true)
 			pill_to_add["count"] = 1
 			pill_to_add["stackable"] = true
 			_give_reward_item(pill_to_add)
+			awarded_items.append(pill_to_add)
 
 		var cong_phap: Dictionary = stage_dict.get("cong_phap_item", {})
 		if is_first_clear and not cong_phap.is_empty():
-			_give_reward_item(cong_phap.duplicate(true))
+			var cp_to_add: Dictionary = cong_phap.duplicate(true)
+			_give_reward_item(cp_to_add)
+			awarded_items.append(cp_to_add)
+
+		if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
+			player3d.call("save_data_to_global", true)
 
 		var summary := "VƯỢT TẦNG %d! +%d %s Linh Thạch, +%d Tu Vi" % [stage_id, stones, reward_q, exp_gain]
 		if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 			player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), summary, Color.GOLD)
+		CelebrationPopupUI.show_loi_dai_victory({
+			"mode": "pve",
+			"stage_id": stage_id,
+			"is_first_clear": is_first_clear,
+			"floor_name": str(stage_dict.get("floor_name", "Tầng %d" % stage_id)),
+			"opponent_name": str(stage_dict.get("name", "Thủ Đài")),
+			"realm_text": str(stage_dict.get("realm_text", "")),
+			"stones": stones,
+			"stone_quality": reward_q,
+			"exp_gain": exp_gain,
+			"items": awarded_items
+		})
 		arena_ended.emit(true, stage_dict, summary)
 	else:
 		GameSFX.play("slam", -3.0)

@@ -61,18 +61,29 @@ func _get_suppressed_gear_stat(gear: Dictionary, key: String, default_val: Varia
 	if gear.is_empty():
 		return default_val
 	var val = gear.get(key, default_val)
+	if val is float:
+		val = maxf(0.0, float(val))
+	elif val is int:
+		val = maxi(0, int(val))
 	var item_scale: float = Global.get_effective_item_stat_scale(str(gear.get("quality", "Hạ phẩm")))
 	var dur_scale: float = VatPham.get_durability_stat_multiplier(gear)
 	var enh_scale: float = VatPham.get_enhance_stat_multiplier(gear)
 	var cp_scale: float = VatPham.get_cong_phap_stat_multiplier(gear)
 	var total_scale: float
-	if key in ["atk_speed_bonus", "speed_bonus", "crit_chance_bonus", "crit_dmg_bonus"]:
-		# Chỉ số phần trăm/tốc độ: tuân thủ độ bền + áp chế giới vực + tăng nhẹ từ cường hóa (tránh bùng nổ 94x!)
-		total_scale = item_scale * dur_scale * (1.0 + (enh_scale - 1.0) * 0.35)
-		if key == "atk_speed_bonus" and float(val) > 0.35:
-			val = minf(float(val), 0.30)
-		elif key == "speed_bonus" and float(val) > 160.0:
-			val = 120.0
+	if key in ["atk_speed_bonus", "speed_bonus", "crit_chance_bonus", "crit_dmg_bonus", "armor_pierce_bonus"]:
+		# Chỉ số phần trăm/tốc độ: tuân thủ độ bền + áp chế giới vực + tăng mượt từ cường hóa & tầng Công Pháp (tránh bùng nổ!)
+		var bonus_growth: float = 1.0 + (enh_scale - 1.0) * 0.35 + (cp_scale - 1.0) * 0.35
+		total_scale = item_scale * dur_scale * bonus_growth
+		if key == "atk_speed_bonus":
+			val = clampf(float(val), 0.0, 0.30)
+		elif key == "speed_bonus":
+			val = clampf(float(val), 0.0, 120.0)
+		elif key == "crit_chance_bonus":
+			val = clampf(float(val), 0.0, 0.25)
+		elif key == "crit_dmg_bonus":
+			val = clampf(float(val), 0.0, 1.00)
+		elif key == "armor_pierce_bonus":
+			val = clampf(float(val), 0.0, 0.55)
 	else:
 		total_scale = item_scale * dur_scale * enh_scale * cp_scale
 	if absf(total_scale - 1.0) < 0.0001:
@@ -364,11 +375,11 @@ func recalculate_stats() -> void:
 	var realm_mp = steps * 25 + int(pow(eff_realm, 1.55) * 100)
 	var party_bonus = _get_party_stat_bonus()
 	
-	p.MAX_HP = int((p.BASE_MAX_HP + realm_hp + p.bonus_max_hp + int(round(p.perm_bonus_hp * perm_scale))) * bal.get("hp_mult", 1.0) * float(party_bonus.get("hp_mult", 1.0)))
-	p.MAX_MP = int((p.BASE_MAX_MP + realm_mp + p.bonus_max_mp + int(round(p.perm_bonus_mp * perm_scale))) * bal.get("mp_mult", 1.0) * float(party_bonus.get("mp_mult", 1.0)))
+	p.MAX_HP = maxi(50, int((p.BASE_MAX_HP + realm_hp + maxi(0, p.bonus_max_hp) + maxi(0, int(round(p.perm_bonus_hp * perm_scale)))) * bal.get("hp_mult", 1.0) * float(party_bonus.get("hp_mult", 1.0))))
+	p.MAX_MP = maxi(50, int((p.BASE_MAX_MP + realm_mp + maxi(0, p.bonus_max_mp) + maxi(0, int(round(p.perm_bonus_mp * perm_scale)))) * bal.get("mp_mult", 1.0) * float(party_bonus.get("mp_mult", 1.0))))
 	
-	p.current_hp = min(p.current_hp, p.MAX_HP)
-	p.current_mp = min(p.current_mp, p.MAX_MP)
+	p.current_hp = clampi(p.current_hp, 0, p.MAX_HP)
+	p.current_mp = clampi(p.current_mp, 0, p.MAX_MP)
 	p.update_player_overhead_ui()
 	
 	var pm = p.get_node_or_null("/root/PartyManager")
@@ -389,7 +400,7 @@ func get_total_atk() -> int:
 		var gd: Dictionary = sm.get("guild_data")
 		if bool(gd.get("buff_active", false)):
 			guild_atk_mult = 1.10
-	return int((p.BASE_ATK + realm_atk + p.bonus_atk + int(round(p.perm_bonus_atk * perm_scale))) * bal.get("atk_mult", 1.0) * p.buff_atk_mult * float(party_bonus.get("atk_mult", 1.0)) * guild_atk_mult)
+	return maxi(5, int((p.BASE_ATK + realm_atk + maxi(0, p.bonus_atk) + maxi(0, int(round(p.perm_bonus_atk * perm_scale)))) * bal.get("atk_mult", 1.0) * p.buff_atk_mult * float(party_bonus.get("atk_mult", 1.0)) * guild_atk_mult))
 
 func get_total_def() -> int:
 	if not p: return 5
@@ -399,7 +410,14 @@ func get_total_def() -> int:
 	var realm_def = steps * 3 + int(pow(eff_realm, 1.55) * 14)
 	var bal = _get_class_bal()
 	var party_bonus = _get_party_stat_bonus()
-	return int((p.BASE_DEF + realm_def + p.bonus_def + int(round(p.perm_bonus_def * perm_scale))) * bal.get("def_mult", 1.0) * p.buff_def_mult * float(party_bonus.get("def_mult", 1.0)))
+	return maxi(0, int((p.BASE_DEF + realm_def + maxi(0, p.bonus_def) + maxi(0, int(round(p.perm_bonus_def * perm_scale)))) * bal.get("def_mult", 1.0) * p.buff_def_mult * float(party_bonus.get("def_mult", 1.0))))
+
+func get_total_armor_pierce() -> float:
+	# Chỉ số Xuyên Giáp chỉ đến từ Pháp Bảo bậc mạnh (Tiên phẩm+ / Pháp Bảo Boss) đang cầm
+	if not p or p.equipped_phap_bao.is_empty():
+		return 0.0
+	var raw_ap: float = float(_get_suppressed_gear_stat(p.equipped_phap_bao, "armor_pierce_bonus", 0.0))
+	return clampf(raw_ap, 0.0, 0.60)
 
 func get_total_atk_speed() -> float:
 	if not p: return 1.0
@@ -417,6 +435,23 @@ func get_total_move_speed() -> float:
 	var realm_spd = steps * 1.2
 	var raw_move: float = p.BASE_NORMAL_SPEED + realm_spd + (p.bonus_speed * 0.45) + (p.perm_bonus_speed * perm_scale * 0.45)
 	return clampf(raw_move, 180.0, 520.0)
+
+func get_combat_speed() -> float:
+	# Chỉ số Tốc Độ chiến đấu (Thân Pháp) dùng để tính chênh lệch né/đánh hụt (2x=25%, 3x=50%, 4x=75%, 5x=100%).
+	# Tách khỏi trần tốc chạy vật lý (520) để khi vượt cấp lớn có thể chênh >= 5x mà không gây lỗi điều khiển/xuyên tường.
+	if not p: return 100.0
+	var eff_realm: int = get_effective_realm_index()
+	var eff_layer: int = get_effective_sub_layer()
+	var perm_scale: float = _get_realm_suppressed_perm_scale()
+	var realm_spd: float = VatPham.calc_realm_base_combat_speed(eff_realm, eff_layer)
+	var gear_scale: float = 0.85 + float(eff_realm) * 0.15
+	var gear_spd: float = (maxf(0.0, p.bonus_speed) + maxf(0.0, p.perm_bonus_speed * perm_scale)) * gear_scale
+	var mount_mult: float = 1.0
+	if p.get("is_mounted_beast") == true:
+		var m_id: String = str(p.get("active_mount_id"))
+		if not m_id.is_empty():
+			mount_mult = clampf(Global.get_mount_speed_bonus(m_id), 1.0, 1.35)
+	return maxf(50.0, round((realm_spd + gear_spd) * mount_mult))
 
 func get_total_fly_speed() -> float:
 	if not p: return 700.0

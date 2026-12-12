@@ -25,7 +25,13 @@ var island_list_vbox: VBoxContainer = null
 const REALM_CONFIGS: Dictionary = BiCanhConfig.REALM_RULES
 
 func _ready() -> void:
-	current_world_realm = Global.current_bi_canh_realm if not Global.current_bi_canh_realm.is_empty() else "Hạ Giới"
+	var sc := get_tree().current_scene if is_inside_tree() else null
+	var scene_tier := BiCanhConfig.scene_path_to_realm_tier(sc.scene_file_path) if sc else ""
+	if not scene_tier.is_empty():
+		current_world_realm = scene_tier
+		Global.current_bi_canh_realm = scene_tier
+	else:
+		current_world_realm = Global.current_bi_canh_realm if not Global.current_bi_canh_realm.is_empty() else "Hạ Giới"
 	_build_3d_portal_visuals()
 	_build_portal_ui()
 	apply_world_realm_tier.call_deferred(current_world_realm, true)
@@ -225,10 +231,11 @@ func _rebuild_destination_rows() -> void:
 		var bc := BiCanhConfig.get_bi_canh_info(tier, island_id)
 		var beast := BiCanhConfig.get_beast_for_bi_canh(tier, island_id)
 		var fly_tag := " [Thần Thú Bay]" if bool(beast.get("can_fly", false)) else ""
+		var sp: Vector3 = bc.get("spawn", BiCanhConfig.GREAT_ISLAND_ZONE_SPAWNS.get(island_id, Vector3(0, 0.5, 6.0)))
 		destinations.append({
 			"name": "%d. ⚔ %s [%s]" % [idx_num, str(bc.get("name", island_id)), tier],
-			"scene": str(bc.get("scene", "")),
-			"pos": Vector3(0, 0.2, 6.0),
+			"scene": str(bc.get("scene", BiCanhConfig.GREAT_ISLAND_SCENES.get(tier, ""))),
+			"pos": sp,
 			"desc": "Quái: %s%s%s | Boss Vương: %s (20x · Rơi Thú Cưỡi %d%%) | %s | PK Tự Do." % [
 				str(beast.get("name", "")), fly_tag, ta_tu_txt,
 				str(beast.get("king_name", "")), tame_pct, cap_txt
@@ -239,11 +246,11 @@ func _rebuild_destination_rows() -> void:
 		idx_num += 1
 
 	destinations.append({
-		"name": "6. ☠ Cấm Địa Boss Thế Giới — Thiên Ma Huyết Đài",
-		"scene": "res://world/maps/map_dao_boss.tscn",
-		"pos": Vector3(0, 0.2, 6.0),
-		"desc": "Cấm địa Boss Thế Giới dùng chung / theo khung giờ ngoài 12 Bí Cảnh (Cửu U Ma Quân & Thái Cổ Huyết Ma Vương).",
-		"is_bi_canh": false,
+		"name": "6. ☠ Khu Boss Thế Giới — Thiên Ma Huyết Đài [%s]" % tier,
+		"scene": str(BiCanhConfig.GREAT_ISLAND_SCENES.get(tier, "res://world/maps/map_dai_dao_ha_gioi.tscn")),
+		"pos": BiCanhConfig.GREAT_ISLAND_ZONE_SPAWNS.get("boss", Vector3(0, 3.75, 25.0)),
+		"desc": "Trung tâm Đại Đảo %s (Y=+3.60m, sân đấu R=32m thoáng rộng). %s | Boss Thế Giới theo giới vực." % [tier, cap_txt],
+		"is_bi_canh": true,
 		"color": Color(1.0, 0.45, 0.35)
 	})
 
@@ -411,17 +418,46 @@ func apply_world_realm_tier(new_realm: String, silent: bool = false) -> void:
 	if net and net.has_method("set_map_channel"):
 		net.call("set_map_channel", BiCanhConfig.get_server_channel_id(island_id, new_realm))
 
-	# 2. Nếu đang đứng TRONG 12 Bí Cảnh: CHỈ đổi màu nền bầu trời & các hạt linh khí (KHÔNG phủ màu lên cảnh vật/ánh sáng/sương mù!),
-	# đồng thời cập nhật 12 Quái Thú + Vương Thú 20x + Tà Tu & Mỏ Tài Nguyên!
+	# 2. Đồng bộ Bầu trời (ProceduralSkyMaterial) + Sương mù tầm nhìn Top-Down (fog_mode=1 Depth Fog 28..68m, fog_sky_affect=0.25)
+	# giúp màu sương & chân trời hòa quyện tự nhiên theo Tam Giới mà KHÔNG ghi đè lệch tông!
 	if scene and in_bi_canh:
 		var we := scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
 		if we and we.environment:
-			we.environment.fog_sky_affect = 0.0
-			if silent:
-				we.environment.background_color = cfg["sky_color"]
+			var env := we.environment
+			var sky_top: Color = cfg["sky_color"]
+			var fog_col: Color = cfg.get("fog_color", Color(0.68, 0.80, 0.90, 1.0))
+			if new_realm == "Thượng Giới":
+				fog_col = Color(0.56, 0.54, 0.72, 1.0)
+			elif new_realm == "Tiên Giới":
+				fog_col = Color(0.84, 0.78, 0.62, 1.0)
+			env.fog_enabled = true
+			env.fog_mode = Environment.FOG_MODE_DEPTH
+			env.fog_depth_begin = 28.0
+			env.fog_depth_end = 68.0
+			env.fog_depth_curve = 1.25
+			env.fog_density = 0.65
+			env.fog_sky_affect = 0.25
+			if env.sky and env.sky.sky_material is ProceduralSkyMaterial:
+				var psm := env.sky.sky_material as ProceduralSkyMaterial
+				if silent:
+					psm.sky_top_color = sky_top
+					psm.sky_horizon_color = fog_col
+					psm.ground_horizon_color = fog_col.darkened(0.08)
+					env.fog_light_color = fog_col
+				else:
+					var tw := create_tween().set_parallel(true)
+					tw.tween_property(psm, "sky_top_color", sky_top, 0.85)
+					tw.tween_property(psm, "sky_horizon_color", fog_col, 0.85)
+					tw.tween_property(psm, "ground_horizon_color", fog_col.darkened(0.08), 0.85)
+					tw.tween_property(env, "fog_light_color", fog_col, 0.85)
 			else:
-				var tw := create_tween()
-				tw.tween_property(we.environment, "background_color", cfg["sky_color"], 0.85)
+				if silent:
+					env.background_color = sky_top
+					env.fog_light_color = fog_col
+				else:
+					var tw2 := create_tween().set_parallel(true)
+					tw2.tween_property(env, "background_color", sky_top, 0.85)
+					tw2.tween_property(env, "fog_light_color", fog_col, 0.85)
 		_update_spirit_motes_in_scene(scene, new_realm)
 
 		_upgrade_all_monsters_in_scene(scene, new_realm)
@@ -483,12 +519,15 @@ func _teleport_player_to_island(dest_pos: Vector3, island_title: String, scene_p
 	if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
 		var cur_sc := get_tree().current_scene
 		if not cur_sc or cur_sc.scene_file_path != scene_path:
+			if BiCanhConfig.scene_path_to_island_id(scene_path) == "great_island":
+				Global.set_meta("pending_great_island_spawn", dest_pos)
 			get_tree().change_scene_to_file(scene_path)
 			return
-		# Đang ở sẵn đúng scene Bí Cảnh -> cập nhật ngay kênh giới vực mới!
+		# Đang ở sẵn đúng scene Đại Đảo -> dịch chuyển trực tiếp tới vùng sinh thái mục tiêu trên Đại Đảo!
 		if is_bi_canh:
-			apply_world_realm_tier(current_world_realm, false)
-			return
+			apply_world_realm_tier(current_world_realm, true)
+			if BiCanhConfig.scene_path_to_island_id(scene_path) != "great_island":
+				return
 
 	if not is_instance_valid(target_player):
 		return

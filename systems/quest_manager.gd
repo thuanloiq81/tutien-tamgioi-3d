@@ -442,21 +442,33 @@ func claim_reward(quest_id: String) -> bool:
 		elif Global.has_method("add_item_to_inventory"):
 			Global.add_item_to_inventory(stone_item)
 
-	# Give special item
+	# Give special item (chuẩn hóa & khớp hệ phái cho Pháp Bảo thưởng cốt truyện)
+	var rewarded_item_name: String = ""
 	if q.has("item_reward") and not q["item_reward"].is_empty():
-		var it = q["item_reward"].duplicate(true)
+		var it := _resolve_quest_reward_item(q["item_reward"])
+		rewarded_item_name = str(it.get("name", ""))
 		if p and p.has_method("collect_item"):
 			p.collect_item(it)
 		elif Global.has_method("add_item_to_inventory"):
 			Global.add_item_to_inventory(it)
 
 	GameSFX.play("heal", -2.0)
-	_notify_player_floating(p, "✦ Nhận thưởng: +" + str(exp_reward) + " Tu Vi, +" + str(stone_reward) + " Linh Thạch!", Color(0.4, 1.0, 0.6))
+	var extra_it_str := (" | %s" % rewarded_item_name) if not rewarded_item_name.is_empty() else ""
+	_notify_player_floating(p, "✦ Nhận thưởng: +" + str(exp_reward) + " Tu Vi, +" + str(stone_reward) + " Linh Thạch" + extra_it_str + "!", Color(0.4, 1.0, 0.6))
 
 	quest_claimed.emit(quest_id)
 	_update_tracker_display()
 	_refresh_quest_list()
 	return true
+
+func _resolve_quest_reward_item(raw_item: Dictionary) -> Dictionary:
+	if raw_item.is_empty():
+		return {}
+	if str(raw_item.get("type", "")) == "Pháp Bảo":
+		var q_str: String = str(raw_item.get("quality", "Hạ phẩm"))
+		var matched: Dictionary = VatPham.create_class_matched_phap_bao(q_str, Global.selected_class, true)
+		return VatPham.normalize_equipment_item(matched)
+	return VatPham.normalize_equipment_item(raw_item)
 
 func _find_quest_by_id(q_id: String) -> Dictionary:
 	for q in STORY_QUESTS:
@@ -564,15 +576,37 @@ func _refresh_quest_list() -> void:
 		prog_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 1.0))
 		info_vbox.add_child(prog_lbl)
 
-		# Rewards info
+		# Rewards info (đồng bộ icon 3D phối màu & hệ phái cho vật phẩm thưởng)
 		var reward_str = "Thưởng: +%d Tu Vi, +%d Linh Thạch" % [q.get("exp_reward", 0), q.get("stone_reward", 0)]
+		var resolved_it: Dictionary = {}
 		if q.has("item_reward") and not q["item_reward"].is_empty():
-			reward_str += " | %s (%s)" % [q["item_reward"]["name"], q["item_reward"].get("quality", "Hạ phẩm")]
+			resolved_it = _resolve_quest_reward_item(q["item_reward"])
+			reward_str += " | %s (%s)" % [str(resolved_it.get("name", "")), str(resolved_it.get("quality", "Hạ phẩm"))]
+		var reward_row = HBoxContainer.new()
+		reward_row.add_theme_constant_override("separation", 6)
+		info_vbox.add_child(reward_row)
+		if not resolved_it.is_empty():
+			var rw_icon = TextureRect.new()
+			rw_icon.custom_minimum_size = Vector2(28, 28)
+			rw_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rw_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rw_icon.texture = VatPham.get_item_texture(resolved_it)
+			reward_row.add_child(rw_icon)
 		var reward_lbl = Label.new()
 		reward_lbl.text = reward_str
+		reward_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reward_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		reward_lbl.add_theme_font_size_override("font_size", 11)
 		reward_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
-		info_vbox.add_child(reward_lbl)
+		reward_row.add_child(reward_lbl)
+		if not resolved_it.is_empty():
+			var req_txt: String = VatPham.format_class_requirement_text(resolved_it, Global.selected_class)
+			if not req_txt.is_empty():
+				var req_lbl = Label.new()
+				req_lbl.text = req_txt
+				req_lbl.add_theme_font_size_override("font_size", 10)
+				req_lbl.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0))
+				info_vbox.add_child(req_lbl)
 
 		# Action Button
 		var btn_act = Button.new()

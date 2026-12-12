@@ -7,9 +7,15 @@ extends CanvasLayer
 
 class MinimapCanvas extends Control:
 	var is_full_map: bool = false
+	var current_island_id: String = "tien_thanh"
 	var world_range: float = 75.0
-	var full_map_ortho_h: float = 88.0
-	var default_ortho_h: float = 88.0
+	var full_map_ortho_h: float = 220.0
+	var default_ortho_h: float = 220.0
+	var min_zoom_ortho: float = 45.0
+	var max_zoom_ortho: float = 260.0
+	var cam_height_y: float = 160.0
+	var cam_far_dist: float = 380.0
+	var island_barrier_r: float = 101.0
 	var _sub_vp: SubViewport = null
 	var _top_cam: Camera3D = null
 	var _cam_right_xz: Vector3 = Vector3(-1.0, 0.0, 0.0)
@@ -25,18 +31,22 @@ class MinimapCanvas extends Control:
 			_setup_fullmap_viewport()
 
 	func configure_for_island(island_id: String) -> void:
-		match island_id:
-			"plains", "forest", "swamp", "desert":
-				default_ortho_h = 148.0
-			"boss":
-				default_ortho_h = 128.0
-			_:
-				default_ortho_h = 84.0
+		current_island_id = island_id if not island_id.is_empty() else "tien_thanh"
+		var info := BiCanhConfig.get_map_bounds_info(current_island_id)
+		default_ortho_h = float(info.get("fullmap_ortho_h", 220.0))
+		min_zoom_ortho = float(info.get("min_zoom", 45.0))
+		max_zoom_ortho = float(info.get("max_zoom", 300.0))
+		cam_height_y = float(info.get("cam_y", 160.0))
+		cam_far_dist = float(info.get("cam_far", 380.0))
+		island_barrier_r = float(info.get("island_radius", 101.0))
+		world_range = float(info.get("radar_range", 68.0))
 		full_map_ortho_h = default_ortho_h
+		if is_instance_valid(_top_cam):
+			_top_cam.far = cam_far_dist
 		_render_accum = 1.0
 
 	func adjust_zoom(factor: float) -> void:
-		full_map_ortho_h = clampf(full_map_ortho_h * factor, 36.0, 240.0)
+		full_map_ortho_h = clampf(full_map_ortho_h * factor, min_zoom_ortho, max_zoom_ortho)
 		_render_accum = 1.0
 
 	func reset_zoom() -> void:
@@ -70,8 +80,9 @@ class MinimapCanvas extends Control:
 		_top_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		_top_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 		_top_cam.size = full_map_ortho_h
+		_top_cam.cull_mask = 1 # Ẩn vòm kết giới layer 2 để nhìn rõ toàn bộ địa hình 1.000m / Tiên Thành
 		_top_cam.near = 0.5
-		_top_cam.far = 280.0
+		_top_cam.far = cam_far_dist
 		var env := Environment.new()
 		env.background_mode = Environment.BG_CLEAR_COLOR
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -105,22 +116,24 @@ class MinimapCanvas extends Control:
 			if _sub_vp.world_3d != vp.world_3d:
 				_sub_vp.world_3d = vp.world_3d
 			if size.x > 64.0 and size.y > 64.0:
-				var want_w: int = clampi(int(round(size.x)), 320, 960)
-				var want_h: int = clampi(int(round(size.y)), 220, 640)
+				var scale_cap: float = minf(1.0, minf(960.0 / size.x, 640.0 / size.y))
+				var want_w: int = maxi(256, int(round(size.x * scale_cap)))
+				var want_h: int = maxi(180, int(round(size.y * scale_cap)))
 				if _sub_vp.size != Vector2i(want_w, want_h):
 					_sub_vp.size = Vector2i(want_w, want_h)
 		if is_instance_valid(_top_cam):
 			_top_cam.size = full_map_ortho_h
-			var cam_center := Vector3(0.0, 130.0, 0.0)
+			_top_cam.far = cam_far_dist
+			var cam_center := Vector3(0.0, cam_height_y, 0.0)
 			if full_map_ortho_h < default_ortho_h * 0.88:
 				var players := get_tree().get_nodes_in_group("player")
 				if players.size() > 0 and players[0] is Node3D:
 					var pp: Vector3 = (players[0] as Node3D).global_position
-					cam_center = Vector3(pp.x, 130.0, pp.z)
+					cam_center = Vector3(pp.x, cam_height_y, pp.z)
 			var b := Basis(_cam_right_xz, _cam_fwd_xz, Vector3.UP)
 			_top_cam.global_transform = Transform3D(b, cam_center)
 
-	func _world_to_canvas(wpos: Vector3, p_pos: Vector3, center: Vector2, radius: float) -> Vector2:
+	func _world_to_canvas_ex(wpos: Vector3, p_pos: Vector3, center: Vector2, radius: float, clamp_edge: bool) -> Dictionary:
 		if is_full_map and size.y > 10.0:
 			var aspect: float = maxf(0.5, size.x / size.y)
 			var half_h: float = full_map_ortho_h * 0.5
@@ -129,14 +142,21 @@ class MinimapCanvas extends Control:
 			if full_map_ortho_h < default_ortho_h * 0.88:
 				ref_pos = Vector3(p_pos.x, 0.0, p_pos.z)
 			var diff_m: Vector3 = wpos - ref_pos
-			var nx: float = clampf(diff_m.dot(_cam_right_xz) / half_w, -0.96, 0.96)
-			var ny: float = clampf(-diff_m.dot(_cam_fwd_xz) / half_h, -0.96, 0.96)
-			return Vector2(size.x * (0.5 + nx * 0.5), size.y * (0.5 + ny * 0.5))
+			var raw_x: float = diff_m.dot(_cam_right_xz) / maxf(1.0, half_w)
+			var raw_y: float = -diff_m.dot(_cam_fwd_xz) / maxf(1.0, half_h)
+			var inside: bool = (absf(raw_x) <= 0.98 and absf(raw_y) <= 0.98)
+			var nx: float = clampf(raw_x, -0.96, 0.96) if clamp_edge else raw_x
+			var ny: float = clampf(raw_y, -0.96, 0.96) if clamp_edge else raw_y
+			return {"pt": Vector2(size.x * (0.5 + nx * 0.5), size.y * (0.5 + ny * 0.5)), "inside": inside}
 		var diff: Vector3 = wpos - p_pos
-		var rel := Vector2(diff.dot(_cam_right_xz), -diff.dot(_cam_fwd_xz)) * ((radius * 0.88) / world_range)
-		if rel.length() > radius - 6.0:
+		var rel := Vector2(diff.dot(_cam_right_xz), -diff.dot(_cam_fwd_xz)) * ((radius * 0.88) / maxf(1.0, world_range))
+		var inside2: bool = rel.length() <= radius - 6.0
+		if clamp_edge and not inside2:
 			rel = rel.normalized() * (radius - 6.0)
-		return center + rel
+		return {"pt": center + rel, "inside": inside2}
+
+	func _world_to_canvas(wpos: Vector3, p_pos: Vector3, center: Vector2, radius: float) -> Vector2:
+		return _world_to_canvas_ex(wpos, p_pos, center, radius, true)["pt"]
 
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
@@ -182,8 +202,11 @@ class MinimapCanvas extends Control:
 		var p := players[0] as Node3D
 		var p_pos := p.global_position
 
-		var draw_marker := func(wpos: Vector3, col: Color, dot_r: float, is_diamond: bool = false):
-			var pt := _world_to_canvas(wpos, p_pos, center, radius)
+		var draw_marker := func(wpos: Vector3, col: Color, dot_r: float, is_diamond: bool = false, clamp_edge: bool = false):
+			var proj := _world_to_canvas_ex(wpos, p_pos, center, radius, clamp_edge)
+			if not clamp_edge and not bool(proj["inside"]):
+				return
+			var pt: Vector2 = proj["pt"]
 			if is_diamond:
 				var pts := PackedVector2Array([
 					pt + Vector2(0, -dot_r), pt + Vector2(dot_r, 0),
@@ -192,57 +215,121 @@ class MinimapCanvas extends Control:
 				draw_colored_polygon(pts, col)
 				draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color.WHITE, 1.2)
 			else:
-				draw_circle(pt, dot_r + 1.2, Color(0.02, 0.03, 0.06, 0.88))
+				draw_circle(pt, dot_r + 1.0, Color(0.02, 0.03, 0.06, 0.84))
 				draw_circle(pt, dot_r, col)
 
-		# 1. Mỏ tài nguyên (Xanh lá)
-		var g_seen: Dictionary = {}
-		for g in tree.get_nodes_in_group("gather_nodes"):
-			if is_instance_valid(g) and g is Node3D and (g as Node3D).visible and not bool(g.get("is_depleted")):
-				g_seen[g.get_instance_id()] = true
-				draw_marker.call((g as Node3D).global_position, Color(0.30, 0.96, 0.50), 3.4 if is_full_map else 2.5, false)
-		var gather_grp := sc.get_node_or_null("=== MO_KHAI_THAC_TAI_NGUYEN_3D ===")
-		if gather_grp:
-			for g in gather_grp.get_children():
-				if g is Node3D and (g as Node3D).visible and not g_seen.has(g.get_instance_id()):
-					draw_marker.call((g as Node3D).global_position, Color(0.30, 0.96, 0.50), 3.4 if is_full_map else 2.5, false)
+		# 0. Vòng Kết Giới & Địa Danh phân vùng chuẩn tỉ lệ thật trên Bản Đồ Lớn
+		if is_full_map and size.y > 10.0:
+			var px_per_m: float = size.y / maxf(1.0, full_map_ortho_h)
+			var o_pt: Vector2 = _world_to_canvas_ex(Vector3.ZERO, p_pos, center, radius, false)["pt"]
+			var barrier_px: float = island_barrier_r * px_per_m
+			draw_arc(o_pt, barrier_px, 0.0, TAU, 72, Color(0.55, 0.90, 1.0, 0.42), 2.0, true)
+			var fnt := ThemeDB.fallback_font
+			if current_island_id == "great_island":
+				# Vòng Sân Boss Thế Giới R=32m đúng tỉ lệ thực tế tại tâm (0,0)
+				var boss_px: float = maxf(8.0, 32.0 * px_per_m)
+				draw_circle(o_pt, boss_px, Color(0.52, 0.14, 0.16, 0.28))
+				draw_arc(o_pt, boss_px, 0.0, TAU, 32, Color(1.0, 0.45, 0.30, 0.85), 1.8, true)
+				if fnt:
+					var zones: Array[Array] = [
+						[Vector3(-220.0, 0.0, 220.0), "ĐỒNG BẰNG", Color(0.56, 0.98, 0.56)],
+						[Vector3(-220.0, 0.0, -220.0), "RỪNG RẬM", Color(0.35, 0.94, 0.64)],
+						[Vector3(220.0, 0.0, -220.0), "ĐẦM LẦY", Color(0.76, 0.92, 0.45)],
+						[Vector3(220.0, 0.0, 220.0), "SA MẠC", Color(1.0, 0.84, 0.44)],
+						[Vector3(0.0, 3.65, 0.0), "BOSS THẾ GIỚI", Color(1.0, 0.42, 0.34)],
+					]
+					for zinfo in zones:
+						var zp := _world_to_canvas_ex(zinfo[0], p_pos, center, radius, false)
+						if bool(zp["inside"]):
+							var zpt: Vector2 = zp["pt"] + Vector2(-42.0, -10.0)
+							draw_string_outline(fnt, zpt, String(zinfo[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Color(0.02, 0.04, 0.08, 0.92))
+							draw_string(fnt, zpt, String(zinfo[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, zinfo[2])
+			elif current_island_id == "tien_thanh":
+				var wall_px: float = 74.0 * px_per_m
+				draw_arc(o_pt, wall_px, 0.0, TAU, 48, Color(0.92, 0.84, 0.62, 0.45), 1.5, true)
+				if fnt:
+					var marks: Array[Array] = [
+						[Vector3(0.0, 6.5, -49.0), "ĐẠI ĐIỆN", Color(1.0, 0.90, 0.45)],
+						[Vector3(0.0, 0.0, 0.0), "QUẢNG TRƯỜNG", Color(0.90, 0.96, 1.0)],
+						[Vector3(-42.0, 0.25, 30.0), "TU LUYỆN", Color(0.50, 1.0, 0.85)],
+						[Vector3(42.0, 1.8, 30.0), "ĐỘ KIẾP", Color(0.78, 0.56, 1.0)],
+						[Vector3(22.0, 2.4, 40.0), "LÔI ĐÀI", Color(1.0, 0.68, 0.38)],
+					]
+					for mk in marks:
+						var mp := _world_to_canvas_ex(mk[0], p_pos, center, radius, false)
+						if bool(mp["inside"]):
+							var mpt: Vector2 = mp["pt"] + Vector2(-34.0, -8.0)
+							draw_string_outline(fnt, mpt, String(mk[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0.02, 0.04, 0.08, 0.92))
+							draw_string(fnt, mpt, String(mk[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, mk[2])
 
-		# 2. Cổng Truyền Tống (Thoi Xanh Ngọc) & Lôi Kiếp Đài (Vòng Tím-Vàng)
-		var portal := sc.get_node_or_null("CongDichChuyen3D")
+		# 1. Mỏ tài nguyên (Xanh lá — đọc cả group gather_nodes & MO_KHAI_THAC_5_VUNG)
+		var g_seen: Dictionary = {}
+		var g_dot: float = 2.4 if (is_full_map and current_island_id == "great_island") else (3.4 if is_full_map else 2.5)
+		for g in tree.get_nodes_in_group("gather_nodes"):
+			if is_instance_valid(g) and g is Node3D and not bool(g.get("is_depleted")):
+				g_seen[g.get_instance_id()] = true
+				draw_marker.call((g as Node3D).global_position, Color(0.30, 0.96, 0.50, 0.85), g_dot, false, false)
+		for grp_name in ["=== MO_KHAI_THAC_TAI_NGUYEN_3D ===", "=== MO_KHAI_THAC_5_VUNG ==="]:
+			var gather_grp := sc.find_child(grp_name, true, false)
+			if gather_grp:
+				for g in gather_grp.get_children():
+					if g is Node3D and not g_seen.has(g.get_instance_id()) and not bool(g.get("is_depleted")):
+						draw_marker.call((g as Node3D).global_position, Color(0.30, 0.96, 0.50, 0.85), g_dot, false, false)
+
+		# 2. Cổng Truyền Tống (Thoi Xanh Ngọc — luôn giữ trên viền khi zoom) & Lôi Kiếp Đài
+		var portal := sc.find_child("CongDichChuyen3D", true, false)
 		if portal is Node3D:
-			draw_marker.call((portal as Node3D).global_position, Color(0.22, 0.95, 1.0), 6.5 if is_full_map else 4.2, true)
+			draw_marker.call((portal as Node3D).global_position, Color(0.22, 0.95, 1.0), 7.2 if is_full_map else 4.2, true, true)
 		var trib := sc.find_child("LoiKiepDai3D", true, false)
 		if trib is Node3D:
-			var t_pt := _world_to_canvas((trib as Node3D).global_position, p_pos, center, radius)
-			draw_circle(t_pt, 6.2, Color(0.76, 0.38, 1.0, 0.96))
-			draw_arc(t_pt, 7.2, 0.0, TAU, 20, Color(1.0, 0.90, 0.45, 0.95), 1.5, true)
+			var tp := _world_to_canvas_ex((trib as Node3D).global_position, p_pos, center, radius, false)
+			if bool(tp["inside"]):
+				var t_pt: Vector2 = tp["pt"]
+				draw_circle(t_pt, 6.2, Color(0.76, 0.38, 1.0, 0.96))
+				draw_arc(t_pt, 7.2, 0.0, TAU, 20, Color(1.0, 0.90, 0.45, 0.95), 1.5, true)
 
 		# 3. NPC (Xanh ngọc-vàng nổi bật)
 		for npc in tree.get_nodes_in_group("npc"):
 			if npc is Node3D and (npc as Node3D).visible:
-				draw_marker.call((npc as Node3D).global_position, Color(1.0, 0.90, 0.28), 4.8 if is_full_map else 3.0, false)
+				draw_marker.call((npc as Node3D).global_position, Color(1.0, 0.90, 0.28), 4.8 if is_full_map else 3.0, false, false)
 
 		# 4. Đạo Hữu Online (Lam ngọc)
 		for rp in tree.get_nodes_in_group("remote_player"):
 			if is_instance_valid(rp) and rp is Node3D and (rp as Node3D).visible:
-				draw_marker.call((rp as Node3D).global_position, Color(0.35, 0.78, 1.0), 4.6 if is_full_map else 3.4, false)
+				draw_marker.call((rp as Node3D).global_position, Color(0.35, 0.78, 1.0), 4.6 if is_full_map else 3.4, false, false)
 
-		# 5. Quái vật / Vương Thú / Boss Thế Giới
-		var pulse_r: float = 6.5 + sin(_pulse_t) * 1.4
+		# 5. Quái vật / Vương Thú / Boss Thế Giới (trên Bản Đồ Lớn hiển thị cả Boss & quái đang sleep xa >48m!)
+		var pulse_r: float = 6.8 + sin(_pulse_t) * 1.4
+		var wb_drawn := false
+		var mob_dot: float = 2.2 if (is_full_map and current_island_id == "great_island") else (3.6 if is_full_map else 2.6)
 		for m in tree.get_nodes_in_group("monster"):
-			if m is Node3D and (m as Node3D).visible and m.get("current_state") != 6:
-				var is_wb: bool = (m.get("is_world_boss") == true)
-				var is_king: bool = (m.get("is_corner_king") == true)
-				var m_pt := _world_to_canvas((m as Node3D).global_position, p_pos, center, radius)
-				if is_wb:
-					draw_circle(m_pt, pulse_r + 2.0, Color(1.0, 0.20, 0.16, 0.48))
-					draw_circle(m_pt, 5.8, Color(1.0, 0.88, 0.22, 1.0))
-					draw_arc(m_pt, 6.5, 0.0, TAU, 18, Color(0.95, 0.16, 0.14, 1.0), 1.6, true)
-				elif is_king:
-					draw_circle(m_pt, pulse_r, Color(1.0, 0.50, 0.12, 0.42))
-					draw_circle(m_pt, 4.8, Color(1.0, 0.78, 0.20, 1.0))
-				else:
-					draw_marker.call((m as Node3D).global_position, Color(0.98, 0.26, 0.24), 3.6 if is_full_map else 2.6, false)
+			if not is_instance_valid(m) or not (m is Node3D):
+				continue
+			if m.get("current_state") == 6:
+				continue
+			var is_wb: bool = (m.get("is_world_boss") == true)
+			var is_king: bool = (m.get("is_corner_king") == true)
+			if not is_full_map and not is_wb and not (m as Node3D).visible:
+				continue
+			var mp := _world_to_canvas_ex((m as Node3D).global_position, p_pos, center, radius, is_wb)
+			if not is_wb and not bool(mp["inside"]):
+				continue
+			var m_pt: Vector2 = mp["pt"]
+			if is_wb:
+				wb_drawn = true
+				draw_circle(m_pt, pulse_r + 2.4, Color(1.0, 0.20, 0.16, 0.52))
+				draw_circle(m_pt, 6.2, Color(1.0, 0.88, 0.22, 1.0))
+				draw_arc(m_pt, 7.0, 0.0, TAU, 18, Color(0.95, 0.16, 0.14, 1.0), 1.8, true)
+			elif is_king:
+				draw_circle(m_pt, pulse_r * 0.78, Color(1.0, 0.50, 0.12, 0.42))
+				draw_circle(m_pt, 4.4, Color(1.0, 0.78, 0.20, 1.0))
+			else:
+				draw_circle(m_pt, mob_dot, Color(0.98, 0.26, 0.24, 0.82))
+
+		if not wb_drawn and current_island_id == "great_island":
+			var b_pt: Vector2 = _world_to_canvas_ex(Vector3(0.0, 3.65, 0.0), p_pos, center, radius, true)["pt"]
+			draw_circle(b_pt, 5.4, Color(0.90, 0.22, 0.20, 0.82))
+			draw_arc(b_pt, 6.5, 0.0, TAU, 16, Color(1.0, 0.82, 0.28, 0.90), 1.5, true)
 
 		# 6. Người chơi (Mũi tên vàng kim xoay đúng hướng màn hình)
 		var p_pt := _world_to_canvas(p_pos, p_pos, center, radius)
@@ -1190,8 +1277,13 @@ func _render_inspect() -> void:
 
 	var eq: Dictionary = p.get("equip", {})
 	var eq_l := Label.new()
-	eq_l.text = "Trang Bị:\n  • Pháp Bảo: %s\n  • Y Phục: %s\n  • Trận Bàn: %s" % [
-		str(eq.get("phap_bao", "Chưa trang bị")), str(eq.get("y_phuc", "Chưa trang bị")), str(eq.get("tran_ban", "Chưa trang bị"))
+	eq_l.text = "Trang Bị (5 Slot + Trận Bàn):\n  • Pháp Bảo: %s\n  • Nón Mão: %s\n  • Y Phục: %s\n  • Phụ Kiện: %s\n  • Giày: %s\n  • Trận Bàn: %s" % [
+		str(eq.get("phap_bao", "Chưa trang bị")),
+		str(eq.get("non_mao", "Chưa trang bị")),
+		str(eq.get("y_phuc", "Chưa trang bị")),
+		str(eq.get("phu_kien", "Chưa trang bị")),
+		str(eq.get("giay", "Chưa trang bị")),
+		str(eq.get("tran_ban", "Chưa trang bị"))
 	]
 	eq_l.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0))
 	vb.add_child(eq_l)
@@ -1399,9 +1491,17 @@ func _render_fullmap() -> void:
 	var sc := get_tree().current_scene
 	var island_id := ""
 	var map_lbl := "Tiên Thành"
+	var players := get_tree().get_nodes_in_group("player")
+	var p_pos := Vector3.ZERO
+	var coord_txt := "(0, 0)"
+	if players.size() > 0 and players[0] is Node3D:
+		p_pos = (players[0] as Node3D).global_position
+		coord_txt = "(%d, %d)" % [int(round(p_pos.x)), int(round(p_pos.z))]
 	if sc and not sc.scene_file_path.is_empty():
 		island_id = BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
 		match island_id:
+			"great_island":
+				map_lbl = "Đại Đảo 1.000m · %s" % BiCanhConfig.get_great_island_region_name(p_pos)
 			"plains": map_lbl = "Đồng Bằng"
 			"forest": map_lbl = "Rừng Rậm"
 			"swamp": map_lbl = "Đầm Lầy"
@@ -1409,11 +1509,6 @@ func _render_fullmap() -> void:
 			"boss": map_lbl = "Đảo Boss"
 			_: map_lbl = "Tiên Thành"
 	var realm_txt: String = "Khu Hòa Bình" if Global.is_in_safe_zone else str(Global.current_bi_canh_realm)
-	var coord_txt := "(0, 0)"
-	var players := get_tree().get_nodes_in_group("player")
-	if players.size() > 0 and players[0] is Node3D:
-		var pp: Vector3 = (players[0] as Node3D).global_position
-		coord_txt = "(%d, %d)" % [int(round(pp.x)), int(round(pp.z))]
 
 	modal_title.text = "🗺 BẢN ĐỒ: %s · %s [N]" % [map_lbl, realm_txt]
 
@@ -1520,24 +1615,14 @@ func _render_settings() -> void:
 	var b_save := Button.new(); b_save.text = "💾 Lưu & Thoát Game"; UITheme.apply_gold_button(b_save, true)
 	b_save.pressed.connect(func():
 		b_save.disabled = true
-		var players := get_tree().get_nodes_in_group("player")
-		if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("save_data_to_global"):
-			players[0].set_meta("_skip_net_sync", true)
-			players[0].call("save_data_to_global")
-			players[0].remove_meta("_skip_net_sync")
-		osm.save_data(false)
-		var sm := get_node_or_null("/root/SocialManager")
-		if sm: sm.save_data(false)
-		Global.bump_save_revision()
-		Global.save_online_cache()
+		_set_feedback("⏳ Đang lưu & đồng bộ dữ liệu lên Cloud trước khi thoát...")
 		var nm := get_node_or_null("/root/NetworkManager")
-		if nm and nm.has_method("request_sync_player_snapshot"):
-			nm.set("_manual_exit_synced", true)
-			nm.call("request_sync_player_snapshot")
-		_set_feedback("⏳ Đang đồng bộ dữ liệu lên Cloud trước khi thoát...")
-		get_tree().create_timer(1.15).timeout.connect(func():
+		if nm and nm.has_method("save_and_quit_gracefully"):
+			nm.call("save_and_quit_gracefully")
+		else:
+			Global.bump_save_revision()
+			Global.save_online_cache()
 			get_tree().quit()
-		)
 	)
 	ahb.add_child(b_save)
 

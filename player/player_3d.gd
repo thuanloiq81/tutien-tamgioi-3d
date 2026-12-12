@@ -3,14 +3,14 @@ extends CharacterBody3D
 
 # Bảng tọa độ & góc xoay chuẩn hóa tự động cho từng môn phái (Dạng Biến Tĩnh Mutable để có thể ghi đè)
 static var CLASS_WEAPON_OFFSETS: Dictionary = {
-	"Kiếm Tu (Nam)": { "pos": Vector3(0.130, -0.020, -0.040), "rot": Vector3(10.0, 5.0, 45.0), "scale": Vector3(1.00, 1.00, 1.00) },
-	"Kiếm Tu (Nữ)": { "pos": Vector3(0.046, -0.053, -0.096), "rot": Vector3(10.0, 50.0, 45.0), "scale": Vector3(0.95, 0.95, 0.95) },
-	"Thể Tu (Nam)": { "pos": Vector3(0.491, -0.302, -0.098), "rot": Vector3(12.8, -2.4, 52.0), "scale": Vector3(2.00, 2.00, 2.00) },
-	"Pháp Tu (Nữ)": { "pos": Vector3(-0.059, -0.023, 0.004), "rot": Vector3(15.0, 50.0, 50.0), "scale": Vector3(0.95, 0.95, 0.95) },
-	"Đan Tu (Nam)": { "pos": Vector3(0.126, -0.011, -0.080), "rot": Vector3(18.7, 11.7, 56.7), "scale": Vector3(1.00, 1.00, 1.00) },
-	"Đan Tu (Nữ)": { "pos": Vector3(0.065, 0.006, -0.035), "rot": Vector3(10.0, 5.0, 50.0), "scale": Vector3(0.92, 0.92, 0.92) },
-	"Khí Tu (Nam)": { "pos": Vector3(0.024, 0.010, -0.014), "rot": Vector3(10.0, -7.2, 48.2), "scale": Vector3(1.05, 1.05, 1.05) },
-	"Trận Tu (Nam)": { "pos": Vector3(0.030, 0.002, -0.108), "rot": Vector3(20.0, 50.0, 50.0), "scale": Vector3(1.00, 1.00, 1.00) },
+	"Kiếm Tu (Nam)": { "pos": Vector3(0.0855, 0.0474, 0.0513), "rot": Vector3(3.43, 130.70, -55.13), "scale": Vector3(1.15, 1.15, 1.15) },
+	"Kiếm Tu (Nữ)": { "pos": Vector3(0.0690, 0.0374, 0.0592), "rot": Vector3(-3.61, 122.87, -52.97), "scale": Vector3(1.08, 1.08, 1.08) },
+	"Thể Tu (Nam)": { "pos": Vector3(0.3887, -0.1285, 0.4087), "rot": Vector3(3.43, 130.70, -63.94), "scale": Vector3(1.85, 1.85, 1.85) },
+	"Pháp Tu (Nữ)": { "pos": Vector3(0.0951, 0.1541, 0.1131), "rot": Vector3(-3.61, 122.87, -59.64), "scale": Vector3(1.05, 1.05, 1.05) },
+	"Đan Tu (Nam)": { "pos": Vector3(0.0855, 0.0474, 0.0513), "rot": Vector3(3.43, 130.70, -55.13), "scale": Vector3(1.12, 1.12, 1.12) },
+	"Đan Tu (Nữ)": { "pos": Vector3(0.0690, 0.0374, 0.0592), "rot": Vector3(-3.61, 122.87, -52.97), "scale": Vector3(1.05, 1.05, 1.05) },
+	"Khí Tu (Nam)": { "pos": Vector3(0.0828, 0.0643, 0.0467), "rot": Vector3(3.43, 130.70, -60.39), "scale": Vector3(1.25, 1.25, 1.25) },
+	"Trận Tu (Nam)": { "pos": Vector3(0.0855, 0.0474, 0.0513), "rot": Vector3(3.43, 130.70, -55.13), "scale": Vector3(1.12, 1.12, 1.12) },
 }
 
 @export var move_speed: float = 4.8
@@ -40,13 +40,13 @@ static var CLASS_WEAPON_OFFSETS: Dictionary = {
 			_setup_weapon()
 
 @export_group("Vũ Khí Cầm Tay (Vị Trí & Góc Quay)")
-@export var sword_position: Vector3 = Vector3(0.13, -0.02, -0.04):
+@export var sword_position: Vector3 = Vector3(0.0855, 0.0474, 0.0513):
 	set(val):
 		sword_position = val
 		if CLASS_WEAPON_OFFSETS.has(character_class):
 			CLASS_WEAPON_OFFSETS[character_class]["pos"] = val
 		_update_weapon_transforms()
-@export var sword_rotation_degrees: Vector3 = Vector3(10.0, 5.0, 45.0):
+@export var sword_rotation_degrees: Vector3 = Vector3(3.43, 130.70, -55.13):
 	set(val):
 		sword_rotation_degrees = val
 		if CLASS_WEAPON_OFFSETS.has(character_class):
@@ -137,7 +137,9 @@ func _refresh_meditate_preview() -> void:
 	const CustomAnims = preload("res://player/custom_animations_3d.gd")
 	CustomAnims.install_custom_animations(anim_player, skel, MESHY_ANIM_NAMES["idle"], _get_editor_meditate_cfg())
 	if XEM_TRUOC_NGOI_TU_LUYEN:
-		anim_player.play("custom/meditate_upright", 0.0)
+		var med_anim: String = MESHY_ANIM_NAMES.get("meditate", "meditate")
+		if anim_player.has_animation(med_anim):
+			anim_player.play(med_anim, 0.0)
 		anim_player.seek(0.0, true)
 	else:
 		anim_player.play(MESHY_ANIM_NAMES["idle"], 0.1)
@@ -266,6 +268,8 @@ const FLY_MP_COST_PER_SEC: int = 5
 var fly_mp_drain_timer: float = 0.0
 const SKILL_BASE_DMG: Array[int] = [4, 14, 34, 48, 165]
 const SKILL_ATK_RATIOS: Array[float] = [1.0, 1.35, 1.85, 2.2, 3.4]
+const SKILL_MIN_FLOORS: Array[int] = [25, 75, 85, 95, 280]
+var _last_roll_was_crit: bool = false
 
 var BASE_MAX_HP: int = 100
 var BASE_MAX_MP: int = 100
@@ -321,6 +325,8 @@ var equipped_phu_kien: Dictionary = {}
 var equipped_giay: Dictionary = {}
 var equipped_tran_ban: Dictionary = {}
 var active_cong_phap: Dictionary = {}
+var _has_loaded_authenticated_data: bool = false
+var _last_local_cache_save_ms: int = 0
 
 var buff_def_mult: float = 1.0
 var buff_def_timer: float = 0.0
@@ -348,6 +354,8 @@ var auto_mp_threshold: float = 0.35
 var _auto_pill_cd: float = 0.0
 var _auto_no_pill_warn_cd: float = 0.0
 var _auto_cast_cd: float = 0.0
+var _auto_meditate_recovering: bool = false
+var _auto_meditate_hit_cd: float = 0.0
 
 var auto_path_active: bool = false
 var auto_path_target: Vector3 = Vector3.ZERO
@@ -421,9 +429,9 @@ var _last_net_max_mp: int = -1
 @export var double_jump_velocity: float = 10.0
 @export var jump_gravity: float = 22.0
 @export var max_jumps: int = 2
-@export_range(0, 8) var outfit_dye_index: int = 0:
+@export_range(0, 18) var outfit_dye_index: int = 0:
 	set(val):
-		outfit_dye_index = clampi(val, 0, 8)
+		outfit_dye_index = clampi(val, 0, OutfitDye3D.OUTFIT_PRESETS.size() - 1)
 		if is_node_ready():
 			_apply_outfit_dye()
 
@@ -444,6 +452,17 @@ enum State {
 var current_state: State = State.IDLE
 var is_busy: bool = false
 var action_lock_timer: float = 0.0
+var _busy_watchdog_timer: float = 0.0
+var cd_dodge_timer: float = 0.0
+var dodge_iframe_timer: float = 0.0
+var _dodge_active_timer: float = 0.0
+var _dodge_dir: Vector3 = Vector3.ZERO
+var _buffered_action_slot: int = -1
+var _buffered_action_timer: float = 0.0
+const CD_DODGE: float = 2.4
+const DODGE_IFRAME_SEC: float = 0.34
+const DODGE_DURATION: float = 0.22
+const DODGE_SPEED_MULT: float = 2.65
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _last_safe_ground_pos: Vector3 = Vector3.ZERO
 var _void_rescue_cd: float = 0.0
@@ -468,14 +487,14 @@ const CD_SKILL4: float = 20.0
 const GLOBAL_CAST_CD: float = 0.45
 
 const CHARACTER_MODELS: Dictionary = {
-	"Kiếm Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Kiếm Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Thể Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Pháp Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Đan Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Đan Tu (Nữ)": "res://assets_3d/kiem_tu_nu.glb",
-	"Khí Tu (Nam)": "res://assets_3d/khi_tu_nam.glb",
-	"Trận Tu (Nam)": "res://assets_3d/khi_tu_nam.glb"
+	"Kiếm Tu (Nam)": "res://assets_3d/nam.glb",
+	"Kiếm Tu (Nữ)": "res://assets_3d/nu.glb",
+	"Thể Tu (Nam)": "res://assets_3d/nam.glb",
+	"Pháp Tu (Nữ)": "res://assets_3d/nu.glb",
+	"Đan Tu (Nam)": "res://assets_3d/nam.glb",
+	"Đan Tu (Nữ)": "res://assets_3d/nu.glb",
+	"Khí Tu (Nam)": "res://assets_3d/nam.glb",
+	"Trận Tu (Nam)": "res://assets_3d/nam.glb"
 }
 
 const WEAPON_SCENES: Dictionary = {
@@ -498,31 +517,31 @@ const CLASS_DEFAULT_WEAPONS: Dictionary = {
 }
 
 const MESHY_ANIM_NAMES: Dictionary = {
-	"idle": "Short_Breathe_and_Look_Around",
-	"run": "Running",
-	"walk": "Walking",
-	"slash": "Right_Hand_Sword_Slash",
-	"spell_cast": "mage_soell_cast_7",
-	"meditate": "custom/meditate_upright",
-	"mine": "Attack",
-	"gather": "Collect_Object",
-	"hit": "Hit_Reaction_1",
-	"death": "Dead",
-	"palm_push": "custom/palm_push",
-	"sword_point": "custom/sword_point",
-	"overhead_slam": "custom/overhead_slam",
-	"spin_sweep": "custom/spin_sweep",
-	"power_up_buff": "custom/power_up_buff",
-	"savage_charge": "custom/savage_charge",
-	"sky_summon_ult": "custom/sky_summon_ult",
-	"fly_cloud": "custom/fly_cloud",
-	"jump": "custom/jump",
-	"ride_beast": "custom/ride_beast",
-	"ride_beast_wide": "custom/ride_beast_wide",
-	"ride_attack": "custom/ride_attack",
-	"ride_attack_wide": "custom/ride_attack_wide",
-	"ride_cast": "custom/ride_cast",
-	"ride_cast_wide": "custom/ride_cast_wide"
+	"idle": "idle",
+	"run": "run",
+	"walk": "walk",
+	"slash": "slash",
+	"spell_cast": "palm_push",
+	"meditate": "meditate",
+	"mine": "mine",
+	"gather": "gather",
+	"hit": "hit",
+	"death": "death",
+	"palm_push": "palm_push",
+	"sword_point": "sword_point",
+	"overhead_slam": "overhead_slam",
+	"spin_sweep": "spin_sweep",
+	"power_up_buff": "power_up_buff",
+	"savage_charge": "savage_charge",
+	"sky_summon_ult": "sky_summon_ult",
+	"fly_cloud": "fly_cloud",
+	"jump": "jump",
+	"ride_beast": "ride_beast",
+	"ride_beast_wide": "ride_beast_wide",
+	"ride_attack": "ride_attack",
+	"ride_attack_wide": "ride_attack_wide",
+	"ride_cast": "ride_cast",
+	"ride_cast_wide": "ride_cast_wide"
 }
 
 func _ready():
@@ -543,7 +562,7 @@ func _ready():
 		_notify_network_join_map()
 	_apply_character_and_weapon()
 	if not Engine.is_editor_hint():
-		if not Global.active_outfit_id.is_empty() and Global.active_outfit_id != "default" and OUTFIT_MODELS.has(Global.active_outfit_id):
+		if not Global.active_outfit_id.is_empty() and Global.active_outfit_id != "default" and (OUTFIT_MODELS.has(Global.active_outfit_id) or OutfitDye3D.get_preset_index_by_shop_id(Global.active_outfit_id) >= 0):
 			equip_outfit_3d(Global.active_outfit_id)
 
 func _notify_network_join_map() -> void:
@@ -704,6 +723,10 @@ func _setup_target_ring_3d() -> void:
 func _update_target_ring_3d(delta: float) -> void:
 	if not is_instance_valid(target_ring_3d):
 		return
+	if not is_instance_valid(current_target):
+		current_target = null
+		target_ring_3d.visible = false
+		return
 	if is_valid_combat_target(current_target, false):
 		target_ring_3d.visible = true
 		target_ring_3d.global_position = current_target.global_position + Vector3(0.0, 0.08, 0.0)
@@ -753,7 +776,7 @@ func _sync_character_model_from_class(cls_name: String) -> void:
 	if character_class != target_model:
 		character_class = target_model
 	elif is_node_ready():
-		var expected_path: String = CHARACTER_MODELS.get(target_model, "res://assets_3d/khi_tu_nam.glb")
+		var expected_path: String = CHARACTER_MODELS.get(target_model, "res://assets_3d/nam.glb")
 		var cur_m := get_node_or_null("Model")
 		if not is_instance_valid(cur_m) or cur_m.scene_file_path != expected_path:
 			_apply_character_and_weapon()
@@ -767,16 +790,23 @@ func _apply_character_and_weapon():
 	jump_buffer_timer = 0.0
 	selected_class = get_base_class()
 
-	var cfg_file = ConfigFile.new()
-	if cfg_file.load("res://player/data/weapon_offsets.cfg") == OK and cfg_file.has_section(character_class):
-		sword_position = cfg_file.get_value(character_class, "pos", sword_position)
-		sword_rotation_degrees = cfg_file.get_value(character_class, "rot", sword_rotation_degrees)
-		sword_scale = cfg_file.get_value(character_class, "scale", sword_scale)
-	elif CLASS_WEAPON_OFFSETS.has(character_class):
-		var cfg = CLASS_WEAPON_OFFSETS[character_class]
-		sword_position = cfg["pos"]
-		sword_rotation_degrees = cfg["rot"]
-		sword_scale = cfg.get("scale", Vector3.ONE)
+	var wt: Dictionary = VFXTuningConfig.get_weapon_tuning(character_class)
+	if not wt.is_empty():
+		var w_sc: float = clampf(float(wt.get("scale", 1.0)), 0.2, 4.0)
+		sword_position = Vector3(float(wt.get("pos_x", sword_position.x)), float(wt.get("pos_y", sword_position.y)), float(wt.get("pos_z", sword_position.z)))
+		sword_rotation_degrees = Vector3(float(wt.get("rot_x", sword_rotation_degrees.x)), float(wt.get("rot_y", sword_rotation_degrees.y)), float(wt.get("rot_z", sword_rotation_degrees.z)))
+		sword_scale = Vector3(w_sc, w_sc, w_sc)
+	else:
+		var cfg_file = ConfigFile.new()
+		if cfg_file.load("res://player/data/weapon_offsets.cfg") == OK and cfg_file.has_section(character_class):
+			sword_position = cfg_file.get_value(character_class, "pos", sword_position)
+			sword_rotation_degrees = cfg_file.get_value(character_class, "rot", sword_rotation_degrees)
+			sword_scale = cfg_file.get_value(character_class, "scale", sword_scale)
+		elif CLASS_WEAPON_OFFSETS.has(character_class):
+			var cfg = CLASS_WEAPON_OFFSETS[character_class]
+			sword_position = cfg["pos"]
+			sword_rotation_degrees = cfg["rot"]
+			sword_scale = cfg.get("scale", Vector3.ONE)
 
 	_setup_character_model()
 	_setup_animations()
@@ -786,7 +816,7 @@ func _apply_character_and_weapon():
 	_play_anim("idle", 0.0)
 
 func _setup_character_model():
-	var model_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
+	var model_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
 	if not ResourceLoader.exists(model_path): return
 
 	var current_model = get_node_or_null("Model")
@@ -814,12 +844,12 @@ func _setup_animations():
 	if not anim_player.animation_finished.is_connected(_on_animation_finished):
 		anim_player.animation_finished.connect(_on_animation_finished)
 
-	for action in ["idle", "run", "walk", "meditate"]:
+	for action in ["idle", "run", "walk", "meditate", "fly_cloud", "ride_beast", "ride_beast_wide"]:
 		var raw = MESHY_ANIM_NAMES.get(action, "")
 		if anim_player.has_animation(raw):
 			anim_player.get_animation(raw).loop_mode = Animation.LOOP_LINEAR
 
-	for action in ["slash", "spell_cast", "mine", "gather", "hit", "death"]:
+	for action in ["slash", "spell_cast", "mine", "gather", "hit", "death", "jump", "palm_push", "sword_point", "overhead_slam", "spin_sweep", "power_up_buff", "savage_charge", "sky_summon_ult", "ride_attack", "ride_attack_wide", "ride_cast", "ride_cast_wide"]:
 		var raw = MESHY_ANIM_NAMES.get(action, "")
 		if anim_player.has_animation(raw):
 			anim_player.get_animation(raw).loop_mode = Animation.LOOP_NONE
@@ -866,7 +896,14 @@ func _setup_weapon():
 
 	var target_weapon_name = weapon_override
 	if target_weapon_name == "Tự Động Theo Hệ":
-		target_weapon_name = CLASS_DEFAULT_WEAPONS.get(character_class, "Thanh Vân Kiếm")
+		if not equipped_phap_bao.is_empty():
+			var chk_wp := VatPham.can_class_equip(equipped_phap_bao, selected_class)
+			if bool(chk_wp.get("ok", false)):
+				target_weapon_name = VatPham.resolve_phap_bao_weapon_base(equipped_phap_bao)
+			else:
+				target_weapon_name = CLASS_DEFAULT_WEAPONS.get(character_class, "Thanh Vân Kiếm")
+		else:
+			target_weapon_name = CLASS_DEFAULT_WEAPONS.get(character_class, "Thanh Vân Kiếm")
 
 	var weapon_scene_path = WEAPON_SCENES.get(target_weapon_name, "res://player/thanh_van_kiem_weapon.tscn")
 
@@ -911,12 +948,40 @@ func _update_weapon_transforms():
 		equipped_weapon_node.position = sword_position
 		equipped_weapon_node.rotation_degrees = sword_rotation_degrees
 		equipped_weapon_node.scale = sword_scale
+		equipped_weapon_node.set_meta("base_weapon_scale_ref", sword_scale)
 		_update_weapon_enhance_glow.call_deferred()
 	_update_outfit_enhance_glow.call_deferred()
 	if is_instance_valid(mining_pickaxe_node):
 		mining_pickaxe_node.position = sword_position
 		mining_pickaxe_node.rotation_degrees = sword_rotation_degrees
 		mining_pickaxe_node.scale = sword_scale
+	_sync_worn_equipment_visuals.call_deferred()
+
+func get_equipped_gear_map() -> Dictionary:
+	return {
+		"Pháp Bảo": equipped_phap_bao,
+		"Nón Mão": equipped_non_mao,
+		"Y Phục": equipped_y_phuc,
+		"Phụ Kiện": equipped_phu_kien,
+		"Giày": equipped_giay,
+	}
+
+func _get_gender_tag() -> String:
+	if "Nữ" in character_class:
+		return "nu"
+	if not Engine.is_editor_hint():
+		var g_val := str(Global.gender) if ("gender" in Global) else "Nam"
+		if "Nữ" in g_val or g_val.to_lower() == "nu" or g_val.to_lower() == "female":
+			return "nu"
+	return "nam"
+
+func _sync_worn_equipment_visuals() -> void:
+	var model_root := get_node_or_null("Model")
+	if not is_instance_valid(model_root):
+		return
+	EquipmentVisual3D.sync_all_equipment(model_root, _get_gender_tag(), get_equipped_gear_map(), equipped_weapon_node)
+	_update_weapon_enhance_glow()
+	_update_outfit_enhance_glow()
 
 func _set_mining_tool_active(is_mining: bool):
 	if is_instance_valid(mining_pickaxe_node) and is_instance_valid(equipped_weapon_node):
@@ -954,9 +1019,30 @@ func _physics_process(delta: float):
 	if cd_skill2_timer > 0.0: cd_skill2_timer = max(0.0, cd_skill2_timer - delta)
 	if cd_skill3_timer > 0.0: cd_skill3_timer = max(0.0, cd_skill3_timer - delta)
 	if cd_skill4_timer > 0.0: cd_skill4_timer = max(0.0, cd_skill4_timer - delta)
+	if cd_dodge_timer > 0.0: cd_dodge_timer = maxf(0.0, cd_dodge_timer - delta)
+	if dodge_iframe_timer > 0.0: dodge_iframe_timer = maxf(0.0, dodge_iframe_timer - delta)
 	if global_cast_cd > 0.0: global_cast_cd = maxf(0.0, global_cast_cd - delta)
 	if action_lock_timer > 0.0: action_lock_timer = max(0.0, action_lock_timer - delta)
 	if _jump_retrigger_timer > 0.0: _jump_retrigger_timer = maxf(0.0, _jump_retrigger_timer - delta)
+	if _buffered_action_timer > 0.0:
+		_buffered_action_timer = maxf(0.0, _buffered_action_timer - delta)
+		if _buffered_action_timer <= 0.0:
+			_buffered_action_slot = -1
+	if is_busy and current_state in [State.ATTACK, State.SPELL, State.HURT, State.MINE, State.GATHER]:
+		_busy_watchdog_timer -= delta
+		if _busy_watchdog_timer <= 0.0:
+			is_busy = false
+			action_lock_timer = 0.0
+			_set_mining_tool_active(false)
+			if anim_player:
+				anim_player.speed_scale = 1.0
+			if not is_flying and not is_meditating and current_state != State.DEAD:
+				current_state = State.IDLE
+				if is_mounted_beast:
+					_play_beast_mount_anim("idle")
+					_play_rider_seat_anim()
+				else:
+					_play_anim("idle", 0.1)
 
 	var eff_move_spd: float = move_speed * (get_total_move_speed() / maxf(1.0, BASE_NORMAL_SPEED))
 	var eff_fly_spd: float = fly_speed * (get_total_fly_speed() / maxf(1.0, FLY_SPEED))
@@ -1073,6 +1159,9 @@ func _physics_process(delta: float):
 				jump_buffer_timer = 0.0
 				on_floor_now = false
 
+	if _auto_meditate_hit_cd > 0.0:
+		_auto_meditate_hit_cd = maxf(0.0, _auto_meditate_hit_cd - delta)
+
 	if current_state == State.MEDITATE:
 		is_meditating = true
 		velocity.x = move_toward(velocity.x, 0, eff_move_spd * delta * 5.0)
@@ -1081,6 +1170,13 @@ func _physics_process(delta: float):
 		if cong_phap_timer >= 1.0:
 			cong_phap_timer = 0.0
 			_apply_meditation_tick()
+			if auto_battle_enabled and _auto_meditate_recovering:
+				var hp_r: float = float(current_hp) / maxf(1.0, float(MAX_HP))
+				var mp_r: float = float(current_mp) / maxf(1.0, float(MAX_MP))
+				if hp_r >= 0.85 and (mp_r >= 0.85 or is_mp_recovery_blocked()):
+					_auto_meditate_recovering = false
+					stop_meditation(true)
+					show_floating_text(global_position, "⚔ Hồi phục ổn định — Tiếp tục Auto đánh!", Color(0.35, 1.0, 0.65))
 		floor_snap_length = 0.25
 		move_and_slide()
 		_handle_interrupt_input()
@@ -1094,6 +1190,30 @@ func _physics_process(delta: float):
 		_handle_interrupt_input()
 		_sync_network_transform(delta)
 		return
+
+	if _dodge_active_timer > 0.0:
+		_dodge_active_timer = maxf(0.0, _dodge_active_timer - delta)
+		var d_ratio: float = clampf(_dodge_active_timer / maxf(0.01, DODGE_DURATION), 0.0, 1.0)
+		var d_spd: float = eff_move_spd * DODGE_SPEED_MULT * lerpf(0.55, 1.15, d_ratio)
+		velocity.x = _dodge_dir.x * d_spd
+		velocity.z = _dodge_dir.z * d_spd
+		floor_snap_length = 0.0 if velocity.y > 0.1 else 0.25
+		move_and_slide()
+		_sync_network_transform(delta)
+		return
+
+	if _buffered_action_slot >= 0 and _buffered_action_timer > 0.0 and not is_meditating and current_state != State.DEAD:
+		var b_slot: int = _buffered_action_slot
+		var slot_ready: bool = false
+		if b_slot == 0:
+			slot_ready = (cd_attack_timer <= 0.0 and global_cast_cd <= 0.15)
+		elif global_cast_cd <= 0.0:
+			var cd_arr: Array[float] = [cd_attack_timer, cd_skill1_timer, cd_skill2_timer, cd_skill3_timer, cd_skill4_timer]
+			slot_ready = (b_slot <= 4 and cd_arr[b_slot] <= 0.0)
+		if slot_ready:
+			_buffered_action_slot = -1
+			_buffered_action_timer = 0.0
+			cast_skill(b_slot)
 
 	var move_vec = _get_input_move_vector()
 	if move_vec != Vector3.ZERO:
@@ -1146,17 +1266,28 @@ func _physics_process(delta: float):
 func _get_input_move_vector() -> Vector3:
 	if _is_chat_typing():
 		return Vector3.ZERO
+	var cam_fwd := Vector3(0.0, 0.0, 1.0)
+	var cam_right := Vector3(-1.0, 0.0, 0.0)
+	var vp := get_viewport()
+	if vp:
+		var cam := vp.get_camera_3d()
+		if is_instance_valid(cam):
+			var f := Vector3(-cam.global_basis.z.x, 0.0, -cam.global_basis.z.z)
+			var r := Vector3(cam.global_basis.x.x, 0.0, cam.global_basis.x.z)
+			if f.length_squared() > 0.0001 and r.length_squared() > 0.0001:
+				cam_fwd = f.normalized()
+				cam_right = r.normalized()
 	if mobile_move_input.length() > 0.1:
-		return Vector3(-mobile_move_input.x, 0.0, -mobile_move_input.y)
+		return cam_right * mobile_move_input.x - cam_fwd * mobile_move_input.y
 	var move_vec := Vector3.ZERO
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
-		move_vec.z += 1.0
+		move_vec += cam_fwd
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
-		move_vec.z -= 1.0
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
-		move_vec.x += 1.0
+		move_vec -= cam_fwd
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
-		move_vec.x -= 1.0
+		move_vec += cam_right
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		move_vec -= cam_right
 	return move_vec
 
 func _process_active_buffs(delta: float) -> void:
@@ -1224,7 +1355,7 @@ func _apply_outfit_dye() -> void:
 	var model_root := get_node_or_null("Model")
 	if not is_instance_valid(model_root):
 		return
-	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
+	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
 	OutfitDye3D.apply_outfit_dye(model_root, model_path, outfit_dye_index, equipped_weapon_node)
 	_update_outfit_enhance_glow()
 	if is_instance_valid(realm_aura_3d) and realm_aura_3d.has_method("sync_outfit_accent"):
@@ -1327,7 +1458,8 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 
 	beast_mount_root = packed.instantiate() as Node3D
 	beast_mount_root.name = "BeastMount3D"
-	var sc_val: float = float(cfg.get("mount_scale", 1.10))
+	var mt_m: Dictionary = VFXTuningConfig.get_mount_tuning(mount_id)
+	var sc_val: float = float(cfg.get("mount_scale", 1.10)) * clampf(float(mt_m.get("mount_scale_mult", 1.0)), 0.5, 2.2)
 	beast_mount_root.scale = Vector3.ONE * sc_val
 	add_child(beast_mount_root)
 
@@ -1346,6 +1478,10 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 		beast_mount_rig = BeastAnimations3D.install_beast_animations(beast_mount_anim, beast_mount_skel, mount_id)
 		if bool(cfg.get("hoof_clouds", false)):
 			_mount_hoof_clouds = BeastAnimations3D.attach_hoof_clouds(beast_mount_skel, beast_mount_rig)
+			var show_hc: bool = VFXTuningConfig.get_bool("enable_mount_aura") and bool(mt_m.get("aura_enabled", true)) and bool(mt_m.get("show_hoof_clouds", true))
+			for hc in _mount_hoof_clouds:
+				if is_instance_valid(hc):
+					hc.visible = show_hc
 
 	# Gắn hiệu ứng ánh sáng linh khí & vòng pháp trận đặc trưng bao quanh Thú Cưỡi!
 	var mount_aura_script: Script = load("res://player/mount_aura_3d.gd")
@@ -1497,30 +1633,52 @@ func _update_beast_mount_rider_pose() -> void:
 	var char_model := get_node_or_null("Model") as Node3D
 	if not is_instance_valid(char_model):
 		return
+	var mt_live: Dictionary = VFXTuningConfig.get_mount_tuning(active_mount_id)
+	var m_sc_mult: float = clampf(float(mt_live.get("mount_scale_mult", 1.0)), 0.5, 2.2)
+	var sc_val: float = float(beast_mount_cfg.get("mount_scale", 1.10)) * m_sc_mult
+	if is_instance_valid(beast_mount_root):
+		beast_mount_root.scale = Vector3.ONE * sc_val
 	var bone_delta := Vector3.ZERO
 	if is_instance_valid(beast_mount_skel) and _mount_spine_bone_idx >= 0:
 		var cur_p := beast_mount_skel.get_bone_global_pose(_mount_spine_bone_idx).origin
-		var sc_val: float = float(beast_mount_cfg.get("mount_scale", 1.10))
 		bone_delta = (cur_p - _mount_spine_rest_pos) * sc_val
-	var mount_tune_offset := Vector3(0.0, VFXTuningConfig.get_float("mount_height_offset"), VFXTuningConfig.get_float("mount_z_offset"))
+	var mount_tune_offset := Vector3(
+		float(mt_live.get("seat_x", 0.0)),
+		VFXTuningConfig.get_float("mount_height_offset") + float(mt_live.get("seat_y", 0.0)),
+		VFXTuningConfig.get_float("mount_z_offset") + float(mt_live.get("seat_z", 0.0))
+	)
 	char_model.position = _mount_base_saddle_pos + bone_delta + mount_tune_offset
 	if is_instance_valid(beast_mount_root):
 		char_model.rotation.z = beast_mount_root.rotation.z * 0.6
 
 func apply_vfx_tuning_live() -> void:
+	var wt: Dictionary = VFXTuningConfig.get_weapon_tuning(character_class)
+	if not wt.is_empty():
+		var w_sc: float = clampf(float(wt.get("scale", 1.0)), 0.2, 4.0)
+		sword_position = Vector3(float(wt.get("pos_x", 0.0)), float(wt.get("pos_y", 0.0)), float(wt.get("pos_z", 0.0)))
+		sword_rotation_degrees = Vector3(float(wt.get("rot_x", 0.0)), float(wt.get("rot_y", 0.0)), float(wt.get("rot_z", 0.0)))
+		sword_scale = Vector3(w_sc, w_sc, w_sc)
+		_update_weapon_transforms()
 	_apply_outfit_dye()
+	_sync_worn_equipment_visuals()
 	_update_weapon_enhance_glow()
 	_update_outfit_enhance_glow()
+	var pose_mod: Node = find_child("AnimPoseModifier3D", true, false)
+	if is_instance_valid(pose_mod) and pose_mod.has_method("apply_now"):
+		pose_mod.call("apply_now", 0.0)
 	if is_instance_valid(realm_aura_3d) and realm_aura_3d.has_method("apply_tuning_live"):
 		realm_aura_3d.call("apply_tuning_live")
 	if is_mounted_beast:
 		_update_beast_mount_rider_pose()
+		var mt_hc: Dictionary = VFXTuningConfig.get_mount_tuning(active_mount_id)
+		var show_hc: bool = VFXTuningConfig.get_bool("enable_mount_aura") and bool(mt_hc.get("aura_enabled", true)) and bool(mt_hc.get("show_hoof_clouds", true))
+		for hc in _mount_hoof_clouds:
+			if is_instance_valid(hc):
+				hc.visible = show_hc
 		if is_instance_valid(beast_mount_root):
 			var ma := beast_mount_root.get_node_or_null("MountAura3D")
-			if is_instance_valid(ma):
-				ma.visible = VFXTuningConfig.get_bool("enable_mount_aura")
-				if ma.has_method("setup"):
-					ma.call("setup", active_mount_id, beast_mount_cfg)
+			if is_instance_valid(ma) and ma.has_method("setup"):
+				ma.call("setup", active_mount_id, beast_mount_cfg)
 
 func _play_beast_mount_anim(anim_name: String, force_restart: bool = false) -> void:
 	if not is_instance_valid(beast_mount_anim):
@@ -1657,6 +1815,10 @@ func _input(event: InputEvent):
 			if not is_flying:
 				perform_jump()
 				get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_SHIFT:
+			if not is_flying:
+				perform_dodge()
+				get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_TAB:
 			cycle_combat_target()
 			get_viewport().set_input_as_handled()
@@ -1775,11 +1937,17 @@ func get_total_atk() -> int:
 func get_total_def() -> int:
 	return stats_node.get_total_def() if stats_node else BASE_DEF
 
+func get_total_armor_pierce() -> float:
+	return stats_node.get_total_armor_pierce() if stats_node else 0.0
+
 func get_total_atk_speed() -> float:
 	return stats_node.get_total_atk_speed() if stats_node else BASE_ATK_SPEED
 
 func get_total_move_speed() -> float:
 	return stats_node.get_total_move_speed() if stats_node else BASE_NORMAL_SPEED
+
+func get_combat_speed() -> float:
+	return stats_node.get_combat_speed() if stats_node else VatPham.calc_realm_base_combat_speed(realm_index, sub_layer)
 
 func get_total_fly_speed() -> float:
 	return stats_node.get_total_fly_speed() if stats_node else FLY_SPEED
@@ -1789,52 +1957,66 @@ func _get_suppressed_gear_stat(gear: Dictionary, key: String, default_val: Varia
 
 func equip_gear(item_data: Dictionary) -> Dictionary:
 	var type = item_data.get("type", "")
+	# Kiểm tra giới hạn hệ phái (chỉ áp dụng cho Pháp Bảo; Nón Mão / Y Phục / Phụ Kiện / Giày dùng chung mọi hệ!)
+	var cls_chk := VatPham.can_class_equip(item_data, selected_class)
+	if not bool(cls_chk.get("ok", true)):
+		if has_method("show_floating_text"):
+			show_floating_text(global_position + Vector3(0.0, 2.1, 0.0), str(cls_chk.get("reason", "Lệch hệ phái!")), Color(1.0, 0.35, 0.30))
+		return item_data.duplicate(true)
 	var old_item = {}
 	match type:
 		"Pháp Bảo":
-			if not equipped_phap_bao.is_empty(): old_item = equipped_phap_bao.duplicate()
-			equipped_phap_bao = item_data.duplicate()
+			if not equipped_phap_bao.is_empty(): old_item = equipped_phap_bao.duplicate(true)
+			equipped_phap_bao = item_data.duplicate(true)
 		"Y Phục":
-			if not equipped_y_phuc.is_empty(): old_item = equipped_y_phuc.duplicate()
-			equipped_y_phuc = item_data.duplicate()
+			if not equipped_y_phuc.is_empty(): old_item = equipped_y_phuc.duplicate(true)
+			equipped_y_phuc = item_data.duplicate(true)
 		"Nón Mão":
-			if not equipped_non_mao.is_empty(): old_item = equipped_non_mao.duplicate()
-			equipped_non_mao = item_data.duplicate()
+			if not equipped_non_mao.is_empty(): old_item = equipped_non_mao.duplicate(true)
+			equipped_non_mao = item_data.duplicate(true)
 		"Phụ Kiện":
-			if not equipped_phu_kien.is_empty(): old_item = equipped_phu_kien.duplicate()
-			equipped_phu_kien = item_data.duplicate()
+			if not equipped_phu_kien.is_empty(): old_item = equipped_phu_kien.duplicate(true)
+			equipped_phu_kien = item_data.duplicate(true)
 		"Giày":
-			if not equipped_giay.is_empty(): old_item = equipped_giay.duplicate()
-			equipped_giay = item_data.duplicate()
+			if not equipped_giay.is_empty(): old_item = equipped_giay.duplicate(true)
+			equipped_giay = item_data.duplicate(true)
 		"Trận Bàn":
-			if not equipped_tran_ban.is_empty(): old_item = equipped_tran_ban.duplicate()
-			equipped_tran_ban = item_data.duplicate()
+			if not equipped_tran_ban.is_empty(): old_item = equipped_tran_ban.duplicate(true)
+			equipped_tran_ban = item_data.duplicate(true)
 		"Công Pháp":
-			if not active_cong_phap.is_empty(): old_item = active_cong_phap.duplicate()
-			active_cong_phap = item_data.duplicate()
+			if not active_cong_phap.is_empty(): old_item = active_cong_phap.duplicate(true)
+			active_cong_phap = item_data.duplicate(true)
 	recalculate_stats()
-	save_data_to_global()
+	if type == "Pháp Bảo":
+		_setup_weapon()
+	elif type in VatPham.WORN_EQUIP_SLOTS:
+		_sync_worn_equipment_visuals()
+	save_data_to_global(true)
 	return old_item
 
 func unequip_gear(type: String) -> Dictionary:
 	var unequipped_item = {}
 	match type:
 		"Pháp Bảo":
-			if not equipped_phap_bao.is_empty(): unequipped_item = equipped_phap_bao.duplicate(); equipped_phap_bao.clear()
+			if not equipped_phap_bao.is_empty(): unequipped_item = equipped_phap_bao.duplicate(true); equipped_phap_bao.clear()
 		"Y Phục":
-			if not equipped_y_phuc.is_empty(): unequipped_item = equipped_y_phuc.duplicate(); equipped_y_phuc.clear()
+			if not equipped_y_phuc.is_empty(): unequipped_item = equipped_y_phuc.duplicate(true); equipped_y_phuc.clear()
 		"Nón Mão":
-			if not equipped_non_mao.is_empty(): unequipped_item = equipped_non_mao.duplicate(); equipped_non_mao.clear()
+			if not equipped_non_mao.is_empty(): unequipped_item = equipped_non_mao.duplicate(true); equipped_non_mao.clear()
 		"Phụ Kiện":
-			if not equipped_phu_kien.is_empty(): unequipped_item = equipped_phu_kien.duplicate(); equipped_phu_kien.clear()
+			if not equipped_phu_kien.is_empty(): unequipped_item = equipped_phu_kien.duplicate(true); equipped_phu_kien.clear()
 		"Giày":
-			if not equipped_giay.is_empty(): unequipped_item = equipped_giay.duplicate(); equipped_giay.clear()
+			if not equipped_giay.is_empty(): unequipped_item = equipped_giay.duplicate(true); equipped_giay.clear()
 		"Trận Bàn":
-			if not equipped_tran_ban.is_empty(): unequipped_item = equipped_tran_ban.duplicate(); equipped_tran_ban.clear()
+			if not equipped_tran_ban.is_empty(): unequipped_item = equipped_tran_ban.duplicate(true); equipped_tran_ban.clear()
 		"Công Pháp":
-			if not active_cong_phap.is_empty(): unequipped_item = active_cong_phap.duplicate(); active_cong_phap.clear()
+			if not active_cong_phap.is_empty(): unequipped_item = active_cong_phap.duplicate(true); active_cong_phap.clear()
 	recalculate_stats()
-	save_data_to_global()
+	if type == "Pháp Bảo":
+		_setup_weapon()
+	elif type in VatPham.WORN_EQUIP_SLOTS:
+		_sync_worn_equipment_visuals()
+	save_data_to_global(true)
 	return unequipped_item
 
 func collect_item(item_data: Dictionary) -> bool:
@@ -1878,9 +2060,30 @@ func load_data_from_global() -> void:
 		perm_pills_used_by_realm = saved_perm.get("used_by_realm", {}).duplicate()
 
 	update_canh_gioi_name()
+	if Global.get_meta("has_authenticated", false):
+		_has_loaded_authenticated_data = true
+	if is_node_ready():
+		_setup_weapon()
+		_sync_worn_equipment_visuals()
 
-func save_data_to_global() -> void:
+func save_data_to_global(force_immediate_persist: bool = false) -> void:
+	# LÁ CHẮN QUAN TRỌNG: Tuyệt đối không ghi đè dữ liệu Global từ một Player3D chưa nạp dữ liệu tài khoản đã đăng nhập!
+	if not Global.get_meta("has_authenticated", false) or not _has_loaded_authenticated_data:
+		return
+
 	var realm_changed: bool = (Global.realm_index != realm_index) or (Global.sub_layer != sub_layer)
+	var gear_changed: bool = (
+		Global.equipped_phap_bao != equipped_phap_bao
+		or Global.equipped_y_phuc != equipped_y_phuc
+		or Global.equipped_non_mao != equipped_non_mao
+		or Global.equipped_phu_kien != equipped_phu_kien
+		or Global.equipped_giay != equipped_giay
+		or Global.equipped_tran_ban != equipped_tran_ban
+		or Global.active_cong_phap != active_cong_phap
+		or Global.selected_class != selected_class
+	)
+	var important_changed: bool = force_immediate_persist or realm_changed or gear_changed
+
 	Global.player_hp = current_hp
 	Global.player_mp = current_mp
 	Global.player_exp = current_exp
@@ -1910,14 +2113,16 @@ func save_data_to_global() -> void:
 			"used_by_realm": perm_pills_used_by_realm.duplicate(true)
 		}
 
-	if realm_changed and Global.get_meta("has_authenticated", false):
+	var now_ms: int = Time.get_ticks_msec()
+	if important_changed or (now_ms - _last_local_cache_save_ms) >= 3000:
+		_last_local_cache_save_ms = now_ms
 		Global.bump_save_revision()
 		Global.save_online_cache()
 
-	if not has_meta("_skip_net_sync") and Global.get_meta("has_authenticated", false):
+	if not has_meta("_skip_net_sync"):
 		var nm := get_node_or_null("/root/NetworkManager")
 		if nm and nm.has_method("schedule_sync_player_snapshot"):
-			nm.call("schedule_sync_player_snapshot", realm_changed)
+			nm.call("schedule_sync_player_snapshot", important_changed)
 
 func update_canh_gioi_name() -> void:
 	var eff_idx = get_effective_realm_index()
@@ -2027,39 +2232,46 @@ func _is_active_duel_opponent(node: Node) -> bool:
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	return osm != null and osm.has_method("is_dueling_node") and bool(osm.call("is_dueling_node", node))
 
-func _is_target_player(node: Node) -> bool:
-	if not is_instance_valid(node) or node == self:
+func _is_target_player(node: Variant) -> bool:
+	if not is_instance_valid(node) or not (node is Node) or node == self:
 		return false
-	return node.is_in_group("remote_player") or node.is_in_group("player")
+	var n := node as Node
+	return n.is_in_group("remote_player") or n.is_in_group("player")
 
-func is_valid_combat_target(node: Node3D, require_hostile: bool = false) -> bool:
-	if not is_instance_valid(node) or node == self or not node.is_inside_tree() or not node.visible:
+func is_valid_combat_target(node: Variant, require_hostile: bool = false) -> bool:
+	if not is_instance_valid(node) or not (node is Node3D) or node == self:
 		return false
-	if node.get("current_state") == 6:
+	var target_node := node as Node3D
+	if not target_node.is_inside_tree() or not target_node.visible:
 		return false
-	var t_hp = node.get("current_hp")
+	if target_node.get("current_state") == 6:
+		return false
+	var t_hp = target_node.get("current_hp")
 	if t_hp != null and int(t_hp) <= 0:
 		return false
-	if node.is_in_group("monster"):
+	if target_node.is_in_group("monster"):
+		if target_node.get("is_evading") == true or target_node.get("_lod_sleeping") == true:
+			return false
 		return true
-	if _is_target_player(node):
+	if _is_target_player(target_node):
 		if not require_hostile:
 			return true
 		# Chỉ khi đối phương đồng ý Tỷ Thí mới được đánh ở mọi bản đồ / khu vực (kể cả Tiên Thành & cùng Tổ Đội)
-		if _is_active_duel_opponent(node):
+		if _is_active_duel_opponent(target_node):
 			return true
 		if Global.is_in_safe_zone or is_in_arena:
 			return false
 		var pm = get_node_or_null("/root/PartyManager")
-		if pm and pm.has_method("are_allies") and pm.call("are_allies", self, node):
+		if pm and pm.has_method("are_allies") and pm.call("are_allies", self, target_node):
 			return false
 		return true
 	return false
 
-func get_target_display_name(t: Node3D) -> String:
-	if not is_instance_valid(t):
+func get_target_display_name(t: Variant) -> String:
+	if not is_instance_valid(t) or not (t is Node3D):
 		return ""
-	if _is_target_player(t):
+	var t_node := t as Node3D
+	if _is_target_player(t_node):
 		var pn = t.get("player_name")
 		return str(pn) if pn != null and not str(pn).is_empty() else str(t.name)
 	var ct = t.get("custom_title")
@@ -2208,24 +2420,55 @@ func add_exp(amount: int, from_party_share: bool = false) -> void:
 			break
 	save_data_to_global()
 
-func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -> void:
+func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -> bool:
 	if current_state == State.DEAD:
-		return
+		return false
 	var is_duel_hit: bool = force_duel or (is_instance_valid(attacker) and _is_active_duel_opponent(attacker))
 	if not is_duel_hit:
 		var pm = get_node_or_null("/root/PartyManager")
 		if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
-			return
-	var mitigated: int = max(1, amount - int(get_total_def() * 0.5))
+			return false
+	# Đang trong khung i-frame Né / Lướt [Shift]: né hoàn toàn đòn đánh!
+	if amount > 0 and dodge_iframe_timer > 0.0 and not force_duel:
+		SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "⚡ NÉ TRÁNH!", "dodge")
+		GameSFX.play("sfx_palm_cast", -10.0)
+		return false
+	# Kiểm tra chênh lệch Tốc Độ (Thân Pháp): cao hơn đối thủ 2x=25%, 3x=50%, 4x=75%, >=5x=100% hụt (không mất máu!)
+	if amount > 0 and is_instance_valid(attacker):
+		var eva: Dictionary = VatPham.roll_speed_evasion(attacker, self)
+		if bool(eva.get("missed", false)):
+			var ratio_v: float = float(eva.get("ratio", 2.0))
+			var miss_lbl: String = "💨 HỤT! (ÁP ĐẢO TỐC %.1fx)" % ratio_v if ratio_v >= 5.0 else "💨 HỤT!"
+			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, miss_lbl, "miss")
+			GameSFX.play("sfx_palm_cast", -12.0)
+			return false
+	# Bị đánh khi đang khai khoáng / hái dược: hủy sạch trạng thái thu thập để tránh kẹt
+	if amount > 0 and current_state in [State.MINE, State.GATHER]:
+		is_busy = false
+		_busy_watchdog_timer = 0.0
+		_set_mining_tool_active(false)
+		current_state = State.IDLE
+	# Bị đánh / nhận sát thương: lập tức dừng ngồi tu luyện!
+	if amount > 0 and (is_meditating or current_state == State.MEDITATE):
+		_auto_meditate_recovering = false
+		_auto_meditate_hit_cd = 4.0
+		stop_meditation(true)
+		show_floating_text(global_position, "⚠ Bị tấn công — Dừng ngồi tu luyện!", Color(1.0, 0.45, 0.30))
+	elif amount > 0 and is_instance_valid(attacker):
+		# Tránh Auto ngồi xuống ngay giữa lúc quái đang vung đòn trực diện
+		_auto_meditate_hit_cd = maxf(_auto_meditate_hit_cd, 2.2)
+	var atk_pierce: float = VatPham.get_entity_armor_pierce(attacker) if is_instance_valid(attacker) else 0.0
+	var def_mit: int = int(round(float(get_total_def()) * 0.5 * (1.0 - atk_pierce)))
+	var mitigated: int = max(1, amount - def_mit)
 	if shield_hp > 0:
 		if shield_hp >= mitigated:
 			shield_hp -= mitigated
-			show_floating_text(global_position, "Hộ Giáp Hấp Thụ (-%d)" % mitigated, Color(0.3, 0.85, 1.0))
-			return
+			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "🛡 HỘ GIÁP HẤP THỤ (-%d)" % mitigated, "shield")
+			return true
 		else:
 			mitigated -= shield_hp
 			shield_hp = 0
-			show_floating_text(global_position, "Vỡ Hộ Giáp!", Color(0.45, 0.85, 1.0))
+			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "💥 VỠ HỘ GIÁP!", "shield", Color(0.55, 0.92, 1.0))
 
 	if is_duel_hit and _is_in_active_duel():
 		var duel_floor_hp: int = maxi(1, int(ceil(float(MAX_HP) * 0.10)))
@@ -2234,24 +2477,30 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -
 			current_hp = duel_floor_hp
 			_apply_defensive_gear_wear()
 			if applied_dmg > 0:
-				SkillVFX3D.spawn_damage_text(get_parent(), global_position + Vector3(0, 1.5, 0), applied_dmg, false)
+				SkillVFX3D.spawn_damage_text(get_parent(), global_position + Vector3(0, 1.65, 0), applied_dmg, false, "player_hit")
 			update_player_overhead_ui()
 			save_data_to_global()
 			var osm := get_node_or_null("/root/OnlineSystemsManager")
 			if osm and osm.has_method("trigger_duel_10_percent_stop"):
 				osm.call("trigger_duel_10_percent_stop", true)
-			return
+			return true
 
 	current_hp = max(0, current_hp - mitigated)
 	_apply_defensive_gear_wear()
-	SkillVFX3D.spawn_damage_text(get_parent(), global_position + Vector3(0, 1.5, 0), mitigated, false)
+	SkillVFX3D.spawn_damage_text(get_parent(), global_position + Vector3(0, 1.65, 0), mitigated, false, "armored" if mitigated <= 1 else "player_hit")
 	update_player_overhead_ui()
 	save_data_to_global()
 
 	if current_hp <= 0:
 		die()
+	return true
 
 func die() -> void:
+	_dodge_active_timer = 0.0
+	dodge_iframe_timer = 0.0
+	_buffered_action_slot = -1
+	_buffered_action_timer = 0.0
+	_busy_watchdog_timer = 0.0
 	if is_mounted_beast:
 		dismount_beast(true)
 	if is_meditating:
@@ -2276,35 +2525,35 @@ func die() -> void:
 	if ldm and ldm.has_method("on_player_defeated"):
 		ldm.call("on_player_defeated")
 	show_floating_text(global_position, "Trọng thương! Hồi phục tại Tiên Thành!", Color(1.0, 0.25, 0.25))
-	current_hp = MAX_HP
-	current_mp = MAX_MP
-	global_position = Vector3(0, 0.5, 3.5)
-	update_player_overhead_ui()
-	save_data_to_global()
 	var main_map := "res://world/maps/map_tien_thanh.tscn"
 	var cur_sc := get_tree().current_scene
+	Global.active_realm_suppression = ""
+	Global.is_in_safe_zone = true
+	Global.pk_mode_enabled = false
+	recalculate_stats()
+	current_hp = MAX_HP
+	current_mp = MAX_MP
+	global_position = Vector3(0, 0.5, 10.0)
+	rotation.y = PI
+	update_player_overhead_ui()
+	save_data_to_global()
 	if cur_sc and cur_sc.scene_file_path != main_map and ResourceLoader.exists(main_map):
 		get_tree().change_scene_to_file(main_map)
 
 func show_floating_text(_pos: Variant, text_msg: String, color: Color = Color.WHITE) -> void:
 	if not is_inside_tree():
 		return
-	var lbl := Label3D.new()
-	lbl.text = text_msg
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.no_depth_test = true
-	lbl.font_size = 26
-	lbl.outline_size = 7
-	lbl.modulate = color
-	lbl.outline_modulate = Color.BLACK
 	var parent_node = get_parent() if get_parent() else get_tree().current_scene
-	parent_node.add_child(lbl)
-	lbl.global_position = global_position + Vector3(randf_range(-0.3, 0.3), 2.35, randf_range(-0.3, 0.3))
-
-	var tw := lbl.create_tween().set_parallel(true)
-	tw.tween_property(lbl, "global_position:y", lbl.global_position.y + 1.3, 1.0)
-	tw.tween_property(lbl, "modulate:a", 0.0, 1.0).set_delay(0.25)
-	tw.chain().tween_callback(lbl.queue_free)
+	if not parent_node:
+		return
+	var kind: String = "info"
+	if "HỤT" in text_msg.to_upper():
+		kind = "miss"
+	elif "NÉ TRÁNH" in text_msg.to_upper():
+		kind = "dodge"
+	elif "+%d HP" in text_msg or "HP," in text_msg or "Hồi phục" in text_msg:
+		kind = "heal"
+	SkillVFX3D.spawn_combat_callout(parent_node, global_position, text_msg, kind, color)
 
 # ==============================================================================
 # HỆ THỐNG KỸ NĂNG & CHIẾN ĐẤU 3D TIÊN HIỆP RỰC RỠ
@@ -2348,6 +2597,8 @@ func find_nearest_monster(max_dist: float = 28.0) -> Node3D:
 	var fwd: Vector3 = get_player_forward()
 	for m in monsters:
 		if is_instance_valid(m) and m is Node3D and m != self and m.visible and m.get("current_state") != 6:
+			if m.get("is_evading") == true or m.get("_lod_sleeping") == true:
+				continue
 			var m_hp = m.get("current_hp")
 			if m_hp != null and int(m_hp) <= 0:
 				continue
@@ -2380,6 +2631,8 @@ func _get_directional_impact_pos(default_dist: float, max_dist: float = 12.0) ->
 		var found: bool = false
 		for m in tree.get_nodes_in_group("monster"):
 			if is_instance_valid(m) and m is Node3D and m != self and m.visible and m.get("current_state") != 6:
+				if m.get("is_evading") == true or m.get("_lod_sleeping") == true:
+					continue
 				var to_m: Vector3 = (m as Node3D).global_position - global_position
 				to_m.y = 0.0
 				var d: float = to_m.length()
@@ -2487,16 +2740,18 @@ func _apply_death_durability_penalty() -> void:
 		recalculate_stats()
 
 func _calc_skill_dmg(slot: int) -> int:
-	var base_d: int = SKILL_BASE_DMG[clampi(slot, 0, 4)]
-	var ratio: float = SKILL_ATK_RATIOS[clampi(slot, 0, 4)]
-	var evo_lvl: int = get_skill_evolution_level(slot) if slot >= 1 else 0
+	var s: int = clampi(slot, 0, 4)
+	var base_d: int = SKILL_BASE_DMG[s]
+	var ratio: float = SKILL_ATK_RATIOS[s]
+	var evo_lvl: int = get_skill_evolution_level(s) if s >= 1 else 0
 	var evo_mult: float = 1.0 + float(evo_lvl) * 0.35
 	var sect_mult: float = 1.0
 	var sect = get_node_or_null("/root/SectManager")
-	if slot >= 1 and sect and sect.has_method("get_skill_dmg_mult"):
-		sect_mult = float(sect.get_skill_dmg_mult(slot))
-	var raw_dmg: int = int(round((base_d + float(get_total_atk()) * ratio) * evo_mult * sect_mult))
-	var crit_res: Dictionary = roll_crit_damage(max(25, raw_dmg))
+	if s >= 1 and sect and sect.has_method("get_skill_dmg_mult"):
+		sect_mult = float(sect.get_skill_dmg_mult(s))
+	var raw_dmg: int = maxi(SKILL_MIN_FLOORS[s], int(round((base_d + float(get_total_atk()) * ratio) * evo_mult * sect_mult)))
+	var crit_res: Dictionary = roll_crit_damage(raw_dmg)
+	_last_roll_was_crit = bool(crit_res.get("is_crit", false))
 	return int(crit_res["damage"])
 
 func get_skill_detail_info(slot: int) -> Dictionary:
@@ -2540,8 +2795,7 @@ func get_skill_detail_info(slot: int) -> Dictionary:
 	var sect_mult: float = 1.0
 	if s >= 1 and sect and sect.has_method("get_skill_dmg_mult"):
 		sect_mult = float(sect.get_skill_dmg_mult(s))
-	var min_floors: Array[int] = [25, 75, 85, 95, 280]
-	var est_dmg: int = maxi(min_floors[s], int(round((base_d + float(get_total_atk()) * ratio) * evo_mult * sect_mult)))
+	var est_dmg: int = maxi(SKILL_MIN_FLOORS[s], int(round((base_d + float(get_total_atk()) * ratio) * evo_mult * sect_mult)))
 
 	# Phạm vi, mô tả hiệu ứng thực chiến & nâng cấp bậc tiếp theo theo đúng phái + bậc hiện tại
 	var range_txt: String = ""
@@ -2746,12 +3000,19 @@ func get_skill_detail_info(slot: int) -> Dictionary:
 # 1. ĐÁNH THƯỜNG [Phím Space / Chuột Trái]: Khóa mục tiêu gọn cho 3 hệ tầm xa (8.5m vừa màn hình mobile).
 # Kiếm Tu & Luyện Khí đánh phía trước 3.6m; Thể Tu quét 360 độ bán kính 2.8m.
 func perform_attack():
-	if current_state == State.DEAD or cd_attack_timer > 0.0 or global_cast_cd > 0.15: return
+	if current_state == State.DEAD:
+		return
+	if cd_attack_timer > 0.0 or global_cast_cd > 0.15:
+		if cd_attack_timer <= 0.22 and global_cast_cd <= 0.32 and not auto_battle_enabled:
+			_buffered_action_slot = 0
+			_buffered_action_timer = 0.22
+		return
 	if not _check_can_cast_slot(0): return
 	_set_mining_tool_active(false)
 	cd_attack_timer = get_skill_cd(CD_ATTACK, 0)
 	is_busy = true
 	action_lock_timer = 0.22
+	_busy_watchdog_timer = 0.85
 	current_state = State.ATTACK
 
 	var b_class = get_base_class()
@@ -2822,18 +3083,24 @@ func perform_attack():
 				if _is_target_player(m):
 					m.call("take_damage", dmg, self)
 				else:
-					m.call("take_damage", dmg)
-					SkillVFX3D.spawn_damage_text(get_parent(), m.global_position + Vector3(0, 1.1, 0), dmg, false)
+					m.call("take_damage", dmg, self, false, _last_roll_was_crit)
 
 # 2. CHIÊU 1 [Phím 1 / U] - Tối ưu tầm cho màn hình mobile (Kiếm Tu 10m; Luyện Đan/Luyện Khí/Trận Pháp 9m; Pháp Tu 4.2m–8.0m) + Tiến hóa Bậc I/II/III
 func cast_skill_1():
-	if current_state == State.DEAD or cd_skill1_timer > 0.0 or global_cast_cd > 0.0: return
+	if current_state == State.DEAD:
+		return
+	if cd_skill1_timer > 0.0 or global_cast_cd > 0.0:
+		if cd_skill1_timer <= 0.22 and global_cast_cd <= 0.28 and not auto_battle_enabled:
+			_buffered_action_slot = 1
+			_buffered_action_timer = 0.22
+		return
 	if not _check_can_cast_slot(1): return
 	_set_mining_tool_active(false)
 	cd_skill1_timer = get_skill_cd(CD_SKILL1, 1)
 	global_cast_cd = GLOBAL_CAST_CD
 	is_busy = true
 	action_lock_timer = 0.24
+	_busy_watchdog_timer = 0.90
 	current_state = State.SPELL
 	if anim_player:
 		anim_player.speed_scale = 1.15
@@ -2843,6 +3110,8 @@ func cast_skill_1():
 	var has_auto_lock: bool = b_class in ["Kiếm Tu", "Luyện Đan", "Luyện Khí", "Trận Pháp"]
 	var lock_range: float = 10.0 if b_class == "Kiếm Tu" else 9.0
 	var target: Node3D = find_nearest_monster(lock_range) if has_auto_lock else null
+	if not target and is_valid_combat_target(current_target, true) and current_target.global_position.distance_to(global_position) <= 7.5:
+		target = current_target
 	if target:
 		face_target_pos(target.global_position)
 	var forward = get_player_forward()
@@ -2879,13 +3148,20 @@ func cast_skill_1():
 
 # 3. CHIÊU 2 [Phím 2 / I] - Tầm gọn 9.0m (Kiếm Tu) & 4.0m–7.8m (định hướng) + Tiến hóa Bậc I/II/III
 func cast_skill_2():
-	if current_state == State.DEAD or cd_skill2_timer > 0.0 or global_cast_cd > 0.0: return
+	if current_state == State.DEAD:
+		return
+	if cd_skill2_timer > 0.0 or global_cast_cd > 0.0:
+		if cd_skill2_timer <= 0.22 and global_cast_cd <= 0.28 and not auto_battle_enabled:
+			_buffered_action_slot = 2
+			_buffered_action_timer = 0.22
+		return
 	if not _check_can_cast_slot(2): return
 	_set_mining_tool_active(false)
 	cd_skill2_timer = get_skill_cd(CD_SKILL2, 2)
 	global_cast_cd = GLOBAL_CAST_CD
 	is_busy = true
 	action_lock_timer = 0.25
+	_busy_watchdog_timer = 0.90
 	current_state = State.SPELL
 	if anim_player:
 		anim_player.speed_scale = 1.12
@@ -2894,6 +3170,8 @@ func cast_skill_2():
 	var evo: int = get_skill_evolution_level(2)
 	var has_auto_lock: bool = (b_class == "Kiếm Tu")
 	var target: Node3D = find_nearest_monster(9.0) if has_auto_lock else null
+	if not target and is_valid_combat_target(current_target, true) and current_target.global_position.distance_to(global_position) <= 7.5:
+		target = current_target
 	if target:
 		face_target_pos(target.global_position)
 	var forward = get_player_forward()
@@ -2930,24 +3208,34 @@ func cast_skill_2():
 			var t_pos = _get_directional_impact_pos(4.0, 7.8)
 			SkillVFX3D.spawn_binding_cage(get_parent(), t_pos, dmg, evo)
 			GameSFX.play("sfx_dinh_than_tran", -1.5)
+	_broadcast_skill_vfx(2, b_class, global_position, shoot_dir, target.global_position if target else (global_position + forward * 4.2))
 
 # 4. CHIÊU 3 [Phím 3 / O] - Tầm gọn 3.2m–6.8m & AoE 2.8m–4.0m + Tiến hóa Bậc I/II/III
 func cast_skill_3():
-	if current_state == State.DEAD or cd_skill3_timer > 0.0 or global_cast_cd > 0.0: return
+	if current_state == State.DEAD:
+		return
+	if cd_skill3_timer > 0.0 or global_cast_cd > 0.0:
+		if cd_skill3_timer <= 0.22 and global_cast_cd <= 0.28 and not auto_battle_enabled:
+			_buffered_action_slot = 3
+			_buffered_action_timer = 0.22
+		return
 	if not _check_can_cast_slot(3): return
 	_set_mining_tool_active(false)
 	cd_skill3_timer = get_skill_cd(CD_SKILL3, 3)
 	global_cast_cd = GLOBAL_CAST_CD
 	is_busy = true
 	action_lock_timer = 0.25
+	_busy_watchdog_timer = 0.90
 	current_state = State.SPELL
 	if anim_player:
 		anim_player.speed_scale = 1.12
 
+	var b_class = get_base_class()
+	if b_class in ["Pháp Tu", "Thể Tu"] and is_valid_combat_target(current_target, true) and current_target.global_position.distance_to(global_position) <= 8.0:
+		face_target_pos(current_target.global_position)
 	var forward = get_player_forward()
 	var evo: int = get_skill_evolution_level(3)
 	var dmg: int = max(95, _calc_skill_dmg(3))
-	var b_class = get_base_class()
 	match b_class:
 		"Kiếm Tu":
 			_play_anim("sky_summon_ult", 0.05, true)
@@ -2985,16 +3273,24 @@ func cast_skill_3():
 			SkillVFX3D.spawn_spirit_gathering(get_parent(), self, 5.0, evo)
 			_apply_party_buff("mp", mp_pct, 0.0)
 			GameSFX.play("sfx_tu_linh_tran", -1.5)
+	_broadcast_skill_vfx(3, b_class, global_position, forward, global_position + forward * 3.5)
 
 # 5. CHIÊU 4 [Phím 4 / P] - Đại Chiêu Tuyệt Kỹ: Tầm 4.0m–7.5m, bán kính 4.0m–5.0m trọn vẹn trong khung hình mobile + Tiến hóa Bậc I/II/III
 func cast_skill_4():
-	if current_state == State.DEAD or cd_skill4_timer > 0.0 or global_cast_cd > 0.0: return
+	if current_state == State.DEAD:
+		return
+	if cd_skill4_timer > 0.0 or global_cast_cd > 0.0:
+		if cd_skill4_timer <= 0.22 and global_cast_cd <= 0.28 and not auto_battle_enabled:
+			_buffered_action_slot = 4
+			_buffered_action_timer = 0.22
+		return
 	if not _check_can_cast_slot(4): return
 	_set_mining_tool_active(false)
 	cd_skill4_timer = get_skill_cd(CD_SKILL4, 4)
 	global_cast_cd = GLOBAL_CAST_CD
 	is_busy = true
 	action_lock_timer = 0.28
+	_busy_watchdog_timer = 0.95
 	current_state = State.SPELL
 	if anim_player:
 		anim_player.speed_scale = 1.08
@@ -3062,6 +3358,7 @@ func perform_mine():
 	if is_mounted_beast: dismount_beast(true)
 	if is_meditating: stop_meditation()
 	is_busy = true
+	_busy_watchdog_timer = 2.2
 	current_state = State.MINE
 	_set_mining_tool_active(true)
 	_play_anim("mine")
@@ -3071,6 +3368,7 @@ func perform_gather():
 	if is_mounted_beast: dismount_beast(true)
 	if is_meditating: stop_meditation()
 	is_busy = true
+	_busy_watchdog_timer = 2.2
 	current_state = State.GATHER
 	_set_mining_tool_active(false)
 	_play_anim("gather")
@@ -3080,6 +3378,7 @@ func perform_hurt():
 		return
 	is_busy = true
 	action_lock_timer = 0.18
+	_busy_watchdog_timer = 0.55
 	current_state = State.HURT
 	_set_mining_tool_active(false)
 	_play_anim("hit", 0.04, true)
@@ -3099,7 +3398,8 @@ func perform_death():
 func toggle_meditation():
 	toggle_meditate()
 
-func stop_meditation():
+func stop_meditation(silent: bool = false):
+	_auto_meditate_recovering = false
 	if current_state == State.MEDITATE or is_meditating:
 		is_meditating = false
 		current_state = State.IDLE
@@ -3107,7 +3407,8 @@ func stop_meditation():
 		SkillVFX3D.stop_meditation_aura(self)
 		GameSFX.set_meditation_bgm(false)
 		_play_anim("idle")
-		show_floating_text(global_position, "Thu công xuất quan!", Color(0.95, 0.85, 0.45))
+		if not silent:
+			show_floating_text(global_position, "Thu công xuất quan!", Color(0.95, 0.85, 0.45))
 
 func toggle_meditate():
 	_set_mining_tool_active(false)
@@ -3182,6 +3483,48 @@ func perform_jump() -> bool:
 	if get_parent():
 		SkillVFX3D.spawn_jump_ring(get_parent(), global_position, is_double_jump)
 	GameSFX.play("sfx_palm_cast", -8.0 if is_double_jump else -11.0, 0.14)
+	return true
+
+func perform_dodge() -> bool:
+	if Engine.is_editor_hint() or current_state == State.DEAD or is_flying:
+		return false
+	if cd_dodge_timer > 0.0 or _dodge_active_timer > 0.0:
+		return false
+
+	# Hủy sạch tọa thiền / khai thác / đuôi ra đòn để lướt né ngay lập tức
+	if current_state == State.MEDITATE or is_meditating:
+		stop_meditation(true)
+	if auto_path_active:
+		stop_auto_path()
+	is_busy = false
+	action_lock_timer = 0.0
+	_busy_watchdog_timer = 0.0
+	_buffered_action_slot = -1
+	_buffered_action_timer = 0.0
+	_set_mining_tool_active(false)
+	if anim_player:
+		anim_player.speed_scale = 1.0
+
+	var mv := _get_input_move_vector()
+	var dir := Vector3(mv.x, 0.0, mv.z)
+	if dir.length_squared() < 0.01:
+		dir = get_player_forward()
+		dir.y = 0.0
+	_dodge_dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3(0.0, 0.0, 1.0)
+	rotation.y = atan2(_dodge_dir.x, _dodge_dir.z)
+
+	cd_dodge_timer = CD_DODGE
+	dodge_iframe_timer = DODGE_IFRAME_SEC
+	_dodge_active_timer = DODGE_DURATION
+	current_state = State.RUN
+	if is_mounted_beast:
+		_play_beast_mount_anim("run", true)
+		_play_rider_seat_anim()
+	else:
+		_play_anim("savage_charge", 0.04, true)
+	if get_parent():
+		SkillVFX3D.spawn_jump_ring(get_parent(), global_position + Vector3(0.0, 0.15, 0.0), true)
+	GameSFX.play("sfx_palm_cast", -6.0, 0.12)
 	return true
 
 func _on_animation_finished(_anim_name: String):
@@ -3265,16 +3608,51 @@ func _play_anim(anim_name: String, blend: float = -1.0, force_restart: bool = fa
 # ==============================================================================
 func toggle_auto_battle() -> void:
 	auto_battle_enabled = not auto_battle_enabled
+	_auto_meditate_recovering = false
 	if auto_battle_enabled:
 		if is_meditating:
 			stop_meditation()
 		if auto_path_active:
 			stop_auto_path()
 		GameSFX.play("rune", -4.0)
-		show_floating_text(global_position, "⚔ Bật Treo Máy Auto (Tự đánh · Auto Đan HP≤%d%% / MP≤%d%%)" % [int(round(auto_hp_threshold * 100.0)), int(round(auto_mp_threshold * 100.0))], Color(0.35, 1.0, 0.65))
+		var scan_r: int = int(round(get_auto_battle_scan_radius()))
+		show_floating_text(global_position, "⚔ Bật Auto (Tầm quét %dm < Sương Mù · <10%% HP/MP tự tọa thiền)" % scan_r, Color(0.35, 1.0, 0.65))
 	else:
 		GameSFX.play("equip", -6.0)
 		show_floating_text(global_position, "⏹ Đã tắt Tự Động Chiến Đấu", Color(0.88, 0.88, 0.94))
+
+func get_auto_battle_scan_radius() -> float:
+	var default_radius: float = 18.0
+	if not is_inside_tree():
+		return default_radius
+	var sc := get_tree().current_scene
+	if not sc:
+		return default_radius
+	var we := sc.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if not is_instance_valid(we):
+		for n in sc.get_children():
+			if n is WorldEnvironment:
+				we = n as WorldEnvironment
+				break
+	if is_instance_valid(we) and we.environment != null:
+		var env: Environment = we.environment
+		if env.fog_enabled and env.fog_mode == Environment.FOG_MODE_DEPTH and env.fog_depth_begin > 0.0:
+			# Luôn giữ bán kính quét Auto nhỏ hơn bán kính sương mù hiện hành
+			var margin: float = maxf(4.0, env.fog_depth_begin * 0.22)
+			var upper: float = maxf(6.0, minf(20.0, env.fog_depth_begin - 2.0))
+			var lower: float = minf(10.0, upper)
+			return clampf(env.fog_depth_begin - margin, lower, upper)
+	return default_radius
+
+func _start_auto_meditation(low_hp: bool, low_mp: bool) -> void:
+	if current_state == State.MEDITATE or is_meditating:
+		_auto_meditate_recovering = true
+		return
+	toggle_meditate()
+	if current_state == State.MEDITATE or is_meditating:
+		_auto_meditate_recovering = true
+		var reason: String = "HP & MP" if (low_hp and low_mp) else ("HP" if low_hp else "Năng Lượng/MP")
+		show_floating_text(global_position, "🧘 %s dưới 10%% — Tự ngồi tu luyện hồi phục!" % reason, Color(0.35, 0.95, 1.0))
 
 func _get_char_ui_ref() -> Node:
 	var sc := get_tree().current_scene if is_inside_tree() else null
@@ -3321,13 +3699,24 @@ func _tick_auto_potion(delta: float) -> void:
 func _compute_auto_battle_move_and_cast(delta: float) -> Vector3:
 	if _auto_cast_cd > 0.0:
 		_auto_cast_cd = maxf(0.0, _auto_cast_cd - delta)
+	# HP hoặc Năng Lượng/MP dưới 10%: tự chuyển sang ngồi tu luyện hồi phục (nếu không vừa bị đánh / không trong Lôi Đài)
+	var hp_ratio: float = float(current_hp) / maxf(1.0, float(MAX_HP))
+	var mp_ratio: float = float(current_mp) / maxf(1.0, float(MAX_MP))
+	var need_hp_meditate: bool = hp_ratio < 0.10
+	var need_mp_meditate: bool = (mp_ratio < 0.10) and not is_mp_recovery_blocked()
+	if (need_hp_meditate or need_mp_meditate) and _auto_meditate_hit_cd <= 0.0 and not is_in_arena and not _is_in_active_duel():
+		_start_auto_meditation(need_hp_meditate, need_mp_meditate)
+		return Vector3.ZERO
 	if Global.is_in_safe_zone and not is_in_arena and not _is_in_active_duel():
 		return Vector3.ZERO
+	var scan_r: float = get_auto_battle_scan_radius()
 	var target: Node3D = null
-	if is_valid_combat_target(current_target, true) and current_target.global_position.distance_to(global_position) <= 24.0:
+	if is_valid_combat_target(current_target, true) and current_target.global_position.distance_to(global_position) <= scan_r:
 		target = current_target
 	else:
-		target = find_nearest_monster(24.0)
+		if is_instance_valid(current_target):
+			current_target = null
+		target = find_nearest_monster(scan_r)
 		if is_instance_valid(target):
 			current_target = target
 	if not is_instance_valid(target):
@@ -3530,7 +3919,7 @@ func _update_outfit_enhance_glow() -> void:
 	var tier: int = int(glow_info.get("tier", 0))
 	if tier <= 0:
 		return
-	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
+	var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
 	var col: Color = glow_info["color"]
 	_outfit_enhance_glow_node = SkillVFX3D.apply_outfit_enhance_glow(
 		model_root, model_path, equipped_weapon_node, col, tier, bool(glow_info.get("particles", false))
@@ -3762,9 +4151,34 @@ func equip_outfit_3d(outfit_id: String) -> bool:
 	if not is_instance_valid(skel):
 		return false
 
+	# Hỗ trợ 10 bộ Thời Trang Cao Cấp kèm Phi Phong Vai (OutfitDye3D + OutfitCape3D)
+	var prem_idx: int = OutfitDye3D.get_preset_index_by_shop_id(outfit_id)
+	if prem_idx >= 0:
+		outfit_dye_index = prem_idx
+		Global.outfit_dye_index = prem_idx
+		_apply_outfit_dye()
+		if is_instance_valid(realm_aura_3d):
+			realm_aura_3d.refresh_avatar_rig(model_root, equipped_weapon_node)
+		return true
+
 	var outfit_path: String = ""
 	if outfit_id.is_empty() or outfit_id == "default":
-		outfit_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/khi_tu_nam.glb")
+		if OutfitDye3D.is_premium_outfit(outfit_dye_index):
+			outfit_dye_index = OutfitDye3D.get_class_default_dye(selected_class)
+			Global.outfit_dye_index = outfit_dye_index
+		var has_custom_glb_mesh: bool = false
+		var cur_meshes: Array[MeshInstance3D] = []
+		_collect_removable_body_meshes_recursive(model_root, cur_meshes)
+		for cm in cur_meshes:
+			if is_instance_valid(cm) and cm.has_meta("is_custom_glb_outfit"):
+				has_custom_glb_mesh = true
+				break
+		if not has_custom_glb_mesh:
+			_apply_outfit_dye()
+			if is_instance_valid(realm_aura_3d):
+				realm_aura_3d.refresh_avatar_rig(model_root, equipped_weapon_node)
+			return true
+		outfit_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
 	else:
 		outfit_path = str(OUTFIT_MODELS.get(outfit_id, ""))
 
@@ -3794,10 +4208,14 @@ func equip_outfit_3d(outfit_id: String) -> bool:
 				old_m.get_parent().remove_child(old_m)
 			old_m.queue_free()
 
+	var is_custom_glb: bool = not outfit_id.is_empty() and outfit_id != "default"
 	for m_inst in new_meshes:
 		if m_inst.get_parent():
 			m_inst.get_parent().remove_child(m_inst)
+		_clear_owner_recursive(m_inst)
 		m_inst.set_meta("is_outfit_mesh", true)
+		if is_custom_glb:
+			m_inst.set_meta("is_custom_glb_outfit", true)
 		m_inst.transform = Transform3D.IDENTITY
 		skel.add_child(m_inst)
 		m_inst.skeleton = m_inst.get_path_to(skel)
@@ -3814,6 +4232,12 @@ func equip_outfit_3d(outfit_id: String) -> bool:
 	return true
 
 
+func _clear_owner_recursive(node: Node) -> void:
+	node.owner = null
+	for child in node.get_children():
+		_clear_owner_recursive(child)
+
+
 func _collect_outfit_meshes_recursive(node: Node, out_meshes: Array[MeshInstance3D]) -> void:
 	if node is BoneAttachment3D:
 		return
@@ -3826,7 +4250,7 @@ func _collect_outfit_meshes_recursive(node: Node, out_meshes: Array[MeshInstance
 
 
 func _collect_removable_body_meshes_recursive(node: Node, out_meshes: Array[MeshInstance3D]) -> void:
-	if node is BoneAttachment3D:
+	if node is BoneAttachment3D or node.has_meta("is_worn_equip_slot") or node.has_meta("is_outfit_cape"):
 		return
 	if node == equipped_weapon_node or node == mining_pickaxe_node or node == realm_aura_3d:
 		return

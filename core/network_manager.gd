@@ -24,7 +24,17 @@ const AUTO_RETRY_DELAY_SECONDS: float = 3.5
 const PING_HEARTBEAT_INTERVAL: float = 45.0
 const SERVER_OUTFIT_COSTS: Dictionary = {
 	"long_phung_hoang_y": 500,
-	"thien_ma_chien_bao": 1000
+	"thien_ma_chien_bao": 1000,
+	"huyen_thien_de_bao": 680,
+	"cuu_u_ma_ton": 880,
+	"thai_bach_kiem_tien": 580,
+	"phuong_hoang_niet_ban": 980,
+	"tinh_ha_dao_ton": 1200,
+	"thanh_long_ngoc_y": 780,
+	"bach_cot_minh_vuong": 920,
+	"thien_loi_chien_than": 1100,
+	"nguyet_anh_tien_co": 850,
+	"hon_don_chi_ton": 1680
 }
 const SERVER_AD_REWARD_JADE: int = 5
 const SERVER_AD_MAX_CLAIMS: int = 10
@@ -52,6 +62,7 @@ var _snapshot_dirty: bool = false
 var _snapshot_cooldown: float = 0.0
 var _snapshot_periodic_timer: float = 15.0
 var _manual_exit_synced: bool = false
+var _is_quitting_gracefully: bool = false
 var _firestore_in_flight: Dictionary = {}
 var _firestore_pending: Dictionary = {}
 var _target_server_url: String = ""
@@ -85,6 +96,9 @@ func _ready() -> void:
 			if arg.begins_with("--port="):
 				custom_port = clampi(int(arg.split("=")[1]), 1024, 65535)
 		start_server(custom_port)
+	elif DisplayServer.get_name() != "headless":
+		# Chặn thoát đột ngột khi bấm nút X / Alt+F4 để kịp lưu cache & đồng bộ gói RPC lên Server trước khi đóng game
+		get_tree().set_auto_accept_quit(false)
 
 static func _looks_like_ipv4(host: String) -> bool:
 	var parts := host.split(".")
@@ -165,28 +179,67 @@ func _process(delta: float) -> void:
 		_sync_active_player_to_global()
 		schedule_sync_player_snapshot(true)
 
-func _sync_active_player_to_global() -> void:
+func _sync_active_player_to_global() -> bool:
 	var tree := get_tree()
 	if not tree:
-		return
+		return false
 	var players := tree.get_nodes_in_group("player")
 	if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("save_data_to_global"):
+		# TUYỆT ĐỐI KHÔNG đồng bộ ngược từ Player3D khi nó chưa nạp dữ liệu tài khoản đã đăng nhập (tránh xóa sạch Global/Server khi đang ở phòng Xem Trước 3D!)
+		if players[0].get("_has_loaded_authenticated_data") != true:
+			return false
 		players[0].set_meta("_skip_net_sync", true)
 		players[0].call("save_data_to_global")
 		players[0].remove_meta("_skip_net_sync")
+		return true
+	return false
+
+func flush_all_local_progress_to_global() -> void:
+	if is_server or not Global.get_meta("has_authenticated", false):
+		return
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	if osm and osm.has_method("save_data"):
+		osm.call("save_data", false)
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("save_data"):
+		sm.call("save_data", false)
+	var am := get_node_or_null("/root/AuctionManager")
+	if am and am.has_method("save_auction_data"):
+		am.call("save_auction_data")
+	_sync_active_player_to_global()
+	Global.bump_save_revision()
+	Global.save_online_cache()
+
+func save_and_quit_gracefully() -> void:
+	if _is_quitting_gracefully:
+		return
+	_is_quitting_gracefully = true
+	if is_server:
+		for pid in connected_players.keys():
+			_save_player_to_disk(int(pid), true)
+		get_tree().create_timer(0.6).timeout.connect(func():
+			get_tree().quit()
+		, CONNECT_ONE_SHOT)
+		return
+	if Global.get_meta("has_authenticated", false):
+		flush_all_local_progress_to_global()
+		if is_online_connected() and not _manual_exit_synced:
+			_manual_exit_synced = true
+			rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data(), true)
+			# Chờ Server xác nhận (rpc_sync_player_snapshot_ack) hoặc tối đa 1.6s nếu mạng chậm rồi mới đóng game
+			get_tree().create_timer(1.6).timeout.connect(func():
+				if _is_quitting_gracefully:
+					get_tree().quit()
+			, CONNECT_ONE_SHOT)
+			return
+	get_tree().quit()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_and_quit_gracefully()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if not is_server and Global.get_meta("has_authenticated", false):
-			var osm := get_node_or_null("/root/OnlineSystemsManager")
-			if osm and osm.has_method("save_data"):
-				osm.call("save_data", false)
-			var sm := get_node_or_null("/root/SocialManager")
-			if sm and sm.has_method("save_data"):
-				sm.call("save_data", false)
-			_sync_active_player_to_global()
-			Global.bump_save_revision()
-			Global.save_online_cache()
+			flush_all_local_progress_to_global()
 			if is_online_connected() and not _manual_exit_synced:
 				request_sync_player_snapshot()
 
@@ -349,13 +402,15 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void:
 	if success:
 		_manual_exit_synced = false
+		_is_quitting_gracefully = false
+		Global.reset_session_state_for_login()
 		var acc_id: String = str(save_data.get("account_id", Global.current_account_id)).strip_edges().validate_filename()
 		if not acc_id.is_empty():
 			Global.current_account_id = acc_id
 		var final_data: Dictionary = save_data.duplicate(true)
 		var needs_resync_to_cloud: bool = false
 
-		# Nếu bản đệm cục bộ của ĐÚNG tài khoản này mới hơn (ví dụ vừa đột phá cảnh giới rồi rớt mạng/thoát gấp),
+		# Nếu bản đệm cục bộ của ĐÚNG tài khoản này mới hơn (ví dụ vừa đột phá cảnh giới / mặc đồ rồi rớt mạng/thoát gấp),
 		# giữ tiến độ mới hơn nhưng luôn tôn trọng tiền tệ Tiên Ngọc & Ngoại Trang chuẩn của Server!
 		var local_cache: Dictionary = Global.load_online_cache(acc_id)
 		if not local_cache.is_empty() and str(local_cache.get("account_id", "")).strip_edges().validate_filename() == acc_id:
@@ -378,7 +433,7 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 			var osm := get_node_or_null("/root/OnlineSystemsManager")
 			if osm and osm.has_method("import_sync_data"):
 				osm.call("import_sync_data", local_cache["online_systems"], true)
-		Global.save_online_cache()
+		Global.save_online_cache(true)
 		if needs_resync_to_cloud:
 			call_deferred("request_sync_player_snapshot")
 		player_data_loaded.emit()
@@ -387,10 +442,27 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 		push_warning("Đăng nhập thất bại: " + msg)
 		login_rejected.emit(msg)
 
-func request_sync_player_snapshot() -> void:
+func request_sync_player_snapshot(expect_ack: bool = false) -> void:
 	if is_online_connected() and not is_server:
 		Global.bump_save_revision()
-		rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data())
+		rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data(), expect_ack)
+
+func _count_non_empty_inv_slots(data: Dictionary) -> int:
+	var slots = data.get("inventory_slots", [])
+	if not (slots is Array):
+		return 0
+	var cnt: int = 0
+	for it in (slots as Array):
+		if it is Dictionary and not (it as Dictionary).is_empty():
+			cnt += 1
+	return cnt
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_sync_player_snapshot_ack(_saved_rev: int) -> void:
+	if _is_quitting_gracefully:
+		get_tree().create_timer(0.08).timeout.connect(func():
+			get_tree().quit()
+		, CONNECT_ONE_SHOT)
 
 func schedule_sync_player_snapshot(immediate: bool = false) -> void:
 	if not is_online_connected() or is_server or not Global.get_meta("has_authenticated", false):
@@ -404,7 +476,7 @@ func schedule_sync_player_snapshot(immediate: bool = false) -> void:
 		_snapshot_dirty = true
 
 @rpc("any_peer", "call_remote", "reliable")
-func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
+func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) -> void:
 	if not is_server or snapshot.is_empty():
 		return
 	var sender_id: int = multiplayer.get_remote_sender_id()
@@ -416,21 +488,38 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 	var req_rev: int = int(snapshot.get("save_revision", 0))
 	# Chặn gói snapshot cũ đến muộn ghi đè ngược tiến độ mới hơn
 	if req_rev > 0 and cur_rev > 0 and req_rev < cur_rev:
+		if expect_ack:
+			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", cur_rev)
 		return
 
-	var cur_stats: Dictionary = cur_data.get("stats", {})
+	var cur_stats: Dictionary = cur_data.get("stats", {}) if cur_data.get("stats") is Dictionary else {}
 	var new_stats: Dictionary = snapshot.get("stats", {}) if snapshot.get("stats") is Dictionary else {}
 
-	# Kiểm duyệt server-side linh hoạt theo cảnh giới (không bóp nghẹt EXP Nguyên Anh -> Hóa Thần+)
 	var old_realm: int = int(cur_stats.get("realm_index", 0))
+	var old_sub_layer: int = clampi(int(cur_stats.get("sub_layer", 1)), 1, 9)
 	var req_realm: int = int(new_stats.get("realm_index", old_realm))
-	var safe_realm: int = clampi(req_realm, old_realm, mini(Global.REALM_NAMES.size() - 1, old_realm + 2))
+	var req_sub_layer: int = clampi(int(new_stats.get("sub_layer", old_sub_layer)), 1, 9)
+	var old_eq_cnt: int = Global._count_equipped_slots_in_dict(cur_data)
+	var req_eq_cnt: int = Global._count_equipped_slots_in_dict(snapshot)
+	var old_inv_cnt: int = _count_non_empty_inv_slots(cur_data)
+	var req_inv_cnt: int = _count_non_empty_inv_slots(snapshot)
+
+	# LÁ CHẮN CHỐNG XÓA NHẦM TRÊN SERVER: Chặn tuyệt đối gói snapshot rỗng chưa khởi tạo ghi đè tài khoản đã có tiến độ/trang bị!
+	if (old_realm > 0 or old_sub_layer > 1 or old_eq_cnt > 1 or old_inv_cnt > 0) and (req_realm == 0 and req_sub_layer <= 1 and int(new_stats.get("exp", 0)) == 0 and req_eq_cnt == 0 and req_inv_cnt == 0):
+		push_warning("[SERVER] Chặn gói snapshot rỗng chưa khởi tạo ghi đè tài khoản %s!" % str(entry.get("account_id", "")))
+		if expect_ack:
+			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", cur_rev)
+		return
+
+	# Không cho phép tuột cảnh giới hay tuột tầng khi đồng bộ (nhưng cho phép khôi phục tiến độ cao hơn từ cache)
+	var safe_realm: int = clampi(req_realm, old_realm, Global.REALM_NAMES.size() - 1)
+	var safe_sub_layer: int = maxi(old_sub_layer, req_sub_layer) if safe_realm == old_realm else req_sub_layer
 
 	var old_exp: int = int(cur_stats.get("exp", 0))
 	var req_exp: int = int(new_stats.get("exp", old_exp))
 	var req_max_exp: int = maxi(500000, int(new_stats.get("max_exp", 500000)))
 	var max_exp_gain: int = maxi(500000, req_max_exp * 4)
-	var safe_exp: int = maxi(0, req_exp) if safe_realm > old_realm else maxi(0, mini(req_exp, old_exp + max_exp_gain))
+	var safe_exp: int = maxi(0, req_exp) if (safe_realm > old_realm or safe_sub_layer > old_sub_layer) else maxi(0, mini(req_exp, old_exp + max_exp_gain))
 
 	var old_ngoc: int = int(cur_data.get("tien_ngoc", 0))
 	var req_ngoc: int = int(snapshot.get("tien_ngoc", old_ngoc))
@@ -458,6 +547,7 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 	if not new_stats.is_empty():
 		var ms: Dictionary = merged.get("stats", {})
 		ms["realm_index"] = safe_realm
+		ms["sub_layer"] = safe_sub_layer
 		ms["exp"] = safe_exp
 		merged["stats"] = ms
 		var new_name: String = str(ms.get("name", entry.get("name", "Đạo Hữu"))).strip_edges()
@@ -481,6 +571,8 @@ func rpc_sync_player_snapshot(snapshot: Dictionary) -> void:
 	merged["_auth_hash"] = str(entry.get("auth_hash", ""))
 	entry["data"] = merged
 	_save_player_to_disk(sender_id, true)
+	if expect_ack:
+		rpc_id(sender_id, "rpc_sync_player_snapshot_ack", int(merged["save_revision"]))
 
 func _merge_online_systems_server(old_os: Dictionary, new_os: Dictionary) -> Dictionary:
 	var out: Dictionary = new_os.duplicate(true) if not new_os.is_empty() else old_os.duplicate(true)
@@ -1303,14 +1395,14 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 		avatar_root.global_position = Vector3(pos.x, fallback_y, pos.y)
 
 	var model_map: Dictionary = {
-		"Kiếm Tu": "res://assets_3d/khi_tu_nam.glb",
-		"Pháp Tu": "res://assets_3d/kiem_tu_nu.glb",
-		"Thể Tu": "res://assets_3d/khi_tu_nam.glb",
-		"Luyện Đan": "res://assets_3d/khi_tu_nam.glb",
-		"Luyện Khí": "res://assets_3d/khi_tu_nam.glb",
-		"Trận Pháp": "res://assets_3d/khi_tu_nam.glb"
+		"Kiếm Tu": "res://assets_3d/nam.glb",
+		"Pháp Tu": "res://assets_3d/nu.glb",
+		"Thể Tu": "res://assets_3d/nam.glb",
+		"Luyện Đan": "res://assets_3d/nam.glb",
+		"Luyện Khí": "res://assets_3d/nam.glb",
+		"Trận Pháp": "res://assets_3d/nam.glb"
 	}
-	var glb_path: String = model_map.get(p_class, "res://assets_3d/khi_tu_nam.glb")
+	var glb_path: String = model_map.get(p_class, "res://assets_3d/nam.glb")
 	if ResourceLoader.exists(glb_path):
 		var packed := load(glb_path) as PackedScene
 		if packed:
@@ -1321,11 +1413,13 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 			var r_ap := model_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
 			var r_skel := model_inst.find_child("Skeleton3D", true, false) as Skeleton3D
 			if r_ap and r_skel:
-				CustomAnimations3D.install_custom_animations(r_ap, r_skel, "Short_Breathe_and_Look_Around")
-				for loop_anim in ["Short_Breathe_and_Look_Around", "Running", "Walking", "custom/meditate_upright", "custom/fly_cloud"]:
+				CustomAnimations3D.install_custom_animations(r_ap, r_skel, "idle")
+				for loop_anim in ["idle", "run", "walk", "meditate", "fly_cloud", "ride_beast", "ride_beast_wide"]:
 					if r_ap.has_animation(loop_anim):
 						r_ap.get_animation(loop_anim).loop_mode = Animation.LOOP_LINEAR
-				if r_ap.has_animation("Short_Breathe_and_Look_Around"):
+				if r_ap.has_animation("idle"):
+					r_ap.play("idle", 0.0)
+				elif r_ap.has_animation("Short_Breathe_and_Look_Around"):
 					r_ap.play("Short_Breathe_and_Look_Around", 0.0)
 
 	var lbl := Label3D.new()

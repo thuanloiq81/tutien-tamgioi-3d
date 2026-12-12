@@ -59,10 +59,10 @@ func is_auth_screen_active() -> bool:
 		if rc is Control and (rc as Control).visible:
 			return true
 		var lp: Variant = auth.get("login_panel")
-		if lp is Control and (lp as Control).visible:
+		if is_instance_valid(lp) and (lp is Control) and (lp as Control).visible:
 			return true
 		var cp: Variant = auth.get("creation_panel")
-		if cp is Control and (cp as Control).visible:
+		if is_instance_valid(cp) and (cp is Control) and (cp as Control).visible:
 			return true
 		var ps: Variant = auth.get("_preview_studio")
 		if is_instance_valid(ps) and ("visible" in ps) and bool(ps.get("visible")):
@@ -106,16 +106,25 @@ func register_focusable_ui(canvas_layer: CanvasLayer, focus_control: Control = n
 		elif _focusable_uis[idx].get("layer") == canvas_layer and _focusable_uis[idx].get("control") == focus_control:
 			return
 	_focusable_uis.append({"layer": canvas_layer, "control": focus_control})
-	var on_shown := func():
-		if not is_instance_valid(canvas_layer) or not canvas_layer.visible:
+	var cb := Callable(self, "_on_registered_ui_visibility_changed").bind(weakref(canvas_layer), weakref(focus_control))
+	if not canvas_layer.visibility_changed.is_connected(cb):
+		canvas_layer.visibility_changed.connect(cb)
+	if is_instance_valid(focus_control) and not focus_control.visibility_changed.is_connected(cb):
+		focus_control.visibility_changed.connect(cb)
+
+func _on_registered_ui_visibility_changed(layer_ref: WeakRef, ctrl_ref: WeakRef) -> void:
+	var cl_raw: Variant = layer_ref.get_ref()
+	if not is_instance_valid(cl_raw) or not (cl_raw is CanvasLayer):
+		return
+	var cl: CanvasLayer = cl_raw as CanvasLayer
+	if not cl.is_inside_tree() or not cl.visible:
+		return
+	var fc_raw: Variant = ctrl_ref.get_ref()
+	if is_instance_valid(fc_raw) and (fc_raw is Control):
+		var fc: Control = fc_raw as Control
+		if not fc.is_inside_tree() or not fc.is_visible_in_tree():
 			return
-		if is_instance_valid(focus_control) and not focus_control.is_visible_in_tree():
-			return
-		bring_ui_to_front(canvas_layer)
-	if not canvas_layer.visibility_changed.is_connected(on_shown):
-		canvas_layer.visibility_changed.connect(on_shown)
-	if is_instance_valid(focus_control) and not focus_control.visibility_changed.is_connected(on_shown):
-		focus_control.visibility_changed.connect(on_shown)
+	bring_ui_to_front(cl)
 
 func _input(event: InputEvent) -> void:
 	var click_pos: Vector2 = Vector2.ZERO
@@ -133,14 +142,16 @@ func _input(event: InputEvent) -> void:
 	var best_z: int = -999999
 	for idx in range(_focusable_uis.size() - 1, -1, -1):
 		var entry: Dictionary = _focusable_uis[idx]
-		var cl := entry.get("layer") as CanvasLayer
-		var ctrl := entry.get("control") as Control
-		if not is_instance_valid(cl):
+		var raw_cl: Variant = entry.get("layer")
+		if not is_instance_valid(raw_cl) or not (raw_cl is CanvasLayer):
 			_focusable_uis.remove_at(idx)
 			continue
+		var cl: CanvasLayer = raw_cl as CanvasLayer
 		if not cl.visible:
 			continue
-		if is_instance_valid(ctrl):
+		var raw_ctrl: Variant = entry.get("control")
+		if is_instance_valid(raw_ctrl) and (raw_ctrl is Control):
+			var ctrl: Control = raw_ctrl as Control
 			if not ctrl.is_visible_in_tree():
 				continue
 			if not ctrl.get_global_rect().has_point(click_pos):
@@ -496,6 +507,7 @@ func add_item_to_inventory(item_data: Dictionary) -> bool:
 	var skip_gather_count: bool = bool(item_copy.get("_from_gather_node", false)) or bool(item_copy.get("_skip_gather_quest", false))
 	item_copy.erase("_from_gather_node")
 	item_copy.erase("_skip_gather_quest")
+	item_copy = VatPham.normalize_equipment_item(item_copy)
 	if item_copy.has("quality"):
 		item_copy["quality"] = normalize_quality(str(item_copy["quality"]))
 
@@ -552,6 +564,7 @@ func add_item_to_inventory(item_data: Dictionary) -> bool:
 			if qm and qm.has_method("record_gather"):
 				qm.record_gather(item_type)
 		_notify_character_ui_refresh()
+		mark_inventory_dirty(not stackable)
 	return added_all
 
 # Hệ thống tiền tệ & Linh Thạch đa phẩm cấp (tỷ lệ quy đổi x10 mỗi bậc)
@@ -569,15 +582,80 @@ const STONE_RATES: Dictionary = {
 const TIEN_NGOC_TO_LT_RATE: int = 10
 var tien_ngoc: int = 0
 
+func can_add_item_to_inventory(item_data: Dictionary) -> bool:
+	if inventory_slots.size() < MAX_INVENTORY_SLOTS:
+		inventory_slots.resize(MAX_INVENTORY_SLOTS)
+	var item_copy: Dictionary = VatPham.normalize_equipment_item(item_data)
+	var incoming_count: int = maxi(1, int(item_copy.get("count", 1)))
+	var stackable: bool = item_copy.get("stackable", true) != false and (str(item_copy.get("type", "")) in STACKABLE_TYPES)
+	if not stackable:
+		for i in range(MAX_INVENTORY_SLOTS):
+			if inventory_slots[i] == null:
+				return true
+		return false
+	var norm_q: String = normalize_quality(str(item_copy.get("quality", "Hạ phẩm")))
+	var available_cap: int = 0
+	for i in range(MAX_INVENTORY_SLOTS):
+		var s_it = inventory_slots[i]
+		if s_it == null:
+			available_cap += MAX_STACK
+		elif s_it.get("name", "") == item_copy.get("name", "") and s_it.get("type", "") == item_copy.get("type", "") and bool(s_it.get("is_bound", false)) == bool(item_copy.get("is_bound", false)) and normalize_quality(str(s_it.get("quality", "Hạ phẩm"))) == norm_q:
+			available_cap += maxi(0, MAX_STACK - int(s_it.get("count", 1)))
+	return available_cap >= incoming_count
+
+func can_fit_linh_thach_value(base_amount: int, is_bound: bool = false, extra_free_slots: int = 0) -> bool:
+	if base_amount <= 0:
+		return true
+	if inventory_slots.size() < MAX_INVENTORY_SLOTS:
+		inventory_slots.resize(MAX_INVENTORY_SLOTS)
+	var free_slots: int = extra_free_slots
+	for i in range(MAX_INVENTORY_SLOTS):
+		if inventory_slots[i] == null:
+			free_slots += 1
+	var rem: int = base_amount
+	var needed_slots: int = 0
+	for q in ["Tiên phẩm", "Cực phẩm", "Thượng phẩm", "Trung phẩm", "Hạ phẩm"]:
+		if rem <= 0:
+			break
+		var rate: int = get_stone_rate(q)
+		var q_cnt: int = int(floor(float(rem) / float(rate)))
+		if q_cnt <= 0:
+			continue
+		rem -= q_cnt * rate
+		var target_name: String = q + " Linh Thạch" + (" (Khóa)" if is_bound else "")
+		var cap_existing: int = 0
+		for s_it in inventory_slots:
+			if s_it is Dictionary and s_it.get("type", "") == "Linh Thạch" and s_it.get("name", "") == target_name and bool(s_it.get("is_bound", false)) == is_bound and normalize_quality(str(s_it.get("quality", "Hạ phẩm"))) == q:
+				cap_existing += maxi(0, MAX_STACK - int(s_it.get("count", 1)))
+		var overflow: int = maxi(0, q_cnt - cap_existing)
+		if overflow > 0:
+			needed_slots += int(ceil(float(overflow) / float(MAX_STACK)))
+	return free_slots >= needed_slots
+
+func add_linh_thach_value(base_amount: int, is_bound: bool = false) -> bool:
+	if base_amount <= 0:
+		return true
+	if not can_fit_linh_thach_value(base_amount, is_bound):
+		return false
+	_refund_linh_thach_change(base_amount, is_bound)
+	_notify_character_ui_refresh()
+	mark_inventory_dirty(false)
+	return true
+
 func exchange_tien_ngoc_to_linh_thach(jade_amount: int) -> Dictionary:
 	if jade_amount <= 0:
 		return {"success": false, "message": "Số lượng Tiên Ngọc phải lớn hơn 0!"}
 	if tien_ngoc < jade_amount:
 		return {"success": false, "message": "Không đủ Tiên Ngọc! Cần %d 💎 (Hiện có: %d 💎)." % [jade_amount, tien_ngoc]}
 	var total_base_lt: int = jade_amount * TIEN_NGOC_TO_LT_RATE
+	if not can_fit_linh_thach_value(total_base_lt, false):
+		return {"success": false, "message": "Túi đồ đã đầy (49/49 ô), hãy chừa trống ít nhất 1 ô trước khi đổi Tiên Ngọc!"}
 	tien_ngoc -= jade_amount
 	_refund_linh_thach_change(total_base_lt, false)
 	_notify_character_ui_refresh()
+	if get_meta("has_authenticated", false):
+		bump_save_revision()
+		save_online_cache()
 	return {
 		"success": true,
 		"jade_spent": jade_amount,
@@ -714,10 +792,14 @@ func spend_linh_thach(amount: int, include_bound: bool = true) -> bool:
 							_refund_linh_thach_change(change, false)
 
 	_notify_character_ui_refresh()
+	if remaining == 0:
+		mark_inventory_dirty(false)
 	return (remaining == 0)
 
 # Hàm tiện ích thêm Linh Thạch vào túi đồ với quy định rõ Khóa hay Không Khóa
 func add_linh_thach(amount: int, quality: String = "Hạ phẩm", is_bound: bool = false) -> bool:
+	if amount <= 0:
+		return false
 	var norm_q = VatPham.clamp_spirit_stone_quality(quality)
 	var item_name = norm_q + " Linh Thạch" + (" (Khóa)" if is_bound else "")
 	return add_item_to_inventory({
@@ -729,21 +811,24 @@ func add_linh_thach(amount: int, quality: String = "Hạ phẩm", is_bound: bool
 		"description": "Linh thạch hàm chứa linh khí trời đất." + (" [Khóa - Không thể giao dịch]" if is_bound else " [Không khóa - Có thể giao dịch]")
 	})
 
-# Định dạng tiền tệ hiển thị (ví dụ: 125430 -> "12 Thượng 54 Trung 30 Hạ")
+# Định dạng tiền tệ hiển thị theo đúng tỷ lệ x10 của STONE_RATES (1 Tiên = 10 Cực = 100 Thượng = 1,000 Trung = 10,000 Hạ)
 func format_currency_breakdown(base_amount: int) -> String:
 	if base_amount <= 0:
 		return "0 Hạ"
 	var res := ""
 	var rem: int = base_amount
 
-	var cuc: int = int(floori(rem / 1000000.0))
-	rem %= 1000000
-	var thuong: int = int(floori(rem / 10000.0))
+	var tien: int = int(floori(rem / 10000.0))
 	rem %= 10000
-	var trung: int = int(floori(rem / 100.0))
+	var cuc: int = int(floori(rem / 1000.0))
+	rem %= 1000
+	var thuong: int = int(floori(rem / 100.0))
 	rem %= 100
+	var trung: int = int(floori(rem / 10.0))
+	rem %= 10
 	var ha: int = rem
 
+	if tien > 0: res += "%d Tiên " % tien
 	if cuc > 0: res += "%d Cực " % cuc
 	if thuong > 0: res += "%d Thượng " % thuong
 	if trung > 0: res += "%d Trung " % trung
@@ -777,10 +862,79 @@ func _notify_character_ui_refresh() -> void:
 const ONLINE_CACHE_FILE: String = "user://online_cache_save.json"
 var current_account_id: String = ""
 var save_revision: int = 0
+var _last_cache_write_ms: int = 0
 
 func bump_save_revision() -> int:
 	save_revision += 1
 	return save_revision
+
+func _safe_dict(val: Variant) -> Dictionary:
+	return (val as Dictionary) if (val is Dictionary) else {}
+
+func _count_equipped_slots_in_dict(data: Dictionary) -> int:
+	var eq: Dictionary = _safe_dict(data.get("equipment", {}))
+	var cnt: int = 0
+	for k in ["phap_bao", "y_phuc", "non_mao", "phu_kien", "giay", "tran_ban", "cong_phap"]:
+		var item_d: Dictionary = _safe_dict(eq.get(k, {}))
+		if not item_d.is_empty():
+			cnt += 1
+	return cnt
+
+func reset_session_state_for_login() -> void:
+	save_revision = 0
+	_last_cache_write_ms = 0
+	player_name = "Đạo Hữu"
+	gender = "Nam"
+	player_hp = 100
+	player_mp = 100
+	player_exp = 0
+	max_exp = 100
+	realm_index = 0
+	sub_layer = 1
+	is_ready_for_tribulation = false
+	selected_class = "Kiếm Tu"
+	active_realm_suppression = ""
+	inventory_slots.clear()
+	inventory_slots.resize(MAX_INVENTORY_SLOTS)
+	equipped_phap_bao.clear()
+	equipped_y_phuc.clear()
+	equipped_non_mao.clear()
+	equipped_phu_kien.clear()
+	equipped_giay.clear()
+	equipped_tran_ban.clear()
+	active_cong_phap = {
+		"type": "Công Pháp",
+		"name": "Hạ phẩm Khí Cảm Quyết",
+		"quality": "Hạ phẩm",
+		"hp_reg": 1,
+		"mp_reg": 2,
+		"exp_reg": 1,
+		"atk_bonus": 2,
+		"stat_label": "+2 ATK | Hồi 1 HP, 2 MP, 1 EXP/s"
+	}
+	perm_pill_data = {
+		"hp": 0, "mp": 0, "atk": 0, "def": 0,
+		"atk_speed": 0.0, "speed": 0.0, "used_by_realm": {}
+	}
+	unlocked_mounts.clear()
+	mount_upgrade_levels.clear()
+	active_mount_id = ""
+	active_companion_pet_id = ""
+	unlocked_outfits.clear()
+	active_outfit_id = ""
+	outfit_dye_index = -1
+	_notify_character_ui_refresh()
+
+func mark_inventory_dirty(immediate: bool = false) -> void:
+	if not get_meta("has_authenticated", false):
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if immediate or (now_ms - _last_cache_write_ms) >= 600:
+		bump_save_revision()
+		save_online_cache()
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("schedule_sync_player_snapshot"):
+		nm.call("schedule_sync_player_snapshot", immediate)
 
 func _get_account_cache_path(acc_id: String = "") -> String:
 	var clean := (acc_id if not acc_id.is_empty() else current_account_id).strip_edges().validate_filename()
@@ -809,7 +963,9 @@ func _write_json_atomic(target_path: String, json_txt: String) -> bool:
 	return true
 
 # Lưu đệm an toàn cục bộ theo từng tài khoản (không ghi đè tiền tệ/ngoại trang chưa sở hữu trên Server)
-func save_online_cache() -> bool:
+func save_online_cache(force: bool = false) -> bool:
+	if not force and (not get_meta("has_authenticated", false) or current_account_id.strip_edges().is_empty()):
+		return false
 	var payload: Dictionary = export_save_data()
 	payload["cached_at_unix"] = int(Time.get_unix_time_from_system())
 	var json_txt: String = JSON.stringify(payload)
@@ -817,6 +973,8 @@ func save_online_cache() -> bool:
 	var acc_path := _get_account_cache_path()
 	if acc_path != ONLINE_CACHE_FILE:
 		_write_json_atomic(acc_path, json_txt)
+	if ok:
+		_last_cache_write_ms = Time.get_ticks_msec()
 	return ok
 
 func load_online_cache(acc_id: String = "") -> Dictionary:
@@ -864,8 +1022,12 @@ func is_snapshot_newer_than(cand: Dictionary, base: Dictionary) -> bool:
 	var b_rev: int = int(base.get("save_revision", 0))
 	if c_rev != b_rev and (c_rev > 0 or b_rev > 0):
 		return c_rev > b_rev
-	var c_st: Dictionary = cand.get("stats", {}) if cand.get("stats") is Dictionary else {}
-	var b_st: Dictionary = base.get("stats", {}) if base.get("stats") is Dictionary else {}
+	var c_eq: int = _count_equipped_slots_in_dict(cand)
+	var b_eq: int = _count_equipped_slots_in_dict(base)
+	if c_eq != b_eq:
+		return c_eq > b_eq
+	var c_st: Dictionary = _safe_dict(cand.get("stats", {}))
+	var b_st: Dictionary = _safe_dict(base.get("stats", {}))
 	var c_exp: int = int(c_st.get("exp", 0))
 	var b_exp: int = int(b_st.get("exp", 0))
 	if c_exp != b_exp:
@@ -958,7 +1120,7 @@ func import_save_data(data: Dictionary) -> void:
 	if not acc_in.is_empty():
 		current_account_id = acc_in
 	save_revision = maxi(save_revision, int(data.get("save_revision", 0)))
-	var st: Dictionary = data.get("stats", {})
+	var st: Dictionary = _safe_dict(data.get("stats", {}))
 	if st.has("name"):
 		player_name = str(st.get("name", "Đạo Hữu"))
 	if st.has("gender"):
@@ -967,13 +1129,13 @@ func import_save_data(data: Dictionary) -> void:
 	player_mp = int(st.get("mp", 100))
 	player_exp = int(st.get("exp", 0))
 	max_exp = int(st.get("max_exp", 100))
-	realm_index = int(st.get("realm_index", 0))
-	sub_layer = int(st.get("sub_layer", 1))
+	realm_index = clampi(int(st.get("realm_index", 0)), 0, REALM_NAMES.size() - 1)
+	sub_layer = clampi(int(st.get("sub_layer", 1)), 1, 9)
 	is_ready_for_tribulation = bool(st.get("is_ready_for_tribulation", false))
 	selected_class = str(st.get("selected_class", "Kiếm Tu"))
 	active_realm_suppression = str(st.get("active_realm_suppression", ""))
 
-	var ar: Dictionary = data.get("arena", {})
+	var ar: Dictionary = _safe_dict(data.get("arena", {}))
 	arena_highest_cleared = int(ar.get("highest_cleared", 0))
 	arena_daily_attempts = int(ar.get("daily_attempts", 3))
 	arena_last_reset_date = str(ar.get("last_reset_date", ""))
@@ -987,26 +1149,32 @@ func import_save_data(data: Dictionary) -> void:
 			pvp_top100_records[str(k)] = ar["pvp_top100_records"][k]
 	load_pvp_top100_shared()
 
-	if data.has("perm_pill_data"):
-		perm_pill_data = data["perm_pill_data"].duplicate(true)
+	if data.has("perm_pill_data") and data["perm_pill_data"] is Dictionary:
+		perm_pill_data = (data["perm_pill_data"] as Dictionary).duplicate(true)
 
 	if data.has("inventory_slots") and data["inventory_slots"] is Array:
 		var saved_slots: Array = data["inventory_slots"]
 		inventory_slots.clear()
 		for it in saved_slots:
-			inventory_slots.append(it.duplicate(true) if it is Dictionary else null)
+			if it is Dictionary and not (it as Dictionary).is_empty():
+				inventory_slots.append(VatPham.normalize_equipment_item(it))
+			else:
+				inventory_slots.append(null)
 		if inventory_slots.size() < MAX_INVENTORY_SLOTS:
 			inventory_slots.resize(MAX_INVENTORY_SLOTS)
 
-	var eq: Dictionary = data.get("equipment", {})
-	equipped_phap_bao = eq.get("phap_bao", {}).duplicate(true)
-	equipped_y_phuc = eq.get("y_phuc", {}).duplicate(true)
-	equipped_non_mao = eq.get("non_mao", {}).duplicate(true)
-	equipped_phu_kien = eq.get("phu_kien", {}).duplicate(true)
-	equipped_giay = eq.get("giay", {}).duplicate(true)
-	equipped_tran_ban = eq.get("tran_ban", {}).duplicate(true)
-	if eq.has("cong_phap") and not eq["cong_phap"].is_empty():
-		active_cong_phap = eq["cong_phap"].duplicate(true)
+	var eq: Dictionary = _safe_dict(data.get("equipment", {}))
+	equipped_phap_bao = VatPham.normalize_equipment_item(_safe_dict(eq.get("phap_bao", {})))
+	equipped_y_phuc = VatPham.normalize_equipment_item(_safe_dict(eq.get("y_phuc", {})))
+	equipped_non_mao = VatPham.normalize_equipment_item(_safe_dict(eq.get("non_mao", {})))
+	equipped_phu_kien = VatPham.normalize_equipment_item(_safe_dict(eq.get("phu_kien", {})))
+	equipped_giay = VatPham.normalize_equipment_item(_safe_dict(eq.get("giay", {})))
+	equipped_tran_ban = VatPham.normalize_equipment_item(_safe_dict(eq.get("tran_ban", {})))
+	var cp_in: Dictionary = _safe_dict(eq.get("cong_phap", {}))
+	if not cp_in.is_empty():
+		active_cong_phap = cp_in.duplicate(true)
+	elif eq.has("cong_phap"):
+		active_cong_phap = {}
 
 	if data.has("bounty_state") and data["bounty_state"] is Dictionary:
 		set_meta("bounty_state", (data["bounty_state"] as Dictionary).duplicate(true))

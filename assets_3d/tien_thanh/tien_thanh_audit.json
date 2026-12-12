@@ -1,0 +1,90 @@
+{
+  "terrain": {
+    "file": "tien_thanh_terrain.glb",
+    "tris": 24642,
+    "flipped_normals": 0,
+    "min_y_godot": -3.45,
+    "max_y_godot": 6.5,
+    "size_kb": 8671.9
+  },
+  "wall": {
+    "file": "tien_thanh_wall.glb",
+    "tris": 2952,
+    "flipped_normals": 0,
+    "min_y_godot": -1.2,
+    "max_y_godot": 12.52,
+    "size_kb": 699.9
+  },
+  "wall_col": {
+    "file": "tien_thanh_wall_col.glb",
+    "tris": 696,
+    "flipped_normals": 0,
+    "min_y_godot": -1.2,
+    "max_y_godot": 6.6,
+    "size_kb": 48.6
+  },
+  "grand_stairs": {
+    "file": "tien_thanh_grand_stairs.glb",
+    "tris": 444,
+    "flipped_normals": 0,
+    "min_y_godot": -0.6,
+    "max_y_godot": 8.05,
+    "size_kb": 387.1
+  },
+  "grand_stairs_col": {
+    "file": "tien_thanh_grand_stairs_col.glb",
+    "tris": 12,
+    "flipped_normals": 0,
+    "min_y_godot": -0.5,
+    "max_y_godot": 6.5,
+    "size_kb": 1.8
+  },
+  "water": {
+    "file": "tien_thanh_water.glb",
+    "tris": 3392,
+    "flipped_normals": 0,
+    "min_y_godot": -1.2,
+    "max_y_godot": -1.2,
+    "size_kb": 104.6
+  },
+  "fairy_ancient_tree": {
+    "file": "fairy_ancient_tree.glb",
+    "tris": 2350,
+    "flipped_normals": 0,
+    "min_y_godot": -0.144,
+    "max_y_godot": 8.692,
+    "size_kb": 1141.4
+  },
+  "ornamental_pine": {
+    "file": "ornamental_pine.glb",
+    "tris": 1112,
+    "flipped_normals": 0,
+    "min_y_godot": -0.043,
+    "max_y_godot": 5.694,
+    "size_kb": 561.7
+  },
+  "scenic_pavilion": {
+    "file": "scenic_pavilion.glb",
+    "tris": 276,
+    "flipped_normals": 0,
+    "min_y_godot": 0.0,
+    "max_y_godot": 7.65,
+    "size_kb": 515.8
+  },
+  "stone_lantern": {
+    "file": "stone_lantern.glb",
+    "tris": 100,
+    "flipped_normals": 0,
+    "min_y_godot": 0.0,
+    "max_y_godot": 2.48,
+    "size_kb": 361.4
+  },
+  "lotus_pond_cluster": {
+    "file": "lotus_pond_cluster.glb",
+    "tris": 51,
+    "flipped_normals": 0,
+    "min_y_godot": 0.02,
+    "max_y_godot": 0.28,
+    "size_kb": 6.2
+  }
+}

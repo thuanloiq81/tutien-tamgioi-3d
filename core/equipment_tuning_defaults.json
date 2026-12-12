@@ -1,0 +1,12 @@
+{
+	"color_strength": 0.78,
+	"fresnel_rim": 0.06,
+	"global_scale": 1.0,
+	"hide_hair_under_heavy_helm": true,
+	"hide_under_giay": true,
+	"hide_under_y_phuc": true,
+	"per_piece": {},
+	"phap_bao_scale": 1.0,
+	"strap_darken": 0.62,
+	"trim_contrast": 1.0
+}

@@ -11,18 +11,16 @@ const MODEL_PATHS: Dictionary = {
 	"Linh Đan": "res://assets_3d/items/dan_duoc.glb",
 	"Khoáng Thạch": "res://assets_3d/items/khoang_thach.glb",
 	"Thảo Dược": "res://assets_3d/items/thao_duoc.glb",
-	"Pháp Bảo": "res://assets_3d/items/bao_kiem.glb",
+	"Pháp Bảo": "res://assets_3d/thanh_van_kiem.glb",
 	"Phụ Kiện": "res://assets_3d/items/ngoc_boi.glb",
 	"Trận Bàn": "res://assets_3d/items/tran_ban.glb",
 	"Công Pháp": "res://assets_3d/items/ngoc_gian.glb",
 	"Tâm Pháp": "res://assets_3d/items/ngoc_gian.glb",
 	"Nguyên Liệu Boss": "res://assets_3d/items/noi_dan_boss.glb",
 	"Tinh Huyết Boss": "res://assets_3d/items/tinh_huyet_boss.glb",
-	"Y Phục": "res://assets_3d/items/dao_bao.glb",
-	"Nón Mão": "res://assets_3d/items/non_mao.glb",
-	"Giày": "res://assets_3d/items/giay_ngoa.glb",
-	"Hộ Phù": "res://assets_3d/items/ho_phu.glb",
-	"Nhẫn Trữ Vật": "res://assets_3d/items/nhan_tru_vat.glb",
+	"Y Phục": "res://assets_3d/equipment/y_phuc_giap_nang_nam.glb",
+	"Nón Mão": "res://assets_3d/equipment/non_mao_giap_nang_nam.glb",
+	"Giày": "res://assets_3d/equipment/giay_giap_nang_nam.glb",
 }
 
 const DEFAULT_MODEL_PATH: String = "res://assets_3d/items/ruong_bau.glb"
@@ -48,12 +46,13 @@ var _pop_peak_y: float = 1.4
 var _is_picking_up: bool = false
 var _pickup_elapsed: float = 0.0
 var _pickup_start: Vector3 = Vector3.ZERO
+var _pickup_retry_cd: float = 0.0
 
 static func spawn_drop(parent_node: Node, origin_pos: Vector3, data: Dictionary, player_ref: Node3D = null, drop_index: int = 0) -> LootDrop3D:
 	if not is_instance_valid(parent_node):
 		return null
 	var drop := LootDrop3D.new()
-	drop.item_data = data.duplicate(true)
+	drop.item_data = VatPham.normalize_equipment_item(data)
 	drop.owner_player = player_ref
 	var angle: float = randf() * TAU + float(drop_index) * 1.15
 	var dist: float = randf_range(0.85, 2.15)
@@ -81,7 +80,49 @@ func _get_quality_tier_index() -> int:
 		_: return 0
 
 func _get_model_path() -> String:
+	var item_type: String = str(item_data.get("type", ""))
+	if item_type in VatPham.WORN_EQUIP_SLOTS:
+		var vis := VatPham.resolve_equipment_visual(item_data)
+		var p := str(vis.get("glb_path", ""))
+		if not p.is_empty():
+			return p
 	return "res://assets_3d/items/%s.glb" % VatPham.resolve_item_asset_id(item_data)
+
+func _compute_local_aabb(node: Node, root_xform_inv: Transform3D) -> AABB:
+	var combined := AABB()
+	var has_any := false
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is MeshInstance3D:
+			var mi := cur as MeshInstance3D
+			if mi.mesh:
+				var m_aabb := mi.mesh.get_aabb()
+				var rel_xf := root_xform_inv * mi.transform
+				var p_node := mi.get_parent()
+				while is_instance_valid(p_node) and p_node != node and p_node is Node3D:
+					rel_xf = (p_node as Node3D).transform * rel_xf
+					p_node = p_node.get_parent()
+				var corners: Array[Vector3] = [
+					m_aabb.position,
+					m_aabb.position + Vector3(m_aabb.size.x, 0, 0),
+					m_aabb.position + Vector3(0, m_aabb.size.y, 0),
+					m_aabb.position + Vector3(0, 0, m_aabb.size.z),
+					m_aabb.position + Vector3(m_aabb.size.x, m_aabb.size.y, 0),
+					m_aabb.position + Vector3(m_aabb.size.x, 0, m_aabb.size.z),
+					m_aabb.position + Vector3(0, m_aabb.size.y, m_aabb.size.z),
+					m_aabb.position + m_aabb.size,
+				]
+				for c_pt in corners:
+					var tp := rel_xf * c_pt
+					if not has_any:
+						combined = AABB(tp, Vector3.ZERO)
+						has_any = true
+					else:
+						combined = combined.expand(tp)
+		for ch in cur.get_children():
+			stack.append(ch)
+	return combined
 
 func _get_quality_color() -> Color:
 	var q: String = str(item_data.get("quality", "Hạ phẩm"))
@@ -102,6 +143,10 @@ func _build_visuals() -> void:
 	_model_pivot.name = "ModelPivot"
 	add_child(_model_pivot)
 
+	var item_type: String = str(item_data.get("type", ""))
+	var is_worn_slot: bool = (item_type in VatPham.WORN_EQUIP_SLOTS)
+	var vis_info: Dictionary = VatPham.resolve_equipment_visual(item_data) if is_worn_slot else {}
+
 	var path: String = _get_model_path()
 	var loaded: Node3D = null
 	if ResourceLoader.exists(path):
@@ -110,25 +155,33 @@ func _build_visuals() -> void:
 			var inst = res.instantiate()
 			if inst is Node3D:
 				loaded = inst
+	if loaded == null and ResourceLoader.exists(DEFAULT_MODEL_PATH):
+		var fb_res = load(DEFAULT_MODEL_PATH)
+		if fb_res is PackedScene:
+			loaded = fb_res.instantiate() as Node3D
+
 	var tier_idx: int = _get_quality_tier_index()
 	if loaded:
-		# Giảm 50% kích thước vật phẩm rơi ra đất cho cân đối với nhân vật
-		var sc: float = 0.35 + float(tier_idx) * 0.019
-		loaded.scale = Vector3.ONE * sc
-		_model_pivot.add_child(loaded)
-	else:
-		# Fallback crystal mesh if .glb not imported yet
-		var fb := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.4, 0.4, 0.4)
-		fb.mesh = box
-		var fmat := StandardMaterial3D.new()
-		fmat.albedo_color = q_col
-		fmat.emission_enabled = true
-		fmat.emission = q_col
-		fmat.emission_energy_multiplier = 1.6
-		fb.material_override = fmat
-		_model_pivot.add_child(fb)
+		if is_worn_slot and not vis_info.is_empty():
+			# Áp dụng đúng hệ phối màu 3 tầng chuẩn (RGB Mask / Named Material + Phẩm chất + Cường hóa)
+			var drop_prof := EquipmentColorSystem.resolve_color_profile(item_data)
+			EquipmentVisual3D.apply_variant_material(loaded, drop_prof)
+			var aabb := _compute_local_aabb(loaded, Transform3D.IDENTITY)
+			var max_dim: float = maxf(0.10, maxf(aabb.size.x, maxf(aabb.size.y, aabb.size.z)))
+			var target_span: float = (0.58 if item_type == "Pháp Bảo" else (0.54 if item_type == "Y Phục" else 0.42)) + float(tier_idx) * 0.015
+			var sc: float = target_span / max_dim
+			var drop_wrap := Node3D.new()
+			drop_wrap.name = "CenteredDropWrap"
+			loaded.scale = Vector3.ONE * sc
+			loaded.position = -aabb.get_center() * sc + Vector3(0.0, target_span * 0.45, 0.0)
+			if item_type == "Pháp Bảo":
+				drop_wrap.rotation_degrees = Vector3(0.0, 0.0, 32.0)
+			drop_wrap.add_child(loaded)
+			_model_pivot.add_child(drop_wrap)
+		else:
+			var sc2: float = 0.35 + float(tier_idx) * 0.019
+			loaded.scale = Vector3.ONE * sc2
+			_model_pivot.add_child(loaded)
 
 	# Cột sáng phẩm chất (cân đối với kích thước vật phẩm đã giảm 50%)
 	var beam_h: float = 1.25 + float(tier_idx) * 0.16
@@ -242,6 +295,10 @@ func _process(delta: float) -> void:
 		if is_instance_valid(ring_node):
 			ring_node.rotate_y(delta * (2.6 if ai == 0 else -2.2))
 
+	if _pickup_retry_cd > 0.0:
+		_pickup_retry_cd = maxf(0.0, _pickup_retry_cd - delta)
+		return
+
 	var p: Node3D = _resolve_player()
 	if is_instance_valid(p):
 		var radius: float = AUTO_BATTLE_PICKUP_RADIUS if (p.get("auto_battle_enabled") == true) else PICKUP_RADIUS
@@ -261,24 +318,48 @@ func _resolve_player() -> Node3D:
 	return null
 
 func _finish_pickup(p: Node3D) -> void:
+	var added: bool = false
 	if is_instance_valid(p) and p.has_method("collect_item"):
-		p.call("collect_item", item_data)
+		added = bool(p.call("collect_item", item_data))
 	else:
 		var scene := get_tree().current_scene
-		var added := false
 		if scene:
 			var ui = scene.get_node_or_null("CharacterUI")
 			if ui and ui.has_method("add_item"):
-				ui.call("add_item", item_data)
-				added = true
+				added = bool(ui.call("add_item", item_data))
 		if not added:
-			Global.add_item_to_inventory(item_data)
+			added = bool(Global.add_item_to_inventory(item_data))
+
+	var nm: String = str(item_data.get("name", "Vật Phẩm"))
+	if not added:
+		# Bảo vệ chống mất đồ khi túi đầy 49/49: gửi sang Kho Chờ Đấu Giá nếu có, ngược lại giữ nguyên vật phẩm trên đất
+		var am := get_node_or_null("/root/AuctionManager")
+		if am and am.has_method("_queue_pending_item") and not Global.player_name.is_empty():
+			am.call("_queue_pending_item", Global.player_name, item_data)
+			am.call("save_auction_data")
+			if is_instance_valid(p) and p.has_method("show_floating_text"):
+				p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), "📦 Túi đầy — Đã gửi [%s] vào Kho Chờ Đấu Giá!" % nm, Color(1.0, 0.85, 0.35))
+			GameSFX.play("coin", -4.0)
+			queue_free()
+			return
+		_is_picking_up = false
+		_pickup_retry_cd = 2.0
+		global_position = _pickup_start
+		scale = Vector3.ONE
+		if is_instance_valid(p) and p.has_method("show_floating_text"):
+			p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), "⚠ Túi đầy (49/49) — Không thể nhặt [%s]!" % nm, Color(1.0, 0.42, 0.32))
+		return
 
 	if is_instance_valid(p) and p.has_method("show_floating_text"):
 		var qty: int = maxi(1, int(item_data.get("count", item_data.get("quantity", 1))))
-		var nm: String = str(item_data.get("name", "Vật Phẩm"))
 		var txt: String = ("+%d %s" % [qty, nm]) if qty > 1 else ("+1 " + nm)
 		p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), txt, _get_quality_color())
+
+	var itype: String = str(item_data.get("type", ""))
+	if is_instance_valid(p) and p.has_method("save_data_to_global"):
+		var is_rare_drop: bool = (itype in VatPham.WORN_EQUIP_SLOTS) or (itype in ["Công Pháp", "Trận Bàn", "Nguyên Liệu Boss", "Tinh Huyết Boss"])
+		if is_rare_drop:
+			p.call("save_data_to_global", true)
 
 	GameSFX.play("coin", -3.0)
 	queue_free()

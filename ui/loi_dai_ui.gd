@@ -282,9 +282,18 @@ func _render_pvp_list(mgr: LoiDaiManager) -> void:
 	bar_hbox.add_theme_constant_override("separation", 10)
 	top100_bar.add_child(bar_hbox)
 
+	var r100: Dictionary = Global.get_top100_rank_reward(100)
+	var r50: Dictionary = Global.get_top100_rank_reward(50)
+	var r10: Dictionary = Global.get_top100_rank_reward(10)
+	var r1: Dictionary = Global.get_top100_rank_reward(1)
 	var tier_summary := Label.new()
 	tier_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tier_summary.text = "📈 Thưởng Linh Thạch Tăng Dần Top 100:\n#100: +163 LT -> #50: +3,491 LT -> #10: +11,472 LT -> #1: +13,769 LT (Lộc ngày x1.5)"
+	tier_summary.text = "📈 Thưởng Linh Thạch Tăng Dần Top 100 (Lộc ngày x1.5):\n#100: +%d %s -> #50: +%d %s -> #10: +%d %s -> #1: +%d %s" % [
+		int(r100["match_stones"]), str(r100["quality"]),
+		int(r50["match_stones"]), str(r50["quality"]),
+		int(r10["match_stones"]), str(r10["quality"]),
+		int(r1["match_stones"]), str(r1["quality"])
+	]
 	tier_summary.add_theme_font_size_override("font_size", 11)
 	tier_summary.modulate = Color(1.0, 0.90, 0.45)
 	bar_hbox.add_child(tier_summary)

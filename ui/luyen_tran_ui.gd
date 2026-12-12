@@ -9,7 +9,11 @@ extends CanvasLayer
 
 var is_crafting: bool = false
 var selected_recipe_idx: int = -1
+var selected_tier_idx: int = 0
 var recipe_buttons: Array[Button] = []
+var tier_option: OptionButton = null
+var stat_preview_panel: PanelContainer = null
+var stat_preview_label: Label = null
 var status_label: Label = null
 
 func _ready() -> void:
@@ -27,7 +31,7 @@ func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 
 func apply_ancient_ui_styling() -> void:
 	if not panel: return
-	UITheme.apply_ancient_window(panel, Vector2(700, 460))
+	UITheme.apply_ancient_window(panel, Vector2(720, 540))
 	UITheme.ensure_modal_backdrop(self, panel)
 
 	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
@@ -50,7 +54,10 @@ func apply_ancient_ui_styling() -> void:
 	btn_close.offset_right = -12.0
 	btn_close.offset_top = 10.0
 	btn_close.offset_bottom = 10.0 + c_sz.y
-	btn_close.pressed.connect(func(): panel.visible = false)
+	btn_close.pressed.connect(func():
+		if not is_crafting:
+			panel.visible = false
+	)
 
 func setup_recipe_selector_ui() -> void:
 	var box := panel.get_node_or_null("RecipeBox") as VBoxContainer
@@ -102,10 +109,63 @@ func setup_recipe_selector_ui() -> void:
 		grid.add_child(btn)
 		recipe_buttons.append(btn)
 
+	var tier_hb := HBoxContainer.new()
+	tier_hb.name = "TierSelectorBox"
+	tier_hb.position = Vector2(22, 186)
+	tier_hb.size = Vector2(362, 32)
+	tier_hb.add_theme_constant_override("separation", 8)
+	panel.add_child(tier_hb)
+
+	var tier_lbl := Label.new()
+	tier_lbl.text = "Chọn bậc luyện:"
+	tier_lbl.add_theme_font_size_override("font_size", 11)
+	tier_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	tier_hb.add_child(tier_lbl)
+
+	tier_option = OptionButton.new()
+	tier_option.name = "TierOption"
+	tier_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tier_option.custom_minimum_size = Vector2(220, 30)
+	tier_option.focus_mode = Control.FOCUS_NONE
+	tier_option.add_theme_font_size_override("font_size", 11)
+	for q_name in Global.QUALITY_TIERS:
+		tier_option.add_item(q_name)
+	tier_option.selected = selected_tier_idx
+	tier_option.item_selected.connect(func(idx: int):
+		if is_crafting:
+			tier_option.selected = selected_tier_idx
+			return
+		selected_tier_idx = clampi(idx, 0, Global.QUALITY_TIERS.size() - 1)
+		GameSFX.play("equip", -7.0)
+		refresh_recipe_ui()
+	)
+	tier_hb.add_child(tier_option)
+
+	stat_preview_panel = PanelContainer.new()
+	stat_preview_panel.name = "StatPreviewPanel"
+	stat_preview_panel.position = Vector2(22, 224)
+	stat_preview_panel.size = Vector2(362, 168)
+	stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_ANTIQUE, 1))
+	panel.add_child(stat_preview_panel)
+
+	var preview_scroll := ScrollContainer.new()
+	preview_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stat_preview_panel.add_child(preview_scroll)
+
+	stat_preview_label = Label.new()
+	stat_preview_label.name = "StatPreviewLabel"
+	stat_preview_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stat_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stat_preview_label.add_theme_font_size_override("font_size", 11)
+	stat_preview_label.add_theme_color_override("font_color", Color(0.90, 0.96, 1.0))
+	preview_scroll.add_child(stat_preview_label)
+
 	if btn_luyen_tran:
-		btn_luyen_tran.position = Vector2(22, 258)
-		btn_luyen_tran.custom_minimum_size = Vector2(354, 52)
-		btn_luyen_tran.size = Vector2(354, 52)
+		btn_luyen_tran.position = Vector2(22, 400)
+		btn_luyen_tran.custom_minimum_size = Vector2(362, 52)
+		btn_luyen_tran.size = Vector2(362, 52)
 		btn_luyen_tran.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn_luyen_tran.add_theme_font_size_override("font_size", 12)
 		_apply_gold_button_style(btn_luyen_tran, true)
@@ -115,11 +175,12 @@ func setup_recipe_selector_ui() -> void:
 		status_label = Label.new()
 		status_label.name = "StatusLabel"
 		panel.add_child(status_label)
-	status_label.position = Vector2(22, 322)
-	status_label.custom_minimum_size = Vector2(354, 70)
+	status_label.position = Vector2(22, 458)
+	status_label.custom_minimum_size = Vector2(362, 66)
+	status_label.size = Vector2(362, 66)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.add_theme_font_size_override("font_size", 11)
-	status_label.text = "Sẵn sàng khắc họa trận văn linh lực..."
+	status_label.text = "Chọn trận đồ & cấp bậc muốn khắc họa..."
 	status_label.modulate = Color(0.45, 0.9, 1.0)
 
 func setup_animation_frame() -> void:
@@ -129,7 +190,7 @@ func setup_animation_frame() -> void:
 		anim_frame.name = "AnimFrame"
 		panel.add_child(anim_frame)
 	anim_frame.position = Vector2(400, 52)
-	anim_frame.size = Vector2(276, 380)
+	anim_frame.size = Vector2(298, 466)
 	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.17, 0.94), 2, 8, 6))
 
 	if anim_sprite:
@@ -166,51 +227,100 @@ func _has_space_after_consume(ui: Node, slots_to_consume: Array[int]) -> bool:
 			return true
 	return false
 
-func _scan_materials(ui: Node) -> Dictionary:
+func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
+	var t_idx: int = clampi(target_tier, 0, Global.QUALITY_TIERS.size() - 1)
+	var target_qual: String = Global.QUALITY_TIERS[t_idx]
+	var needs_boss: bool = (t_idx >= Global.IMMORTAL_TIER_INDEX)
+	# Linh Thạch có tối đa bậc Tiên phẩm -> từ Tiên phẩm trở lên dùng Linh Thạch Tiên phẩm + NL Boss đúng bậc chọn!
+	var req_stone_qual: String = VatPham.clamp_spirit_stone_quality(target_qual)
 	var res := {
-		"mortal_idx": -1, "immortal_idx": -1, "boss_idx": -1,
-		"mortal_count": 0, "immortal_count": 0, "boss_count": 0,
-		"preview_immortal_qual": "", "preview_mortal_qual": ""
+		"tier_idx": t_idx,
+		"quality": target_qual,
+		"req_stone_qual": req_stone_qual,
+		"needs_boss": needs_boss,
+		"stone_idx": -1,
+		"stone_count": 0,
+		"boss_idx": -1,
+		"boss_count": 0,
+		"can_craft": false,
+		"missing_reasons": [] as Array[String]
 	}
 	if not ui:
+		res["missing_reasons"].append("Không tìm thấy túi đồ")
 		return res
-		
-	var best_mortal_tier := -1
-	var best_immortal_tier := -1
-	var best_boss_tier := -1
-	
+
 	for i in range(ui.inventory_slots.size()):
 		var item = ui.inventory_slots[i]
 		if item == null:
 			continue
-		var item_type: String = item.get("type", "")
-		var qty: int = max(1, int(item.get("count", 1)))
+		var item_type: String = str(item.get("type", ""))
+		var qty: int = maxi(1, int(item.get("count", 1)))
 		var norm_q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
-		
-		if item_type == "Linh Thạch":
-			var t_idx: int = Global.QUALITY_TIERS.find(norm_q)
-			if t_idx >= Global.IMMORTAL_TIER_INDEX:
-				res["immortal_count"] += qty
-				if t_idx > best_immortal_tier:
-					best_immortal_tier = t_idx
-					res["immortal_idx"] = i
-			else:
-				res["mortal_count"] += qty
-				if t_idx > best_mortal_tier:
-					best_mortal_tier = t_idx
-					res["mortal_idx"] = i
-		elif item_type == "Nguyên Liệu Boss":
+		if item_type == "Linh Thạch" and norm_q == req_stone_qual:
+			res["stone_count"] += qty
+			if res["stone_idx"] == -1:
+				res["stone_idx"] = i
+		elif needs_boss and item_type == "Nguyên Liệu Boss" and norm_q == target_qual:
 			res["boss_count"] += qty
-			var b_idx: int = max(Global.IMMORTAL_TIER_INDEX, Global.QUALITY_TIERS.find(norm_q))
-			if b_idx > best_boss_tier:
-				best_boss_tier = b_idx
+			if res["boss_idx"] == -1:
 				res["boss_idx"] = i
-				
-	if best_immortal_tier >= Global.IMMORTAL_TIER_INDEX and best_boss_tier >= Global.IMMORTAL_TIER_INDEX:
-		res["preview_immortal_qual"] = Global.QUALITY_TIERS[max(best_immortal_tier, best_boss_tier)]
-	if best_mortal_tier >= 0:
-		res["preview_mortal_qual"] = Global.QUALITY_TIERS[best_mortal_tier]
+
+	if res["stone_idx"] == -1:
+		res["missing_reasons"].append("1 Linh Thạch [%s] (hiện có: 0)" % req_stone_qual)
+	if needs_boss and res["boss_idx"] == -1:
+		res["missing_reasons"].append("1 Nguyên Liệu Boss [%s] (hiện có: 0)" % target_qual)
+	res["can_craft"] = (res["missing_reasons"] as Array).is_empty()
 	return res
+
+func _build_tran_stat_preview_text(target_qual: String, scan: Dictionary) -> String:
+	var success_pct: int = int(round(Global.get_craft_success_rate(target_qual, "tran") * 100.0))
+	var max_dur: int = VatPham.get_max_durability_for_quality(target_qual)
+	var tran_ban_subtypes: Array = Global.EQUIP_SUBTYPES_DB["Trận Bàn"]
+	var lines: Array[String] = []
+	lines.append("✦ Chỉ Số Trận Bàn [%s] (TL: %d%% · Bền: %d)" % [target_qual, success_pct, max_dur])
+	if selected_recipe_idx >= 0 and selected_recipe_idx < tran_ban_subtypes.size():
+		var sub: Dictionary = tran_ban_subtypes[selected_recipe_idx]
+		var sample: Dictionary = VatPham.create_equipment("Trận Bàn", target_qual, sub)
+		lines.append("• Trận Bàn: %s" % str(sample.get("name", "")))
+		lines.append("• Hiệu ứng gốc: %s" % str(sample.get("stat_label", "")))
+		if Global.selected_class == "Trận Pháp":
+			lines.append("• Nội tại Đạo Thể: +30% chỉ số Trận Bàn & 20% nhảy bậc!")
+	else:
+		lines.append("• Ngẫu nhiên 1 trong 8 Trận Bàn bậc %s:" % target_qual)
+		for sub in tran_ban_subtypes:
+			var sample: Dictionary = VatPham.create_equipment("Trận Bàn", target_qual, sub)
+			var st_key: String = str(sub["stat"])
+			lines.append("  - %s: %s" % [str(sub["sub_name"]), VatPham.format_stat_piece(st_key, float(sample.get(st_key, 0.0)))])
+	lines.append("──────────────────────────")
+	var req_sq: String = str(scan["req_stone_qual"])
+	if bool(scan["needs_boss"]):
+		lines.append("Cần: 1 Linh Thạch [%s] (Có: %d) + 1 NL Boss [%s] (Có: %d)" % [
+			req_sq, int(scan["stone_count"]), target_qual, int(scan["boss_count"])
+		])
+	else:
+		lines.append("Cần: 1 Linh Thạch [%s] (Hiện có: %d)" % [req_sq, int(scan["stone_count"])])
+	var missing: Array = scan["missing_reasons"]
+	if missing.is_empty():
+		lines.append("✓ Đủ tài nguyên bậc [%s] — Sẵn sàng khắc trận!" % target_qual)
+	else:
+		lines.append("❌ Thiếu: " + ", ".join(missing))
+	var ready_tiers: Array[String] = scan.get("ready_tiers", [])
+	if not ready_tiers.is_empty():
+		lines.append("📦 Bậc đang đủ NL trong túi: " + ", ".join(ready_tiers))
+	return "\n".join(lines)
+
+func _refresh_tier_option_labels(ui: Node) -> Array[String]:
+	var ready_tiers: Array[String] = []
+	for ti in range(Global.QUALITY_TIERS.size()):
+		var q_name: String = Global.QUALITY_TIERS[ti]
+		var s := _scan_materials_for_tier(ui, ti)
+		var ok: bool = bool(s.get("can_craft", false))
+		if ok:
+			ready_tiers.append(q_name)
+		if is_instance_valid(tier_option) and ti < tier_option.item_count:
+			var tag: String = "  ✓ (Có %d)" % int(s.get("stone_count", 0)) if ok else "  (Thiếu)"
+			tier_option.set_item_text(ti, q_name + tag)
+	return ready_tiers
 
 func _select_recipe(idx: int) -> void:
 	if is_crafting:
@@ -227,27 +337,34 @@ func refresh_recipe_ui() -> void:
 		var mapped_idx := i - 1
 		recipe_buttons[i].modulate = Color(1.0, 0.85, 0.25) if mapped_idx == selected_recipe_idx else Color.WHITE
 
+	if is_instance_valid(tier_option) and tier_option.selected != selected_tier_idx:
+		tier_option.selected = selected_tier_idx
+
 	var scene := get_tree().current_scene
 	var ui = scene.get_node_or_null("CharacterUI") if scene else null
-	var scan := _scan_materials(ui)
-	var mortal_cnt: int = scan["mortal_count"]
-	var immortal_cnt: int = scan["immortal_count"]
-	var boss_cnt: int = scan["boss_count"]
-	var preview_qual: String = scan["preview_immortal_qual"]
-	
+	var ready_tiers: Array[String] = _refresh_tier_option_labels(ui)
+	var scan := _scan_materials_for_tier(ui, selected_tier_idx)
+	scan["ready_tiers"] = ready_tiers
 	var tran_ban_subtypes: Array = Global.EQUIP_SUBTYPES_DB["Trận Bàn"]
-	var target_name = "Trận Bàn" if selected_recipe_idx == -1 else tran_ban_subtypes[selected_recipe_idx]["sub_name"]
-	var target_qual: String = preview_qual if (immortal_cnt > 0 and boss_cnt > 0) else scan["preview_mortal_qual"]
+	var target_name: String = "Trận Bàn" if selected_recipe_idx == -1 else tran_ban_subtypes[selected_recipe_idx]["sub_name"]
+	var target_qual: String = str(scan["quality"])
 	var success_pct: int = int(round(Global.get_craft_success_rate(target_qual, "tran") * 100.0))
 
-	if immortal_cnt > 0 and boss_cnt > 0:
-		btn_luyen_tran.text = "Luyện %s [%s] — TL: %d%%\n(Tiên Thạch: %d + NL Boss: %d)" % [target_name, preview_qual, success_pct, immortal_cnt, boss_cnt]
-	elif mortal_cnt > 0:
-		btn_luyen_tran.text = "Luyện %s [%s] — TL: %d%%\n(Linh Thạch: %d | Tiên Thạch: %d, NL Boss: %d)" % [target_name, scan["preview_mortal_qual"], success_pct, mortal_cnt, immortal_cnt, boss_cnt]
-	elif immortal_cnt > 0 and boss_cnt == 0:
-		btn_luyen_tran.text = "Thiếu NL Boss cho %s Tiên Phẩm+\n(Tiên Thạch hiện có: %d)" % [target_name, immortal_cnt]
+	if is_instance_valid(stat_preview_label):
+		stat_preview_label.text = _build_tran_stat_preview_text(target_qual, scan)
+		stat_preview_label.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0) if bool(scan["can_craft"]) else Color(1.0, 0.78, 0.65))
+	if is_instance_valid(stat_preview_panel):
+		stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(Global.get_quality_color(target_qual) if bool(scan["can_craft"]) else Color(0.95, 0.35, 0.32), 1))
+
+	if bool(scan["can_craft"]):
+		btn_luyen_tran.text = "🌀 Luyện %s [%s] — TL: %d%%\n(Linh Thạch: %d%s)" % [
+			target_name, target_qual, success_pct, int(scan["stone_count"]),
+			(" + NL Boss: %d" % int(scan["boss_count"])) if bool(scan["needs_boss"]) else ""
+		]
+		UITheme.apply_gold_button(btn_luyen_tran, true, Global.get_quality_color(target_qual))
 	else:
-		btn_luyen_tran.text = "Luyện %s (Linh Thạch: 0)" % target_name
+		btn_luyen_tran.text = "❌ Thiếu Nguyên Liệu Bậc [%s]\n(Nhấn để xem tài nguyên còn thiếu)" % target_qual
+		UITheme.apply_gold_button(btn_luyen_tran, false, Color(0.95, 0.40, 0.35))
 
 func _input(event: InputEvent) -> void:
 	if Global.is_hotkey_blocked():
@@ -261,7 +378,8 @@ func _input(event: InputEvent) -> void:
 				refresh_recipe_ui()
 			get_viewport().set_input_as_handled()
 		elif panel.visible and event.keycode == KEY_ESCAPE:
-			panel.visible = false
+			if not is_crafting:
+				panel.visible = false
 			get_viewport().set_input_as_handled()
 
 func _on_luyen_tran_pressed() -> void:
@@ -273,25 +391,19 @@ func _on_luyen_tran_pressed() -> void:
 	if not ui:
 		return
 	
-	var pre_scan := _scan_materials(ui)
-	var can_craft_immortal: bool = pre_scan["immortal_idx"] != -1 and pre_scan["boss_idx"] != -1
-	var can_craft_mortal: bool = pre_scan["mortal_idx"] != -1
-	
-	if not can_craft_immortal and not can_craft_mortal:
+	var pre_scan := _scan_materials_for_tier(ui, selected_tier_idx)
+	if not bool(pre_scan["can_craft"]):
 		GameSFX.play("slam", -6.0)
 		if status_label:
-			if pre_scan["immortal_idx"] != -1 and pre_scan["boss_idx"] == -1:
-				status_label.text = "Cần thêm Nguyên Liệu Boss để luyện Trận Bàn từ bậc Tiên Phẩm trở lên!"
-			else:
-				status_label.text = "Không đủ Linh Thạch trong kho để luyện trận!"
+			var miss_str: String = ", ".join(pre_scan["missing_reasons"])
+			status_label.text = "❌ Không thể luyện trận bậc [%s]! Còn thiếu: %s" % [str(pre_scan["quality"]), miss_str]
 			status_label.modulate = Color(1.0, 0.35, 0.35)
+		refresh_recipe_ui()
 		return
 
-	var pre_slots: Array[int] = []
-	if can_craft_immortal:
-		pre_slots = [int(pre_scan["immortal_idx"]), int(pre_scan["boss_idx"])]
-	else:
-		pre_slots = [int(pre_scan["mortal_idx"])]
+	var pre_slots: Array[int] = [int(pre_scan["stone_idx"])]
+	if bool(pre_scan["needs_boss"]):
+		pre_slots.append(int(pre_scan["boss_idx"]))
 
 	if not _has_space_after_consume(ui, pre_slots):
 		GameSFX.play("slam", -6.0)
@@ -302,11 +414,12 @@ func _on_luyen_tran_pressed() -> void:
 		
 	is_crafting = true
 	btn_luyen_tran.disabled = true
+	if is_instance_valid(tier_option): tier_option.disabled = true
 	for b in recipe_buttons:
 		if b: b.disabled = true
 	GameSFX.play("rune", -4.0)
 	if status_label:
-		status_label.text = "Đang khắc họa trận văn linh lực..."
+		status_label.text = "Đang khắc họa trận văn linh lực bậc [%s]..." % str(pre_scan["quality"])
 		status_label.modulate = Color(0.4, 0.85, 1.0)
 	
 	var anim_name := ""
@@ -325,39 +438,37 @@ func _on_luyen_tran_pressed() -> void:
 	else:
 		await get_tree().create_timer(1.0).timeout
 
-	var scan := _scan_materials(ui)
-	var use_immortal: bool = scan["immortal_idx"] != -1 and scan["boss_idx"] != -1
-	var use_mortal: bool = (not use_immortal) and scan["mortal_idx"] != -1
+	if not is_instance_valid(self) or not is_instance_valid(ui):
+		is_crafting = false
+		return
+
+	var scan := _scan_materials_for_tier(ui, selected_tier_idx)
 	var post_slots: Array[int] = []
-	if use_immortal:
-		post_slots = [int(scan["immortal_idx"]), int(scan["boss_idx"])]
-	elif use_mortal:
-		post_slots = [int(scan["mortal_idx"])]
+	if bool(scan["can_craft"]):
+		post_slots.append(int(scan["stone_idx"]))
+		if bool(scan["needs_boss"]):
+			post_slots.append(int(scan["boss_idx"]))
 	
-	if (not use_immortal and not use_mortal) or not _has_space_after_consume(ui, post_slots):
+	if not bool(scan["can_craft"]) or not _has_space_after_consume(ui, post_slots):
 		if status_label:
-			status_label.text = "Túi trữ vật đã đầy hoặc thiếu linh thạch, không thể luyện trận!" if (use_immortal or use_mortal) else "Không đủ linh thạch để luyện trận!"
+			if not bool(scan["can_craft"]):
+				status_label.text = "❌ Thiếu tài nguyên bậc [%s]: %s" % [str(scan["quality"]), ", ".join(scan["missing_reasons"])]
+			else:
+				status_label.text = "Túi trữ vật đã đầy, không thể luyện trận!"
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		is_crafting = false
 		btn_luyen_tran.disabled = false
+		if is_instance_valid(tier_option): tier_option.disabled = false
 		for b in recipe_buttons:
 			if b: b.disabled = false
 		refresh_recipe_ui()
 		return
 
-	var tier_idx: int = 0
+	var tier_idx: int = int(scan["tier_idx"])
+	var use_immortal: bool = bool(scan["needs_boss"])
+	_consume_one_from_slot(ui, int(scan["stone_idx"]))
 	if use_immortal:
-		var stone = ui.inventory_slots[scan["immortal_idx"]]
-		var boss_item = ui.inventory_slots[scan["boss_idx"]]
-		var s_idx: int = max(Global.IMMORTAL_TIER_INDEX, Global.QUALITY_TIERS.find(Global.normalize_quality(stone.get("quality", "Tiên phẩm"))))
-		var b_idx: int = max(Global.IMMORTAL_TIER_INDEX, Global.QUALITY_TIERS.find(Global.normalize_quality(boss_item.get("quality", "Tiên phẩm"))))
-		tier_idx = max(s_idx, b_idx)
-		_consume_one_from_slot(ui, scan["immortal_idx"])
-		_consume_one_from_slot(ui, scan["boss_idx"])
-	else:
-		var stone = ui.inventory_slots[scan["mortal_idx"]]
-		tier_idx = clamp(Global.QUALITY_TIERS.find(Global.normalize_quality(stone.get("quality", "Hạ phẩm"))), 0, Global.IMMORTAL_TIER_INDEX - 1)
-		_consume_one_from_slot(ui, scan["mortal_idx"])
+		_consume_one_from_slot(ui, int(scan["boss_idx"]))
 	
 	var upgraded := false
 	if Global.selected_class == "Trận Pháp" and randf() < 0.20:
@@ -404,6 +515,10 @@ func _on_luyen_tran_pressed() -> void:
 	
 	is_crafting = false
 	btn_luyen_tran.disabled = false
+	if is_instance_valid(tier_option): tier_option.disabled = false
 	for b in recipe_buttons:
 		if b: b.disabled = false
+	var players_save := get_tree().get_nodes_in_group("player")
+	if not players_save.is_empty() and players_save[0].has_method("save_data_to_global"):
+		players_save[0].call("save_data_to_global", true)
 	refresh_recipe_ui()

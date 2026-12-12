@@ -10,6 +10,7 @@ var current_hp: int = 200
 var max_hp: int = 200
 var current_mp: int = 200
 var max_mp: int = 200
+var combat_speed: float = 0.0
 var current_state: int = 0 # 6 = DEAD (đồng bộ quy ước với Monster3D)
 
 var overhead_label: Label3D = null
@@ -182,27 +183,31 @@ func apply_network_transform(pos: Vector3, rot_y: float, anim_name: String) -> v
 	play_remote_animation(anim_name)
 
 const REMOTE_ANIM_MAP: Dictionary = {
-	"idle": "Short_Breathe_and_Look_Around",
-	"run": "Running",
-	"walk": "Walking",
-	"slash": "Right_Hand_Sword_Slash",
-	"spell_cast": "mage_soell_cast_7",
-	"meditate": "custom/meditate_upright",
-	"mine": "Attack",
-	"gather": "Collect_Object",
-	"hit": "Hit_Reaction_1",
-	"death": "Dead",
-	"palm_push": "custom/palm_push",
-	"sword_point": "custom/sword_point",
-	"overhead_slam": "custom/overhead_slam",
-	"spin_sweep": "custom/spin_sweep",
-	"power_up_buff": "custom/power_up_buff",
-	"savage_charge": "custom/savage_charge",
-	"sky_summon_ult": "custom/sky_summon_ult",
-	"fly_cloud": "custom/fly_cloud",
-	"jump": "custom/jump",
-	"ride_beast": "custom/ride_beast",
-	"ride_beast_wide": "custom/ride_beast_wide"
+	"idle": "idle",
+	"run": "run",
+	"walk": "walk",
+	"slash": "slash",
+	"spell_cast": "palm_push",
+	"meditate": "meditate",
+	"mine": "mine",
+	"gather": "gather",
+	"hit": "hit",
+	"death": "death",
+	"palm_push": "palm_push",
+	"sword_point": "sword_point",
+	"overhead_slam": "overhead_slam",
+	"spin_sweep": "spin_sweep",
+	"power_up_buff": "power_up_buff",
+	"savage_charge": "savage_charge",
+	"sky_summon_ult": "sky_summon_ult",
+	"fly_cloud": "fly_cloud",
+	"jump": "jump",
+	"ride_beast": "ride_beast",
+	"ride_beast_wide": "ride_beast_wide",
+	"ride_attack": "ride_attack",
+	"ride_attack_wide": "ride_attack_wide",
+	"ride_cast": "ride_cast",
+	"ride_cast_wide": "ride_cast_wide"
 }
 
 func play_remote_animation(anim_name: String) -> void:
@@ -220,7 +225,7 @@ func play_remote_animation(anim_name: String) -> void:
 		return
 	_current_anim = clean
 	if _remote_anim_player.has_animation(target_anim):
-		if clean in ["idle", "run", "walk", "meditate", "fly_cloud"]:
+		if clean in ["idle", "run", "walk", "meditate", "fly_cloud", "ride_beast", "ride_beast_wide"]:
 			_remote_anim_player.get_animation(target_anim).loop_mode = Animation.LOOP_LINEAR
 		_remote_anim_player.play(target_anim, 0.12)
 	elif _remote_anim_player.has_animation(clean):
@@ -301,35 +306,55 @@ func _update_overhead() -> void:
 		show_overhead = overhead_label.visible
 	SkillVFX3D.update_overhead_bars_3d(self, current_hp, max_hp, current_mp, max_mp, show_overhead)
 
-func take_damage(amount: int, attacker: Node = null) -> void:
-	if current_state == 6:
+func get_combat_speed() -> float:
+	if combat_speed > 0.0:
+		return combat_speed
+	return VatPham.estimate_combat_speed_from_realm_text(realm_name)
+
+func _spawn_miss_floating_text(msg: String) -> void:
+	var p_parent := get_parent()
+	if not p_parent:
 		return
+	SkillVFX3D.spawn_combat_callout(p_parent, global_position, msg, "miss")
+
+func take_damage(amount: int, attacker: Node = null) -> bool:
+	if current_state == 6:
+		return false
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	var is_duel_target: bool = (osm != null and osm.has_method("is_dueling_peer") and bool(osm.call("is_dueling_peer", peer_id)))
 	if not is_duel_target:
 		# Ngoài Tỷ Thí: Khóa Hòa Bình tại Tiên Thành (cấm PvP) & không đánh đồng đội trong Tổ Đội
 		if Global.is_in_safe_zone:
-			return
+			return false
 		var pm = get_node_or_null("/root/PartyManager")
 		if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
-			return
+			return false
+	# Kiểm tra đánh hụt theo chênh lệch Tốc Độ (Thân Pháp) trong PvP / Tỷ Thí
+	if amount > 0 and is_instance_valid(attacker):
+		var eva: Dictionary = VatPham.roll_speed_evasion(attacker, self)
+		if bool(eva.get("missed", false)):
+			var ratio_v: float = float(eva.get("ratio", 2.0))
+			var miss_txt: String = "💨 HỤT! (ÁP ĐẢO TỐC %.1fx)" % ratio_v if ratio_v >= 5.0 else "💨 HỤT!"
+			_spawn_miss_floating_text(miss_txt)
+			GameSFX.play_3d("sfx_palm_cast", global_position, -12.0, 0.14)
+			return false
 
 	var dmg: int = maxi(1, amount)
 	if is_duel_target:
 		# Luật Tỷ Thí: Dừng tại đúng ngưỡng 10% HP tối đa, chặn sát thương vượt ngưỡng & không tử vong
 		var duel_floor_hp: int = maxi(1, int(ceil(float(max_hp) * 0.10)))
 		if current_hp <= duel_floor_hp:
-			return
+			return false
 		var shown_dmg: int = mini(dmg, current_hp - duel_floor_hp)
 		current_hp = maxi(duel_floor_hp, current_hp - dmg)
 		_update_overhead()
 		var p_parent_d := get_parent()
 		if p_parent_d and shown_dmg > 0:
-			SkillVFX3D.spawn_damage_text(p_parent_d, global_position + Vector3(0.0, 1.55, 0.0), shown_dmg, false)
+			SkillVFX3D.spawn_damage_text(p_parent_d, global_position + Vector3(0.0, 1.65, 0.0), shown_dmg, false, "normal")
 		var net_d := get_node_or_null("/root/NetworkManager")
 		if net_d and net_d.has_method("send_pvp_damage") and peer_id > 0:
 			net_d.call("send_pvp_damage", peer_id, dmg)
-		return
+		return true
 
 	current_hp = maxi(0, current_hp - dmg)
 	if current_hp <= 0:
@@ -338,9 +363,10 @@ func take_damage(amount: int, attacker: Node = null) -> void:
 
 	var p_parent := get_parent()
 	if p_parent:
-		SkillVFX3D.spawn_damage_text(p_parent, global_position + Vector3(0.0, 1.55, 0.0), dmg, false)
+		SkillVFX3D.spawn_damage_text(p_parent, global_position + Vector3(0.0, 1.65, 0.0), dmg, false, "normal")
 
 	# Gửi sát thương PvP lên Server nếu đang kết nối mạng
 	var net := get_node_or_null("/root/NetworkManager")
 	if net and net.has_method("send_pvp_damage") and peer_id > 0:
 		net.call("send_pvp_damage", peer_id, dmg)
+	return true

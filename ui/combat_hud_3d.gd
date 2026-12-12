@@ -16,6 +16,9 @@ var btn_fly: Button = null
 var btn_meditate: Button = null
 var btn_interact: Button = null
 var btn_jump: Button = null
+var btn_dodge: Button = null
+var cd_overlay_dodge: Panel = null
+var cd_label_dodge: Label = null
 var btn_vfx_quality: Button = null
 var btn_pk_mode: Button = null
 var btn_mount_panel: Button = null
@@ -636,6 +639,17 @@ func _create_hud_elements() -> void:
 			player.call("perform_jump")
 	)
 
+	# 6B. Nút Lướt Né Khinh Công [Shift] (i-frame né đòn Vương Thú / Boss)
+	btn_dodge = _create_action_btn(root, atk_pos + Vector2(-435.0, 30.0), 52, "res://Assets/icons/item_giay_ngoa.png", "Shift", Color(0.42, 1.0, 0.85, 0.94), 3)
+	btn_dodge.tooltip_text = "Lướt Né Khinh Công (Miễn thương 0.34s · Hủy chiêu/tọa thiền) [Shift]"
+	btn_dodge.button_down.connect(func():
+		if is_instance_valid(player) and player.has_method("perform_dodge"):
+			player.call("perform_dodge")
+	)
+	var dodge_cd := _add_cooldown_overlay(btn_dodge, 52)
+	cd_overlay_dodge = dodge_cd[0]
+	cd_label_dodge = dodge_cd[1]
+
 	# 7. Hai Hồ Lô Đan Dược Nhanh: Số 4 [F1] Đan HP & Số 5 [F2] Đan MP (góc dưới phải nút Đánh Thường)
 	btn_quick_hp = _create_action_btn(root, atk_pos + Vector2(24.0, 62.0), 46, "res://Assets/icons/dan_hoi_huyet.png", "F1", Color(1.0, 0.36, 0.34, 0.96), 2)
 	btn_quick_hp.tooltip_text = "Uống Nhanh Đan Hồi Sinh Lực (HP) [F1]"
@@ -718,9 +732,10 @@ func _relayout_responsive_hud() -> void:
 	# Số 4 & Số 5: Đan HP [F1] & Đan MP [F2] (góc dưới cùng bên phải nút Đánh Thường [J])
 	_place_btn_at_center(btn_quick_hp, atk_pos + Vector2(22.0, 60.0))
 	_place_btn_at_center(btn_quick_mp, atk_pos + Vector2(78.0, 44.0))
-	# Nhảy [Space] & Số 6: Tu Luyện / Tọa Thiền [Z] (ngay bên trái nút Nhảy)
+	# Nhảy [Space], Tọa Thiền [Z] & Lướt Né [Shift] xếp gọn thành hàng đáy trái
 	_place_btn_at_center(btn_jump, atk_pos + Vector2(-136.0, 46.0))
 	_place_btn_at_center(btn_meditate, atk_pos + Vector2(-194.0, 46.0))
+	_place_btn_at_center(btn_dodge, atk_pos + Vector2(-252.0, 46.0))
 	# Tương tác [E] & Ngự Kiếm Bay [V] xếp gọn ngay trên Tu Luyện
 	_place_btn_at_center(btn_interact, atk_pos + Vector2(-194.0, -14.0))
 	_place_btn_at_center(btn_fly, atk_pos + Vector2(-194.0, -74.0))
@@ -1907,6 +1922,7 @@ func _process(delta: float) -> void:
 	_update_cd_display(cd_overlay_s2, cd_label_s2, float(player.get("cd_skill2_timer")))
 	_update_cd_display(cd_overlay_s3, cd_label_s3, float(player.get("cd_skill3_timer")))
 	_update_cd_display(cd_overlay_s4, cd_label_s4, float(player.get("cd_skill4_timer")))
+	_update_cd_display(cd_overlay_dodge, cd_label_dodge, float(player.get("cd_dodge_timer")))
 
 func _update_target_hud() -> void:
 	if not is_instance_valid(target_hud_panel) or not is_instance_valid(player):
@@ -2094,7 +2110,10 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 		var sc := get_tree().current_scene
 		var map_lbl := "Tiên Thành"
 		if sc and not sc.scene_file_path.is_empty():
-			match BiCanhConfig.scene_path_to_island_id(sc.scene_file_path):
+			var sid := BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
+			match sid:
+				"great_island":
+					map_lbl = "Đại Đảo · %s" % BiCanhConfig.get_great_island_region_name(player.global_position)
 				"plains": map_lbl = "Đồng Bằng"
 				"forest": map_lbl = "Rừng Rậm"
 				"swamp": map_lbl = "Đầm Lầy"

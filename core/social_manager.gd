@@ -40,31 +40,66 @@ const SAMPLE_CULTIVATORS: Array[Dictionary] = [
 		"name": "Lâm Thanh Nhi", "realm": "Kim Đan Tầng 3", "realm_index": 2, "class": "Pháp Tu",
 		"power": 14800, "guild": "Vạn Dược Tiên Các", "title": "🔥 Đệ Nhất Luyện Đan Sư 🔥",
 		"online": true, "linh_thach": 8200,
-		"equip": {"phap_bao": "Thượng phẩm Băng Phách Trượng", "y_phuc": "Thượng phẩm Lưu Ly Tiên Y", "tran_ban": "Trung phẩm Tụ Linh Trận"}
+		"equip": {
+			"phap_bao": "Thượng phẩm Linh Trượng",
+			"non_mao": "Thượng phẩm Linh Mão",
+			"y_phuc": "Thượng phẩm Vương Y",
+			"phu_kien": "Thượng phẩm Ngọc Bội",
+			"giay": "Thượng phẩm Linh Ngoa",
+			"tran_ban": "Trung phẩm Tụ Linh Trận Bàn"
+		}
 	},
 	{
 		"name": "Tiêu Phong Kiếm", "realm": "Nguyên Anh Tầng 1", "realm_index": 3, "class": "Kiếm Tu",
 		"power": 29500, "guild": "Cửu Tiêu Kiếm Minh", "title": "⚔ Sát Thần Lôi Đài ⚔",
 		"online": true, "linh_thach": 16500,
-		"equip": {"phap_bao": "Cực phẩm Thanh Vân Thần Kiếm", "y_phuc": "Thượng phẩm Kiếm Tông Đạo Bào", "tran_ban": "Thượng phẩm Cửu Cung Kiếm Trận"}
+		"equip": {
+			"phap_bao": "Cực phẩm Bảo Kiếm",
+			"non_mao": "Thượng phẩm Cuồng Mão",
+			"y_phuc": "Thượng phẩm Lôi Giáp",
+			"phu_kien": "Thượng phẩm Nhẫn Lực",
+			"giay": "Thượng phẩm Phá Cực Ngoa",
+			"tran_ban": "Thượng phẩm Cửu Cung Trận Bàn"
+		}
 	},
 	{
 		"name": "Hàn Lập Đạo Hữu", "realm": "Trúc Cơ Tầng 7", "realm_index": 1, "class": "Luyện Đan",
 		"power": 9200, "guild": "Vạn Dược Tiên Các", "title": "⚡ Vượt Thiên Kiếp ⚡",
 		"online": true, "linh_thach": 24000,
-		"equip": {"phap_bao": "Trung phẩm Thanh Trúc Phong Vân Kiếm", "y_phuc": "Trung phẩm Thanh Y", "tran_ban": "Hạ phẩm Ẩn Nặc Trận"}
+		"equip": {
+			"phap_bao": "Trung phẩm Bảo Kiếm",
+			"non_mao": "Trung phẩm Tật Phong Mão",
+			"y_phuc": "Trung phẩm Phong Y",
+			"phu_kien": "Trung phẩm Ngọc Bội",
+			"giay": "Trung phẩm Thần Hành Ngoa",
+			"tran_ban": "Hạ phẩm Phong Sương Trận Bàn"
+		}
 	},
 	{
 		"name": "Bạch Tiểu Thuần", "realm": "Trúc Cơ Tầng 4", "realm_index": 1, "class": "Thể Tu",
 		"power": 7600, "guild": "Hoàng Sa Thương Hội", "title": "💎 Phú Khả Địch Quốc 💎",
 		"online": false, "linh_thach": 31000,
-		"equip": {"phap_bao": "Trung phẩm Quy Giáp Thuẫn", "y_phuc": "Thượng phẩm Bất Tử Kim Thân Giáp", "tran_ban": "Trung phẩm Hộ Sơn Trận"}
+		"equip": {
+			"phap_bao": "Trung phẩm Linh Khiên",
+			"non_mao": "Thượng phẩm Cổ Mão",
+			"y_phuc": "Thượng phẩm Chiến Giáp",
+			"phu_kien": "Trung phẩm Vòng Hộ Thể",
+			"giay": "Trung phẩm Trọng Ngoa",
+			"tran_ban": "Trung phẩm Bát Quái Trận Bàn"
+		}
 	},
 	{
 		"name": "Mộ Dung Tuyết", "realm": "Hóa Thần Tầng 2", "realm_index": 4, "class": "Trận Pháp",
 		"power": 64200, "guild": "Cửu Tiêu Kiếm Minh", "title": "👑 Thiên Hạ Đệ Nhất Bang 👑",
 		"online": true, "linh_thach": 48000,
-		"equip": {"phap_bao": "Tiên phẩm Thiên Cơ Phất Trần", "y_phuc": "Cực phẩm Tuyết Liên Tiên Bào", "tran_ban": "Tiên phẩm Bát Quái Tru Tiên Trận"}
+		"equip": {
+			"phap_bao": "Tiên phẩm Phá Quân Kiếm",
+			"non_mao": "Cực phẩm Pháp Mão",
+			"y_phuc": "Cực phẩm Thủy Thần Y",
+			"phu_kien": "Cực phẩm Vòng Thần Hành",
+			"giay": "Cực phẩm Lôi Ngoa",
+			"tran_ban": "Tiên phẩm Tru Tiên Trận Bàn"
+		}
 	}
 ]
 
@@ -559,6 +594,27 @@ func trade_cancel() -> void:
 # 5. XEM THÔNG TIN NGƯỜI CHƠI (INSPECT)
 # ==============================================================================
 func get_cultivator_profile(target_name: String) -> Dictionary:
+	if target_name == Global.player_name:
+		var r_idx: int = clampi(Global.realm_index, 0, Global.REALM_NAMES.size() - 1)
+		return {
+			"name": Global.player_name,
+			"realm": "%s Tầng %d" % [Global.REALM_NAMES[r_idx], Global.sub_layer],
+			"realm_index": Global.realm_index,
+			"class": Global.selected_class,
+			"power": int(Global.player_hp + Global.player_mp),
+			"guild": str(guild_data.get("name", "Tán Tu")) if not guild_data.is_empty() else "Tán Tu",
+			"title": "✦ Tiên Đạo Tu Sĩ ✦",
+			"online": true,
+			"linh_thach": Global.count_all_linh_thach(),
+			"equip": {
+				"phap_bao": VatPham.get_display_name(Global.equipped_phap_bao) if not Global.equipped_phap_bao.is_empty() else "Chưa trang bị",
+				"non_mao": VatPham.get_display_name(Global.equipped_non_mao) if not Global.equipped_non_mao.is_empty() else "Chưa trang bị",
+				"y_phuc": VatPham.get_display_name(Global.equipped_y_phuc) if not Global.equipped_y_phuc.is_empty() else "Chưa trang bị",
+				"phu_kien": VatPham.get_display_name(Global.equipped_phu_kien) if not Global.equipped_phu_kien.is_empty() else "Chưa trang bị",
+				"giay": VatPham.get_display_name(Global.equipped_giay) if not Global.equipped_giay.is_empty() else "Chưa trang bị",
+				"tran_ban": VatPham.get_display_name(Global.equipped_tran_ban) if not Global.equipped_tran_ban.is_empty() else "Chưa trang bị",
+			}
+		}
 	for c in SAMPLE_CULTIVATORS:
 		if str(c["name"]) == target_name:
 			return c.duplicate(true)
@@ -569,7 +625,14 @@ func get_cultivator_profile(target_name: String) -> Dictionary:
 		"name": target_name, "realm": "Luyện Khí Tầng 5", "realm_index": 0, "class": "Kiếm Tu",
 		"power": 3200, "guild": "Tán Tu", "title": "✦ Tiên Đạo Sơ Thành ✦",
 		"online": true, "linh_thach": 1200,
-		"equip": {"phap_bao": "Hạ phẩm Thiết Kiếm", "y_phuc": "Hạ phẩm Đạo Bào", "tran_ban": "Chưa trang bị"}
+		"equip": {
+			"phap_bao": "Hạ phẩm Bảo Kiếm",
+			"non_mao": "Chưa trang bị",
+			"y_phuc": "Hạ phẩm Đạo Y",
+			"phu_kien": "Chưa trang bị",
+			"giay": "Chưa trang bị",
+			"tran_ban": "Chưa trang bị"
+		}
 	}
 
 func request_inspect(target_name: String) -> void:

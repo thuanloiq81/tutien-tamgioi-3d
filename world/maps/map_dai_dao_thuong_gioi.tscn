@@ -1,0 +1,94 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://world/dai_dao_5_vung_builder.gd" id="1_dd5"]
+[ext_resource type="PackedScene" uid="uid://c3xhn3lfdnicf" path="res://player/Player3D.tscn" id="2_player"]
+[ext_resource type="Script" uid="uid://doh80jfcnc4h1" path="res://player/camera_follow_3d.gd" id="3_cam"]
+[ext_resource type="Script" uid="uid://d4i6460kgopt6" path="res://world/cong_dich_chuyen_3d.gd" id="4_portal"]
+[ext_resource type="PackedScene" uid="uid://demniltw06vp0" path="res://assets_3d/truyen_tong_tran.glb" id="5_pmodel"]
+[ext_resource type="PackedScene" uid="uid://idschi3g70sg" path="res://ui/character_ui.tscn" id="6_charui"]
+[ext_resource type="PackedScene" uid="uid://btg5wgpuep177" path="res://ui/luyen_dan_ui.tscn" id="7_ldui"]
+[ext_resource type="PackedScene" uid="uid://bdyysfbp13hjp" path="res://ui/luyen_khi_ui.tscn" id="8_lkui"]
+[ext_resource type="PackedScene" uid="uid://nubjbyhr3ehj" path="res://ui/luyen_tran_ui.tscn" id="9_ltui"]
+[ext_resource type="PackedScene" uid="uid://nr644ytkef2c" path="res://ui/phuong_thi_ui.tscn" id="10_ptui"]
+[ext_resource type="Script" uid="uid://dmmft62fjdwwn" path="res://ui/combat_hud_3d.gd" id="11_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_tg"]
+sky_top_color = Color(0.28, 0.20, 0.52, 1)
+sky_horizon_color = Color(0.56, 0.54, 0.72, 1)
+ground_bottom_color = Color(0.16, 0.14, 0.28, 1)
+ground_horizon_color = Color(0.50, 0.48, 0.65, 1)
+sun_angle_max = 26.0
+sun_curve = 0.16
+
+[sub_resource type="Sky" id="Sky_tg"]
+sky_material = SubResource("ProceduralSkyMaterial_tg")
+
+[sub_resource type="Environment" id="Environment_tg"]
+background_mode = 2
+sky = SubResource("Sky_tg")
+ambient_light_source = 3
+ambient_light_color = Color(0.72, 0.72, 0.88, 1)
+ambient_light_sky_contribution = 0.70
+ambient_light_energy = 0.65
+tonemap_mode = 2
+tonemap_exposure = 0.98
+tonemap_white = 1.15
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.1
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.56, 0.54, 0.72, 1)
+fog_light_energy = 0.95
+fog_sun_scatter = 0.16
+fog_density = 0.65
+fog_sky_affect = 0.25
+fog_depth_curve = 1.25
+fog_depth_begin = 28.0
+fog_depth_end = 68.0
+
+[node name="Map_DaiDao_ThuongGioi" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_tg")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 40, 0)
+light_color = Color(0.96, 0.92, 1.0, 1)
+light_energy = 1.36
+shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 1.1
+directional_shadow_mode = 2
+directional_shadow_max_distance = 110.0
+
+[node name="DaiDao5VungBuilder" type="Node3D" parent="."]
+script = ExtResource("1_dd5")
+default_realm_tier = "Thượng Giới"
+
+[node name="Player3D" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, -195, 1.5, 190)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(-1, 5.46126e-08, -6.82657e-08, 0, 0.780869, 0.624695, 8.74228e-08, 0.624695, -0.780869, -195, 9.5, 181.5)
+current = true
+fov = 45.0
+far = 600.0
+script = ExtResource("3_cam")
+
+[node name="CongDichChuyen3D" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -184, 0.8, 184)
+script = ExtResource("4_portal")
+
+[node name="PortalModel3D" parent="CongDichChuyen3D" instance=ExtResource("5_pmodel")]
+transform = Transform3D(3, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 0)
+
+[node name="CharacterUI" parent="." instance=ExtResource("6_charui")]
+[node name="LuyenDanUI" parent="." instance=ExtResource("7_ldui")]
+[node name="LuyenKhiUI" parent="." instance=ExtResource("8_lkui")]
+[node name="LuyenTranUI" parent="." instance=ExtResource("9_ltui")]
+[node name="PhuongThiUI" parent="." instance=ExtResource("10_ptui")]
+
+[node name="CombatHUD_3D" type="CanvasLayer" parent="."]
+layer = 15
+script = ExtResource("11_hud")

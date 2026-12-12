@@ -77,8 +77,34 @@ static func save_meditate_pose_cfg(pose_cfg: Dictionary) -> void:
 		f.set_value("meditate", k, float(pose_cfg[k]))
 	f.save(MEDITATE_CFG_PATH)
 
-static func install_custom_animations(anim_player: AnimationPlayer, skel: Skeleton3D, idle_anim_name: String = "Short_Breathe_and_Look_Around", meditate_override: Dictionary = {}) -> void:
+const AnimPoseMod = preload("res://player/anim_pose_modifier_3d.gd")
+
+const UNIFIED_LOOP_ANIMS: Array[String] = [
+	"idle", "walk", "run", "meditate", "fly_cloud", "ride_beast", "ride_beast_wide"
+]
+const UNIFIED_ONCE_ANIMS: Array[String] = [
+	"jump", "hit", "death", "mine", "gather",
+	"slash", "palm_push", "sword_point", "overhead_slam", "spin_sweep",
+	"power_up_buff", "savage_charge", "sky_summon_ult",
+	"ride_attack", "ride_attack_wide", "ride_cast", "ride_cast_wide"
+]
+
+static func install_custom_animations(anim_player: AnimationPlayer, skel: Skeleton3D, idle_anim_name: String = "idle", meditate_override: Dictionary = {}) -> void:
 	if not is_instance_valid(anim_player) or not is_instance_valid(skel):
+		return
+
+	# Tự động gắn bộ chỉnh dáng tay chân theo Animation (VFXTuningConfig F9) cho mọi nhân vật Nam/Nữ
+	AnimPoseMod.attach_to_skeleton(skel, anim_player, false)
+
+	# Đường nhanh cho Bộ Model & 24 Animation Thống Nhất (nam_unified / nu_unified):
+	# Toàn bộ 24 clip cơ sinh học đã được bake trực tiếp vào GLB -> thiết lập loop chuẩn tức thì (0ms), không cần retarget runtime!
+	if anim_player.has_animation("idle") and anim_player.has_animation("palm_push") and anim_player.has_animation("ride_beast"):
+		for a_loop in UNIFIED_LOOP_ANIMS:
+			if anim_player.has_animation(a_loop):
+				anim_player.get_animation(a_loop).loop_mode = Animation.LOOP_LINEAR
+		for a_once in UNIFIED_ONCE_ANIMS:
+			if anim_player.has_animation(a_once):
+				anim_player.get_animation(a_once).loop_mode = Animation.LOOP_NONE
 		return
 
 	var root_node := anim_player.get_node_or_null(anim_player.root_node)

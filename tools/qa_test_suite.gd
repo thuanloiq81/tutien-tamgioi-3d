@@ -565,34 +565,32 @@ func _suite_9_worlds_and_animations() -> void:
 	_begin_suite("Suite 9: Maps, Characters (Blender IK) & Beasts")
 	var maps := [
 		"res://world/maps/map_tien_thanh.tscn",
-		"res://world/maps/map_dong_bang.tscn",
-		"res://world/maps/map_rung_ram.tscn",
-		"res://world/maps/map_dam_lay.tscn",
-		"res://world/maps/map_sa_mac.tscn",
-		"res://world/maps/map_dao_boss.tscn",
+		"res://world/maps/map_dai_dao_ha_gioi.tscn",
+		"res://world/maps/map_dai_dao_thuong_gioi.tscn",
+		"res://world/maps/map_dai_dao_tien_gioi.tscn",
 	]
 	var map_ok := 0
 	for mp in maps:
 		var ps := load(mp) as PackedScene
 		if ps != null:
 			map_ok += 1
-	_check(map_ok == maps.size(), "Nạp thành công toàn bộ 6 bản đồ Đại Đảo (%d/%d)" % [map_ok, maps.size()])
+	_check(map_ok == maps.size(), "Nạp thành công toàn bộ 4 bản đồ 2 cụm đảo (%d/%d)" % [map_ok, maps.size()])
 
 	var chars := [
-		"res://assets_3d/khi_tu_nam.glb",
-		"res://assets_3d/kiem_tu_nu.glb",
+		"res://assets_3d/nam.glb",
+		"res://assets_3d/nu.glb",
 	]
 	var char_ok := 0
 	for cp in chars:
 		var inst := (load(cp) as PackedScene).instantiate()
 		var sk := _find_skel(inst)
 		var ap := _find_ap(inst)
-		CustomAnimations3D.install_custom_animations(ap, sk)
-		var lib := ap.get_animation_library("custom")
-		if lib != null and lib.has_animation("palm_push") and lib.has_animation("fly_cloud") and lib.has_animation("jump"):
+		CustomAnimations3D.install_custom_animations(ap, sk, "idle")
+		var has_unified: bool = ap.has_animation("idle") and ap.has_animation("run") and ap.has_animation("slash") and ap.has_animation("palm_push") and ap.has_animation("fly_cloud") and ap.has_animation("jump") and ap.has_animation("ride_beast") and ap.has_animation("meditate")
+		if has_unified:
 			char_ok += 1
 		inst.free()
-	_check(char_ok == chars.size() and bool(CustomAnimations3D._custom_glb_cache.get("ok", false)), "Retarget đủ 14 Blender IK + jump lên 8/8 nhân vật")
+	_check(char_ok == chars.size(), "Bộ 24 Animation thống nhất hoạt động đầy đủ trên Nam & Nữ (%d/%d)" % [char_ok, chars.size()])
 
 	var beasts := [
 		["res://assets_3d/bach_ho.glb", "bach_ho"],
@@ -889,8 +887,8 @@ func _suite_16_shop_party_social_portal() -> void:
 	node_dyn.resource_type = "Thảo Dược"
 	node_dyn.realm_tier = "Hạ Giới"
 	host.add_child(node_dyn)
-	# Gắn cờ scene path giả lập Bí Cảnh để test nâng cấp node trong map
-	host.scene_file_path = "res://world/maps/map_dong_bang.tscn"
+	# Gắn cờ scene path giả lập Đại Đảo để test nâng cấp node trong map
+	host.scene_file_path = "res://world/maps/map_dai_dao_ha_gioi.tscn"
 	portal.call("apply_world_realm_tier", "Tiên Giới", true)
 	_check(g.current_bi_canh_realm == "Tiên Giới" and node_dyn.realm_tier == "Tiên Giới", "Đại Truyền Tống Trận chuyển tầng Tiên Giới tự nâng cấp toàn bộ mỏ tài nguyên")
 	host.scene_file_path = ""

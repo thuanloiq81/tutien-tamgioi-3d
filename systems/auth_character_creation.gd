@@ -486,7 +486,10 @@ func _on_net_data_loaded() -> void:
 		if not locked_g.is_empty():
 			Global.gender = locked_g
 		Global.set_meta("has_authenticated", true)
-		_open_preview_before_world()
+		# Tài khoản đã có nhân vật: nạp dữ liệu và vào thẳng game (Phòng Xem Trước 3D chỉ mở 1 lần khi tạo nhân vật mới)
+		_apply_character_to_world(false)
+		_notify_player_online_join()
+		_hide_all()
 
 func _notify_player_online_join() -> void:
 	for p in get_tree().get_nodes_in_group("player"):
@@ -598,7 +601,9 @@ func _on_start_journey_pressed() -> void:
 	Global.selected_class = current_selected_class
 	Global.outfit_dye_index = -1
 	Global.set_meta("has_authenticated", true)
-	Global.save_online_cache()
+	_apply_character_to_world(true)
+	Global.bump_save_revision()
+	Global.save_online_cache(true)
 
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("request_sync_player_snapshot"):
@@ -647,8 +652,17 @@ func open_auth_screen() -> void:
 	_set_auth_busy(false)
 	if is_instance_valid(_preview_studio):
 		_preview_studio.close_preview()
-	Global.set_meta("has_authenticated", false)
 	var nm := get_node_or_null("/root/NetworkManager")
+	if Global.get_meta("has_authenticated", false):
+		if nm and nm.has_method("flush_all_local_progress_to_global"):
+			nm.call("flush_all_local_progress_to_global")
+		if nm and nm.has_method("request_sync_player_snapshot"):
+			nm.call("request_sync_player_snapshot")
+	Global.set_meta("has_authenticated", false)
+	for p in get_tree().get_nodes_in_group("player"):
+		if is_instance_valid(p):
+			p.set("_has_loaded_authenticated_data", false)
+	Global.reset_session_state_for_login()
 	if nm and nm.has_method("cancel_auto_retry"):
 		nm.call("cancel_auto_retry", true)
 	elif multiplayer.multiplayer_peer != null:
@@ -656,7 +670,7 @@ func open_auth_screen() -> void:
 		multiplayer.multiplayer_peer = null
 	_show_login()
 
-func _apply_character_to_world() -> void:
+func _apply_character_to_world(silent: bool = false) -> void:
 	var scene = get_tree().current_scene
 	if not scene: return
 	var players = get_tree().get_nodes_in_group("player")
@@ -665,14 +679,16 @@ func _apply_character_to_world() -> void:
 		if p.has_method("load_data_from_global"):
 			p.load_data_from_global()
 		if p.has_method("set_class"):
+			p.set_meta("_skip_net_sync", true)
 			p.set_class(Global.selected_class)
+			p.remove_meta("_skip_net_sync")
 		if p.has_method("recalculate_stats"):
 			p.recalculate_stats()
 		if p.has_method("update_canh_gioi_name"):
 			p.update_canh_gioi_name()
 		if p.has_method("update_player_overhead_ui"):
 			p.update_player_overhead_ui()
-		if p.has_method("show_floating_text"):
+		if not silent and p.has_method("show_floating_text"):
 			var p_info = PHYSIQUES.get(Global.selected_class, {})
 			var th_name = p_info.get("name", Global.selected_class)
 			var f_pos: Variant = p.global_position if p is Node3D else (p.global_position + Vector2(0, -170))

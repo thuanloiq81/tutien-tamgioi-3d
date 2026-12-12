@@ -162,14 +162,14 @@ const TRAN_BAN_BASE_VALUES: Dictionary = {
 
 const EQUIP_SUBTYPES_DB: Dictionary = {
 	"Pháp Bảo": [
-		{"sub_name": "Bảo Kiếm",       "stat": "atk_bonus",         "label": "Tăng ATK (Sát Thương)"},
-		{"sub_name": "Linh Khiên",     "stat": "def_bonus",         "label": "Tăng DEF (Phòng Thủ)"},
-		{"sub_name": "Trường Tiên",    "stat": "atk_speed_bonus",   "label": "Tăng ATK_SPEED (Tốc Đánh)"},
-		{"sub_name": "Linh Trượng",    "stat": "mp_bonus",          "label": "Tăng MAX_MP (Linh Lực)"},
-		{"sub_name": "Huyết Đao",      "stat": "hp_bonus",          "label": "Tăng MAX_HP (Sinh Lực)"},
-		{"sub_name": "Linh Phiên",     "stat": "speed_bonus",       "label": "Tăng MOVE_SPEED (Tốc Chạy)"},
-		{"sub_name": "Phá Quân Kiếm",  "stat": "crit_chance_bonus", "label": "Tăng Tỷ Lệ Chí Mạng"},
-		{"sub_name": "Tru Tiên Ấn",    "stat": "crit_dmg_bonus",    "label": "Tăng Sát Thương Chí Mạng"}
+		{"sub_name": "Bảo Kiếm",       "stat": "atk_bonus",         "label": "Tăng ATK (Sát Thương)",     "weapon_base": "Thanh Vân Kiếm"},
+		{"sub_name": "Phá Quân Kiếm",  "stat": "crit_chance_bonus", "label": "Tăng Tỷ Lệ Chí Mạng",       "weapon_base": "Thanh Vân Kiếm"},
+		{"sub_name": "Linh Trượng",    "stat": "mp_bonus",          "label": "Tăng MAX_MP (Linh Lực)",    "weapon_base": "Phất Trần"},
+		{"sub_name": "Trường Tiên",    "stat": "atk_speed_bonus",   "label": "Tăng ATK_SPEED (Tốc Đánh)", "weapon_base": "Phất Trần"},
+		{"sub_name": "Huyết Đao",      "stat": "hp_bonus",          "label": "Tăng MAX_HP (Sinh Lực)",    "weapon_base": "Thần Côn"},
+		{"sub_name": "Linh Khiên",     "stat": "def_bonus",         "label": "Tăng DEF (Phòng Thủ)",      "weapon_base": "Thần Côn"},
+		{"sub_name": "Tru Tiên Ấn",    "stat": "crit_dmg_bonus",    "label": "Tăng Sát Thương Chí Mạng",  "weapon_base": "Thần Búa"},
+		{"sub_name": "Linh Phiên",     "stat": "speed_bonus",       "label": "Tăng MOVE_SPEED (Tốc Chạy)", "weapon_base": "Thần Búa"}
 	],
 	"Y Phục": [
 		{"sub_name": "Đạo Y",          "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
@@ -214,6 +214,88 @@ const EQUIP_SUBTYPES_DB: Dictionary = {
 		{"sub_name": "Tru Tiên Trận Bàn",    "stat": "crit_dmg_bonus",    "label": "Tăng Sát Thương Chí Mạng"}
 	]
 }
+
+const WORN_EQUIP_SLOTS: Array[String] = ["Pháp Bảo", "Nón Mão", "Y Phục", "Phụ Kiện", "Giày"]
+const HEAVY_ARMOR_STATS: Array[String] = ["hp_bonus", "mp_bonus", "def_bonus"]
+const LIGHT_ARMOR_STATS: Array[String] = ["atk_speed_bonus", "speed_bonus", "atk_bonus"]
+
+const PHAP_BAO_WEAPON_CLASSES: Dictionary = {
+	"Thanh Vân Kiếm": ["Kiếm Tu", "Luyện Đan", "Trận Pháp"],
+	"Phất Trần": ["Pháp Tu"],
+	"Thần Côn": ["Thể Tu"],
+	"Thần Búa": ["Luyện Khí"],
+}
+
+const PHAP_BAO_WEAPON_GLBS: Dictionary = {
+	"Thanh Vân Kiếm": "res://assets_3d/thanh_van_kiem.glb",
+	"Phất Trần": "res://assets_3d/phat_tran.glb",
+	"Thần Côn": "res://assets_3d/than_con.glb",
+	"Thần Búa": "res://assets_3d/than_bua.glb",
+}
+
+const PHAP_BAO_WEAPON_SCENES: Dictionary = {
+	"Thanh Vân Kiếm": "res://player/thanh_van_kiem_weapon.tscn",
+	"Phất Trần": "res://player/phat_tran_weapon.tscn",
+	"Thần Côn": "res://player/than_con_weapon.tscn",
+	"Thần Búa": "res://player/than_bua_weapon.tscn",
+}
+
+const PHAP_BAO_WEAPON_ICONS: Dictionary = {
+	"Thanh Vân Kiếm": "res://Assets/icons_3d/wp_thanh_van_kiem.png",
+	"Phất Trần": "res://Assets/icons_3d/wp_phat_tran.png",
+	"Thần Côn": "res://Assets/icons_3d/wp_than_con.png",
+	"Thần Búa": "res://Assets/icons_3d/wp_than_bua.png",
+}
+
+# Bảng phối màu phân tầng đồng nhất 3 chặng (Rơi đất <-> Kho đồ/Icon <-> Mặc trên người 3D)
+# - tint:   Màu giáp chính / vải chính (giữ trọn khối & độ sâu bóng)
+# - sub:    Màu lớp lót / dây đai / khe hở (tối hơn để tách mảng giáp rõ ràng, không bị bệt 1 màu)
+# - accent: Màu viền kim loại / hoa văn chạm khắc (tách lớp ánh kim rõ nét)
+const VARIANT_PALETTES: Dictionary = {
+	# --- SLOT 1: PHÁP BẢO (4 vũ khí nền x 2 phối màu đặc trưng) ---
+	"Pháp Bảo|atk_bonus":         {"name": "Bạch Kim Thanh Vân", "tint": Color(0.84, 0.93, 1.00), "sub": Color(0.16, 0.24, 0.34), "accent": Color(0.45, 0.90, 1.00), "metal": 0.14, "rough": 0.92},
+	"Pháp Bảo|crit_chance_bonus": {"name": "Tử Lôi Phá Quân",    "tint": Color(0.70, 0.44, 0.92), "sub": Color(0.16, 0.10, 0.24), "accent": Color(0.95, 0.78, 0.34), "metal": 0.18, "rough": 0.88},
+	"Pháp Bảo|mp_bonus":          {"name": "Hàn Băng Linh Trần", "tint": Color(0.46, 0.80, 0.98), "sub": Color(0.10, 0.22, 0.34), "accent": Color(0.86, 0.95, 1.00), "metal": 0.10, "rough": 0.94},
+	"Pháp Bảo|atk_speed_bonus":   {"name": "Thanh Phong Bích Trần", "tint": Color(0.38, 0.82, 0.62), "sub": Color(0.10, 0.22, 0.18), "accent": Color(0.94, 0.82, 0.36), "metal": 0.12, "rough": 0.92},
+	"Pháp Bảo|hp_bonus":          {"name": "Xích Huyết Thần Côn", "tint": Color(0.84, 0.28, 0.24), "sub": Color(0.20, 0.08, 0.09), "accent": Color(0.96, 0.78, 0.32), "metal": 0.18, "rough": 0.88},
+	"Pháp Bảo|def_bonus":         {"name": "Hoàng Kim Kim Cang", "tint": Color(0.90, 0.72, 0.30), "sub": Color(0.22, 0.15, 0.08), "accent": Color(1.00, 0.88, 0.44), "metal": 0.22, "rough": 0.84},
+	"Pháp Bảo|crit_dmg_bonus":    {"name": "Liệt Diễm Thần Búa", "tint": Color(0.86, 0.38, 0.18), "sub": Color(0.20, 0.10, 0.08), "accent": Color(1.00, 0.76, 0.28), "metal": 0.20, "rough": 0.86},
+	"Pháp Bảo|speed_bonus":       {"name": "Lưu Ly Tinh Hà Búa", "tint": Color(0.38, 0.68, 0.94), "sub": Color(0.11, 0.18, 0.30), "accent": Color(0.88, 0.82, 0.46), "metal": 0.18, "rough": 0.88},
+
+	# --- SLOT 2: NÓN MÃO (Giáp Nặng: hp/mp/def | Giáp Nhẹ: atk_speed/speed/atk) ---
+	"Nón Mão|def_bonus":          {"name": "Huyền Thiết Kim Khôi", "tint": Color(0.42, 0.45, 0.50), "sub": Color(0.14, 0.15, 0.18), "accent": Color(0.96, 0.78, 0.34), "metal": 0.18, "rough": 0.88},
+	"Nón Mão|hp_bonus":           {"name": "Xích Huyết Chiến Khôi", "tint": Color(0.76, 0.24, 0.22), "sub": Color(0.18, 0.09, 0.10), "accent": Color(0.96, 0.80, 0.34), "metal": 0.16, "rough": 0.88},
+	"Nón Mão|mp_bonus":           {"name": "Hàn Lam Huyền Khôi",   "tint": Color(0.30, 0.58, 0.84), "sub": Color(0.10, 0.16, 0.26), "accent": Color(0.84, 0.92, 1.00), "metal": 0.16, "rough": 0.88},
+	"Nón Mão|atk_bonus":          {"name": "Hỏa Diễm Kim Quan",    "tint": Color(0.82, 0.40, 0.18), "sub": Color(0.20, 0.11, 0.08), "accent": Color(1.00, 0.82, 0.34), "metal": 0.16, "rough": 0.86},
+	"Nón Mão|atk_speed_bonus":    {"name": "Tử Lôi Linh Quan",     "tint": Color(0.56, 0.34, 0.78), "sub": Color(0.14, 0.10, 0.22), "accent": Color(0.94, 0.80, 0.38), "metal": 0.14, "rough": 0.88},
+	"Nón Mão|speed_bonus":        {"name": "Thanh Phong Bích Quan", "tint": Color(0.30, 0.68, 0.54), "sub": Color(0.09, 0.18, 0.16), "accent": Color(0.92, 0.84, 0.42), "metal": 0.12, "rough": 0.90},
+
+	# --- SLOT 3: Y PHỤC (Giáp Nặng: hp/mp/def | Giáp Nhẹ: atk_speed/speed/atk) ---
+	"Y Phục|def_bonus":           {"name": "Hắc Kim Trọng Giáp",   "tint": Color(0.36, 0.39, 0.44), "sub": Color(0.12, 0.13, 0.16), "accent": Color(0.96, 0.78, 0.32), "metal": 0.18, "rough": 0.88},
+	"Y Phục|hp_bonus":            {"name": "Chu Sa Hoàng Kim Giáp", "tint": Color(0.74, 0.22, 0.20), "sub": Color(0.18, 0.09, 0.10), "accent": Color(0.96, 0.78, 0.32), "metal": 0.16, "rough": 0.88},
+	"Y Phục|mp_bonus":            {"name": "Thiên Lam Vương Giáp", "tint": Color(0.28, 0.54, 0.82), "sub": Color(0.10, 0.16, 0.26), "accent": Color(0.86, 0.92, 0.98), "metal": 0.16, "rough": 0.88},
+	"Y Phục|atk_bonus":           {"name": "Tử Điện Chiến Y",      "tint": Color(0.54, 0.32, 0.76), "sub": Color(0.14, 0.10, 0.22), "accent": Color(0.96, 0.80, 0.36), "metal": 0.14, "rough": 0.90},
+	"Y Phục|atk_speed_bonus":     {"name": "Bích Ngọc Thanh Y",    "tint": Color(0.28, 0.66, 0.52), "sub": Color(0.09, 0.18, 0.16), "accent": Color(0.94, 0.84, 0.40), "metal": 0.10, "rough": 0.92},
+	"Y Phục|speed_bonus":         {"name": "Lưu Ly Thủy Thần Y",   "tint": Color(0.32, 0.64, 0.80), "sub": Color(0.10, 0.17, 0.24), "accent": Color(0.88, 0.94, 1.00), "metal": 0.10, "rough": 0.92},
+
+	# --- SLOT 4: PHỤ KIỆN (ngoc_boi.glb: mp/hp | vong_tay.glb: atk_speed/speed/atk/def) ---
+	"Phụ Kiện|mp_bonus":          {"name": "Thanh Bích Linh Ngọc Bội", "tint": Color(0.30, 0.78, 0.68), "sub": Color(0.08, 0.22, 0.20), "accent": Color(0.94, 0.84, 0.42), "metal": 0.10, "rough": 0.78},
+	"Phụ Kiện|hp_bonus":          {"name": "Huyết Ngọc Hộ Tâm Bội",    "tint": Color(0.84, 0.22, 0.28), "sub": Color(0.22, 0.07, 0.10), "accent": Color(0.98, 0.82, 0.36), "metal": 0.12, "rough": 0.78},
+	"Phụ Kiện|atk_speed_bonus":   {"name": "Tử Quang Linh Hoàn",       "tint": Color(0.66, 0.38, 0.88), "sub": Color(0.16, 0.10, 0.24), "accent": Color(0.94, 0.82, 0.42), "metal": 0.18, "rough": 0.76},
+	"Phụ Kiện|speed_bonus":       {"name": "Phong Vân Tật Hoàn",       "tint": Color(0.34, 0.72, 0.88), "sub": Color(0.10, 0.18, 0.26), "accent": Color(0.88, 0.94, 1.00), "metal": 0.16, "rough": 0.78},
+	"Phụ Kiện|atk_bonus":         {"name": "Xích Diễm Chiến Hoàn",     "tint": Color(0.86, 0.36, 0.20), "sub": Color(0.22, 0.10, 0.08), "accent": Color(1.00, 0.82, 0.34), "metal": 0.20, "rough": 0.76},
+	"Phụ Kiện|def_bonus":         {"name": "Hoàng Kim Hộ Thể Hoàn",    "tint": Color(0.88, 0.70, 0.28), "sub": Color(0.22, 0.16, 0.08), "accent": Color(1.00, 0.88, 0.46), "metal": 0.24, "rough": 0.74},
+
+	# --- SLOT 5: GIÀY (Giáp Nặng: hp/mp/def | Giáp Nhẹ: atk_speed/speed/atk) ---
+	"Giày|def_bonus":             {"name": "Huyền Thiết Chiến Ngoa", "tint": Color(0.38, 0.41, 0.46), "sub": Color(0.13, 0.14, 0.17), "accent": Color(0.96, 0.78, 0.34), "metal": 0.18, "rough": 0.88},
+	"Giày|hp_bonus":              {"name": "Xích Kim Trọng Ngoa",    "tint": Color(0.74, 0.24, 0.22), "sub": Color(0.18, 0.09, 0.10), "accent": Color(0.96, 0.78, 0.32), "metal": 0.16, "rough": 0.88},
+	"Giày|mp_bonus":              {"name": "Hàn Băng Linh Ngoa",     "tint": Color(0.30, 0.56, 0.82), "sub": Color(0.10, 0.16, 0.26), "accent": Color(0.86, 0.92, 1.00), "metal": 0.14, "rough": 0.88},
+	"Giày|speed_bonus":           {"name": "Thanh Phong Thần Hành Ngoa", "tint": Color(0.30, 0.68, 0.54), "sub": Color(0.09, 0.18, 0.16), "accent": Color(0.92, 0.84, 0.42), "metal": 0.10, "rough": 0.90},
+	"Giày|atk_bonus":             {"name": "Hỏa Liệt Phá Cực Ngoa",  "tint": Color(0.82, 0.38, 0.20), "sub": Color(0.20, 0.11, 0.08), "accent": Color(1.00, 0.80, 0.32), "metal": 0.14, "rough": 0.88},
+	"Giày|atk_speed_bonus":       {"name": "Tử Lôi Tật Ngoa",        "tint": Color(0.56, 0.34, 0.78), "sub": Color(0.14, 0.10, 0.22), "accent": Color(0.94, 0.80, 0.38), "metal": 0.14, "rough": 0.88},
+}
+
+static var _tinted_icon_cache: Dictionary = {}
 
 const PILL_SUBTYPES_DB: Array[Dictionary] = [
 	{"sub_name": "Tụ Nguyên Đan",  "stat": "hp_restore",       "label": "Hồi Sinh Lực (HP) & Tăng Tu Vi"},
@@ -338,6 +420,8 @@ static func format_stat_piece(stat_key: String, val: float) -> String:
 			return "+%.1f%% Chí Mạng" % snappedf(val * 100.0, 0.1)
 		"crit_dmg_bonus":
 			return "+%.0f%% ST Chí Mạng" % snappedf(val * 100.0, 1.0)
+		"armor_pierce_bonus":
+			return "+%.0f%% Xuyên Giáp" % snappedf(val * 100.0, 1.0)
 	return ""
 
 static func calc_crit_stat_value(stat_key: String, base_val: float, norm_q: String, scale_factor: float = 1.0) -> float:
@@ -422,8 +506,84 @@ static func create_equipment(category: String, quality: String, sub_override: Di
 				gear[ex_key] = int(gear.get(ex_key, 0)) + int(ex_val)
 			label_parts.append("Phụ: %s" % format_stat_piece(ex_key, float(ex_val)))
 
+	# Chỉ Pháp Bảo bậc mạnh (Tiên phẩm+ hoặc Pháp Bảo Cực phẩm rớt từ Boss) mới mang dòng đặc hữu Xuyên Giáp!
+	if chosen_cat == "Pháp Bảo":
+		var ap_val: float = get_phap_bao_armor_pierce(norm_q, is_boss_relic)
+		if ap_val > 0.0:
+			gear["armor_pierce_bonus"] = ap_val
+			label_parts.append("Đặc Hữu: %s" % format_stat_piece("armor_pierce_bonus", ap_val))
+
 	gear["stat_label"] = " | ".join(label_parts)
+	# Gắn nhãn biến thể đồng bộ 3 chặng (Rơi đất <-> Kho đồ <-> Mặc lên người)
+	var vis_meta: Dictionary = resolve_equipment_visual(gear, "nam")
+	if not vis_meta.is_empty():
+		gear["visual_branch"] = str(vis_meta.get("branch", ""))
+		gear["variant_color_id"] = str(vis_meta.get("palette_key", ""))
+		if chosen_cat == "Pháp Bảo":
+			gear["weapon_base"] = str(vis_meta.get("weapon_base", "Thanh Vân Kiếm"))
+			gear["required_classes"] = vis_meta.get("required_classes", []).duplicate()
 	return gear
+
+static func get_default_weapon_base_for_class(player_class: String) -> String:
+	var norm_cls: String = normalize_class_key(player_class)
+	match norm_cls:
+		"Pháp Tu":
+			return "Phất Trần"
+		"Thể Tu":
+			return "Thần Côn"
+		"Luyện Khí":
+			return "Thần Búa"
+		_:
+			return "Thanh Vân Kiếm"
+
+static func create_class_matched_phap_bao(quality: String, player_class: String, prefer_primary: bool = true) -> Dictionary:
+	var wb: String = get_default_weapon_base_for_class(player_class)
+	var sub_list: Array = EQUIP_SUBTYPES_DB.get("Pháp Bảo", [])
+	var matching: Array[Dictionary] = []
+	for s in sub_list:
+		if str(s.get("weapon_base", "")) == wb:
+			matching.append(s)
+	var chosen_sub: Dictionary = {}
+	if not matching.is_empty():
+		chosen_sub = matching[0] if prefer_primary else matching[randi() % matching.size()]
+	return create_equipment("Pháp Bảo", quality, chosen_sub)
+
+static func normalize_equipment_item(item_dict: Dictionary) -> Dictionary:
+	if item_dict.is_empty():
+		return {}
+	var out: Dictionary = item_dict.duplicate(true)
+	if out.has("quality"):
+		out["quality"] = normalize_quality(str(out["quality"]))
+	var item_type: String = str(out.get("type", ""))
+	if (item_type in WORN_EQUIP_SLOTS) or item_type == "Trận Bàn":
+		out["stackable"] = false
+		if not out.has("quality") or str(out.get("quality", "")).is_empty():
+			out["quality"] = "Hạ phẩm"
+		ensure_durability(out)
+		var st: String = infer_item_stat_key(out)
+		if str(out.get("stat_type", "")).is_empty():
+			out["stat_type"] = st
+		if item_type in WORN_EQUIP_SLOTS:
+			# Loại bỏ đường dẫn icon tĩnh cũ (nếu có từ bản lưu cũ) để luôn dùng icon 3D phối màu 1:1
+			if out.has("icon"):
+				out.erase("icon")
+			var vis_meta: Dictionary = resolve_equipment_visual(out, "nam")
+			if not vis_meta.is_empty():
+				out["visual_branch"] = str(vis_meta.get("branch", ""))
+				out["variant_color_id"] = str(vis_meta.get("palette_key", ""))
+				if item_type == "Pháp Bảo":
+					out["weapon_base"] = str(vis_meta.get("weapon_base", "Thanh Vân Kiếm"))
+					out["required_classes"] = vis_meta.get("required_classes", []).duplicate()
+					if not out.has("armor_pierce_bonus"):
+						var nm_pb: String = str(out.get("name", ""))
+						var is_boss_pb: bool = ("Yêu Vương" in nm_pb) or ("Thế Giới" in nm_pb) or (" · " in nm_pb)
+						var back_ap: float = get_phap_bao_armor_pierce(str(out.get("quality", "Hạ phẩm")), is_boss_pb)
+						if back_ap > 0.0:
+							out["armor_pierce_bonus"] = back_ap
+							var sl: String = str(out.get("stat_label", ""))
+							if not ("Xuyên Giáp" in sl):
+								out["stat_label"] = (sl + " | " if not sl.is_empty() else "") + "Đặc Hữu: %s" % format_stat_piece("armor_pierce_bonus", back_ap)
+	return out
 
 static func generate_synced_equipment(quality: String, is_boss_relic: bool = false, boss_title: String = "") -> Dictionary:
 	var categories: Array = EQUIP_SUBTYPES_DB.keys()
@@ -462,12 +622,18 @@ static func create_pill(quality: String, sub_override: Dictionary = {}) -> Dicti
 		new_pill["crit_duration"] = dur
 		new_pill["stat_label"] = "+%.0f%% STCM, +%.1f%% Chí Mạng (%.0fs, hết giờ suy yếu 120s)" % [d_val * 100.0, c_val * 100.0, dur]
 	else:
-		var raw_val: float = float(PILL_BASE_VALUES[stat_key]) * mult
 		var final_val: Variant
 		if stat_key == "perm_atk_speed":
-			final_val = snappedf(raw_val, 0.005)
+			# Cân bằng tốc đánh vĩnh viễn theo bậc (0.02..0.10/viên), không nhân 520x gây vỡ trần
+			var raw_as: float = float(PILL_BASE_VALUES[stat_key]) * (1.0 + float(tier_idx) * 0.45)
+			final_val = snappedf(clampf(raw_as, 0.01, 0.10), 0.005)
+		elif stat_key == "perm_speed":
+			# Cân bằng tốc chạy vĩnh viễn theo bậc (5..25/viên), không nhân 520x gây vỡ trần
+			var raw_sp: float = float(PILL_BASE_VALUES[stat_key]) * (1.0 + float(tier_idx) * 0.45)
+			final_val = maxi(1, int(round(clampf(raw_sp, 5.0, 25.0))))
 		else:
-			final_val = int(round(raw_val))
+			var raw_val: float = float(PILL_BASE_VALUES[stat_key]) * mult
+			final_val = maxi(1, int(round(raw_val)))
 		new_pill[stat_key] = final_val
 		match stat_key:
 			"hp_restore":
@@ -694,24 +860,268 @@ static func create_boss_material(quality: String, specific_name: String = "", co
 
 const FALLBACK_ICON_PATH: String = "res://Assets/thieuanh.png"
 
-## Hàm ánh xạ duy nhất cho CẢ mô hình 3D rơi ra đất (assets_3d/items/<id>.glb)
-## VÀ icon 2D trong túi đồ/kho/shop/đấu giá (Assets/icons_3d/<id>.png) -> đồng bộ 100%!
+static func normalize_class_key(cls_name: String) -> String:
+	var s: String = cls_name.strip_edges()
+	if "Pháp" in s and not ("Trận" in s):
+		return "Pháp Tu"
+	if "Thể" in s:
+		return "Thể Tu"
+	if "Khí" in s:
+		return "Luyện Khí"
+	if "Đan" in s:
+		return "Luyện Đan"
+	if "Trận" in s:
+		return "Trận Pháp"
+	return "Kiếm Tu"
+
+static func get_active_player_gender() -> String:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var g = (ml as SceneTree).root.get_node_or_null("Global")
+		if g:
+			var gen: String = str(g.get("gender")) if "gender" in g else ""
+			if "Nữ" in gen or gen.to_lower() == "nu" or gen.to_lower() == "female":
+				return "nu"
+			var cls: String = str(g.get("selected_class")) if "selected_class" in g else ""
+			if "Nữ" in cls:
+				return "nu"
+	return "nam"
+
+static func infer_item_stat_key(item_dict: Dictionary) -> String:
+	var st: String = str(item_dict.get("stat_type", "")).strip_edges()
+	if not st.is_empty():
+		return st
+	var item_type: String = str(item_dict.get("type", ""))
+	var item_name: String = str(item_dict.get("name", ""))
+	if EQUIP_SUBTYPES_DB.has(item_type):
+		for sub in EQUIP_SUBTYPES_DB[item_type]:
+			if str(sub["sub_name"]) in item_name:
+				return str(sub["stat"])
+	for k in ["atk_bonus", "hp_bonus", "def_bonus", "mp_bonus", "atk_speed_bonus", "speed_bonus", "crit_chance_bonus", "crit_dmg_bonus"]:
+		if float(item_dict.get(k, 0.0)) > 0.0:
+			return k
+	match item_type:
+		"Pháp Bảo": return "atk_bonus"
+		"Y Phục": return "hp_bonus"
+		"Nón Mão": return "def_bonus"
+		"Phụ Kiện": return "mp_bonus"
+		"Giày": return "speed_bonus"
+	return "atk_bonus"
+
+static func resolve_phap_bao_weapon_base(item_dict: Dictionary) -> String:
+	var wb: String = str(item_dict.get("weapon_base", "")).strip_edges()
+	if PHAP_BAO_WEAPON_GLBS.has(wb):
+		return wb
+	var item_name: String = str(item_dict.get("name", ""))
+	if "Phất Trần" in item_name or "Trượng" in item_name or "Trường Tiên" in item_name or "Roi" in item_name:
+		return "Phất Trần"
+	if "Thần Côn" in item_name or "Huyết Đao" in item_name or "Khiên" in item_name:
+		return "Thần Côn"
+	if "Thần Búa" in item_name or "Tru Tiên Ấn" in item_name or "Linh Phiên" in item_name or "Búa" in item_name:
+		return "Thần Búa"
+	if "Kiếm" in item_name:
+		return "Thanh Vân Kiếm"
+	var st: String = infer_item_stat_key(item_dict)
+	match st:
+		"mp_bonus", "atk_speed_bonus":
+			return "Phất Trần"
+		"hp_bonus", "def_bonus":
+			return "Thần Côn"
+		"crit_dmg_bonus", "speed_bonus":
+			return "Thần Búa"
+		_:
+			return "Thanh Vân Kiếm"
+
+static func can_class_equip(item_dict: Dictionary, player_class: String) -> Dictionary:
+	if item_dict.is_empty():
+		return {"ok": true, "reason": "", "required_classes": []}
+	var item_type: String = str(item_dict.get("type", ""))
+	# Chỉ slot Pháp Bảo giới hạn hệ phái; Nón Mão, Y Phục, Phụ Kiện, Giày, Trận Bàn, Công Pháp KHÔNG hạn chế hệ phái!
+	if item_type != "Pháp Bảo":
+		return {"ok": true, "reason": "", "required_classes": []}
+	var wb: String = resolve_phap_bao_weapon_base(item_dict)
+	var req_arr: Array = PHAP_BAO_WEAPON_CLASSES.get(wb, ["Kiếm Tu", "Luyện Đan", "Trận Pháp"])
+	var norm_cls: String = normalize_class_key(player_class)
+	if norm_cls in req_arr:
+		return {"ok": true, "reason": "", "required_classes": req_arr, "weapon_base": wb}
+	var req_str: String = " / ".join(req_arr)
+	return {
+		"ok": false,
+		"weapon_base": wb,
+		"required_classes": req_arr,
+		"reason": "Không thể trang bị! Pháp Bảo [%s] chỉ dành cho hệ: %s. Bạn vẫn có thể giữ trong túi, bán tại Phường Thị hoặc đăng lên Sàn Đấu Giá!" % [wb, req_str]
+	}
+
+static func format_class_requirement_text(item_dict: Dictionary, player_class: String = "") -> String:
+	var item_type: String = str(item_dict.get("type", ""))
+	if item_type == "Pháp Bảo":
+		var wb: String = resolve_phap_bao_weapon_base(item_dict)
+		var req_arr: Array = PHAP_BAO_WEAPON_CLASSES.get(wb, ["Kiếm Tu", "Luyện Đan", "Trận Pháp"])
+		var req_str: String = " / ".join(req_arr)
+		if not player_class.is_empty():
+			var chk := can_class_equip(item_dict, player_class)
+			if not bool(chk["ok"]):
+				return "⛔ Yêu cầu hệ: %s (Lệch hệ — có thể bán/đấu giá)" % req_str
+		return "⚔ Hệ sử dụng: %s (%s)" % [req_str, wb]
+	if item_type in ["Nón Mão", "Y Phục", "Phụ Kiện", "Giày"]:
+		var vis := resolve_equipment_visual(item_dict)
+		return "✦ Dùng chung mọi hệ phái · %s (%s)" % [str(vis.get("branch_label", "")), str(vis.get("palette_name", ""))]
+	return ""
+
+## Hàm ánh xạ duy nhất đồng bộ 100% 3 chặng: Rơi đất (LootDrop3D) <-> Kho đồ/Icon <-> Mặc lên người (Player3D & CharacterUI Preview)
+static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "") -> Dictionary:
+	if item_dict.is_empty():
+		return {}
+	var item_type: String = str(item_dict.get("type", ""))
+	if not (item_type in WORN_EQUIP_SLOTS):
+		return {}
+	var g_tag: String = gender.strip_edges().to_lower()
+	if g_tag != "nam" and g_tag != "nu":
+		g_tag = get_active_player_gender()
+	var stat_key: String = infer_item_stat_key(item_dict)
+	var pal_key: String = str(item_dict.get("variant_color_id", ""))
+	if pal_key.is_empty() or not VARIANT_PALETTES.has(pal_key):
+		pal_key = "%s|%s" % [item_type, stat_key]
+	var pal: Dictionary = VARIANT_PALETTES.get(pal_key, {"name": "Nguyên Bản", "tint": Color.WHITE, "accent": Color(1.0, 0.85, 0.35), "metal": 0.1, "rough": 0.9})
+
+	if item_type == "Pháp Bảo":
+		var wb: String = resolve_phap_bao_weapon_base(item_dict)
+		var req: Array = PHAP_BAO_WEAPON_CLASSES.get(wb, ["Kiếm Tu", "Luyện Đan", "Trận Pháp"])
+		return {
+			"slot": item_type,
+			"branch": wb,
+			"branch_label": wb,
+			"gender": g_tag,
+			"weapon_base": wb,
+			"required_classes": req,
+			"glb_path": str(PHAP_BAO_WEAPON_GLBS.get(wb, "res://assets_3d/thanh_van_kiem.glb")),
+			"weapon_scene": str(PHAP_BAO_WEAPON_SCENES.get(wb, "res://player/thanh_van_kiem_weapon.tscn")),
+			"icon_path": str(PHAP_BAO_WEAPON_ICONS.get(wb, "res://Assets/icons_3d/wp_thanh_van_kiem.png")),
+			"palette_key": pal_key,
+			"palette_name": str(pal.get("name", wb)),
+			"tint": pal.get("tint", Color.WHITE),
+			"sub": pal.get("sub", Color(0.16, 0.18, 0.22)),
+			"accent": pal.get("accent", Color(1.0, 0.85, 0.35)),
+			"metallic_add": float(pal.get("metal", 0.12)),
+			"roughness_mult": float(pal.get("rough", 0.88)),
+		}
+
+	if item_type == "Phụ Kiện":
+		# 2 biến thể mp/hp dùng ngoc_boi.glb | 4 biến thể atk_speed/speed/atk/def dùng vong_tay.glb (bỏ ho_phu & nhan_tru_vat!)
+		var is_jade: bool = (stat_key == "mp_bonus" or stat_key == "hp_bonus")
+		var acc_id: String = "ngoc_boi" if is_jade else "vong_tay"
+		return {
+			"slot": item_type,
+			"branch": acc_id,
+			"branch_label": "Ngọc Bội" if is_jade else "Vòng Tay",
+			"gender": g_tag,
+			"weapon_base": "",
+			"required_classes": [],
+			"glb_path": "res://assets_3d/items/%s.glb" % acc_id,
+			"weapon_scene": "",
+			"icon_path": "res://Assets/icons_3d/%s.png" % acc_id,
+			"palette_key": pal_key,
+			"palette_name": str(pal.get("name", "Linh Bội")),
+			"tint": pal.get("tint", Color.WHITE),
+			"sub": pal.get("sub", Color(0.14, 0.18, 0.22)),
+			"accent": pal.get("accent", Color(0.4, 0.95, 0.88)),
+			"metallic_add": float(pal.get("metal", 0.14)),
+			"roughness_mult": float(pal.get("rough", 0.76)),
+		}
+
+	# 3 slot giáp tách _nam / _nu & giap_nang (hp/mp/def) / giap_nhe (atk_speed/speed/atk):
+	var is_heavy: bool = (stat_key in HEAVY_ARMOR_STATS)
+	var branch: String = "giap_nang" if is_heavy else "giap_nhe"
+	var branch_label: String = "Giáp Nặng" if is_heavy else "Giáp Nhẹ"
+	var slot_prefix: String = "non_mao"
+	if item_type == "Y Phục":
+		slot_prefix = "y_phuc"
+	elif item_type == "Giày":
+		slot_prefix = "giay"
+	var model_key: String = "%s_%s_%s" % [slot_prefix, branch, g_tag]
+	return {
+		"slot": item_type,
+		"branch": branch,
+		"branch_label": branch_label,
+		"gender": g_tag,
+		"weapon_base": "",
+		"required_classes": [],
+		"glb_path": "res://assets_3d/equipment/%s.glb" % model_key,
+		"weapon_scene": "",
+		"icon_path": "res://Assets/icons_3d/eq_%s.png" % model_key,
+		"palette_key": pal_key,
+		"palette_name": str(pal.get("name", branch_label)),
+		"tint": pal.get("tint", Color.WHITE),
+		"sub": pal.get("sub", Color(0.15, 0.16, 0.20)),
+		"accent": pal.get("accent", Color(1.0, 0.85, 0.35)),
+		"metallic_add": float(pal.get("metal", 0.14)),
+		"roughness_mult": float(pal.get("rough", 0.86)),
+	}
+
+static func _get_tinted_icon_texture(icon_path: String, tint: Color, sub: Color = Color(0.16, 0.18, 0.22), accent: Color = Color(0.95, 0.80, 0.36)) -> Texture2D:
+	if not ResourceLoader.exists(icon_path):
+		return null
+	var base_tex := load(icon_path) as Texture2D
+	if not base_tex:
+		return null
+	var cache_key := "%s|%d_%d_%d|%d_%d_%d" % [
+		icon_path,
+		int(round(tint.r * 100.0)), int(round(tint.g * 100.0)), int(round(tint.b * 100.0)),
+		int(round(accent.r * 100.0)), int(round(accent.g * 100.0)), int(round(accent.b * 100.0))
+	]
+	if _tinted_icon_cache.has(cache_key):
+		return _tinted_icon_cache[cache_key] as Texture2D
+	var img: Image = base_tex.get_image()
+	if img == null:
+		return base_tex
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	for y in range(h):
+		for x in range(w):
+			var c: Color = img.get_pixel(x, y)
+			if c.a > 0.01:
+				var lum: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+				var max_c: float = maxf(c.r, maxf(c.g, c.b))
+				var min_c: float = minf(c.r, minf(c.g, c.b))
+				var sat: float = (max_c - min_c) / maxf(max_c, 0.001)
+				var warm_gold: float = clampf((c.r - c.b) * 2.2, 0.0, 1.0) * smoothstep(0.18, 0.55, sat)
+				var trim_w: float = clampf(maxf(warm_gold, smoothstep(0.72, 0.94, lum) * 0.65), 0.0, 1.0)
+				var dark_w: float = 1.0 - smoothstep(0.10, 0.34, lum)
+				# Bảo toàn khối sáng tối thay vì nhuộm bệt 1 màu
+				var shade: float = clampf(0.28 + pow(clampf(lum, 0.0, 1.0), 0.72) * 1.18, 0.16, 1.38)
+				var main_col := Color(tint.r * shade, tint.g * shade, tint.b * shade)
+				var sub_col := Color(sub.r * (0.55 + lum * 1.1), sub.g * (0.55 + lum * 1.1), sub.b * (0.55 + lum * 1.1))
+				var acc_col := Color(accent.r * clampf(shade * 1.06, 0.30, 1.36), accent.g * clampf(shade * 1.06, 0.30, 1.36), accent.b * clampf(shade * 1.06, 0.30, 1.36))
+				var layered: Color = main_col.lerp(sub_col, dark_w * 0.78).lerp(acc_col, trim_w * 0.85)
+				var out_c: Color = c.lerp(layered, 0.76)
+				img.set_pixel(x, y, Color(clampf(out_c.r, 0.0, 1.0), clampf(out_c.g, 0.0, 1.0), clampf(out_c.b, 0.0, 1.0), c.a))
+	var out_tex := ImageTexture.create_from_image(img)
+	_tinted_icon_cache[cache_key] = out_tex
+	return out_tex
+
+## Hàm ánh xạ cho vật phẩm không thuộc 5 slot mặc trên người (giữ nguyên Trận Bàn, Công Pháp, Đan Dược, Khoáng, Thảo Dược...)
 static func resolve_item_asset_id(item_dict: Dictionary) -> String:
 	var item_name: String = str(item_dict.get("name", ""))
 	var item_type: String = str(item_dict.get("type", ""))
 	var qual_idx: int = QUALITY_TIERS.find(normalize_quality(str(item_dict.get("quality", "Hạ phẩm"))))
 
-	# 1. Vũ khí / Pháp Bảo chi tiết & Linh Thạch bậc Tiên trở lên
-	if "Đao" in item_name: return "huyet_dao"
-	if "Trượng" in item_name: return "linh_truong"
-	if "Khiên" in item_name: return "linh_khien"
-	if "Tiên" in item_name and ("Trường" in item_name or "Roi" in item_name): return "truong_tien"
-	if "Phiên" in item_name: return "linh_phien"
-	if "Ấn" in item_name: return "tru_tien_an"
+	# 5 slot trang bị hiển thị trên người ưu tiên đi qua resolve_equipment_visual()
+	if item_type in WORN_EQUIP_SLOTS:
+		var vis := resolve_equipment_visual(item_dict)
+		if item_type == "Phụ Kiện":
+			return str(vis.get("branch", "ngoc_boi"))
+		if item_type == "Pháp Bảo":
+			return str(vis.get("icon_path", "")).get_file().get_basename()
+		return str(vis.get("icon_path", "")).get_file().get_basename()
+
 	if "Linh Thạch" in item_name:
 		return "linh_thach_tien" if qual_idx >= 4 else "linh_thach"
 
-	# 2. Thảo Dược, Khoáng Thạch, Đan Dược, Nguyên Liệu Boss & Trang Bị đặc thù
+	# 2. Thảo Dược, Khoáng Thạch, Đan Dược, Nguyên Liệu Boss & 2 slot phụ (Trận Bàn, Công Pháp)
 	if "Linh Chi" in item_name: return "thao_linh_chi"
 	if "Nhân Sâm" in item_name or "Sâm" in item_name: return "thao_nhan_sam"
 	if "Tuyết Liên" in item_name: return "thao_tuyet_lien"
@@ -728,10 +1138,6 @@ static func resolve_item_asset_id(item_dict: Dictionary) -> String:
 	if "Tẩy Tủy" in item_name or "Thần Hành Đan" in item_name or "Bạo Kích" in item_name: return "dan_tay_tuy"
 	if "Tinh Huyết" in item_name or "Chân Long" in item_name: return "tinh_huyet_boss"
 	if "Nội Đan" in item_name or "Yêu Đan" in item_name or "Tinh Hồn" in item_name: return "noi_dan_boss"
-	if "Hộ Phù" in item_name or "Phù" in item_name: return "ho_phu"
-	if "Nhẫn" in item_name: return "nhan_tru_vat"
-	if "Vòng" in item_name: return "vong_tay"
-	if "Giáp" in item_name: return "chien_giap"
 
 	# 3. Ánh xạ theo nhóm loại (type)
 	match item_type:
@@ -739,11 +1145,6 @@ static func resolve_item_asset_id(item_dict: Dictionary) -> String:
 		"Đan Dược": return "binh_dan_duoc"
 		"Khoáng Thạch": return "khoang_thach"
 		"Thảo Dược": return "thao_duoc"
-		"Pháp Bảo", "Pháp Khí", "Trang Bị": return "bao_kiem"
-		"Y Phục": return "dao_bao"
-		"Nón Mão": return "non_mao"
-		"Giày": return "giay_ngoa"
-		"Phụ Kiện": return "ngoc_boi"
 		"Trận Bàn": return "tran_ban"
 		"Công Pháp", "Tâm Pháp": return "ngoc_gian"
 		"Nguyên Liệu Boss": return "noi_dan_boss"
@@ -751,19 +1152,31 @@ static func resolve_item_asset_id(item_dict: Dictionary) -> String:
 	if "Đan" in item_name: return "dan_duoc"
 	if "Thảo" in item_name: return "thao_duoc"
 	if "Khoáng" in item_name or "Thiết" in item_name or "Ngân" in item_name: return "khoang_thach"
-	if "Kiếm" in item_name: return "bao_kiem"
 	if "Trận Bàn" in item_name: return "tran_ban"
-	if "Mão" in item_name or "Nón" in item_name: return "non_mao"
-	if "Ngoa" in item_name or "Giày" in item_name: return "giay_ngoa"
 	if "Bí Tịch" in item_name or "Kinh" in item_name: return "ngoc_gian"
 	return "ruong_bau"
 
 static func get_item_texture(item_dict: Dictionary) -> Texture2D:
+	# 5 slot trang bị hiển thị trên người: LUÔN ưu tiên icon render trực tiếp từ 4 vũ khí + 12 GLB + 2 phụ kiện KÈM phối màu biến thể 1:1!
+	if str(item_dict.get("type", "")) in WORN_EQUIP_SLOTS:
+		var prof := EquipmentColorSystem.resolve_color_profile(item_dict)
+		var ipath: String = str(prof.get("icon_path", ""))
+		var tint: Color = prof.get("primary_color", Color.WHITE)
+		var sub_c: Color = prof.get("secondary_color", Color(0.15, 0.16, 0.20))
+		var acc_c: Color = prof.get("trim_color", Color(0.95, 0.80, 0.35))
+		var enh_t: int = int(prof.get("enhance_tier", 0))
+		if enh_t >= 1:
+			var ec: Color = prof.get("enhance_color", acc_c)
+			acc_c = acc_c.lerp(ec, clampf(0.18 + float(enh_t) * 0.08, 0.0, 0.50))
+		var tinted := _get_tinted_icon_texture(ipath, tint, sub_c, acc_c)
+		if tinted != null:
+			return tinted
+
 	var path: String = str(item_dict.get("icon", "")).strip_edges()
 	if not path.is_empty() and ResourceLoader.exists(path):
 		return load(path) as Texture2D
 
-	# Ưu tiên tuyệt đối ảnh icon render trực tiếp từ 40 mô hình 3D (đồng bộ 100% với vật phẩm rơi ra đất!)
+	# Ưu tiên ảnh icon render trực tiếp từ mô hình 3D cho các vật phẩm còn lại (Trận Bàn, Công Pháp, Đan, Khoáng, Thảo Dược...)
 	var asset_id: String = resolve_item_asset_id(item_dict)
 	var icon_3d_path: String = "res://Assets/icons_3d/%s.png" % asset_id
 	if ResourceLoader.exists(icon_3d_path):
@@ -828,12 +1241,8 @@ static func get_item_texture(item_dict: Dictionary) -> Texture2D:
 		cand_path = "res://Assets/icons/item_non_mao.png"
 	elif "Ngoa" in item_name or "Giày" in item_name or item_type == "Giày":
 		cand_path = "res://Assets/icons/item_giay_ngoa.png"
-	elif "Hộ Phù" in item_name or "Phù" in item_name:
-		cand_path = "res://Assets/icons/item_ho_phu.png"
-	elif "Nhẫn" in item_name:
-		cand_path = "res://Assets/icons/item_nhan_tru_vat.png"
-	elif "Ngọc Bội" in item_name or item_type == "Phụ Kiện":
-		cand_path = "res://Assets/icons/item_ngoc_boi.png"
+	elif "Ngọc Bội" in item_name or "Hộ Phù" in item_name or item_type == "Phụ Kiện":
+		cand_path = "res://Assets/icons_3d/ngoc_boi.png" if ("Ngọc" in item_name or "Hộ Phù" in item_name) else "res://Assets/icons_3d/vong_tay.png"
 	elif "Bí Tịch" in item_name or "Kinh" in item_name or item_type == "Công Pháp":
 		cand_path = "res://Assets/icons/item_ngoc_gian.png"
 	elif "Đạo Bào" in item_name or "Đạo Y" in item_name or "Chiến Giáp" in item_name or item_type == "Y Phục":
@@ -853,6 +1262,111 @@ static func get_item_texture(item_dict: Dictionary) -> Texture2D:
 		return load(cand_path) as Texture2D
 
 	return load(FALLBACK_ICON_PATH) as Texture2D
+
+# ==============================================================================
+# HỆ THỐNG NÉ TRÁNH / ĐÁNH HỤT THEO CHÊNH LỆCH TỐC ĐỘ (THÂN PHÁP)
+# - Mục tiêu có Tốc Độ (Thân Pháp) cao hơn người tấn công:
+#   >= 2x -> 25% hụt | >= 3x -> 50% hụt | >= 4x -> 75% hụt | >= 5x -> 100% hụt (không mất máu)
+# ==============================================================================
+const SPEED_REALM_NAMES: Array[String] = [
+	"Luyện Khí", "Trúc Cơ", "Kim Đan", "Nguyên Anh", "Hóa Thần",
+	"Luyện Hư", "Hợp Thể", "Đại Thừa", "Độ Kiếp", "Tán Tiên",
+	"Chân Tiên", "Kim Tiên", "Đại La Kim Tiên", "Thánh Nhân"
+]
+
+static func calc_realm_base_combat_speed(realm_index: int, sub_layer: int = 1) -> float:
+	var r_idx: int = clampi(realm_index, 0, SPEED_REALM_NAMES.size() - 1)
+	var sub_l: int = clampi(sub_layer, 1, 9)
+	var steps: int = r_idx * 9 + (sub_l - 1)
+	return 100.0 + float(steps) * 5.0 + floor(pow(float(r_idx), 1.65) * 18.0)
+
+static func estimate_combat_speed_from_realm_text(realm_text: String) -> float:
+	var txt: String = realm_text.strip_edges()
+	var r_idx: int = 0
+	for i in range(SPEED_REALM_NAMES.size() - 1, -1, -1):
+		if SPEED_REALM_NAMES[i] in txt:
+			r_idx = i
+			break
+	var sub_l: int = 1
+	var t_pos: int = txt.find("Tầng ")
+	if t_pos >= 0:
+		var tail: String = txt.substr(t_pos + 5).strip_edges()
+		var digits: String = ""
+		for ch_i in range(tail.length()):
+			var ch: String = tail.substr(ch_i, 1)
+			if ch >= "0" and ch <= "9":
+				digits += ch
+			else:
+				break
+		if not digits.is_empty():
+			sub_l = clampi(int(digits), 1, 9)
+	return calc_realm_base_combat_speed(r_idx, sub_l)
+
+static func get_phap_bao_armor_pierce(quality: String, is_boss_relic: bool = false) -> float:
+	var norm_q: String = normalize_quality(quality)
+	match norm_q:
+		"Thánh Khí":
+			return 0.48 if is_boss_relic else 0.40
+		"Tiên Thiên Linh Bảo":
+			return 0.35 if is_boss_relic else 0.28
+		"Hậu Thiên Linh Bảo":
+			return 0.24 if is_boss_relic else 0.18
+		"Tiên phẩm":
+			return 0.15 if is_boss_relic else 0.10
+		"Cực phẩm":
+			return 0.08 if is_boss_relic else 0.0
+		_:
+			return 0.0
+
+static func get_entity_armor_pierce(entity: Node) -> float:
+	if not is_instance_valid(entity):
+		return 0.0
+	if entity.has_method("get_total_armor_pierce"):
+		return clampf(float(entity.call("get_total_armor_pierce")), 0.0, 0.60)
+	var raw_ap = entity.get("armor_pierce_value")
+	if raw_ap != null:
+		return clampf(float(raw_ap), 0.0, 0.60)
+	return 0.0
+
+static func get_entity_combat_speed(entity: Node) -> float:
+	if not is_instance_valid(entity):
+		return 100.0
+	if entity.has_method("get_combat_speed"):
+		return maxf(1.0, float(entity.call("get_combat_speed")))
+	var raw_cs = entity.get("combat_speed")
+	if raw_cs != null and float(raw_cs) > 0.0:
+		return maxf(1.0, float(raw_cs))
+	if entity.has_method("get_total_move_speed"):
+		return maxf(1.0, float(entity.call("get_total_move_speed")))
+	return 100.0
+
+static func calc_speed_miss_chance(attacker_speed: float, defender_speed: float) -> float:
+	var ratio: float = maxf(0.0, defender_speed) / maxf(1.0, attacker_speed)
+	if ratio >= 5.0:
+		return 1.00
+	if ratio >= 4.0:
+		return 0.75
+	if ratio >= 3.0:
+		return 0.50
+	if ratio >= 2.0:
+		return 0.25
+	return 0.0
+
+static func roll_speed_evasion(attacker: Node, defender: Node) -> Dictionary:
+	if not is_instance_valid(attacker) or not is_instance_valid(defender) or attacker == defender:
+		return {"missed": false, "chance": 0.0, "ratio": 1.0, "attacker_speed": 100.0, "defender_speed": 100.0}
+	var a_spd: float = get_entity_combat_speed(attacker)
+	var d_spd: float = get_entity_combat_speed(defender)
+	var ratio: float = d_spd / maxf(1.0, a_spd)
+	var chance: float = calc_speed_miss_chance(a_spd, d_spd)
+	var missed: bool = (chance >= 1.0) or (chance > 0.0 and randf() < chance)
+	return {
+		"missed": missed,
+		"chance": chance,
+		"ratio": ratio,
+		"attacker_speed": a_spd,
+		"defender_speed": d_spd
+	}
 
 # ==============================================================================
 # HÀNH VI THỰC THỂ RƠI DƯỚI ĐẤT (DROPPED ITEM WORLD NODE BEHAVIOR)

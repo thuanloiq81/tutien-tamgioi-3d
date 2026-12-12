@@ -308,7 +308,7 @@ func _refresh_market_list() -> void:
 		market_list_vbox.add_child(empty_lbl)
 
 func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void:
-	var item: Dictionary = listing.get("item", {})
+	var item: Dictionary = VatPham.normalize_equipment_item(listing.get("item", {}))
 	var listing_id: String = listing.get("id", "")
 	var item_name: String = item.get("name", "Vật phẩm")
 	var item_qual: String = item.get("quality", "Hạ phẩm")
@@ -337,6 +337,14 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	hbox.add_theme_constant_override("separation", 12)
 	panel.add_child(hbox)
 
+	# Icon 3D phối màu đồng bộ 1:1
+	var icon_rect = TextureRect.new()
+	icon_rect.custom_minimum_size = Vector2(44, 44)
+	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rect.texture = VatPham.get_item_texture(item)
+	hbox.add_child(icon_rect)
+
 	# Cột 1: Thông tin vật phẩm & Thời gian
 	var vbox_info = VBoxContainer.new()
 	vbox_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -348,6 +356,15 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	lbl_name.add_theme_color_override("font_color", Global.get_quality_color(item_qual))
 	lbl_name.add_theme_font_size_override("font_size", 13)
 	vbox_info.add_child(lbl_name)
+
+	var req_txt: String = VatPham.format_class_requirement_text(item, Global.selected_class)
+	if not req_txt.is_empty():
+		var lbl_req = Label.new()
+		lbl_req.text = req_txt
+		var chk := VatPham.can_class_equip(item, Global.selected_class)
+		lbl_req.add_theme_color_override("font_color", Color(0.55, 0.95, 0.85) if bool(chk.get("ok", true)) else Color(1.0, 0.58, 0.35))
+		lbl_req.add_theme_font_size_override("font_size", 10)
+		vbox_info.add_child(lbl_req)
 
 	var lbl_seller = Label.new()
 	lbl_seller.text = "Người bán: %s %s" % [seller, "(Bản thân)" if is_mine else ""]
@@ -499,10 +516,17 @@ func _refresh_sell_inventory() -> void:
 			continue
 
 		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(0, 36)
+		btn.custom_minimum_size = Vector2(0, 40)
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.text = "【%s】 %s  (SL: %d)" % [it_qual, it_name, it_count]
+		var eq_chk := VatPham.can_class_equip(it, Global.selected_class)
+		var mismatch_tag := " [Lệch hệ]" if (it_type == "Pháp Bảo" and not bool(eq_chk.get("ok", true))) else ""
+		btn.text = "【%s】 %s%s  (SL: %d)" % [it_qual, it_name, mismatch_tag, it_count]
+		btn.icon = VatPham.get_item_texture(it)
+		btn.expand_icon = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var req_tt := VatPham.format_class_requirement_text(it, Global.selected_class)
+		if not req_tt.is_empty():
+			btn.tooltip_text = req_tt
 
 		var is_selected = (selected_inv_slot_index == i)
 		_style_inv_item_btn(btn, is_selected, Global.get_quality_color(it_qual))
@@ -598,7 +622,8 @@ func _on_confirm_list_pressed() -> void:
 		return
 
 	var sell_qty: int = int(spin_qty.value)
-	var start_price: int = int(spin_price.value)
+	var unit_price: int = int(spin_price.value)
+	var start_price: int = unit_price * sell_qty
 	var cur_cnt: int = max(1, int(cur_item.get("count", 1)))
 	var dur_idx: int = option_duration.selected
 	var duration_min: int = DURATION_VALUES[dur_idx] if dur_idx >= 0 and dur_idx < DURATION_VALUES.size() else 60
@@ -608,27 +633,35 @@ func _on_confirm_list_pressed() -> void:
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 		return
 
+	# Lưu bản sao gốc để rollback 100% an toàn nếu đăng bán thất bại
+	var orig_item_ref: Dictionary = cur_item
+	var item_for_list: Dictionary = cur_item.duplicate(true)
+
 	# Trừ vật phẩm trong túi đồ
 	if cur_cnt == sell_qty:
 		Global.inventory_slots[selected_inv_slot_index] = null
 	else:
 		cur_item["count"] = cur_cnt - sell_qty
 
-	Global._notify_character_ui_refresh()
-
-	# Treo lên sàn đấu giá với thời gian đấu giá
-	var res = AuctionManager.list_item(selected_item_data, sell_qty, start_price, duration_min, Global.player_name, true)
+	# Treo lên sàn đấu giá với tổng giá khởi điểm nhất quán với số lượng bán
+	var res = AuctionManager.list_item(item_for_list, sell_qty, start_price, duration_min, Global.player_name, true)
 	if res.get("success", false):
+		Global._notify_character_ui_refresh()
+		var players_a := get_tree().get_nodes_in_group("player")
+		if not players_a.is_empty() and players_a[0].has_method("save_data_to_global"):
+			players_a[0].call("save_data_to_global")
 		GameSFX.play("craft", -3.0)
-		lbl_status.text = "Đã mở đấu giá %d %s (Khởi điểm %d LT, thời gian %d phút)!" % [
-			sell_qty, selected_item_data.get("name", ""), start_price, duration_min
+		lbl_status.text = "Đã mở đấu giá %d %s (Tổng khởi điểm %d LT, thời gian %d phút)!" % [
+			sell_qty, item_for_list.get("name", ""), start_price, duration_min
 		]
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 		_reset_sell_form()
 		_refresh_sell_inventory()
 	else:
-		# Hoàn lại nếu có lỗi
-		cur_item["count"] = cur_cnt
+		# Rollback nguyên trạng vào đúng ô túi đồ (không bao giờ mất đồ khi lỗi khung giá!)
+		orig_item_ref["count"] = cur_cnt
+		Global.inventory_slots[selected_inv_slot_index] = orig_item_ref
+		Global._notify_character_ui_refresh()
 		lbl_status.text = res.get("message", "Treo bán thất bại!")
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 
@@ -641,8 +674,10 @@ func _refresh_my_listings() -> void:
 
 	var my_name: String = Global.player_name
 	var pending_lt: int = AuctionManager.get_pending_revenue(my_name)
-	lbl_pending_revenue.text = "Lợi nhuận bán hàng chờ nhận: %s Linh Thạch (Đã trừ 5%% thuế)" % _format_number(pending_lt)
-	btn_claim_revenue.disabled = (pending_lt <= 0)
+	var pending_it_cnt: int = AuctionManager.get_pending_items(my_name).size()
+	var item_note: String = ("  |  Vật phẩm chờ nhận: %d" % pending_it_cnt) if pending_it_cnt > 0 else ""
+	lbl_pending_revenue.text = "Lợi nhuận bán hàng chờ nhận: %s Linh Thạch (Đã trừ 5%% thuế)%s" % [_format_number(pending_lt), item_note]
+	btn_claim_revenue.disabled = (pending_lt <= 0 and pending_it_cnt <= 0)
 
 	var my_listings: Array[Dictionary] = AuctionManager.get_my_listings(my_name)
 	if my_listings.is_empty():

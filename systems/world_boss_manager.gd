@@ -7,6 +7,7 @@ signal world_boss_defeated(top_player: String)
 
 const BOSS_SPAWN_INTERVAL: float = 7200.0 # 2 tiếng một lần (7200 giây)
 const BOSS_ISLAND_SPAWN_POS: Vector3 = Vector3(0.0, 26.45, 0.0)
+const GREAT_ISLAND_BOSS_SPAWN_POS: Vector3 = Vector3(0.0, 3.65, 0.0)
 
 const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Hạ Giới": {
@@ -124,7 +125,23 @@ func is_on_boss_island() -> bool:
 	var sc := get_tree().current_scene
 	if not sc or sc.scene_file_path.is_empty():
 		return false
-	return BiCanhConfig.scene_path_to_island_id(sc.scene_file_path) == "boss"
+	var sid := BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
+	return sid == "boss" or sid == "great_island"
+
+func _is_player_near_boss_arena() -> bool:
+	var sc := get_tree().current_scene
+	if not sc or sc.scene_file_path.is_empty():
+		return false
+	var sid := BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
+	if sid == "boss":
+		return true
+	if sid != "great_island":
+		return false
+	var players := get_tree().get_nodes_in_group("player")
+	if not players.is_empty() and players[0] is Node3D:
+		var p := players[0] as Node3D
+		return Vector2(p.global_position.x, p.global_position.z).length() <= 64.0
+	return false
 
 func get_current_boss_tier() -> String:
 	# Boss lấy giới theo KÊNH đang đứng (đồng bộ 3 kênh Hạ/Thượng/Tiên của Đảo Boss)
@@ -153,7 +170,11 @@ func _process(delta: float) -> void:
 			active_world_boss.queue_free()
 			active_world_boss = null
 			return
-		_update_boss_hp_display()
+		var show_hud := _is_player_near_boss_arena()
+		if is_instance_valid(leaderboard_panel):
+			leaderboard_panel.visible = show_hud
+		if show_hud:
+			_update_boss_hp_display()
 		return
 
 	if is_world_boss_available:
@@ -231,7 +252,8 @@ func spawn_world_boss() -> void:
 	var sc_f: float = float(cfg["scale"])
 	boss_3d.scale = Vector3(sc_f, sc_f, sc_f)
 
-	var spawn_pos := BOSS_ISLAND_SPAWN_POS
+	var sid_now := BiCanhConfig.scene_path_to_island_id(scene.scene_file_path)
+	var spawn_pos := GREAT_ISLAND_BOSS_SPAWN_POS if sid_now == "great_island" else BOSS_ISLAND_SPAWN_POS
 	var w3d := (scene as Node3D).get_world_3d()
 	if w3d and w3d.direct_space_state:
 		var q := PhysicsRayQueryParameters3D.create(Vector3(spawn_pos.x, 60.0, spawn_pos.z), Vector3(spawn_pos.x, -20.0, spawn_pos.z))
@@ -367,24 +389,41 @@ func _distribute_player_rewards(rank: int) -> void:
 		"count": stone_reward,
 		"stackable": true
 	}
-	if p and p.has_method("collect_item"):
-		p.collect_item(stone_item)
-	elif Global.has_method("add_item_to_inventory"):
-		Global.add_item_to_inventory(stone_item)
+	var equip_reward: Dictionary = VatPham.normalize_equipment_item(Global.create_crafted_equipment("Pháp Bảo", reward_tier))
+	for rw_item in [stone_item, equip_reward]:
+		var got_ok: bool = false
+		if p and p.has_method("collect_item"):
+			got_ok = bool(p.collect_item(rw_item))
+		elif Global.has_method("add_item_to_inventory"):
+			got_ok = bool(Global.add_item_to_inventory(rw_item))
+		if not got_ok:
+			var am := get_node_or_null("/root/AuctionManager")
+			if am and am.has_method("_queue_pending_item") and not Global.player_name.is_empty():
+				am.call("_queue_pending_item", Global.player_name, rw_item)
+				am.call("save_auction_data")
 
-	var equip_reward = Global.create_crafted_equipment("Pháp Bảo", reward_tier)
-	if p and p.has_method("collect_item"):
-		p.collect_item(equip_reward)
-	elif Global.has_method("add_item_to_inventory"):
-		Global.add_item_to_inventory(equip_reward)
+	if p and p.has_method("save_data_to_global"):
+		p.call("save_data_to_global", true)
 
 	GameSFX.play("tribulation", -1.0)
 	if p and p.has_method("show_floating_text"):
-		var msg := "Phần Thưởng Boss Thế Giới (Hạng %d): +%d Tu Vi, +%d Linh Thạch!" % [max(1, rank), exp_reward, stone_reward]
+		var eq_chk: Dictionary = VatPham.can_class_equip(equip_reward, Global.selected_class)
+		var eq_note: String = " [%s]" % str(equip_reward.get("name", "Pháp Bảo"))
+		if not bool(eq_chk.get("ok", true)):
+			eq_note += " (Lệch hệ — bán/đấu giá)"
+		var msg := "Phần Thưởng Boss Thế Giới (Hạng %d): +%d Tu Vi, +%d LT%s!" % [max(1, rank), exp_reward, stone_reward, eq_note]
 		if p is Node3D:
 			p.show_floating_text((p as Node3D).global_position + Vector3(0, 2.5, 0), msg, Color(1.0, 0.85, 0.2))
 		elif p is Node2D:
 			p.show_floating_text((p as Node2D).global_position + Vector2(0, -180), msg, Color(1.0, 0.85, 0.2))
+	CelebrationPopupUI.show_world_boss_victory({
+		"boss_title": str(cfg.get("title", "Boss Thế Giới")),
+		"realm_tier": active_boss_tier,
+		"rank": maxi(1, rank),
+		"exp_reward": exp_reward,
+		"stone_reward": stone_reward,
+		"equip_reward": equip_reward
+	})
 
 func _announce_chat(msg: String) -> void:
 	var chat = get_node_or_null("/root/ChatSystem")
@@ -409,6 +448,11 @@ func _update_boss_hp_display() -> void:
 	var max_h = int(active_world_boss.get("max_hp"))
 	boss_hp_bar.max_value = max(1, max_h)
 	boss_hp_bar.value = cur_hp
+	if is_instance_valid(boss_name_label):
+		var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
+		var p_tier: int = int(active_world_boss.get("_wb_phase_tier")) if active_world_boss.get("_wb_phase_tier") != null else 1
+		var p_tag: String = "GĐ I" if p_tier <= 1 else ("GĐ II · Ma Trận" if p_tier == 2 else "GĐ III · Cuồng Bạo")
+		boss_name_label.text = "%s [%s · %s]" % [str(cfg["title"]), active_boss_tier, p_tag]
 
 func _refresh_leaderboard_display() -> void:
 	if not is_instance_valid(dps_list_label):

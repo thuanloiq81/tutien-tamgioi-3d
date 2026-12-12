@@ -321,42 +321,59 @@ const MOUNT_ORDER: Array[String] = [
 	"ky_lan", "ung_long", "cung_ky", "chu_tuoc"
 ]
 
-# Bảng 12 Bí Cảnh: BI_CANH_TABLE[realm_tier][island_id]
+# 3 Map Đại Đảo 5 Vùng tách sẵn theo Tam Giới (Hạ / Thượng / Tiên Giới)
+const GREAT_ISLAND_SCENES: Dictionary = {
+	"Hạ Giới": "res://world/maps/map_dai_dao_ha_gioi.tscn",
+	"Thượng Giới": "res://world/maps/map_dai_dao_thuong_gioi.tscn",
+	"Tiên Giới": "res://world/maps/map_dai_dao_tien_gioi.tscn",
+}
+
+const GREAT_ISLAND_ZONE_SPAWNS: Dictionary = {
+	"plains": Vector3(-195.0, 1.2, 190.0),
+	"forest": Vector3(-200.0, 1.8, -195.0),
+	"swamp":  Vector3(200.0, 0.8, -195.0),
+	"desert": Vector3(200.0, 1.8, 195.0),
+	"boss":   Vector3(0.0, 3.75, 25.0),
+}
+
+# Bảng 12 Bí Cảnh: BI_CANH_TABLE[realm_tier][island_id] -> ánh xạ sang 3 Map Đại Đảo 5 Vùng Tam Giới (1.000m x 1.000m)
 const BI_CANH_TABLE: Dictionary = {
 	"Hạ Giới": {
-		"plains": {"name": "Bí Cảnh Thanh Nguyên (Đồng Bằng)", "beast_id": "soi",      "scene": "res://world/maps/map_dong_bang.tscn"},
-		"forest": {"name": "Bí Cảnh Cổ Lâm (Rừng Rậm)",       "beast_id": "cu_hung",  "scene": "res://world/maps/map_rung_ram.tscn"},
-		"swamp":  {"name": "Bí Cảnh Độc Đầm (Đầm Lầy)",       "beast_id": "thiet_tru","scene": "res://world/maps/map_dam_lay.tscn"},
-		"desert": {"name": "Bí Cảnh Hoàng Sa (Sa Mạc)",       "beast_id": "man_nguu", "scene": "res://world/maps/map_sa_mac.tscn"}
+		"plains": {"name": "Đại Đảo · Đồng Bằng Thanh Nguyên", "beast_id": "soi",      "scene": "res://world/maps/map_dai_dao_ha_gioi.tscn", "spawn": Vector3(-195.0, 1.2, 190.0)},
+		"forest": {"name": "Đại Đảo · Rừng Rậm Cổ Lâm",       "beast_id": "cu_hung",  "scene": "res://world/maps/map_dai_dao_ha_gioi.tscn", "spawn": Vector3(-200.0, 1.8, -195.0)},
+		"swamp":  {"name": "Đại Đảo · Đầm Lầy Độc Đầm",       "beast_id": "thiet_tru","scene": "res://world/maps/map_dai_dao_ha_gioi.tscn", "spawn": Vector3(200.0, 0.8, -195.0)},
+		"desert": {"name": "Đại Đảo · Sa Mạc Hoàng Sa",       "beast_id": "man_nguu", "scene": "res://world/maps/map_dai_dao_ha_gioi.tscn", "spawn": Vector3(200.0, 1.8, 195.0)}
 	},
 	"Thượng Giới": {
-		"plains": {"name": "Bí Cảnh Liệt Diễm Nguyên (Đồng Bằng)", "beast_id": "su_tu",    "scene": "res://world/maps/map_dong_bang.tscn"},
-		"forest": {"name": "Bí Cảnh Bạch Hổ Lâm (Rừng Rậm)",       "beast_id": "bach_ho",  "scene": "res://world/maps/map_rung_ram.tscn"},
-		"swamp":  {"name": "Bí Cảnh U Minh Trạch (Đầm Lầy)",       "beast_id": "hac_bao",  "scene": "res://world/maps/map_dam_lay.tscn"},
-		"desert": {"name": "Bí Cảnh Nham Thạch Mạc (Sa Mạc)",      "beast_id": "nham_tich","scene": "res://world/maps/map_sa_mac.tscn"}
+		"plains": {"name": "Đại Đảo · Đồng Bằng Liệt Diễm",   "beast_id": "su_tu",    "scene": "res://world/maps/map_dai_dao_thuong_gioi.tscn", "spawn": Vector3(-195.0, 1.2, 190.0)},
+		"forest": {"name": "Đại Đảo · Rừng Rậm Bạch Hổ",      "beast_id": "bach_ho",  "scene": "res://world/maps/map_dai_dao_thuong_gioi.tscn", "spawn": Vector3(-200.0, 1.8, -195.0)},
+		"swamp":  {"name": "Đại Đảo · Đầm Lầy U Minh",        "beast_id": "hac_bao",  "scene": "res://world/maps/map_dai_dao_thuong_gioi.tscn", "spawn": Vector3(200.0, 0.8, -195.0)},
+		"desert": {"name": "Đại Đảo · Sa Mạc Nham Thạch",     "beast_id": "nham_tich","scene": "res://world/maps/map_dai_dao_thuong_gioi.tscn", "spawn": Vector3(200.0, 1.8, 195.0)}
 	},
 	"Tiên Giới": {
-		"plains": {"name": "Tiên Cảnh Ngọc Kỳ Nguyên (Đồng Bằng)", "beast_id": "ky_lan",   "scene": "res://world/maps/map_dong_bang.tscn"},
-		"forest": {"name": "Tiên Cảnh Ứng Long Cốc (Rừng Rậm)",    "beast_id": "ung_long", "scene": "res://world/maps/map_rung_ram.tscn"},
-		"swamp":  {"name": "Tiên Cảnh Hung Uyên Trạch (Đầm Lầy)",  "beast_id": "cung_ky",  "scene": "res://world/maps/map_dam_lay.tscn"},
-		"desert": {"name": "Tiên Cảnh Phần Thiên Mạc (Sa Mạc)",    "beast_id": "chu_tuoc", "scene": "res://world/maps/map_sa_mac.tscn"}
+		"plains": {"name": "Tiên Đảo · Đồng Bằng Ngọc Kỳ",    "beast_id": "ky_lan",   "scene": "res://world/maps/map_dai_dao_tien_gioi.tscn", "spawn": Vector3(-195.0, 1.2, 190.0)},
+		"forest": {"name": "Tiên Đảo · Rừng Rậm Ứng Long",    "beast_id": "ung_long", "scene": "res://world/maps/map_dai_dao_tien_gioi.tscn", "spawn": Vector3(-200.0, 1.8, -195.0)},
+		"swamp":  {"name": "Tiên Đảo · Đầm Lầy Hung Uyên",    "beast_id": "cung_ky",  "scene": "res://world/maps/map_dai_dao_tien_gioi.tscn", "spawn": Vector3(200.0, 0.8, -195.0)},
+		"desert": {"name": "Tiên Đảo · Sa Mạc Phần Thiên",    "beast_id": "chu_tuoc", "scene": "res://world/maps/map_dai_dao_tien_gioi.tscn", "spawn": Vector3(200.0, 1.8, 195.0)}
 	}
 }
 
 # Các phái Tà Tu xuất hiện xen kẽ ở Thượng Giới & Tiên Giới (màu đồng bộ theo hệ phái qua OutfitDye3D)
 const TA_TU_TEMPLATES: Array[Dictionary] = [
-	{"title": "Huyết Kiếm Tà Tu",    "class": "Kiếm Tu",   "model": "res://assets_3d/khi_tu_nam.glb", "dye": 8},
-	{"title": "U Minh Ma Pháp Sư",   "class": "Pháp Tu",   "model": "res://assets_3d/kiem_tu_nu.glb", "dye": 3},
-	{"title": "Hắc Thiết Cuồng Ma",  "class": "Thể Tu",    "model": "res://assets_3d/khi_tu_nam.glb", "dye": 1},
-	{"title": "Độc Đan Yêu Tu",      "class": "Luyện Đan", "model": "res://assets_3d/kiem_tu_nu.glb", "dye": 5},
-	{"title": "Sát Trận Tà Đạo",     "class": "Trận Pháp", "model": "res://assets_3d/khi_tu_nam.glb", "dye": 4},
-	{"title": "Huyết Sát Nữ Kiếm",   "class": "Kiếm Tu",   "model": "res://assets_3d/kiem_tu_nu.glb", "dye": 8}
+	{"title": "Huyết Kiếm Tà Tu",    "class": "Kiếm Tu",   "model": "res://assets_3d/nam.glb", "dye": 8},
+	{"title": "U Minh Ma Pháp Sư",   "class": "Pháp Tu",   "model": "res://assets_3d/nu.glb", "dye": 3},
+	{"title": "Hắc Thiết Cuồng Ma",  "class": "Thể Tu",    "model": "res://assets_3d/nam.glb", "dye": 1},
+	{"title": "Độc Đan Yêu Tu",      "class": "Luyện Đan", "model": "res://assets_3d/nu.glb", "dye": 5},
+	{"title": "Sát Trận Tà Đạo",     "class": "Trận Pháp", "model": "res://assets_3d/nam.glb", "dye": 4},
+	{"title": "Huyết Sát Nữ Kiếm",   "class": "Kiếm Tu",   "model": "res://assets_3d/nu.glb", "dye": 8}
 ]
 
 static func scene_path_to_island_id(scene_path: String) -> String:
 	var p := scene_path.to_lower()
 	if "map_tien_thanh" in p or "tien_thanh" in p:
 		return "tien_thanh"
+	if "map_dai_dao" in p or "dai_dao" in p:
+		return "great_island"
 	if "map_dong_bang" in p or "dong_bang" in p:
 		return "plains"
 	if "map_rung_ram" in p or "rung_ram" in p:
@@ -369,6 +386,16 @@ static func scene_path_to_island_id(scene_path: String) -> String:
 		return "boss"
 	return ""
 
+static func scene_path_to_realm_tier(scene_path: String) -> String:
+	var p := scene_path.to_lower()
+	if "tien_gioi" in p:
+		return "Tiên Giới"
+	if "thuong_gioi" in p:
+		return "Thượng Giới"
+	if "ha_gioi" in p:
+		return "Hạ Giới"
+	return ""
+
 static func monster_type_to_island_id(mtype: String) -> String:
 	match mtype:
 		"Quái Đồng Bằng": return "plains"
@@ -378,7 +405,60 @@ static func monster_type_to_island_id(mtype: String) -> String:
 		_: return ""
 
 static func is_bi_canh_island(island_id: String) -> bool:
-	return island_id in ["plains", "forest", "swamp", "desert"]
+	return island_id in ["plains", "forest", "swamp", "desert", "great_island"]
+
+static func get_great_island_region_name(pos: Vector3) -> String:
+	if Vector2(pos.x, pos.z).length() <= 42.0:
+		return "Thiên Ma Huyết Đài"
+	if pos.x < 0.0 and pos.z >= 0.0:
+		return "Đồng Bằng"
+	if pos.x < 0.0 and pos.z < 0.0:
+		return "Rừng Rậm"
+	if pos.x >= 0.0 and pos.z < 0.0:
+		return "Đầm Lầy"
+	return "Sa Mạc"
+
+static func get_map_bounds_info(island_id: String) -> Dictionary:
+	match island_id:
+		"great_island":
+			return {
+				"world_half": 500.0,
+				"island_radius": 458.0,
+				"radar_range": 115.0,
+				"fullmap_ortho_h": 960.0,
+				"min_zoom": 80.0,
+				"max_zoom": 1080.0,
+				"cam_y": 260.0,
+				"cam_far": 560.0,
+				"boss_arena_pos": Vector3(0.0, 3.65, 0.0),
+				"boss_arena_radius": 32.0,
+			}
+		"tien_thanh":
+			return {
+				"world_half": 118.0,
+				"island_radius": 101.0,
+				"radar_range": 68.0,
+				"fullmap_ortho_h": 220.0,
+				"min_zoom": 45.0,
+				"max_zoom": 260.0,
+				"cam_y": 160.0,
+				"cam_far": 380.0,
+				"boss_arena_pos": Vector3.ZERO,
+				"boss_arena_radius": 0.0,
+			}
+		_:
+			return {
+				"world_half": 120.0,
+				"island_radius": 100.0,
+				"radar_range": 70.0,
+				"fullmap_ortho_h": 220.0,
+				"min_zoom": 45.0,
+				"max_zoom": 320.0,
+				"cam_y": 160.0,
+				"cam_far": 380.0,
+				"boss_arena_pos": Vector3.ZERO,
+				"boss_arena_radius": 0.0,
+			}
 
 static func get_bi_canh_info(realm_tier: String, island_id: String) -> Dictionary:
 	var tier_map: Dictionary = BI_CANH_TABLE.get(realm_tier, BI_CANH_TABLE["Hạ Giới"])
@@ -439,6 +519,8 @@ static func get_server_channel_id(island_id: String, realm_tier: String = "Hạ 
 		tier_slug = "thuong_gioi"
 	elif realm_tier == "Tiên Giới":
 		tier_slug = "tien_gioi"
+	if island_id == "great_island":
+		return "dai_dao_5_vung_%s" % tier_slug
 	if is_bi_canh_island(island_id):
 		return "bicanh_%s_%s" % [island_id, tier_slug]
 	if island_id == "boss":

@@ -1,0 +1,189 @@
+{
+  "biome_elevation_stats": {
+    "dong_bang": {
+      "span_x": 437.5,
+      "span_z": 468.8,
+      "zone_area_m2": 158949,
+      "dry_land_m2": 150933,
+      "min_y": -2.943,
+      "max_y": 2.806,
+      "mean_y": 0.736
+    },
+    "rung_ram": {
+      "span_x": 442.7,
+      "span_z": 453.1,
+      "zone_area_m2": 154758,
+      "dry_land_m2": 151449,
+      "min_y": -1.95,
+      "max_y": 3.056,
+      "mean_y": 1.475
+    },
+    "dam_lay": {
+      "span_x": 474.0,
+      "span_z": 460.9,
+      "zone_area_m2": 155701,
+      "dry_land_m2": 142904,
+      "min_y": -2.807,
+      "max_y": 1.853,
+      "mean_y": 0.127
+    },
+    "sa_mac": {
+      "span_x": 476.6,
+      "span_z": 468.8,
+      "zone_area_m2": 159424,
+      "dry_land_m2": 157552,
+      "min_y": -1.624,
+      "max_y": 4.184,
+      "mean_y": 1.796
+    },
+    "boss_the_gioi": {
+      "span_x": 78.1,
+      "span_z": 78.1,
+      "zone_area_m2": 5079,
+      "dry_land_m2": 5079,
+      "min_y": 1.586,
+      "max_y": 3.6,
+      "mean_y": 3.377
+    }
+  },
+  "dai_dao_terrain": {
+    "file": "dai_dao_terrain.glb",
+    "tris": 72200,
+    "budget": "Layer1",
+    "flipped_normals": 0,
+    "min_y_godot": -3.85,
+    "max_y_godot": 4.166,
+    "size_kb": 8754.2
+  },
+  "dai_dao_water": {
+    "file": "dai_dao_water.glb",
+    "tris": 6816,
+    "budget": "Layer3",
+    "flipped_normals": 0,
+    "min_y_godot": -0.85,
+    "max_y_godot": -0.85,
+    "size_kb": 202.7
+  },
+  "forest_vine": {
+    "file": "forest_vine.glb",
+    "tris": 144,
+    "budget": "40-250",
+    "flipped_normals": 0,
+    "min_y_godot": -0.002,
+    "max_y_godot": 3.605,
+    "size_kb": 11.2
+  },
+  "forest_fern_bush": {
+    "file": "forest_fern_bush.glb",
+    "tris": 45,
+    "budget": "30-180",
+    "flipped_normals": 0,
+    "min_y_godot": 0.03,
+    "max_y_godot": 0.569,
+    "size_kb": 5.0
+  },
+  "forest_ancient_tree": {
+    "file": "forest_ancient_tree.glb",
+    "tris": 2624,
+    "budget": "2500-6000",
+    "flipped_normals": 0,
+    "min_y_godot": -0.129,
+    "max_y_godot": 12.467,
+    "size_kb": 276.8
+  },
+  "forest_lotus_cluster": {
+    "file": "forest_lotus_cluster.glb",
+    "tris": 58,
+    "budget": "20-120",
+    "flipped_normals": 0,
+    "min_y_godot": 0.02,
+    "max_y_godot": 0.34,
+    "size_kb": 6.8
+  },
+  "swamp_mud_puddle": {
+    "file": "swamp_mud_puddle.glb",
+    "tris": 42,
+    "budget": "10-60",
+    "flipped_normals": 0,
+    "min_y_godot": -0.02,
+    "max_y_godot": 0.04,
+    "size_kb": 2.1
+  },
+  "swamp_submerged_tree": {
+    "file": "swamp_submerged_tree.glb",
+    "tris": 1344,
+    "budget": "800-3500",
+    "flipped_normals": 0,
+    "min_y_godot": -1.225,
+    "max_y_godot": 8.423,
+    "size_kb": 237.1
+  },
+  "swamp_reed_clump": {
+    "file": "swamp_reed_clump.glb",
+    "tris": 33,
+    "budget": "15-50",
+    "flipped_normals": 0,
+    "min_y_godot": 0.0,
+    "max_y_godot": 1.536,
+    "size_kb": 4.1
+  },
+  "desert_scree_pebbles": {
+    "file": "desert_scree_pebbles.glb",
+    "tris": 80,
+    "budget": "15-120",
+    "flipped_normals": 0,
+    "min_y_godot": 0.0,
+    "max_y_godot": 0.146,
+    "size_kb": 217.2
+  },
+  "desert_boulder_large": {
+    "file": "desert_boulder_large.glb",
+    "tris": 1280,
+    "budget": "500-1500",
+    "flipped_normals": 0,
+    "min_y_godot": -0.15,
+    "max_y_godot": 1.993,
+    "size_kb": 236.9
+  },
+  "desert_dry_scrub": {
+    "file": "desert_dry_scrub.glb",
+    "tris": 30,
+    "budget": "10-40",
+    "flipped_normals": 0,
+    "min_y_godot": 0.0,
+    "max_y_godot": 0.466,
+    "size_kb": 3.9
+  },
+  "desert_cactus": {
+    "file": "desert_cactus.glb",
+    "tris": 280,
+    "budget": "120-900",
+    "flipped_normals": 0,
+    "min_y_godot": -0.1,
+    "max_y_godot": 3.32,
+    "size_kb": 127.7
+  },
+  "desert_beast_skeleton": {
+    "file": "desert_beast_skeleton.glb",
+    "tris": 710,
+    "budget": "200-1200",
+    "flipped_normals": 0,
+    "min_y_godot": 0.036,
+    "max_y_godot": 1.673,
+    "size_kb": 345.8
+  },
+  "boss_obsidian_pillar": {
+    "file": "boss_obsidian_pillar.glb",
+    "tris": 110,
+    "budget": "BossEdge",
+    "flipped_normals": 0,
+    "min_y_godot": -0.347,
+    "max_y_godot": 6.95,
+    "size_kb": 17.6
+  },
+  "world_size_m": [
+    1000.0,
+    1000.0
+  ],
+  "boss_arena_radius_m": 32.0
+}

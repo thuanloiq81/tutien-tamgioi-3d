@@ -1,0 +1,155 @@
+[
+  {
+    "label": "Đại Điện Chưởng Môn",
+    "source": "dai_dien_tong_mon.glb",
+    "output": "dai_dien_tong_mon_opt.glb",
+    "orig_tris": 1470,
+    "opt_tris": 1438,
+    "reduction_pct": 2.2,
+    "orig_kb": 7292.7,
+    "opt_kb": 3281.5,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      22.0,
+      11.3,
+      20.36
+    ],
+    "min_y_godot": 0.0
+  },
+  {
+    "label": "Đan Dược Điện",
+    "source": "dan_duoc_dien.glb",
+    "output": "dan_duoc_dien_opt.glb",
+    "orig_tris": 518,
+    "opt_tris": 513,
+    "reduction_pct": 1.0,
+    "orig_kb": 7366.1,
+    "opt_kb": 3060.3,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      13.36,
+      8.38,
+      13.5
+    ],
+    "min_y_godot": 0.0
+  },
+  {
+    "label": "Thần Binh Các",
+    "source": "than_binh_cac.glb",
+    "output": "than_binh_cac_opt.glb",
+    "orig_tris": 630,
+    "opt_tris": 624,
+    "reduction_pct": 1.0,
+    "orig_kb": 6831.3,
+    "opt_kb": 2649.6,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      13.5,
+      7.51,
+      13.49
+    ],
+    "min_y_godot": -0.0
+  },
+  {
+    "label": "Trận Pháp Đài",
+    "source": "tran_phap_dai.glb",
+    "output": "tran_phap_dai_opt.glb",
+    "orig_tris": 650,
+    "opt_tris": 646,
+    "reduction_pct": 0.6,
+    "orig_kb": 6492.1,
+    "opt_kb": 2680.8,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      12.94,
+      7.49,
+      13.0
+    ],
+    "min_y_godot": 0.0
+  },
+  {
+    "label": "Phường Thị",
+    "source": "phuong_thi_shop.glb",
+    "output": "phuong_thi_shop_opt.glb",
+    "orig_tris": 630,
+    "opt_tris": 613,
+    "reduction_pct": 2.7,
+    "orig_kb": 8229.7,
+    "opt_kb": 3435.3,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      13.38,
+      8.32,
+      13.5
+    ],
+    "min_y_godot": 0.0
+  },
+  {
+    "label": "Đấu Giá Các",
+    "source": "dau_gia_cac.glb",
+    "output": "dau_gia_cac_opt.glb",
+    "orig_tris": 610,
+    "opt_tris": 609,
+    "reduction_pct": 0.2,
+    "orig_kb": 7352.4,
+    "opt_kb": 3231.0,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      13.5,
+      8.44,
+      13.39
+    ],
+    "min_y_godot": 0.0
+  },
+  {
+    "label": "Sảnh Treo Thưởng",
+    "source": "bounty_office.glb",
+    "output": "bounty_office_opt.glb",
+    "orig_tris": 612,
+    "opt_tris": 598,
+    "reduction_pct": 2.3,
+    "orig_kb": 6386.0,
+    "opt_kb": 2483.9,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      12.5,
+      7.73,
+      12.46
+    ],
+    "min_y_godot": 0.0
+  },
+  {
+    "label": "Lôi Đài Arena",
+    "source": "loi_dai_arena.glb",
+    "output": "loi_dai_arena_opt.glb",
+    "orig_tris": 646,
+    "opt_tris": 643,
+    "reduction_pct": 0.5,
+    "orig_kb": 8391.4,
+    "opt_kb": 3395.5,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      17.34,
+      9.14,
+      17.5
+    ],
+    "min_y_godot": -0.0
+  },
+  {
+    "label": "Tàng Kinh Các",
+    "source": "tang_kinh_cac.glb",
+    "output": "tang_kinh_cac_opt.glb",
+    "orig_tris": 1460,
+    "opt_tris": 1436,
+    "reduction_pct": 1.6,
+    "orig_kb": 7317.0,
+    "opt_kb": 3038.9,
+    "flipped_normals": 0,
+    "size_godot_m": [
+      12.92,
+      12.86,
+      13.5
+    ],
+    "min_y_godot": 0.0
+  }
+]

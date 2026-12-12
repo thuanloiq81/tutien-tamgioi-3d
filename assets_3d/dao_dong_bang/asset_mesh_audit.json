@@ -1,0 +1,178 @@
+[
+  {
+    "file": "dao_dong_bang_terrain.glb",
+    "triangles": 24642,
+    "flipped_normals": 0,
+    "size_kb": 10296.8,
+    "bbox_godot_min": [
+      -104.0,
+      -3.15,
+      -104.0
+    ],
+    "bbox_godot_max": [
+      104.0,
+      2.98,
+      104.0
+    ]
+  },
+  {
+    "file": "dao_dong_bang_water.glb",
+    "triangles": 5316,
+    "flipped_normals": 0,
+    "size_kb": 157.1,
+    "bbox_godot_min": [
+      -260.0,
+      0.0,
+      -260.0
+    ],
+    "bbox_godot_max": [
+      260.0,
+      0.0,
+      260.0
+    ]
+  },
+  {
+    "file": "grass_tuft_a.glb",
+    "triangles": 30,
+    "flipped_normals": 0,
+    "size_kb": 3.7,
+    "bbox_godot_min": [
+      -0.224,
+      -0.02,
+      -0.333
+    ],
+    "bbox_godot_max": [
+      0.204,
+      0.504,
+      0.166
+    ]
+  },
+  {
+    "file": "grass_wildflower_b.glb",
+    "triangles": 36,
+    "flipped_normals": 0,
+    "size_kb": 4.4,
+    "bbox_godot_min": [
+      -0.224,
+      -0.02,
+      -0.182
+    ],
+    "bbox_godot_max": [
+      0.242,
+      0.454,
+      0.255
+    ]
+  },
+  {
+    "file": "rock_shore_small.glb",
+    "triangles": 240,
+    "flipped_normals": 0,
+    "size_kb": 471.7,
+    "bbox_godot_min": [
+      -0.758,
+      -0.11,
+      -0.526
+    ],
+    "bbox_godot_max": [
+      0.866,
+      0.505,
+      0.469
+    ]
+  },
+  {
+    "file": "rock_boulder_large.glb",
+    "triangles": 960,
+    "flipped_normals": 0,
+    "size_kb": 487.1,
+    "bbox_godot_min": [
+      -2.256,
+      -0.18,
+      -1.626
+    ],
+    "bbox_godot_max": [
+      2.515,
+      2.281,
+      1.718
+    ]
+  },
+  {
+    "file": "tree_plains_small.glb",
+    "triangles": 1158,
+    "flipped_normals": 0,
+    "size_kb": 1548.8,
+    "bbox_godot_min": [
+      -2.318,
+      -0.19,
+      -1.76
+    ],
+    "bbox_godot_max": [
+      2.432,
+      5.712,
+      2.269
+    ]
+  },
+  {
+    "file": "tree_plains_med.glb",
+    "triangles": 1790,
+    "flipped_normals": 0,
+    "size_kb": 1565.1,
+    "bbox_godot_min": [
+      -3.24,
+      -0.245,
+      -2.456
+    ],
+    "bbox_godot_max": [
+      3.73,
+      7.589,
+      3.275
+    ]
+  },
+  {
+    "file": "tree_ancient_hero.glb",
+    "triangles": 4187,
+    "flipped_normals": 0,
+    "size_kb": 1621.8,
+    "bbox_godot_min": [
+      -5.268,
+      -0.387,
+      -4.275
+    ],
+    "bbox_godot_max": [
+      5.308,
+      11.311,
+      5.272
+    ]
+  },
+  {
+    "file": "stone_bridge.glb",
+    "triangles": 744,
+    "flipped_normals": 0,
+    "size_kb": 397.0,
+    "bbox_godot_min": [
+      -7.5,
+      -2.2,
+      -2.35
+    ],
+    "bbox_godot_max": [
+      7.5,
+      2.101,
+      2.35
+    ]
+  },
+  {
+    "file": "wooden_pier.glb",
+    "triangles": 372,
+    "flipped_normals": 0,
+    "size_kb": 494.4,
+    "bbox_godot_min": [
+      -1.9,
+      -2.6,
+      -2.1
+    ],
+    "bbox_godot_max": [
+      1.9,
+      0.88,
+      10.1
+    ]
+  }
+]
