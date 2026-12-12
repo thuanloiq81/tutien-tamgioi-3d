@@ -28,6 +28,156 @@ const PICKUP_RADIUS: float = 2.6
 const AUTO_BATTLE_PICKUP_RADIUS: float = 4.2
 const DESPAWN_TIME: float = 60.0
 
+static var _scene_cache: Dictionary = {}
+static var _shared_beam_meshes: Dictionary = {}
+static var _shared_beam_mats: Dictionary = {}
+static var _shared_ring_mesh: TorusMesh = null
+static var _shared_ring_mats: Dictionary = {}
+static var _shared_aura_meshes: Dictionary = {}
+static var _shared_aura_mats: Dictionary = {}
+static var _prewarmed: bool = false
+
+static func _get_cached_scene(path: String) -> PackedScene:
+	if _scene_cache.has(path):
+		return _scene_cache[path] as PackedScene
+	if not ResourceLoader.exists(path):
+		_scene_cache[path] = null
+		return null
+	var res = load(path)
+	var ps := res as PackedScene
+	_scene_cache[path] = ps
+	return ps
+
+static func _get_shared_beam_mesh(tier_idx: int) -> CylinderMesh:
+	if _shared_beam_meshes.has(tier_idx):
+		return _shared_beam_meshes[tier_idx]
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.035 + float(tier_idx) * 0.008
+	cyl.bottom_radius = 0.12 + float(tier_idx) * 0.014
+	cyl.height = 1.25 + float(tier_idx) * 0.16
+	_shared_beam_meshes[tier_idx] = cyl
+	return cyl
+
+static func _get_shared_beam_mat(tier_idx: int, q_col: Color) -> StandardMaterial3D:
+	if _shared_beam_mats.has(tier_idx):
+		return _shared_beam_mats[tier_idx]
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(q_col.r, q_col.g, q_col.b, 0.16 + float(tier_idx) * 0.028)
+	bmat.emission_enabled = true
+	bmat.emission = q_col
+	bmat.emission_energy_multiplier = 1.1 + float(tier_idx) * 0.28
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_shared_beam_mats[tier_idx] = bmat
+	return bmat
+
+static func _get_shared_ring_mesh() -> TorusMesh:
+	if _shared_ring_mesh == null:
+		_shared_ring_mesh = TorusMesh.new()
+		_shared_ring_mesh.inner_radius = 0.16
+		_shared_ring_mesh.outer_radius = 0.21
+	return _shared_ring_mesh
+
+static func _get_shared_ring_mat(tier_idx: int, q_col: Color) -> StandardMaterial3D:
+	if _shared_ring_mats.has(tier_idx):
+		return _shared_ring_mats[tier_idx]
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(q_col.r, q_col.g, q_col.b, 0.75)
+	rmat.emission_enabled = true
+	rmat.emission = q_col
+	rmat.emission_energy_multiplier = 2.0
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_ring_mats[tier_idx] = rmat
+	return rmat
+
+static func _get_shared_aura_mesh(ai: int) -> TorusMesh:
+	if _shared_aura_meshes.has(ai):
+		return _shared_aura_meshes[ai]
+	var a_tor := TorusMesh.new()
+	a_tor.inner_radius = 0.22 + float(ai) * 0.045
+	a_tor.outer_radius = 0.245 + float(ai) * 0.045
+	_shared_aura_meshes[ai] = a_tor
+	return a_tor
+
+static func _get_shared_aura_mat(tier_idx: int, q_col: Color) -> StandardMaterial3D:
+	if _shared_aura_mats.has(tier_idx):
+		return _shared_aura_mats[tier_idx]
+	var amat := StandardMaterial3D.new()
+	amat.albedo_color = Color(q_col.r, q_col.g, q_col.b, 0.85)
+	amat.emission_enabled = true
+	amat.emission = q_col
+	amat.emission_energy_multiplier = 2.6 + float(tier_idx) * 0.25
+	amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_shared_aura_mats[tier_idx] = amat
+	return amat
+
+## Làm ấm trước (rải đều theo từng nhịp nhỏ sau khi vào map) để lần giết quái đầu tiên KHÔNG bị đứng hình nạp GLB/shader!
+static func prewarm_common(tree_root: Node) -> void:
+	if _prewarmed or tree_root == null or not tree_root.is_inside_tree():
+		return
+	_prewarmed = true
+	var tree := tree_root.get_tree()
+	if tree == null:
+		return
+	var common_paths: Array[String] = [
+		"res://assets_3d/items/linh_thach.glb",
+		"res://assets_3d/items/thao_duoc.glb",
+		"res://assets_3d/items/khoang_thanh_dong.glb",
+		"res://assets_3d/items/thao_linh_chi.glb",
+		"res://assets_3d/items/khoang_thach.glb",
+		"res://assets_3d/items/ruong_bau.glb",
+	]
+	# Bước 1: làm ấm pipeline GPU cho cột sáng, vòng sáng, Label3D & GLB rơi đầu tiên
+	var root_ref: WeakRef = weakref(tree_root)
+	tree.create_timer(0.18).timeout.connect(func():
+		var r_node: Node = root_ref.get_ref() as Node
+		if not is_instance_valid(r_node) or not r_node.is_inside_tree():
+			return
+		var holder := Node3D.new()
+		holder.name = "LootPrewarmDummy"
+		holder.position = Vector3(0.0, 0.8, 0.0)
+		holder.scale = Vector3(0.001, 0.001, 0.001)
+		var b_mi := MeshInstance3D.new()
+		b_mi.mesh = _get_shared_beam_mesh(0)
+		b_mi.material_override = _get_shared_beam_mat(0, Color(0.92, 0.92, 0.92))
+		b_mi.extra_cull_margin = 100.0
+		holder.add_child(b_mi)
+		var r_mi := MeshInstance3D.new()
+		r_mi.mesh = _get_shared_ring_mesh()
+		r_mi.material_override = _get_shared_ring_mat(0, Color(0.92, 0.92, 0.92))
+		r_mi.extra_cull_margin = 100.0
+		holder.add_child(r_mi)
+		var lbl := Label3D.new()
+		lbl.text = "Hạ phẩm Linh Thạch x1"
+		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lbl.font_size = 20
+		lbl.pixel_size = 0.0075
+		lbl.outline_size = 5
+		lbl.extra_cull_margin = 100.0
+		holder.add_child(lbl)
+		var ps0 := _get_cached_scene(common_paths[0])
+		if ps0:
+			var inst0 := ps0.instantiate()
+			if inst0 is Node3D:
+				holder.add_child(inst0)
+		r_node.add_child(holder)
+		var holder_ref: WeakRef = weakref(holder)
+		r_node.get_tree().create_timer(0.12).timeout.connect(func():
+			var h_node: Node = holder_ref.get_ref() as Node
+			if is_instance_valid(h_node):
+				h_node.queue_free()
+		, CONNECT_ONE_SHOT)
+	, CONNECT_ONE_SHOT)
+	# Bước 2..N: rải cache các GLB nguyên liệu thường gặp (mỗi 0.18s một mẫu, không khựng frame)
+	for i in range(1, common_paths.size()):
+		var p_idx: int = i
+		tree.create_timer(0.32 + float(p_idx - 1) * 0.16).timeout.connect(func():
+			_get_cached_scene(common_paths[p_idx])
+		, CONNECT_ONE_SHOT)
+
 var item_data: Dictionary = {}
 var owner_player: Node3D = null
 
@@ -149,16 +299,15 @@ func _build_visuals() -> void:
 
 	var path: String = _get_model_path()
 	var loaded: Node3D = null
-	if ResourceLoader.exists(path):
-		var res = load(path)
-		if res is PackedScene:
-			var inst = res.instantiate()
-			if inst is Node3D:
-				loaded = inst
-	if loaded == null and ResourceLoader.exists(DEFAULT_MODEL_PATH):
-		var fb_res = load(DEFAULT_MODEL_PATH)
-		if fb_res is PackedScene:
-			loaded = fb_res.instantiate() as Node3D
+	var ps := _get_cached_scene(path)
+	if ps != null:
+		var inst = ps.instantiate()
+		if inst is Node3D:
+			loaded = inst
+	if loaded == null:
+		var fb_ps := _get_cached_scene(DEFAULT_MODEL_PATH)
+		if fb_ps != null:
+			loaded = fb_ps.instantiate() as Node3D
 
 	var tier_idx: int = _get_quality_tier_index()
 	if loaded:
@@ -183,62 +332,30 @@ func _build_visuals() -> void:
 			loaded.scale = Vector3.ONE * sc2
 			_model_pivot.add_child(loaded)
 
-	# Cột sáng phẩm chất (cân đối với kích thước vật phẩm đã giảm 50%)
+	# Cột sáng phẩm chất (dùng chung mesh & material theo tier để tránh compile shader/cấp phát lại)
 	var beam_h: float = 1.25 + float(tier_idx) * 0.16
 	_beam_mesh = MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.035 + float(tier_idx) * 0.008
-	cyl.bottom_radius = 0.12 + float(tier_idx) * 0.014
-	cyl.height = beam_h
-	_beam_mesh.mesh = cyl
+	_beam_mesh.mesh = _get_shared_beam_mesh(tier_idx)
 	_beam_mesh.position = Vector3(0.0, beam_h * 0.5, 0.0)
-	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(q_col.r, q_col.g, q_col.b, 0.16 + float(tier_idx) * 0.028)
-	bmat.emission_enabled = true
-	bmat.emission = q_col
-	bmat.emission_energy_multiplier = 1.1 + float(tier_idx) * 0.28
-	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_beam_mesh.material_override = bmat
+	_beam_mesh.material_override = _get_shared_beam_mat(tier_idx, q_col)
 	add_child(_beam_mesh)
 
 	# Vòng tiên quang 3D xoay quanh vật phẩm (Tiên phẩm+: 1 vòng | Tiên Thiên / Thánh Khí: 2 vòng đan chéo)
 	var aura_count: int = 2 if tier_idx >= 6 else (1 if tier_idx >= 4 else 0)
 	for ai in range(aura_count):
 		var a_mi := MeshInstance3D.new()
-		var a_tor := TorusMesh.new()
-		a_tor.inner_radius = 0.22 + float(ai) * 0.045
-		a_tor.outer_radius = 0.245 + float(ai) * 0.045
-		a_mi.mesh = a_tor
+		a_mi.mesh = _get_shared_aura_mesh(ai)
 		a_mi.position = Vector3(0.0, 0.30, 0.0)
 		a_mi.rotation_degrees = Vector3(58.0 if ai == 0 else -58.0, 0.0, 22.0 if ai == 0 else -22.0)
-		var amat := StandardMaterial3D.new()
-		amat.albedo_color = Color(q_col.r, q_col.g, q_col.b, 0.85)
-		amat.emission_enabled = true
-		amat.emission = q_col
-		amat.emission_energy_multiplier = 2.6 + float(tier_idx) * 0.25
-		amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		a_mi.material_override = amat
+		a_mi.material_override = _get_shared_aura_mat(tier_idx, q_col)
 		add_child(a_mi)
 		_aura_rings.append(a_mi)
 
 	# Vòng sáng dưới đất
 	var ring_mi := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.16
-	torus.outer_radius = 0.21
-	ring_mi.mesh = torus
+	ring_mi.mesh = _get_shared_ring_mesh()
 	ring_mi.position = Vector3(0.0, 0.03, 0.0)
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(q_col.r, q_col.g, q_col.b, 0.75)
-	rmat.emission_enabled = true
-	rmat.emission = q_col
-	rmat.emission_energy_multiplier = 2.0
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring_mi.material_override = rmat
+	ring_mi.material_override = _get_shared_ring_mat(tier_idx, q_col)
 	add_child(ring_mi)
 
 	# Tên vật phẩm nổi

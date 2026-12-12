@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ftk2ergc03cd"
-path="res://.godot/imported/scenic_pavilion_pavilion_roof_normal.png-45ab81da52317d7fbb164ef80314fc6a.ctex"
+path.s3tc="res://.godot/imported/scenic_pavilion_pavilion_roof_normal.png-45ab81da52317d7fbb164ef80314fc6a.s3tc.ctex"
+path.etc2="res://.godot/imported/scenic_pavilion_pavilion_roof_normal.png-45ab81da52317d7fbb164ef80314fc6a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8d751495cf990b9a7c59b615129eb165"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/scenic_pavilion_pavilion_roof_normal.png"
-dest_files=["res://.godot/imported/scenic_pavilion_pavilion_roof_normal.png-45ab81da52317d7fbb164ef80314fc6a.ctex"]
+dest_files=["res://.godot/imported/scenic_pavilion_pavilion_roof_normal.png-45ab81da52317d7fbb164ef80314fc6a.s3tc.ctex", "res://.godot/imported/scenic_pavilion_pavilion_roof_normal.png-45ab81da52317d7fbb164ef80314fc6a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

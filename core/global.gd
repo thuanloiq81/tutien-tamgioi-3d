@@ -80,8 +80,10 @@ func is_text_input_focused() -> bool:
 		return true
 	return false
 
+var is_screen_locked: bool = false
+
 func is_hotkey_blocked() -> bool:
-	return is_auth_screen_active() or is_text_input_focused()
+	return is_screen_locked or is_auth_screen_active() or is_text_input_focused()
 
 # ================= QUẢN LÝ THỨ TỰ HIỂN THỊ UI (ACTIVE WINDOW ON TOP) =================
 var _top_ui_layer: int = 100

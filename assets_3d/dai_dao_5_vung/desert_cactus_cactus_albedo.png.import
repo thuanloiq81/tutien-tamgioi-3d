@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4cnfoo0nwf3h"
-path="res://.godot/imported/desert_cactus_cactus_albedo.png-026df44d0683358f303d2fe2e6dadb1d.ctex"
+path.s3tc="res://.godot/imported/desert_cactus_cactus_albedo.png-026df44d0683358f303d2fe2e6dadb1d.s3tc.ctex"
+path.etc2="res://.godot/imported/desert_cactus_cactus_albedo.png-026df44d0683358f303d2fe2e6dadb1d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8566bec7d3695716467700a23b31eba6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/dai_dao_5_vung/desert_cactus_cactus_albedo.png"
-dest_files=["res://.godot/imported/desert_cactus_cactus_albedo.png-026df44d0683358f303d2fe2e6dadb1d.ctex"]
+dest_files=["res://.godot/imported/desert_cactus_cactus_albedo.png-026df44d0683358f303d2fe2e6dadb1d.s3tc.ctex", "res://.godot/imported/desert_cactus_cactus_albedo.png-026df44d0683358f303d2fe2e6dadb1d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

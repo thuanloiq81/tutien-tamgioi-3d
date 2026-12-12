@@ -331,7 +331,7 @@ static func _get_or_build_stream(sfx_name: String) -> AudioStream:
 
 static func _synthesize_wav(sfx_name: String) -> AudioStreamWAV:
 	var mix_rate := 22050
-	var duration := 0.35
+	var duration := 0.22
 	match sfx_name:
 		"thunder": duration = 0.58
 		"fire": duration = 0.48
@@ -341,6 +341,7 @@ static func _synthesize_wav(sfx_name: String) -> AudioStreamWAV:
 		"rune": duration = 0.42
 		"craft": duration = 0.55
 		"equip": duration = 0.18
+		"coin": duration = 0.16
 
 	var total_samples := int(mix_rate * duration)
 	var bytes := PackedByteArray()
@@ -429,6 +430,26 @@ static func _synthesize_wav(sfx_name: String) -> AudioStreamWAV:
 	wav.stereo = false
 	wav.data = bytes
 	return wav
+
+static var _sfx_prewarmed: bool = false
+
+## Làm ấm rải đều các âm thanh quái chết / nhặt đồ phổ biến để không bị khựng ở lần hạ quái đầu tiên
+static func prewarm_combat_sfx(tree_root: Node) -> void:
+	if _sfx_prewarmed or tree_root == null or not tree_root.is_inside_tree():
+		return
+	_sfx_prewarmed = true
+	var tree := tree_root.get_tree()
+	if tree == null:
+		return
+	var sfx_list: Array[String] = [
+		"sfx_wolf_die", "sfx_heavy_beast_die", "sfx_dragon_die",
+		"sfx_bird_die", "sfx_wolf_hit", "coin", "equip"
+	]
+	for i in range(sfx_list.size()):
+		var nm: String = sfx_list[i]
+		tree.create_timer(0.22 + float(i) * 0.10).timeout.connect(func():
+			_get_or_build_stream(nm)
+		, CONNECT_ONE_SHOT)
 
 static func cleanup_on_exit() -> void:
 	for p in _players:

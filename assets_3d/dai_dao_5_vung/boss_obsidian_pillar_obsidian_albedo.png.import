@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://sbrj10d4ywnb"
-path="res://.godot/imported/boss_obsidian_pillar_obsidian_albedo.png-7facea4063c000056a356bd5ca6cdd5c.ctex"
+path.s3tc="res://.godot/imported/boss_obsidian_pillar_obsidian_albedo.png-7facea4063c000056a356bd5ca6cdd5c.s3tc.ctex"
+path.etc2="res://.godot/imported/boss_obsidian_pillar_obsidian_albedo.png-7facea4063c000056a356bd5ca6cdd5c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5f06ecd7f31719d18c4c2f41ef5eddc6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/dai_dao_5_vung/boss_obsidian_pillar_obsidian_albedo.png"
-dest_files=["res://.godot/imported/boss_obsidian_pillar_obsidian_albedo.png-7facea4063c000056a356bd5ca6cdd5c.ctex"]
+dest_files=["res://.godot/imported/boss_obsidian_pillar_obsidian_albedo.png-7facea4063c000056a356bd5ca6cdd5c.s3tc.ctex", "res://.godot/imported/boss_obsidian_pillar_obsidian_albedo.png-7facea4063c000056a356bd5ca6cdd5c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

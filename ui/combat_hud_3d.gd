@@ -118,6 +118,9 @@ var _tracked_quest_id: String = ""
 var _tracked_quest_dict: Dictionary = {}
 var minimap_radar: MinimapRadar3D = null
 var minimap_coord_lbl: Label = null
+var day_night_lbl: Label = null
+var btn_screen_lock: Button = null
+var _cached_day_night_str: String = ""
 
 # Virtual Joystick (Bottom-Left)
 var joy_base: Panel = null
@@ -506,10 +509,10 @@ func _create_hud_elements() -> void:
 	mini_box.name = "MinimapRadarBox"
 	mini_box.anchor_left = 1.0
 	mini_box.anchor_right = 1.0
-	mini_box.offset_left = -160.0
+	mini_box.offset_left = -168.0
 	mini_box.offset_right = -12.0
 	mini_box.offset_top = 8.0
-	mini_box.offset_bottom = 186.0
+	mini_box.offset_bottom = 220.0
 	mini_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini_box.add_theme_constant_override("separation", 3)
 	root.add_child(mini_box)
@@ -530,6 +533,42 @@ func _create_hud_elements() -> void:
 	minimap_coord_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 	minimap_coord_lbl.add_theme_constant_override("outline_size", 3)
 	coord_plaque.add_child(minimap_coord_lbl)
+
+	# Thanh Thời Gian Ngày/Đêm (30p) + Nút Khóa Màn Hình Treo Máy ngay dưới Minimap (0 đè nút chiến đấu!)
+	var atmo_row := HBoxContainer.new()
+	atmo_row.add_theme_constant_override("separation", 4)
+	atmo_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini_box.add_child(atmo_row)
+
+	var dn_plaque := PanelContainer.new()
+	dn_plaque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dn_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dn_plaque.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.55, 0.68, 0.85, 0.85), Color(0.05, 0.08, 0.14, 0.88), 1, 6, 3))
+	atmo_row.add_child(dn_plaque)
+
+	day_night_lbl = Label.new()
+	day_night_lbl.text = "☀ Ban Ngày"
+	day_night_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	day_night_lbl.add_theme_font_size_override("font_size", _mfs(10, 11))
+	day_night_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+	day_night_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
+	day_night_lbl.add_theme_constant_override("outline_size", 2)
+	dn_plaque.add_child(day_night_lbl)
+
+	btn_screen_lock = Button.new()
+	btn_screen_lock.name = "BtnScreenLockAFK"
+	btn_screen_lock.text = "🔒 Khóa"
+	btn_screen_lock.custom_minimum_size = Vector2(58, 28 if UITheme.is_mobile() else 24)
+	btn_screen_lock.focus_mode = Control.FOCUS_NONE
+	btn_screen_lock.tooltip_text = "Khóa màn hình treo máy (giảm sáng tối đa, chặn mọi nút bấm — trượt để mở khóa)"
+	btn_screen_lock.add_theme_font_size_override("font_size", _mfs(10, 11))
+	UITheme.apply_gold_button(btn_screen_lock, false, Color(0.75, 0.86, 1.0))
+	btn_screen_lock.pressed.connect(func():
+		var sl := get_node_or_null("/root/ScreenLockUI")
+		if sl and sl.has_method("lock_screen"):
+			sl.call("lock_screen")
+	)
+	atmo_row.add_child(btn_screen_lock)
 
 	# =========================================================================
 	# C. VIRTUAL JOYSTICK DI CHUYỂN 3D (BOTTOM-LEFT)
@@ -1776,6 +1815,10 @@ func _is_typing_or_auth_active() -> bool:
 	return Global.is_hotkey_blocked()
 
 func _input(event: InputEvent) -> void:
+	if Global.is_screen_locked:
+		if joy_dragging:
+			_reset_joystick()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if not _is_typing_or_auth_active():
 			if event.keycode == KEY_M:
@@ -2122,6 +2165,13 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 				_: map_lbl = "Tiên Thành"
 		var realm_tier_txt: String = "Hòa Bình" if Global.is_in_safe_zone else str(Global.current_bi_canh_realm)
 		minimap_coord_lbl.text = "✦ %s · %s (%d,%d) [N]" % [map_lbl, realm_tier_txt, int(round(player.global_position.x)), int(round(player.global_position.z))]
+	if is_instance_valid(day_night_lbl):
+		var wa := get_node_or_null("/root/WorldAtmosphere")
+		if wa and wa.has_method("get_compact_hud_text"):
+			var dn_txt: String = str(wa.call("get_compact_hud_text"))
+			if dn_txt != _cached_day_night_str:
+				_cached_day_night_str = dn_txt
+				day_night_lbl.text = dn_txt
 
 func toggle_newbie_guide() -> void:
 	if is_instance_valid(guide_popup):

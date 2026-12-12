@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch4n3f0krx1ip"
-path="res://.godot/imported/bach_ho_Image_2.png-d1fc37670f4b05508e801c22d5b870e6.ctex"
+path.s3tc="res://.godot/imported/bach_ho_Image_2.png-d1fc37670f4b05508e801c22d5b870e6.s3tc.ctex"
+path.etc2="res://.godot/imported/bach_ho_Image_2.png-d1fc37670f4b05508e801c22d5b870e6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dae6ab70a3fc78d3dcc64f83a4f3fe33"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/bach_ho_Image_2.png"
-dest_files=["res://.godot/imported/bach_ho_Image_2.png-d1fc37670f4b05508e801c22d5b870e6.ctex"]
+dest_files=["res://.godot/imported/bach_ho_Image_2.png-d1fc37670f4b05508e801c22d5b870e6.s3tc.ctex", "res://.godot/imported/bach_ho_Image_2.png-d1fc37670f4b05508e801c22d5b870e6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +42,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=256
-detect_3d/compress_to=1
+detect_3d/compress_to=0

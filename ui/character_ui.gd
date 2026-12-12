@@ -1423,10 +1423,16 @@ func _ensure_slot_badges(slot_btn: Button) -> Array:
 		slot_btn.add_child(top_lbl)
 	return [qty_lbl, top_lbl]
 
-func refresh_inventory_ui() -> void:
+var _inventory_ui_dirty: bool = true
+
+func refresh_inventory_ui(force_when_hidden: bool = false) -> void:
 	_sync_inventory_ref()
 	update_material_summary()
 	if not inventory_grid: return
+	if not force_when_hidden and (not is_instance_valid(panel) or not panel.visible):
+		_inventory_ui_dirty = true
+		return
+	_inventory_ui_dirty = false
 	var count_limit: int = min(MAX_SLOTS, inventory_grid.get_child_count())
 	for i in range(count_limit):
 		var slot_btn = inventory_grid.get_child(i) as Button
@@ -1602,6 +1608,8 @@ func toggle_ui() -> void:
 	if is_open: 
 		GameSFX.play("equip", -7.0)
 		_sync_auto_realm_suppression()
+		if _inventory_ui_dirty:
+			refresh_inventory_ui(true)
 		refresh_equipment_ui()
 		update_player_info()
 		_refresh_3d_preview()

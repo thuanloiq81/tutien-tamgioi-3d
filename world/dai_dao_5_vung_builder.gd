@@ -346,10 +346,12 @@ func _build_layer3_water() -> void:
 	add_child(mi)
 
 
-func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transform3D], is_fine: bool, cast_shadows: bool, mat_override: Material = null, col_type: String = "", col_radius: float = 0.0, col_height: float = 4.0) -> void:
+func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transform3D], is_fine: bool, cast_shadows: bool, mat_override: Material = null, col_type: String = "", col_radius: float = 0.0, col_height: float = 4.0, wind_sway: float = 0.0, wind_hang: bool = false) -> void:
 	var mesh := _get_mesh(glb_path)
 	if mesh == null or xforms.is_empty():
 		return
+	if wind_sway > 0.001 and mat_override == null:
+		mesh = WorldAtmosphere.apply_tree_wind_to_mesh(mesh, wind_sway, 0.28, wind_sway * 0.22, wind_hang)
 	_prop_instance_counts[tag] = xforms.size()
 
 	# Bucket transforms into 40m x 40m spatial chunks for smooth ZoneStreamManager culling
@@ -577,9 +579,9 @@ func _build_layer2_ecosystems() -> void:
 	_emit_chunked_multimesh("Plains_Wildflowers", P_FLOWER, p_flowers, true, false, plains_flower_mat)
 	_emit_chunked_multimesh("Plains_ShoreRocks", P_ROCK_S, p_rocks_s, true, false)
 	_emit_chunked_multimesh("Plains_Boulders", P_BOULDER, p_boulders, false, true, null, "boulder", 1.55)
-	_emit_chunked_multimesh("Plains_TreesSmall", P_TREE_S, p_trees_s, false, true, null, "trunk", 0.45, 4.0)
-	_emit_chunked_multimesh("Plains_TreesMed", P_TREE_M, p_trees_m, false, true, null, "trunk", 0.58, 4.5)
-	_emit_chunked_multimesh("Plains_TreesHero", P_TREE_H, p_trees_h, false, true, null, "trunk", 0.78, 5.0)
+	_emit_chunked_multimesh("Plains_TreesSmall", P_TREE_S, p_trees_s, false, true, null, "trunk", 0.45, 4.0, 0.20)
+	_emit_chunked_multimesh("Plains_TreesMed", P_TREE_M, p_trees_m, false, true, null, "trunk", 0.58, 4.5, 0.24)
+	_emit_chunked_multimesh("Plains_TreesHero", P_TREE_H, p_trees_h, false, true, null, "trunk", 0.78, 5.0, 0.28)
 
 	# ==========================================================================
 	# 2. RỪNG RẬM (Forest — NW: x < -14, z < -14, mở rộng ~145,000 m² + 3 Ao Sen)
@@ -671,9 +673,9 @@ func _build_layer2_ecosystems() -> void:
 	var forest_fern_mat := _make_grass_shader_mat(Color(0.11, 0.25, 0.10), Color(0.22, 0.39, 0.15), false)
 	_emit_chunked_multimesh("Forest_GrassLow", P_GRASS_LOW, f_grass_low, true, false, forest_fern_mat)
 	_emit_chunked_multimesh("Forest_Ferns", F_FERN, f_ferns, true, false, forest_fern_mat)
-	_emit_chunked_multimesh("Forest_Vines", F_VINE, f_vines, true, false)
+	_emit_chunked_multimesh("Forest_Vines", F_VINE, f_vines, true, false, null, "", 0.0, 4.0, 0.26, true)
 	_emit_chunked_multimesh("Forest_Lotus", F_LOTUS, f_lotus, true, false)
-	_emit_chunked_multimesh("Forest_AncientTrees", F_TREE, f_trees, false, true, null, "trunk", 0.72, 5.5)
+	_emit_chunked_multimesh("Forest_AncientTrees", F_TREE, f_trees, false, true, null, "trunk", 0.72, 5.5, 0.26)
 
 	# ==========================================================================
 	# 3. ĐẦM LẦY (Swamp — NE: x > 14, z < -14, mở rộng ~146,000 m² + 8 Ao Hồ)
@@ -718,7 +720,7 @@ func _build_layer2_ecosystems() -> void:
 	var swamp_reed_mat := _make_grass_shader_mat(Color(0.14, 0.22, 0.10), Color(0.32, 0.40, 0.18))
 	_emit_chunked_multimesh("Swamp_Reeds", S_REED, s_reeds, true, false, swamp_reed_mat)
 	_emit_chunked_multimesh("Swamp_MudPuddles", S_MUD, s_mud, true, false)
-	_emit_chunked_multimesh("Swamp_SubmergedTrees", S_TREE, s_trees, false, true, null, "trunk", 0.58, 4.5)
+	_emit_chunked_multimesh("Swamp_SubmergedTrees", S_TREE, s_trees, false, true, null, "trunk", 0.58, 4.5, 0.22)
 
 	# ==========================================================================
 	# 4. SA MẠC (Desert — SE: x > 14, z > 14, mở rộng ~150,000 m²)

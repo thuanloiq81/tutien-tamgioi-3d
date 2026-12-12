@@ -550,6 +550,8 @@ func _ready():
 		floor_snap_length = 0.25
 		add_to_group("player")
 		SkillVFX3D.prewarm_shaders(self)
+		LootDrop3D.prewarm_common(self)
+		GameSFX.prewarm_combat_sfx(self)
 		stats_node = PlayerStats.new()
 		stats_node.name = "PlayerStats"
 		add_child(stats_node)
@@ -2019,11 +2021,18 @@ func unequip_gear(type: String) -> Dictionary:
 	save_data_to_global(true)
 	return unequipped_item
 
+var _cached_character_ui: Node = null
+
 func collect_item(item_data: Dictionary) -> bool:
+	if is_instance_valid(_cached_character_ui) and _cached_character_ui.has_method("add_item"):
+		return _cached_character_ui.add_item(item_data)
 	var scene := get_tree().current_scene
 	if scene:
-		var ui = scene.find_child("CharacterUI", true, false)
+		var ui = scene.get_node_or_null("CharacterUI")
+		if ui == null:
+			ui = scene.find_child("CharacterUI", true, false)
 		if ui and ui.has_method("add_item"):
+			_cached_character_ui = ui
 			return ui.add_item(item_data)
 	return Global.add_item_to_inventory(item_data)
 

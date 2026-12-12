@@ -533,6 +533,7 @@ func _build_scenic_props_and_flora() -> void:
 	]
 	var fairy_mesh := _extract_first_mesh(FAIRY_TREE_GLB)
 	if fairy_mesh != null:
+		fairy_mesh = WorldAtmosphere.apply_tree_wind_to_mesh(fairy_mesh, 0.26, 0.30, 0.055, false)
 		var mm_f := MultiMesh.new()
 		mm_f.transform_format = MultiMesh.TRANSFORM_3D
 		mm_f.mesh = fairy_mesh
@@ -562,6 +563,7 @@ func _build_scenic_props_and_flora() -> void:
 	# 2. Tùng Tiên cảnh quan trong thành & vòng ngoài tường thành ven bờ biển
 	var pine_mesh := _extract_first_mesh(PINE_GLB)
 	if pine_mesh != null:
+		pine_mesh = WorldAtmosphere.apply_tree_wind_to_mesh(pine_mesh, 0.20, 0.26, 0.045, false)
 		var pine_spots: Array[Vector3] = [
 			Vector3(-15.0, 0.0, -34.0), Vector3(15.0, 0.0, -34.0),
 			Vector3(-42.0, 0.0, -36.0), Vector3(42.0, 0.0, -36.0),

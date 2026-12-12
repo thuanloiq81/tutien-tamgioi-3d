@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8uijsbacunpq"
-path="res://.godot/imported/fairy_ancient_tree_fairy_blossom_albedo.png-e6391189b90fb87f2018c04a89d4faa8.ctex"
+path.s3tc="res://.godot/imported/fairy_ancient_tree_fairy_blossom_albedo.png-e6391189b90fb87f2018c04a89d4faa8.s3tc.ctex"
+path.etc2="res://.godot/imported/fairy_ancient_tree_fairy_blossom_albedo.png-e6391189b90fb87f2018c04a89d4faa8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8beffa83c54670e61464663b280d08c7"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/fairy_ancient_tree_fairy_blossom_albedo.png"
-dest_files=["res://.godot/imported/fairy_ancient_tree_fairy_blossom_albedo.png-e6391189b90fb87f2018c04a89d4faa8.ctex"]
+dest_files=["res://.godot/imported/fairy_ancient_tree_fairy_blossom_albedo.png-e6391189b90fb87f2018c04a89d4faa8.s3tc.ctex", "res://.godot/imported/fairy_ancient_tree_fairy_blossom_albedo.png-e6391189b90fb87f2018c04a89d4faa8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

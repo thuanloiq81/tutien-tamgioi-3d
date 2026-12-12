@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://7amkk8dsayaw"
-path="res://.godot/imported/rock_boulder_large_rock_orm.png-0248ad4a4b1d8372ef9c5f69600ed1d5.ctex"
+path.s3tc="res://.godot/imported/rock_boulder_large_rock_orm.png-0248ad4a4b1d8372ef9c5f69600ed1d5.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_boulder_large_rock_orm.png-0248ad4a4b1d8372ef9c5f69600ed1d5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "16c7388cab61a6445ce87fa19dc194d8"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/dao_dong_bang/rock_boulder_large_rock_orm.png"
-dest_files=["res://.godot/imported/rock_boulder_large_rock_orm.png-0248ad4a4b1d8372ef9c5f69600ed1d5.ctex"]
+dest_files=["res://.godot/imported/rock_boulder_large_rock_orm.png-0248ad4a4b1d8372ef9c5f69600ed1d5.s3tc.ctex", "res://.godot/imported/rock_boulder_large_rock_orm.png-0248ad4a4b1d8372ef9c5f69600ed1d5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

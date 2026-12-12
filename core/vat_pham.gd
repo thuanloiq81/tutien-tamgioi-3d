@@ -448,7 +448,19 @@ static func create_equipment(category: String, quality: String, sub_override: Di
 	var norm_q: String = normalize_quality(quality)
 	var chosen_cat: String = category if EQUIP_SUBTYPES_DB.has(category) else "Pháp Bảo"
 	var sub_list: Array = EQUIP_SUBTYPES_DB[chosen_cat]
-	var sub: Dictionary = sub_override if not sub_override.is_empty() else sub_list[randi() % sub_list.size()]
+	var sub: Dictionary = sub_override if (not sub_override.is_empty() and sub_override.has("stat")) else sub_list[randi() % sub_list.size()]
+	if not sub_override.is_empty() and not sub_override.has("stat"):
+		# Hỗ trợ override cục bộ (vd: {"required_class": "Kiếm Tu"}) mà không lỗi thiếu khóa "stat"
+		var req_cls: String = str(sub_override.get("required_class", ""))
+		if not req_cls.is_empty():
+			for cand in sub_list:
+				if str(cand.get("required_class", "")) == req_cls:
+					sub = (cand as Dictionary).duplicate(true)
+					break
+		else:
+			sub = (sub as Dictionary).duplicate(true)
+		for k in sub_override.keys():
+			sub[k] = sub_override[k]
 
 	var mult: float = float(CRAFT_STAT_SCALES.get(norm_q, 1.0))
 	var relic_scale: float = 1.25 if is_boss_relic else 1.0
@@ -1077,29 +1089,60 @@ static func _get_tinted_icon_texture(icon_path: String, tint: Color, sub: Color 
 	img = img.duplicate()
 	if img.is_compressed():
 		img.decompress()
-	img.convert(Image.FORMAT_RGBA8)
+	# Giảm kích thước icon xử lý về tối đa 96x96 (ô túi đồ hiển thị ~56x56px -> vẫn sắc nét HiDPI nhưng giảm >7x số pixel CPU!)
+	if img.get_width() > 96 or img.get_height() > 96:
+		img.resize(mini(96, img.get_width()), mini(96, img.get_height()), Image.INTERPOLATE_BILINEAR)
+	if img.get_format() != Image.FORMAT_RGBA8:
+		img.convert(Image.FORMAT_RGBA8)
 	var w: int = img.get_width()
 	var h: int = img.get_height()
-	for y in range(h):
-		for x in range(w):
-			var c: Color = img.get_pixel(x, y)
-			if c.a > 0.01:
-				var lum: float = c.r * 0.299 + c.g * 0.587 + c.b * 0.114
-				var max_c: float = maxf(c.r, maxf(c.g, c.b))
-				var min_c: float = minf(c.r, minf(c.g, c.b))
-				var sat: float = (max_c - min_c) / maxf(max_c, 0.001)
-				var warm_gold: float = clampf((c.r - c.b) * 2.2, 0.0, 1.0) * smoothstep(0.18, 0.55, sat)
-				var trim_w: float = clampf(maxf(warm_gold, smoothstep(0.72, 0.94, lum) * 0.65), 0.0, 1.0)
-				var dark_w: float = 1.0 - smoothstep(0.10, 0.34, lum)
-				# Bảo toàn khối sáng tối thay vì nhuộm bệt 1 màu
-				var shade: float = clampf(0.28 + pow(clampf(lum, 0.0, 1.0), 0.72) * 1.18, 0.16, 1.38)
-				var main_col := Color(tint.r * shade, tint.g * shade, tint.b * shade)
-				var sub_col := Color(sub.r * (0.55 + lum * 1.1), sub.g * (0.55 + lum * 1.1), sub.b * (0.55 + lum * 1.1))
-				var acc_col := Color(accent.r * clampf(shade * 1.06, 0.30, 1.36), accent.g * clampf(shade * 1.06, 0.30, 1.36), accent.b * clampf(shade * 1.06, 0.30, 1.36))
-				var layered: Color = main_col.lerp(sub_col, dark_w * 0.78).lerp(acc_col, trim_w * 0.85)
-				var out_c: Color = c.lerp(layered, 0.76)
-				img.set_pixel(x, y, Color(clampf(out_c.r, 0.0, 1.0), clampf(out_c.g, 0.0, 1.0), clampf(out_c.b, 0.0, 1.0), c.a))
-	var out_tex := ImageTexture.create_from_image(img)
+	var data: PackedByteArray = img.get_data()
+	var inv255: float = 1.0 / 255.0
+	var tint_r: float = tint.r
+	var tint_g: float = tint.g
+	var tint_b: float = tint.b
+	var sub_r: float = sub.r
+	var sub_g: float = sub.g
+	var sub_b: float = sub.b
+	var acc_r: float = accent.r
+	var acc_g: float = accent.g
+	var acc_b: float = accent.b
+	var total_bytes: int = w * h * 4
+	var idx: int = 0
+	while idx < total_bytes:
+		var a_byte: int = data[idx + 3]
+		if a_byte > 2:
+			var cr: float = float(data[idx]) * inv255
+			var cg: float = float(data[idx + 1]) * inv255
+			var cb: float = float(data[idx + 2]) * inv255
+			var lum: float = cr * 0.299 + cg * 0.587 + cb * 0.114
+			var max_c: float = cr if cr > cg else cg
+			if cb > max_c: max_c = cb
+			var min_c: float = cr if cr < cg else cg
+			if cb < min_c: min_c = cb
+			var sat: float = (max_c - min_c) / (max_c if max_c > 0.001 else 0.001)
+			var sat_s: float = clampf((sat - 0.18) / 0.37, 0.0, 1.0)
+			sat_s = sat_s * sat_s * (3.0 - 2.0 * sat_s)
+			var warm_gold: float = clampf((cr - cb) * 2.2, 0.0, 1.0) * sat_s
+			var lum_hi: float = clampf((lum - 0.72) / 0.22, 0.0, 1.0)
+			lum_hi = lum_hi * lum_hi * (3.0 - 2.0 * lum_hi)
+			var trim_w: float = warm_gold if warm_gold > (lum_hi * 0.65) else (lum_hi * 0.65)
+			var lum_lo: float = clampf((lum - 0.10) / 0.24, 0.0, 1.0)
+			var dark_w: float = 1.0 - (lum_lo * lum_lo * (3.0 - 2.0 * lum_lo))
+			var shade: float = clampf(0.28 + pow(clampf(lum, 0.0, 1.0), 0.72) * 1.18, 0.16, 1.38)
+			var sub_k: float = 0.55 + lum * 1.1
+			var acc_k: float = clampf(shade * 1.06, 0.30, 1.36)
+			var dw: float = dark_w * 0.78
+			var tw: float = trim_w * 0.85
+			var lr: float = lerpf(lerpf(tint_r * shade, sub_r * sub_k, dw), acc_r * acc_k, tw)
+			var lg: float = lerpf(lerpf(tint_g * shade, sub_g * sub_k, dw), acc_g * acc_k, tw)
+			var lb: float = lerpf(lerpf(tint_b * shade, sub_b * sub_k, dw), acc_b * acc_k, tw)
+			data[idx] = clampi(int(lerpf(cr, lr, 0.76) * 255.0 + 0.5), 0, 255)
+			data[idx + 1] = clampi(int(lerpf(cg, lg, 0.76) * 255.0 + 0.5), 0, 255)
+			data[idx + 2] = clampi(int(lerpf(cb, lb, 0.76) * 255.0 + 0.5), 0, 255)
+		idx += 4
+	var out_img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
+	var out_tex := ImageTexture.create_from_image(out_img)
 	_tinted_icon_cache[cache_key] = out_tex
 	return out_tex
 

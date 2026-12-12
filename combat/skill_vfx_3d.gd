@@ -492,10 +492,29 @@ static func prewarm_shaders(tree_root: Node) -> void:
 		sm.set_shader_parameter("noise_tex", n_tex)
 		mi.material_override = sm
 		holder.add_child(mi)
+	# Làm ấm trước cả 2 SystemFont chiến đấu + bộ ký tự tiếng Việt / icon để lần giết quái đầu KHÔNG bị đứng hình nạp font Windows!
+	var lbl_dmg := Label3D.new()
+	lbl_dmg.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl_dmg.font = _get_combat_font(true)
+	lbl_dmg.font_size = 66
+	lbl_dmg.outline_size = 16
+	lbl_dmg.text = "-0123456789, 💥🗡🛡 BẠO KÍCH XUYÊN GIÁP!"
+	lbl_dmg.extra_cull_margin = 100.0
+	holder.add_child(lbl_dmg)
+	var lbl_call := Label3D.new()
+	lbl_call.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl_call.font = _get_combat_font(false)
+	lbl_call.font_size = 58
+	lbl_call.outline_size = 15
+	lbl_call.text = "+EXP | Rơi Hạ Trung Thượng Cực Tiên phẩm Linh Thạch Thảo Khoáng ★ 💨 HỤT NÉ!"
+	lbl_call.extra_cull_margin = 100.0
+	holder.add_child(lbl_call)
 	tree_root.add_child(holder)
+	var holder_ref: WeakRef = weakref(holder)
 	tree_root.get_tree().create_timer(0.15).timeout.connect(func():
-		if is_instance_valid(holder):
-			holder.queue_free()
+		var h_node: Node = holder_ref.get_ref() as Node
+		if is_instance_valid(h_node):
+			h_node.queue_free()
 	, CONNECT_ONE_SHOT)
 
 ## Hitstop nhẹ (0.03–0.05s) khi trúng chí mạng / nổ chiêu cuối -> tạo trọng lượng "đã tay"!
@@ -1753,7 +1772,7 @@ static func _next_combat_lane_offset() -> Vector3:
 	var lanes: Array[float] = [0.0, -0.68, 0.68, -0.36, 0.36]
 	var lx: float = lanes[_combat_text_lane] + randf_range(-0.12, 0.12)
 	var lz: float = randf_range(-0.18, 0.18)
-	var ly: float = float(_combat_text_lane % 3) * 0.24
+	var ly: float = float(_combat_text_lane % 3) * 0.12
 	return Vector3(lx, ly, lz)
 
 static func _deal_damage_and_text(tree_root: Node, target: Node, damage: int, text_pos: Vector3, is_crit: bool = false, caster: Node = null) -> bool:
@@ -1793,10 +1812,10 @@ static func spawn_damage_text(tree_root: Node, pos: Vector3, damage: int, is_cri
 
 	var peak_scale: float = 1.28
 	var settle_scale: float = 1.00
-	var rise_h: float = 2.15
+	var rise_h: float = 1.05
 	var dur: float = 0.95
 	var fade_delay: float = 0.36
-	var extra_y: float = 1.35
+	var extra_y: float = 0.45
 
 	match eff_kind:
 		"crit":
@@ -1808,10 +1827,10 @@ static func spawn_damage_text(tree_root: Node, pos: Vector3, damage: int, is_cri
 			label.outline_modulate = Color(0.42, 0.02, 0.02, 1.0)
 			peak_scale = 1.52
 			settle_scale = 1.12
-			rise_h = 2.65
+			rise_h = 1.30
 			dur = 1.22
 			fade_delay = 0.52
-			extra_y = 1.65
+			extra_y = 0.60
 		"pierce":
 			label.text = "🗡 -%s XUYÊN GIÁP!" % dmg_str
 			label.font_size = 74
@@ -1821,10 +1840,10 @@ static func spawn_damage_text(tree_root: Node, pos: Vector3, damage: int, is_cri
 			label.outline_modulate = Color(0.18, 0.02, 0.02, 1.0)
 			peak_scale = 1.38
 			settle_scale = 1.06
-			rise_h = 2.40
+			rise_h = 1.18
 			dur = 1.10
 			fade_delay = 0.45
-			extra_y = 1.50
+			extra_y = 0.52
 		"player_hit":
 			label.text = "-%s" % dmg_str
 			label.font_size = 66
@@ -1834,10 +1853,10 @@ static func spawn_damage_text(tree_root: Node, pos: Vector3, damage: int, is_cri
 			label.outline_modulate = Color(0.08, 0.0, 0.0, 0.98)
 			peak_scale = 1.30
 			settle_scale = 1.00
-			rise_h = 2.05
+			rise_h = 1.00
 			dur = 0.92
 			fade_delay = 0.34
-			extra_y = 1.40
+			extra_y = 0.45
 		"armored":
 			label.text = "🛡 -%s" % dmg_str
 			label.font_size = 54
@@ -1847,10 +1866,10 @@ static func spawn_damage_text(tree_root: Node, pos: Vector3, damage: int, is_cri
 			label.outline_modulate = Color(0.05, 0.07, 0.12, 0.96)
 			peak_scale = 1.16
 			settle_scale = 0.95
-			rise_h = 1.70
+			rise_h = 0.85
 			dur = 0.80
 			fade_delay = 0.25
-			extra_y = 1.25
+			extra_y = 0.38
 		_:
 			label.text = "-%s" % dmg_str
 			label.font_size = 66
@@ -1891,11 +1910,11 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 	var p_sz: float = 0.0055
 	var out_sz: int = 15
 	var peak_sc: float = 1.24
-	var rise_h: float = 2.05
+	var rise_h: float = 1.02
 	var drift_x: float = 0.0
 	var dur: float = 1.05
 	var fade_delay: float = 0.42
-	var extra_y: float = 2.85
+	var extra_y: float = 1.42
 
 	match kind:
 		"miss":
@@ -1906,9 +1925,9 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 			out_sz = 17
 			peak_sc = 1.36
 			drift_x = 0.75 if (randi() % 2 == 0) else -0.75
-			rise_h = 2.20
+			rise_h = 1.10
 			dur = 1.05
-			extra_y = 2.95
+			extra_y = 1.48
 		"dodge":
 			col = Color(0.28, 1.0, 0.88)
 			out_col = Color(0.02, 0.16, 0.14, 0.98)
@@ -1917,20 +1936,20 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 			out_sz = 18
 			peak_sc = 1.42
 			drift_x = 0.85 if (randi() % 2 == 0) else -0.85
-			rise_h = 2.35
+			rise_h = 1.18
 			dur = 1.05
-			extra_y = 3.05
+			extra_y = 1.52
 		"shield":
 			col = Color(0.38, 0.88, 1.0)
 			out_col = Color(0.02, 0.10, 0.22, 0.98)
 			f_sz = 62
 			out_sz = 15
-			extra_y = 2.90
+			extra_y = 1.45
 		"cc":
 			f_sz = 62
 			out_sz = 15
 			peak_sc = 1.30
-			extra_y = 2.95
+			extra_y = 1.48
 		"boss":
 			col = Color(1.0, 0.36, 0.16) if custom_color == Color.WHITE else custom_color
 			out_col = Color(0.24, 0.02, 0.02, 1.0)
@@ -1938,16 +1957,16 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 			p_sz = 0.0062
 			out_sz = 19
 			peak_sc = 1.45
-			rise_h = 2.55
+			rise_h = 1.28
 			dur = 1.45
 			fade_delay = 0.72
-			extra_y = 3.35
+			extra_y = 1.68
 		"heal":
 			col = Color(0.34, 1.0, 0.58)
 			out_col = Color(0.02, 0.16, 0.06, 0.98)
 			f_sz = 56
 			out_sz = 14
-			extra_y = 2.75
+			extra_y = 1.38
 
 	label.font_size = f_sz
 	label.pixel_size = p_sz

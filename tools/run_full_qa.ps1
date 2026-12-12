@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $GodotExe = "D:\Software\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
-$ProjectDir = "d:\Games\game-2d"
+$ProjectDir = "d:\Games\game-3d"
 $MpScript = Join-Path $ProjectDir "tools\run_multiplayer_qa.ps1"
 
 Write-Host "================================================================="

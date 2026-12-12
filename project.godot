@@ -31,6 +31,8 @@ AuctionManager="*res://core/auction_manager.gd"
 SocialManager="*res://core/social_manager.gd"
 OnlineSystemsManager="*res://core/online_systems_manager.gd"
 OnlineHubUI="*res://ui/online_hub_ui.gd"
+WorldAtmosphere="*res://core/world_atmosphere_manager.gd"
+ScreenLockUI="*res://ui/screen_lock_overlay.gd"
 
 [display]
 
@@ -54,3 +56,18 @@ textures/vram_compression/import_etc2_astc=true
 textures/default_filters/anisotropic_filtering_level=3
 anti_aliasing/quality/msaa_3d=2
 anti_aliasing/quality/screen_space_aa=1
+
+[shader_globals]
+
+wind_dir_strength={
+"type": "vec4",
+"value": Vector4(0.866, 0.5, 0.45, 0.0)
+}
+wind_flow_offset={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+world_night_factor={
+"type": "float",
+"value": 0.0
+}

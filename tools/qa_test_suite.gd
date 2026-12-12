@@ -369,10 +369,11 @@ func _suite_4_crafting_e2e() -> void:
 	ui.add_item(o_it)
 	ui.add_item(s_it)
 
-	var dan_scan: Dictionary = luyen_dan.call("_scan_materials", ui)
-	var khi_scan: Dictionary = luyen_khi.call("_scan_materials", ui)
-	var tran_scan: Dictionary = luyen_tran.call("_scan_materials", ui)
-	_check(dan_scan["mortal_idx"] != -1 and khi_scan["mortal_idx"] != -1 and tran_scan["mortal_idx"] != -1, "Quét đủ nguyên liệu Luyện Đan / Luyện Khí / Luyện Trận")
+	var dan_scan: Dictionary = luyen_dan.call("_scan_materials_for_tier", ui, 0)
+	var khi_scan: Dictionary = luyen_khi.call("_scan_materials_for_tier", ui, 0)
+	var tran_scan: Dictionary = luyen_tran.call("_scan_materials_for_tier", ui, 0)
+	var dan_miss_hi: Dictionary = luyen_dan.call("_scan_materials_for_tier", ui, 4)
+	_check(bool(dan_scan.get("can_craft", false)) and bool(khi_scan.get("can_craft", false)) and bool(tran_scan.get("can_craft", false)) and not bool(dan_miss_hi.get("can_craft", true)), "Quét đủ nguyên liệu Luyện Đan / Luyện Khí / Luyện Trận & chặn luyện sai cấp thiếu NL")
 
 	# Kiểm tra Phế Liệu không kích hoạt gather quest
 	ui.add_item({"name": "Đan Cặn", "type": "Phế Liệu", "quality": "Hạ phẩm", "count": 1})
@@ -384,7 +385,7 @@ func _suite_4_crafting_e2e() -> void:
 	for i in range(g.MAX_INVENTORY_SLOTS):
 		if g.inventory_slots[i] == null:
 			g.inventory_slots[i] = VatPham.create_equipment("Pháp Bảo", "Hạ phẩm")
-	var h_slot := int(dan_scan["mortal_idx"])
+	var h_slot := int(dan_scan.get("herb_idx", -1))
 	g.inventory_slots[h_slot]["count"] = 2
 	var post_slots_typed: Array[int] = [h_slot]
 	_check(not bool(luyen_dan.call("_has_space_for_pill", ui, post_slots_typed)), "Túi đầy từ chối luyện đan an toàn, không làm mất nguyên liệu")
@@ -632,8 +633,13 @@ func _suite_10_item_assets_sync() -> void:
 	var ok_cnt := 0
 	for it in sample_items:
 		var tex := VatPham.get_item_texture(it)
-		var glb := "res://assets_3d/items/%s.glb" % VatPham.resolve_item_asset_id(it)
-		if tex != null and ResourceLoader.exists(glb):
+		var it_type: String = str(it.get("type", ""))
+		var glb: String = ""
+		if it_type in VatPham.WORN_EQUIP_SLOTS:
+			glb = str(VatPham.resolve_equipment_visual(it).get("glb_path", ""))
+		else:
+			glb = "res://assets_3d/items/%s.glb" % VatPham.resolve_item_asset_id(it)
+		if tex != null and not glb.is_empty() and ResourceLoader.exists(glb):
 			ok_cnt += 1
 	_check(ok_cnt == sample_items.size(), "Toàn bộ loại vật phẩm đều có đủ icon PNG + model 3D GLB (%d/%d)" % [ok_cnt, sample_items.size()])
 	_end_suite()
@@ -729,7 +735,7 @@ func _suite_13_world_boss_lifecycle() -> void:
 	var g := _get_autoload("Global")
 	var qm := _get_autoload("QuestManager")
 	var wbm := _get_autoload("WorldBossManager")
-	var p := host.get_node_or_null("Player") as Node3D
+	var _p := host.get_node_or_null("Player") as Node3D
 
 	var cfgs: Dictionary = wbm.WORLD_BOSS_TIER_CONFIG
 	_check(cfgs.has("Hạ Giới") and cfgs.has("Thượng Giới") and cfgs.has("Tiên Giới"), "WorldBossManager đủ cấu hình 3 tầng Hạ / Thượng / Tiên Giới")
@@ -764,8 +770,8 @@ func _suite_14_enhance_repair_dismantle() -> void:
 	var luyen_khi := (load("res://ui/luyen_khi_ui.tscn") as PackedScene).instantiate()
 	host.add_child(luyen_khi)
 
-	# Đeo Pháp Bảo và làm hỏng về 0% độ bền
-	var sword: Dictionary = VatPham.create_equipment("Pháp Bảo", "Thượng phẩm")
+	# Đeo Pháp Bảo (đúng hệ Kiếm Tu) và làm hỏng về 0% độ bền
+	var sword: Dictionary = VatPham.create_equipment("Pháp Bảo", "Thượng phẩm", VatPham.EQUIP_SUBTYPES_DB["Pháp Bảo"][0])
 	p.call("equip_gear", sword)
 	var max_dur: int = int(sword.get("max_durability", 100))
 	p.call("damage_equipment_durability", p.get("equipped_phap_bao"), max_dur)
@@ -857,7 +863,6 @@ func _suite_16_shop_party_social_portal() -> void:
 	_check(g.count_all_linh_thach() == lt_before - 120, "Mua vật phẩm tại Phường Thị trừ đúng 120 Linh Thạch")
 	_check(int(qm.quest_progress.get("story_2", {}).get("current", 0)) == 0, "Mua Thảo Dược ở Phường Thị KHÔNG cộng giả nhiệm vụ thu thập")
 
-	var sell_idx: int = g.inventory_slots.find(null)
 	g.inventory_slots[10] = VatPham.create_equipment("Giày", "Hạ phẩm")
 	var staged: bool = bool(shop_ui.call("stage_item_for_sell", 10))
 	var sold_res: Dictionary = shop_ui.call("confirm_sell_staged_items")

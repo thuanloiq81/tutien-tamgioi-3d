@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://not44mv1v8w5"
-path="res://.godot/imported/dai_dien_tong_mon_opt_Image_2.jpg-004f34aa71b2ae14dd7de2cc04877eac.ctex"
+path.s3tc="res://.godot/imported/dai_dien_tong_mon_opt_Image_2.jpg-004f34aa71b2ae14dd7de2cc04877eac.s3tc.ctex"
+path.etc2="res://.godot/imported/dai_dien_tong_mon_opt_Image_2.jpg-004f34aa71b2ae14dd7de2cc04877eac.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1a0a2a8226d0ecbef8bc74aaf7b50c43"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/dai_dien_tong_mon_opt_Image_2.jpg"
-dest_files=["res://.godot/imported/dai_dien_tong_mon_opt_Image_2.jpg-004f34aa71b2ae14dd7de2cc04877eac.ctex"]
+dest_files=["res://.godot/imported/dai_dien_tong_mon_opt_Image_2.jpg-004f34aa71b2ae14dd7de2cc04877eac.s3tc.ctex", "res://.godot/imported/dai_dien_tong_mon_opt_Image_2.jpg-004f34aa71b2ae14dd7de2cc04877eac.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=512
+detect_3d/compress_to=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://3n8j7if2yara"
-path="res://.godot/imported/tree_plains_small_bark_albedo.png-ac1fe941c85b06a97234f11917eb8571.ctex"
+path.s3tc="res://.godot/imported/tree_plains_small_bark_albedo.png-ac1fe941c85b06a97234f11917eb8571.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_plains_small_bark_albedo.png-ac1fe941c85b06a97234f11917eb8571.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "12d8758f94c3c763b1daf7eb7e722947"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/dao_dong_bang/tree_plains_small_bark_albedo.png"
-dest_files=["res://.godot/imported/tree_plains_small_bark_albedo.png-ac1fe941c85b06a97234f11917eb8571.ctex"]
+dest_files=["res://.godot/imported/tree_plains_small_bark_albedo.png-ac1fe941c85b06a97234f11917eb8571.s3tc.ctex", "res://.godot/imported/tree_plains_small_bark_albedo.png-ac1fe941c85b06a97234f11917eb8571.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0
