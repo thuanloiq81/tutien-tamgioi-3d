@@ -1,9 +1,19 @@
 extends Node
 class_name SkillVFX3D
 
-const MODEL_THANH_VAN_KIEM: PackedScene = preload("res://assets_3d/thanh_van_kiem.glb")
-const MODEL_THAN_CON: PackedScene = preload("res://assets_3d/than_con.glb")
-const MODEL_THAN_BUA: PackedScene = preload("res://assets_3d/than_bua.glb")
+const PATH_THANH_VAN_KIEM: String = "res://assets_3d/thanh_van_kiem.glb"
+const PATH_THAN_CON: String = "res://assets_3d/than_con.glb"
+const PATH_THAN_BUA: String = "res://assets_3d/than_bua.glb"
+static var _vfx_weapon_cache: Dictionary = {}
+
+static func _get_vfx_weapon_scene(path: String) -> PackedScene:
+	if _vfx_weapon_cache.has(path):
+		return _vfx_weapon_cache[path] as PackedScene
+	var ps: PackedScene = null
+	if ResourceLoader.exists(path):
+		ps = load(path) as PackedScene
+	_vfx_weapon_cache[path] = ps
+	return ps
 
 # ==============================================================================
 # HỆ THỐNG HIỆU ỨNG KỸ NĂNG 3D TIÊN HIỆP (Procedural Xianxia 3D Skill VFX)
@@ -2165,8 +2175,9 @@ static func _spawn_boomerang_sword(tree_root: Node, spawn_pos: Vector3, launch_d
 	ctrl.tick_interval = 99.0
 
 	var sword_holder := Node3D.new()
-	if MODEL_THANH_VAN_KIEM:
-		var glb_inst := MODEL_THANH_VAN_KIEM.instantiate()
+	var _m_tvk := _get_vfx_weapon_scene(PATH_THANH_VAN_KIEM)
+	if _m_tvk:
+		var glb_inst := _m_tvk.instantiate()
 		glb_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 		glb_inst.scale = Vector3(1.38, 1.38, 1.38)
 		sword_holder.add_child(glb_inst)
@@ -2402,8 +2413,9 @@ static func spawn_fan_swords(tree_root: Node, start_pos: Vector3, forward: Vecto
 
 static func create_sword_model(_glow_color: Color = Color(0.25, 0.9, 0.95), scale_val: float = 1.6) -> Node3D:
 	var root = Node3D.new()
-	if MODEL_THANH_VAN_KIEM:
-		var inst = MODEL_THANH_VAN_KIEM.instantiate()
+	var _m_tvk := _get_vfx_weapon_scene(PATH_THANH_VAN_KIEM)
+	if _m_tvk:
+		var inst = _m_tvk.instantiate()
 		# Xoay 180 độ trục X để mũi kiếm cắm thẳng xuống đất
 		inst.rotation_degrees = Vector3(180, 0, 0)
 		inst.scale = Vector3(scale_val, scale_val, scale_val)
@@ -2447,8 +2459,9 @@ static func spawn_sword_array(tree_root: Node, center: Vector3, radius: float = 
 		sw_pivot.position = out_dir * orbit_r
 		# Hướng mũi kiếm chĩa thẳng ra ngoài vòng tròn (+Z của node con hướng theo out_dir)
 		sw_pivot.rotation.y = atan2(out_dir.x, out_dir.z)
-		if MODEL_THANH_VAN_KIEM:
-			var inst := MODEL_THANH_VAN_KIEM.instantiate()
+		var _m_tvk := _get_vfx_weapon_scene(PATH_THANH_VAN_KIEM)
+		if _m_tvk:
+			var inst := _m_tvk.instantiate()
 			inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 			var sc_val: float = 1.32 + float(lv) * 0.14
 			inst.scale = Vector3(sc_val, sc_val, sc_val)
@@ -2509,8 +2522,9 @@ static func spawn_colossal_greatsword(tree_root: Node, target_pos: Vector3, radi
 	greatsword.position = Vector3(0, 9.5, 0)
 	ult.add_child(greatsword)
 
-	if MODEL_THANH_VAN_KIEM:
-		var giant_sword = MODEL_THANH_VAN_KIEM.instantiate()
+	var _m_tvk := _get_vfx_weapon_scene(PATH_THANH_VAN_KIEM)
+	if _m_tvk:
+		var giant_sword = _m_tvk.instantiate()
 		giant_sword.rotation_degrees = Vector3(180, 0, 0)
 		var g_sc: float = 7.4 + float(lv) * 0.9
 		giant_sword.scale = Vector3(g_sc, g_sc, g_sc)
@@ -3082,8 +3096,9 @@ static func spawn_ground_slam(tree_root: Node, origin: Vector3, forward: Vector3
 	pivot.rotation.y = atan2(forward.x, forward.z)
 	pivot.rotation_degrees.x = -25.0
 
-	if MODEL_THAN_CON:
-		var con_inst = MODEL_THAN_CON.instantiate()
+	var _m_tc := _get_vfx_weapon_scene(PATH_THAN_CON)
+	if _m_tc:
+		var con_inst = _m_tc.instantiate()
 		var sc: float = 2.6 + float(lv) * 0.35
 		con_inst.scale = Vector3(sc, sc * 1.15, sc)
 		con_inst.position = Vector3(0, 1.25, 0)
@@ -3293,8 +3308,9 @@ static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: i
 	staff_holder.position = Vector3(0, 11.5, 0)
 	staff_node.add_child(staff_holder)
 
-	if MODEL_THAN_CON:
-		var giant_con = MODEL_THAN_CON.instantiate()
+	var _m_tc := _get_vfx_weapon_scene(PATH_THAN_CON)
+	if _m_tc:
+		var giant_con = _m_tc.instantiate()
 		var w_sc: float = 7.5 + float(lv) * 0.9
 		var h_sc: float = 9.0 + float(lv) * 1.0
 		giant_con.scale = Vector3(w_sc, h_sc, w_sc)
@@ -3553,8 +3569,9 @@ static func spawn_flying_hammer(tree_root: Node, start_pos: Vector3, forward: Ve
 	proj.homing_turn_rate = 11.0
 
 	var hammer = Node3D.new()
-	if MODEL_THAN_BUA:
-		var bua_inst = MODEL_THAN_BUA.instantiate()
+	var _m_tb := _get_vfx_weapon_scene(PATH_THAN_BUA)
+	if _m_tb:
+		var bua_inst = _m_tb.instantiate()
 		bua_inst.scale = Vector3(1.65, 1.65, 1.65)
 		bua_inst.rotation_degrees = Vector3(0, 90, 0)
 		hammer.add_child(bua_inst)
@@ -3600,8 +3617,9 @@ static func spawn_lightning_anvil(tree_root: Node, origin: Vector3, forward: Vec
 	pivot.rotation.y = atan2(forward.x, forward.z)
 	pivot.rotation_degrees.x = -30.0
 
-	if MODEL_THAN_BUA:
-		var bua_inst = MODEL_THAN_BUA.instantiate()
+	var _m_tb := _get_vfx_weapon_scene(PATH_THAN_BUA)
+	if _m_tb:
+		var bua_inst = _m_tb.instantiate()
 		var sc: float = 3.0 + float(lv) * 0.35
 		bua_inst.scale = Vector3(sc, sc, sc)
 		bua_inst.rotation_degrees = Vector3(0, 90, 0)

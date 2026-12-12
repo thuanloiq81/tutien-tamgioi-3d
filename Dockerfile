@@ -26,9 +26,9 @@ RUN curl -fsSL "https://github.com/godotengine/godot/releases/download/4.7.2-sta
 WORKDIR /app
 COPY . /app
 
-# Tạo sẵn cache import lúc build image để Server khởi động nhanh tức thì trên Cloud
+# Tạo sẵn cache import tối giản (không kèm asset 3D/audio client) để Server build & khởi động tức thì trên Render Free Tier (512MB RAM)
 RUN /usr/local/bin/godot --headless --path /app --import || true
 
 EXPOSE 8910
 
-CMD ["/bin/sh", "-c", "/usr/local/bin/godot --headless --path /app -- --server --port=${PORT:-8910}"]
+CMD ["/bin/sh", "-c", "/usr/local/bin/godot --headless --path /app res://core/dedicated_server.tscn -- --server --port=${PORT:-8910}"]

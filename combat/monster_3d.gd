@@ -1914,7 +1914,7 @@ func _grant_kill_rewards() -> void:
 	if is_corner_king and is_beast_model and not active_beast_id.is_empty():
 		var tame_rate: float = BiCanhConfig.get_tame_rate(realm_tier)
 		if randf() < tame_rate:
-			var t_res := Global.unlock_or_upgrade_mount(active_beast_id)
+			var t_res: Dictionary = Global.unlock_or_upgrade_mount(active_beast_id)
 			if bool(t_res.get("success", false)):
 				GameSFX.play("rune", -1.5)
 				var m_name: String = str(t_res.get("name", active_beast_id))

@@ -381,12 +381,12 @@ func trigger_duel_10_percent_stop(loser_is_self: bool = true) -> void:
 	if opp_id > 0 and nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")):
 		nm.call("send_duel_finish", opp_id, loser_is_self)
 		# Ngắt ngay trạng thái cục bộ để chặn đòn đánh nối tiếp trong cùng khung hình
-		var w_name := opp_name if loser_is_self else Global.player_name
-		var l_name := Global.player_name if loser_is_self else opp_name
+		var w_name: String = opp_name if loser_is_self else str(Global.player_name)
+		var l_name: String = str(Global.player_name) if loser_is_self else opp_name
 		end_pvp_duel(w_name, l_name, "Dừng trận tại ngưỡng 10% HP (không tử vong)")
 	else:
-		var w_name := opp_name if loser_is_self else Global.player_name
-		var l_name := Global.player_name if loser_is_self else opp_name
+		var w_name: String = opp_name if loser_is_self else str(Global.player_name)
+		var l_name: String = str(Global.player_name) if loser_is_self else opp_name
 		if is_instance_valid(duel_npc):
 			duel_npc.queue_free()
 			duel_npc = null
