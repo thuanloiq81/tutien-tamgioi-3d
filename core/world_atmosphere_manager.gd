@@ -206,8 +206,6 @@ func _apply_day_night_to_active_world() -> void:
 
 	var sun_col: Color = day_sun_col
 	var sun_energy: float = 1.28
-	var sun_pitch_deg: float = -48.0
-	var sun_yaw_deg: float = -35.0
 	var sky_top: Color = day_sky_top
 	var sky_hor: Color = day_sky_hor
 	var fog_col: Color = day_fog
@@ -220,8 +218,6 @@ func _apply_day_night_to_active_world() -> void:
 		var k: float = smoothstep(0.0, 1.0, _smooth_keyframe(t, 0.0, 120.0))
 		sun_col = dawn_sun_col.lerp(day_sun_col, k)
 		sun_energy = lerpf(0.95, 1.26, k)
-		sun_pitch_deg = lerpf(-28.0, -44.0, k)
-		sun_yaw_deg = lerpf(-68.0, -46.0, k)
 		sky_top = dawn_sky_top.lerp(day_sky_top, k)
 		sky_hor = dawn_sky_hor.lerp(day_sky_hor, k)
 		fog_col = dawn_fog.lerp(day_fog, k)
@@ -229,13 +225,11 @@ func _apply_day_night_to_active_world() -> void:
 		amb_energy = lerpf(0.64, 0.68, k)
 		nf = lerpf(0.25, 0.0, k)
 	elif t < 1020.0:
-		# 2:00 – 17:00: Ban Ngày (15 phút, nắng dịch nhẹ từ Đông -> Tây cho bóng đổ tự nhiên)
+		# 2:00 – 17:00: Ban Ngày (15 phút)
 		var k: float = _smooth_keyframe(t, 120.0, 1020.0)
 		var noon_arc: float = sin(k * PI)
 		sun_col = day_sun_col
 		sun_energy = lerpf(1.24, 1.38, noon_arc)
-		sun_pitch_deg = lerpf(-44.0, -60.0, noon_arc)
-		sun_yaw_deg = lerpf(-46.0, 42.0, k)
 		sky_top = day_sky_top
 		sky_hor = day_sky_hor
 		fog_col = day_fog
@@ -247,8 +241,6 @@ func _apply_day_night_to_active_world() -> void:
 		var k: float = smoothstep(0.0, 1.0, _smooth_keyframe(t, 1020.0, 1200.0))
 		sun_col = day_sun_col.lerp(sunset_sun_col, k)
 		sun_energy = lerpf(1.24, 0.92, k)
-		sun_pitch_deg = lerpf(-44.0, -25.0, k)
-		sun_yaw_deg = lerpf(42.0, 68.0, k)
 		sky_top = day_sky_top.lerp(sunset_sky_top, k)
 		sky_hor = day_sky_hor.lerp(sunset_sky_hor, k)
 		fog_col = day_fog.lerp(sunset_fog, k)
@@ -260,8 +252,6 @@ func _apply_day_night_to_active_world() -> void:
 		var k: float = smoothstep(0.0, 1.0, _smooth_keyframe(t, 1200.0, 1290.0))
 		sun_col = sunset_sun_col.lerp(night_moon_col, k)
 		sun_energy = lerpf(0.92, 0.72, k)
-		sun_pitch_deg = lerpf(-25.0, -46.0, k)
-		sun_yaw_deg = lerpf(68.0, 28.0, k)
 		sky_top = sunset_sky_top.lerp(night_sky_top, k)
 		sky_hor = sunset_sky_hor.lerp(night_sky_hor, k)
 		fog_col = sunset_fog.lerp(night_fog, k)
@@ -274,8 +264,6 @@ func _apply_day_night_to_active_world() -> void:
 		var mid_moon: float = sin(k * PI)
 		sun_col = night_moon_col
 		sun_energy = lerpf(0.70, 0.78, mid_moon)
-		sun_pitch_deg = lerpf(-44.0, -54.0, mid_moon)
-		sun_yaw_deg = lerpf(28.0, -36.0, k)
 		sky_top = night_sky_top
 		sky_hor = night_sky_hor
 		fog_col = night_fog
@@ -287,8 +275,6 @@ func _apply_day_night_to_active_world() -> void:
 		var k: float = smoothstep(0.0, 1.0, _smooth_keyframe(t, 1710.0, 1800.0))
 		sun_col = night_moon_col.lerp(dawn_sun_col, k)
 		sun_energy = lerpf(0.70, 0.95, k)
-		sun_pitch_deg = lerpf(-44.0, -28.0, k)
-		sun_yaw_deg = lerpf(-36.0, -68.0, k)
 		sky_top = night_sky_top.lerp(dawn_sky_top, k)
 		sky_hor = night_sky_hor.lerp(dawn_sky_hor, k)
 		fog_col = night_fog.lerp(dawn_fog, k)
@@ -304,10 +290,12 @@ func _apply_day_night_to_active_world() -> void:
 		sun_col = sun_col.lerp(Color(1.0, 0.92, 0.72), 0.18 * (1.0 - nf))
 		sky_hor = sky_hor.lerp(Color(0.95, 0.86, 0.68), 0.22 * (1.0 - nf))
 
+	# Cập nhật màu ánh sáng / bầu trời / sương mù mượt mà (GIỮ CỐ ĐỊNH góc chiếu bóng đổ của SunLight
+	# để tuyệt đối KHÔNG gây nhiễu/nhúc nhích shadow texel trên tường thành, cầu thang và công trình!)
 	night_factor = nf
 	_cached_sun.light_color = sun_col
 	_cached_sun.light_energy = sun_energy
-	_cached_sun.rotation_degrees = Vector3(sun_pitch_deg, sun_yaw_deg, 0.0)
+	# Đẩy góc sáng & màu mượt; không xoay _cached_sun.rotation_degrees liên tục để bóng tường thành sắc nét 100%
 
 	var env: Environment = _cached_env_node.environment
 	env.ambient_light_color = amb_col

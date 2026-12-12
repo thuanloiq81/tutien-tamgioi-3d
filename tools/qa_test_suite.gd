@@ -1,9 +1,9 @@
 extends Node
 
 # ==============================================================================
-# PROFESSIONAL GAME QA AUTOMATED INTEGRATION TEST SUITE (10 SUITES)
+# PROFESSIONAL GAME QA AUTOMATED INTEGRATION TEST SUITE (18 SUITES — 85 TESTS)
 # Chạy bằng:
-#   godot --headless --path "d:\Games\game-2d" "res://tools/qa_runner.tscn"
+#   godot --headless --path "d:\Games\game-3d" "res://tools/qa_runner.tscn"
 # ==============================================================================
 
 var _total_pass: int = 0
@@ -146,6 +146,8 @@ func _ready() -> void:
 	_suite_14_enhance_repair_dismantle()
 	_suite_15_mounts_flight_companion()
 	_suite_16_shop_party_social_portal()
+	_suite_17_atmosphere_wind_daynight_lock()
+	_suite_18_hud_bounds_perf_grass_text()
 
 	# Khôi phục trạng thái Global sạch (không ghi đè save thật của người chơi)
 	if g and not orig_save.is_empty():
@@ -897,6 +899,149 @@ func _suite_16_shop_party_social_portal() -> void:
 	portal.call("apply_world_realm_tier", "Tiên Giới", true)
 	_check(g.current_bi_canh_realm == "Tiên Giới" and node_dyn.realm_tier == "Tiên Giới", "Đại Truyền Tống Trận chuyển tầng Tiên Giới tự nâng cấp toàn bộ mỏ tài nguyên")
 	host.scene_file_path = ""
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 17: GIÓ TOÀN CỤC, NGÀY–ĐÊM 30 PHÚT (20p/10p) & KHÓA MÀN HÌNH TREO MÁY
+# ==============================================================================
+func _suite_17_atmosphere_wind_daynight_lock() -> void:
+	_begin_suite("Suite 17: Wind, 30m Day/Night & AFK Lock")
+	_reset_clean_state()
+	var g := _get_autoload("Global")
+	var wa := _get_autoload("WorldAtmosphere")
+	var sl := _get_autoload("ScreenLockUI")
+
+	# 1. Kiểm tra thông số chu kỳ 30 phút (20p Ngày / 10p Đêm) & vector gió toàn cục
+	var cycle_ok: bool = (wa != null) and int(wa.CYCLE_TOTAL_SEC) == 1800 and int(wa.DAY_DURATION_SEC) == 1200 and int(wa.NIGHT_DURATION_SEC) == 600
+	var wdir: Vector2 = wa.call("get_wind_dir") if wa else Vector2.ZERO
+	_check(cycle_ok and absf(wdir.length() - 1.0) < 0.02, "WorldAtmosphere chu kỳ 30p (20p Ngày / 10p Đêm) & vector gió chuẩn hóa")
+
+	# 2. Kiểm tra SunLight giữ cố định góc chiếu (không nhiễu shadow tường thành) nhưng đổi màu/độ sáng Ngày <-> Đêm mượt
+	var tt := (load("res://world/maps/map_tien_thanh.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(tt)
+	get_tree().current_scene = tt
+	var sun := tt.find_child("SunLight", true, false) as DirectionalLight3D
+	var rot_before: Vector3 = sun.rotation_degrees if sun else Vector3.ZERO
+	var now_mod: float = fposmod(Time.get_unix_time_from_system(), 1800.0)
+	wa.debug_time_offset_sec = 600.0 - now_mod
+	wa.call("_refresh_cycle_time")
+	wa.call("_apply_day_night_to_active_world")
+	var day_e: float = sun.light_energy if sun else 0.0
+	var day_nf: float = float(wa.night_factor)
+	wa.debug_time_offset_sec = 1500.0 - now_mod
+	wa.call("_refresh_cycle_time")
+	wa.call("_apply_day_night_to_active_world")
+	var night_e: float = sun.light_energy if sun else 0.0
+	var night_nf: float = float(wa.night_factor)
+	var rot_after: Vector3 = sun.rotation_degrees if sun else Vector3.ONE
+	wa.debug_time_offset_sec = 0.0
+	wa.call("_refresh_cycle_time")
+	_check(sun != null and day_nf < 0.05 and night_nf > 0.95 and day_e > night_e and rot_before.is_equal_approx(rot_after), "Chu kỳ Ngày/Đêm đổi ánh sáng mượt & khóa góc SunLight chống nhiễu tường thành")
+
+	# 3. Kiểm tra shader gió tán cây áp dụng lên cây cối & KHÔNG chạm tường thành
+	var fairy_mmi := tt.find_child("MM_FairyAncientTrees", true, false) as MultiMeshInstance3D
+	var wall_vis := tt.find_child("CurtainWallVisual", true, false)
+	var tree_wind_ok: bool = fairy_mmi != null and fairy_mmi.multimesh != null and fairy_mmi.multimesh.mesh != null and (fairy_mmi.multimesh.mesh.surface_get_material(0) is ShaderMaterial)
+	var wall_clean: bool = wall_vis != null
+	if wall_vis != null:
+		for ch in wall_vis.find_children("*", "MeshInstance3D", true, false):
+			var wmi := ch as MeshInstance3D
+			if wmi.material_override is ShaderMaterial:
+				wall_clean = false
+	_check(tree_wind_ok and wall_clean and load("res://world/shaders/foliage_wind_pbr.gdshader") != null and load("res://world/shaders/water_great_island.gdshader") != null, "Shader gió đồng bộ tán cây/cỏ/nước hoạt động sạch & không ảnh hưởng tường thành")
+
+	# 4-5. Kiểm tra Khóa Màn Hình Treo Máy (chặn input + hạ 30 FPS) & Mở Khóa (khôi phục bình thường)
+	var auth := _get_autoload("AuthCharacterCreation")
+	var prev_auth_vis: bool = auth.visible if auth else false
+	var prev_child_vis: Array[bool] = []
+	if auth:
+		auth.visible = false
+		for c in auth.get_children():
+			if c is Control:
+				prev_child_vis.append((c as Control).visible)
+				(c as Control).visible = false
+	var prev_fps: int = Engine.max_fps
+	sl.call("lock_screen")
+	var locked_ok: bool = bool(sl.is_locked) and bool(g.is_screen_locked) and bool(g.is_hotkey_blocked()) and Engine.max_fps == 30
+	_check(locked_ok, "Khóa Màn Hình treo máy chặn 100% phím/di chuyển & hạ 30 FPS tiết kiệm pin")
+	sl.call("unlock_screen")
+	var unlocked_ok: bool = (not bool(sl.is_locked)) and (not bool(g.is_screen_locked)) and Engine.max_fps == prev_fps
+	_check(unlocked_ok, "Mở khóa màn hình khôi phục toàn bộ điều khiển & FPS ban đầu")
+	if auth:
+		auth.visible = prev_auth_vis
+		var ci := 0
+		for c in auth.get_children():
+			if c is Control and ci < prev_child_vis.size():
+				(c as Control).visible = prev_child_vis[ci]
+				ci += 1
+
+	_cleanup_host(tt)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 18: BỐ CỤC MINIMAP/KHÓA, TỐI ƯU LAG QUÁI ĐẦU, CỎ HEX & ĐỘ CAO CHỮ ĐÁNH
+# ==============================================================================
+func _suite_18_hud_bounds_perf_grass_text() -> void:
+	_begin_suite("Suite 18: HUD Bounds, Prewarm, Grass & Text")
+	_reset_clean_state()
+
+	# 1. Kiểm tra MinimapRadarBox & nút Khóa Màn Hình luôn gọn trong mép phải trên Đại Đảo
+	var dd := (load("res://world/maps/map_dai_dao_ha_gioi.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(dd)
+	get_tree().current_scene = dd
+	var hud := dd.find_child("CombatHUD_3D", true, false)
+	var mbox := hud.find_child("MinimapRadarBox", true, false) as Control if hud else null
+	var lock_btn := hud.get("btn_screen_lock") as Button if hud else null
+	var m_lbl := hud.get("minimap_coord_lbl") as Label if hud else null
+	if m_lbl:
+		m_lbl.text = "Đồng Bằng·Thượng (-395,388)"
+	var m_radar := hud.get("minimap_radar") as Control if hud else null
+	var bounds_ok: bool = (
+		mbox != null
+		and lock_btn != null
+		and m_lbl != null
+		and m_lbl.clip_text
+		and mbox.grow_horizontal == Control.GROW_DIRECTION_BEGIN
+		and mbox.offset_right <= -8.0
+		and m_radar != null
+		and m_radar.size_flags_horizontal == Control.SIZE_SHRINK_CENTER
+	)
+	_check(bounds_ok, "Khung Minimap, vòng la bàn & nút Khóa Màn Hình nằm gọn trong mép phải trên Đại Đảo")
+
+	# 2. Kiểm tra địa hình Đại Đảo bật Hexagonal Anti-Tiling Grass PBR
+	var dd_mesh := dd.find_child("DaiDaoTerrainMesh", true, false) as MeshInstance3D
+	var dd_grass_ok: bool = dd_mesh != null and (dd_mesh.material_override is ShaderMaterial) and bool((dd_mesh.material_override as ShaderMaterial).get_shader_parameter("use_seamless_grass"))
+	_check(dd_grass_ok, "Shader thảm cỏ Hexagonal Anti-Tiling PBR hoạt động sạch trên Đại Đảo")
+	_cleanup_host(dd)
+
+	# 3. Kiểm tra làm ấm chống khựng giết quái đầu tiên (LootDrop3D cache + GameSFX + SkillVFX3D)
+	var host := _build_test_arena_host()
+	var m1: Mesh = LootDrop3D._get_shared_beam_mesh(0)
+	var m2: Mesh = LootDrop3D._get_shared_beam_mesh(0)
+	var mat1: Material = LootDrop3D._get_shared_beam_mat(0, Color.WHITE)
+	var mat2: Material = LootDrop3D._get_shared_beam_mat(0, Color.WHITE)
+	_check(m1 != null and m1 == m2 and mat1 != null and mat1 == mat2, "LootDrop3D dùng chung mesh/material theo tầng phẩm chất (chống compile shader lại)")
+
+	# 4. Kiểm tra tốc độ nhuộm icon 96x96 tối ưu (< 120ms/icon chống đứng hình khi nhặt đồ đầu tiên)
+	VatPham._tinted_icon_cache.clear()
+	var sample_wp := VatPham.create_equipment("Pháp Bảo", "Thượng phẩm", VatPham.EQUIP_SUBTYPES_DB["Pháp Bảo"][0])
+	var t0: int = Time.get_ticks_msec()
+	var icon_tex: Texture2D = VatPham.get_item_texture(sample_wp)
+	var elapsed_ms: int = Time.get_ticks_msec() - t0
+	_check(icon_tex != null and icon_tex.get_width() <= 96 and elapsed_ms < 120, "Tối ưu icon trang bị 96x96 xử lý siêu nhanh (%dms, không khựng khi nhặt đồ)" % elapsed_ms)
+
+	# 5. Kiểm tra chữ nhảy chiến đấu đã giảm 50% độ cao (không bay quá cao khỏi đầu nhân vật)
+	var base_pt := Vector3(0.0, 1.45, 0.0)
+	SkillVFX3D.spawn_damage_text(host, base_pt, 1280, false, "normal")
+	var dmg_lbl: Label3D = null
+	for ch in host.get_children():
+		if ch is Label3D and "-1,280" in (ch as Label3D).text:
+			dmg_lbl = ch as Label3D
+			break
+	var height_ok: bool = dmg_lbl != null and dmg_lbl.global_position.y <= 2.35
+	_check(height_ok, "Chữ nhảy sát thương xuất hiện đúng độ cao gọn trên đầu (Y=%.2fm <= 2.35m)" % (dmg_lbl.global_position.y if dmg_lbl else 99.0))
 
 	_cleanup_host(host)
 	_end_suite()

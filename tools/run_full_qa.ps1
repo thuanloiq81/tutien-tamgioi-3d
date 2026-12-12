@@ -12,8 +12,8 @@ Write-Host "================================================================="
 Write-Host "  MASTER FULL QA PIPELINE - GAME TU TIEN 3D (GODOT 4.7.2)"
 Write-Host "================================================================="
 
-# --- STAGE 1: Core 16-Suite Gameplay & Regression QA ---
-Write-Host "`n[STAGE 1/3] Running Core 16-Suite Gameplay QA (75 E2E tests)..."
+# --- STAGE 1: Core 18-Suite Gameplay & Regression QA ---
+Write-Host "`n[STAGE 1/3] Running Core 18-Suite Gameplay QA (85 E2E tests)..."
 $s1Out = & $GodotExe --headless --path $ProjectDir res://tools/qa_runner.tscn 2>&1 | Out-String
 $s1Code = $LASTEXITCODE
 Write-Host $s1Out
@@ -22,7 +22,7 @@ if (-not $s1Pass) {
     Write-Host "[STAGE 1/3] FAILED!" -ForegroundColor Red
     exit 1
 }
-Write-Host "[STAGE 1/3] PASSED (75/75, 0 Script Errors, 0 ObjectDB Leaks)" -ForegroundColor Green
+Write-Host "[STAGE 1/3] PASSED (85/85, 0 Script Errors, 0 ObjectDB Leaks)" -ForegroundColor Green
 
 # --- STAGE 2: Real ENet Multi-Process Multiplayer QA ---
 Write-Host "`n[STAGE 2/3] Running ENet Dedicated Server + 2-Client Multiplayer QA..."

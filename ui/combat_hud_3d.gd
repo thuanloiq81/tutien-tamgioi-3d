@@ -504,50 +504,60 @@ func _create_hud_elements() -> void:
 	)
 	qt_row.add_child(quest_tracker_nav_btn)
 
-	# La Bàn Địa Hình Đảo Thật (Top-Right, duy nhất toàn hệ thống)
+	# La Bàn Địa Hình Đảo Thật (Top-Right, cố định chiều rộng 184px & neo về bên trái để không bao giờ tràn ra khỏi mép phải!)
 	var mini_box := VBoxContainer.new()
 	mini_box.name = "MinimapRadarBox"
 	mini_box.anchor_left = 1.0
 	mini_box.anchor_right = 1.0
-	mini_box.offset_left = -168.0
+	mini_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	mini_box.offset_left = -196.0
 	mini_box.offset_right = -12.0
 	mini_box.offset_top = 8.0
-	mini_box.offset_bottom = 220.0
+	mini_box.offset_bottom = 224.0
 	mini_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mini_box.add_theme_constant_override("separation", 3)
+	mini_box.add_theme_constant_override("separation", 4)
 	root.add_child(mini_box)
 
 	minimap_radar = MinimapRadar3D.new()
+	minimap_radar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mini_box.add_child(minimap_radar)
 
 	var coord_plaque := PanelContainer.new()
+	coord_plaque.custom_minimum_size = Vector2(184.0, 0.0)
 	coord_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	coord_plaque.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, UITheme.BG_INK_DARK, 2, 6, 3))
 	mini_box.add_child(coord_plaque)
 
 	minimap_coord_lbl = Label.new()
-	minimap_coord_lbl.text = "✦ Tiên Thành (0, 0) [N] ✦"
+	minimap_coord_lbl.text = "✦ Tiên Thành (0, 0) [N]"
+	minimap_coord_lbl.custom_minimum_size = Vector2(170.0, 0.0)
+	minimap_coord_lbl.clip_text = true
+	minimap_coord_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	minimap_coord_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	minimap_coord_lbl.add_theme_font_size_override("font_size", _mfs(10, 12))
+	minimap_coord_lbl.add_theme_font_size_override("font_size", _mfs(10, 11))
 	minimap_coord_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
 	minimap_coord_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 	minimap_coord_lbl.add_theme_constant_override("outline_size", 3)
 	coord_plaque.add_child(minimap_coord_lbl)
 
-	# Thanh Thời Gian Ngày/Đêm (30p) + Nút Khóa Màn Hình Treo Máy ngay dưới Minimap (0 đè nút chiến đấu!)
+	# Thanh Thời Gian Ngày/Đêm (30p) + Nút Khóa Màn Hình Treo Máy ngay dưới Minimap (cố định gọn trong 184px!)
 	var atmo_row := HBoxContainer.new()
+	atmo_row.custom_minimum_size = Vector2(184.0, 0.0)
 	atmo_row.add_theme_constant_override("separation", 4)
 	atmo_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini_box.add_child(atmo_row)
 
 	var dn_plaque := PanelContainer.new()
 	dn_plaque.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dn_plaque.custom_minimum_size = Vector2(106.0, 0.0)
 	dn_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dn_plaque.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.55, 0.68, 0.85, 0.85), Color(0.05, 0.08, 0.14, 0.88), 1, 6, 3))
 	atmo_row.add_child(dn_plaque)
 
 	day_night_lbl = Label.new()
-	day_night_lbl.text = "☀ Ban Ngày"
+	day_night_lbl.text = "☀ Ngày"
+	day_night_lbl.clip_text = true
+	day_night_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	day_night_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	day_night_lbl.add_theme_font_size_override("font_size", _mfs(10, 11))
 	day_night_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
@@ -558,7 +568,7 @@ func _create_hud_elements() -> void:
 	btn_screen_lock = Button.new()
 	btn_screen_lock.name = "BtnScreenLockAFK"
 	btn_screen_lock.text = "🔒 Khóa"
-	btn_screen_lock.custom_minimum_size = Vector2(58, 28 if UITheme.is_mobile() else 24)
+	btn_screen_lock.custom_minimum_size = Vector2(68, 30 if UITheme.is_mobile() else 26)
 	btn_screen_lock.focus_mode = Control.FOCUS_NONE
 	btn_screen_lock.tooltip_text = "Khóa màn hình treo máy (giảm sáng tối đa, chặn mọi nút bấm — trượt để mở khóa)"
 	btn_screen_lock.add_theme_font_size_override("font_size", _mfs(10, 11))
@@ -2156,15 +2166,17 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 			var sid := BiCanhConfig.scene_path_to_island_id(sc.scene_file_path)
 			match sid:
 				"great_island":
-					map_lbl = "Đại Đảo · %s" % BiCanhConfig.get_great_island_region_name(player.global_position)
+					map_lbl = BiCanhConfig.get_great_island_region_name(player.global_position)
 				"plains": map_lbl = "Đồng Bằng"
 				"forest": map_lbl = "Rừng Rậm"
 				"swamp": map_lbl = "Đầm Lầy"
 				"desert": map_lbl = "Sa Mạc"
 				"boss": map_lbl = "Đảo Boss"
 				_: map_lbl = "Tiên Thành"
-		var realm_tier_txt: String = "Hòa Bình" if Global.is_in_safe_zone else str(Global.current_bi_canh_realm)
-		minimap_coord_lbl.text = "✦ %s · %s (%d,%d) [N]" % [map_lbl, realm_tier_txt, int(round(player.global_position.x)), int(round(player.global_position.z))]
+		var realm_short: String = "An Toàn" if Global.is_in_safe_zone else (
+			"Hạ" if Global.current_bi_canh_realm == "Hạ Giới" else ("Thượng" if Global.current_bi_canh_realm == "Thượng Giới" else "Tiên")
+		)
+		minimap_coord_lbl.text = "%s·%s (%d,%d)" % [map_lbl, realm_short, int(round(player.global_position.x)), int(round(player.global_position.z))]
 	if is_instance_valid(day_night_lbl):
 		var wa := get_node_or_null("/root/WorldAtmosphere")
 		if wa and wa.has_method("get_compact_hud_text"):
