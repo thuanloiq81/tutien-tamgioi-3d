@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx5dq55rcco6b"
-path="res://.godot/imported/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg-90969293e3a5c3c85dfc31b13aaf8c52.ctex"
+path.s3tc="res://.godot/imported/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg-90969293e3a5c3c85dfc31b13aaf8c52.s3tc.ctex"
+path.etc2="res://.godot/imported/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg-90969293e3a5c3c85dfc31b13aaf8c52.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5f86677d5b72da0775c26d213e3b1e76"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/equipment/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg"
-dest_files=["res://.godot/imported/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg-90969293e3a5c3c85dfc31b13aaf8c52.ctex"]
+dest_files=["res://.godot/imported/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg-90969293e3a5c3c85dfc31b13aaf8c52.s3tc.ctex", "res://.godot/imported/y_phuc_giap_nhe_nu_texture_0_metallic-texture_0_roughness.jpg-90969293e3a5c3c85dfc31b13aaf8c52.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=256
 detect_3d/compress_to=1

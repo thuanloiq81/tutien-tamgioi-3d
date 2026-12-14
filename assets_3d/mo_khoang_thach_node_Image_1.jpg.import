@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ciua4d0ra1omg"
-path="res://.godot/imported/mo_khoang_thach_node_Image_1.jpg-5b9175e4513b0abbd6228c4c28d92480.ctex"
+path.s3tc="res://.godot/imported/mo_khoang_thach_node_Image_1.jpg-5b9175e4513b0abbd6228c4c28d92480.s3tc.ctex"
+path.etc2="res://.godot/imported/mo_khoang_thach_node_Image_1.jpg-5b9175e4513b0abbd6228c4c28d92480.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b70379e1d3a9cc46f5f8903d88d6b85f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/mo_khoang_thach_node_Image_1.jpg"
-dest_files=["res://.godot/imported/mo_khoang_thach_node_Image_1.jpg-5b9175e4513b0abbd6228c4c28d92480.ctex"]
+dest_files=["res://.godot/imported/mo_khoang_thach_node_Image_1.jpg-5b9175e4513b0abbd6228c4c28d92480.s3tc.ctex", "res://.godot/imported/mo_khoang_thach_node_Image_1.jpg-5b9175e4513b0abbd6228c4c28d92480.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

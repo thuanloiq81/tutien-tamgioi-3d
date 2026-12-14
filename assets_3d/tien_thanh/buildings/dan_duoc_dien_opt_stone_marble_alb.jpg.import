@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s720hpsr34o7"
-path="res://.godot/imported/dan_duoc_dien_opt_stone_marble_alb.jpg-080816b5c8e2674248e27806e7dd6fca.ctex"
+path.s3tc="res://.godot/imported/dan_duoc_dien_opt_stone_marble_alb.jpg-080816b5c8e2674248e27806e7dd6fca.s3tc.ctex"
+path.etc2="res://.godot/imported/dan_duoc_dien_opt_stone_marble_alb.jpg-080816b5c8e2674248e27806e7dd6fca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "04aeb2da2531b5e48d4b1ffa5aa0d55f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/dan_duoc_dien_opt_stone_marble_alb.jpg"
-dest_files=["res://.godot/imported/dan_duoc_dien_opt_stone_marble_alb.jpg-080816b5c8e2674248e27806e7dd6fca.ctex"]
+dest_files=["res://.godot/imported/dan_duoc_dien_opt_stone_marble_alb.jpg-080816b5c8e2674248e27806e7dd6fca.s3tc.ctex", "res://.godot/imported/dan_duoc_dien_opt_stone_marble_alb.jpg-080816b5c8e2674248e27806e7dd6fca.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

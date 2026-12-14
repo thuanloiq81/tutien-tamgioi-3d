@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsjiwyn2iu02e"
-path="res://.godot/imported/giay_giap_nhe_nam_texture_0.jpg-fbaeb7011f067d7492865eab2649307f.ctex"
+path.s3tc="res://.godot/imported/giay_giap_nhe_nam_texture_0.jpg-fbaeb7011f067d7492865eab2649307f.s3tc.ctex"
+path.etc2="res://.godot/imported/giay_giap_nhe_nam_texture_0.jpg-fbaeb7011f067d7492865eab2649307f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "af536b57781de818ce79ff2581514fde"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/equipment/giay_giap_nhe_nam_texture_0.jpg"
-dest_files=["res://.godot/imported/giay_giap_nhe_nam_texture_0.jpg-fbaeb7011f067d7492865eab2649307f.ctex"]
+dest_files=["res://.godot/imported/giay_giap_nhe_nam_texture_0.jpg-fbaeb7011f067d7492865eab2649307f.s3tc.ctex", "res://.godot/imported/giay_giap_nhe_nam_texture_0.jpg-fbaeb7011f067d7492865eab2649307f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=256
 detect_3d/compress_to=1

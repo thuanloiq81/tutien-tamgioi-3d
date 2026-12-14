@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://556bcxm1qwvw"
-path="res://.godot/imported/bounty_office_opt_wood_crimson_alb.jpg-f5608b25de67ac711850700394047996.ctex"
+path.s3tc="res://.godot/imported/bounty_office_opt_wood_crimson_alb.jpg-f5608b25de67ac711850700394047996.s3tc.ctex"
+path.etc2="res://.godot/imported/bounty_office_opt_wood_crimson_alb.jpg-f5608b25de67ac711850700394047996.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df2f6c2be62d3267a0bf758e929dd16f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/bounty_office_opt_wood_crimson_alb.jpg"
-dest_files=["res://.godot/imported/bounty_office_opt_wood_crimson_alb.jpg-f5608b25de67ac711850700394047996.ctex"]
+dest_files=["res://.godot/imported/bounty_office_opt_wood_crimson_alb.jpg-f5608b25de67ac711850700394047996.s3tc.ctex", "res://.godot/imported/bounty_office_opt_wood_crimson_alb.jpg-f5608b25de67ac711850700394047996.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

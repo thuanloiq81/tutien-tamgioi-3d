@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://g311rar7oq4f"
-path="res://.godot/imported/tran_phap_dai_opt_bagua_azure_alb.jpg-92776305cb4f008c31ce5cd13c5f8be7.ctex"
+path.s3tc="res://.godot/imported/tran_phap_dai_opt_bagua_azure_alb.jpg-92776305cb4f008c31ce5cd13c5f8be7.s3tc.ctex"
+path.etc2="res://.godot/imported/tran_phap_dai_opt_bagua_azure_alb.jpg-92776305cb4f008c31ce5cd13c5f8be7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc0eb0c3a4f31db0afc52d973df5e376"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/tran_phap_dai_opt_bagua_azure_alb.jpg"
-dest_files=["res://.godot/imported/tran_phap_dai_opt_bagua_azure_alb.jpg-92776305cb4f008c31ce5cd13c5f8be7.ctex"]
+dest_files=["res://.godot/imported/tran_phap_dai_opt_bagua_azure_alb.jpg-92776305cb4f008c31ce5cd13c5f8be7.s3tc.ctex", "res://.godot/imported/tran_phap_dai_opt_bagua_azure_alb.jpg-92776305cb4f008c31ce5cd13c5f8be7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

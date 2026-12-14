@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cifrjxiohn76m"
-path="res://.godot/imported/tran_phap_dai_opt_roof_azure_rgh.jpg-3966603f2604f5d839246316fdc5be2d.ctex"
+path.s3tc="res://.godot/imported/tran_phap_dai_opt_roof_azure_rgh.jpg-3966603f2604f5d839246316fdc5be2d.s3tc.ctex"
+path.etc2="res://.godot/imported/tran_phap_dai_opt_roof_azure_rgh.jpg-3966603f2604f5d839246316fdc5be2d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "31e385ddcd3358abf06184a7d6646dc5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/tran_phap_dai_opt_roof_azure_rgh.jpg"
-dest_files=["res://.godot/imported/tran_phap_dai_opt_roof_azure_rgh.jpg-3966603f2604f5d839246316fdc5be2d.ctex"]
+dest_files=["res://.godot/imported/tran_phap_dai_opt_roof_azure_rgh.jpg-3966603f2604f5d839246316fdc5be2d.s3tc.ctex", "res://.godot/imported/tran_phap_dai_opt_roof_azure_rgh.jpg-3966603f2604f5d839246316fdc5be2d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

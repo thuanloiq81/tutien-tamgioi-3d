@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy2ygoj16fhhy"
-path="res://.godot/imported/phuong_thi_shop_opt_plaster_ivory_rgh.jpg-208a8b99fdb98a3717bcba1d6de54dc9.ctex"
+path.s3tc="res://.godot/imported/phuong_thi_shop_opt_plaster_ivory_rgh.jpg-208a8b99fdb98a3717bcba1d6de54dc9.s3tc.ctex"
+path.etc2="res://.godot/imported/phuong_thi_shop_opt_plaster_ivory_rgh.jpg-208a8b99fdb98a3717bcba1d6de54dc9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8329379b01dec7bbeccb25f23824b8fe"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/phuong_thi_shop_opt_plaster_ivory_rgh.jpg"
-dest_files=["res://.godot/imported/phuong_thi_shop_opt_plaster_ivory_rgh.jpg-208a8b99fdb98a3717bcba1d6de54dc9.ctex"]
+dest_files=["res://.godot/imported/phuong_thi_shop_opt_plaster_ivory_rgh.jpg-208a8b99fdb98a3717bcba1d6de54dc9.s3tc.ctex", "res://.godot/imported/phuong_thi_shop_opt_plaster_ivory_rgh.jpg-208a8b99fdb98a3717bcba1d6de54dc9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

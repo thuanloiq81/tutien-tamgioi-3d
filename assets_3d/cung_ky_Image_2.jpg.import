@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drlh0d5dnqk6o"
-path="res://.godot/imported/cung_ky_Image_2.jpg-1ebd5aa0d26ff9ac31bcd17789d25431.ctex"
+path.s3tc="res://.godot/imported/cung_ky_Image_2.jpg-1ebd5aa0d26ff9ac31bcd17789d25431.s3tc.ctex"
+path.etc2="res://.godot/imported/cung_ky_Image_2.jpg-1ebd5aa0d26ff9ac31bcd17789d25431.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "847a9db789d26f9698e188ca35e1a1a2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/cung_ky_Image_2.jpg"
-dest_files=["res://.godot/imported/cung_ky_Image_2.jpg-1ebd5aa0d26ff9ac31bcd17789d25431.ctex"]
+dest_files=["res://.godot/imported/cung_ky_Image_2.jpg-1ebd5aa0d26ff9ac31bcd17789d25431.s3tc.ctex", "res://.godot/imported/cung_ky_Image_2.jpg-1ebd5aa0d26ff9ac31bcd17789d25431.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

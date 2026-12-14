@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b16q1yawbvfgi"
-path="res://.godot/imported/dai_dien_tong_mon_opt_wood_crimson_alb.jpg-138db226956c3c22dfd8a9df18ce6adc.ctex"
+path.s3tc="res://.godot/imported/dai_dien_tong_mon_opt_wood_crimson_alb.jpg-138db226956c3c22dfd8a9df18ce6adc.s3tc.ctex"
+path.etc2="res://.godot/imported/dai_dien_tong_mon_opt_wood_crimson_alb.jpg-138db226956c3c22dfd8a9df18ce6adc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df2f6c2be62d3267a0bf758e929dd16f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/dai_dien_tong_mon_opt_wood_crimson_alb.jpg"
-dest_files=["res://.godot/imported/dai_dien_tong_mon_opt_wood_crimson_alb.jpg-138db226956c3c22dfd8a9df18ce6adc.ctex"]
+dest_files=["res://.godot/imported/dai_dien_tong_mon_opt_wood_crimson_alb.jpg-138db226956c3c22dfd8a9df18ce6adc.s3tc.ctex", "res://.godot/imported/dai_dien_tong_mon_opt_wood_crimson_alb.jpg-138db226956c3c22dfd8a9df18ce6adc.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

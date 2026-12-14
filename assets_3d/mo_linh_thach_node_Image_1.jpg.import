@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de1a8s8ujnd2s"
-path="res://.godot/imported/mo_linh_thach_node_Image_1.jpg-2079a4acda1a59d81b7ee7dd1d0142dc.ctex"
+path.s3tc="res://.godot/imported/mo_linh_thach_node_Image_1.jpg-2079a4acda1a59d81b7ee7dd1d0142dc.s3tc.ctex"
+path.etc2="res://.godot/imported/mo_linh_thach_node_Image_1.jpg-2079a4acda1a59d81b7ee7dd1d0142dc.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e62e2e4a84bdc2257e85ae1225eb8e10"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/mo_linh_thach_node_Image_1.jpg"
-dest_files=["res://.godot/imported/mo_linh_thach_node_Image_1.jpg-2079a4acda1a59d81b7ee7dd1d0142dc.ctex"]
+dest_files=["res://.godot/imported/mo_linh_thach_node_Image_1.jpg-2079a4acda1a59d81b7ee7dd1d0142dc.s3tc.ctex", "res://.godot/imported/mo_linh_thach_node_Image_1.jpg-2079a4acda1a59d81b7ee7dd1d0142dc.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://biy6tug65htp0"
-path="res://.godot/imported/bounty_office_opt_metal_gold_alb.jpg-54749e6e36dd2ceb7fd5fcbb5b24dd17.ctex"
+path.s3tc="res://.godot/imported/bounty_office_opt_metal_gold_alb.jpg-54749e6e36dd2ceb7fd5fcbb5b24dd17.s3tc.ctex"
+path.etc2="res://.godot/imported/bounty_office_opt_metal_gold_alb.jpg-54749e6e36dd2ceb7fd5fcbb5b24dd17.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0bc2fbf738a3e96176423fa027f99df3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/bounty_office_opt_metal_gold_alb.jpg"
-dest_files=["res://.godot/imported/bounty_office_opt_metal_gold_alb.jpg-54749e6e36dd2ceb7fd5fcbb5b24dd17.ctex"]
+dest_files=["res://.godot/imported/bounty_office_opt_metal_gold_alb.jpg-54749e6e36dd2ceb7fd5fcbb5b24dd17.s3tc.ctex", "res://.godot/imported/bounty_office_opt_metal_gold_alb.jpg-54749e6e36dd2ceb7fd5fcbb5b24dd17.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

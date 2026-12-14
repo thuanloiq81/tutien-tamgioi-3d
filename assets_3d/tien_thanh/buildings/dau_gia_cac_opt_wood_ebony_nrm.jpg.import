@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://w8t5i3nq3kk7"
-path="res://.godot/imported/dau_gia_cac_opt_wood_ebony_nrm.jpg-3e9a597d4c4a8584ce3c8d41b62752ba.ctex"
+path.s3tc="res://.godot/imported/dau_gia_cac_opt_wood_ebony_nrm.jpg-3e9a597d4c4a8584ce3c8d41b62752ba.s3tc.ctex"
+path.etc2="res://.godot/imported/dau_gia_cac_opt_wood_ebony_nrm.jpg-3e9a597d4c4a8584ce3c8d41b62752ba.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "32f76f3b18ce94b7ec80c654e3e52896"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/tien_thanh/buildings/dau_gia_cac_opt_wood_ebony_nrm.jpg"
-dest_files=["res://.godot/imported/dau_gia_cac_opt_wood_ebony_nrm.jpg-3e9a597d4c4a8584ce3c8d41b62752ba.ctex"]
+dest_files=["res://.godot/imported/dau_gia_cac_opt_wood_ebony_nrm.jpg-3e9a597d4c4a8584ce3c8d41b62752ba.s3tc.ctex", "res://.godot/imported/dau_gia_cac_opt_wood_ebony_nrm.jpg-3e9a597d4c4a8584ce3c8d41b62752ba.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

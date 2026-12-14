@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlhlmm2t33uxb"
-path="res://.godot/imported/non_mao_giap_nang_nu_texture_0.jpg-026d2cee020a43cc086e26add58b4d89.ctex"
+path.s3tc="res://.godot/imported/non_mao_giap_nang_nu_texture_0.jpg-026d2cee020a43cc086e26add58b4d89.s3tc.ctex"
+path.etc2="res://.godot/imported/non_mao_giap_nang_nu_texture_0.jpg-026d2cee020a43cc086e26add58b4d89.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb19ccd5eb687d539b8af4ec7593e6fb"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/equipment/non_mao_giap_nang_nu_texture_0.jpg"
-dest_files=["res://.godot/imported/non_mao_giap_nang_nu_texture_0.jpg-026d2cee020a43cc086e26add58b4d89.ctex"]
+dest_files=["res://.godot/imported/non_mao_giap_nang_nu_texture_0.jpg-026d2cee020a43cc086e26add58b4d89.s3tc.ctex", "res://.godot/imported/non_mao_giap_nang_nu_texture_0.jpg-026d2cee020a43cc086e26add58b4d89.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=256
 detect_3d/compress_to=1
