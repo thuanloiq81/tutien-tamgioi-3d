@@ -28,9 +28,39 @@ static var _is_meditating_bgm: bool = false
 static var _active_boss_combats: Dictionary = {}
 static var _next_idx: int = 0
 static var _last_3d_play_ms: Dictionary = {}
+static var _last_2d_play_ms: Dictionary = {}
+static var _active_3d_count: int = 0
 static var bgm_volume_pct: float = 0.70
 static var sfx_volume_pct: float = 0.85
 static var _bgm_base_db: float = -12.0
+
+static func _is_mobile_audio() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+## Giải phóng toàn bộ cache âm thanh tĩnh (gọi khi thoát game / kết thúc script kiểm thử headless)
+## -> tránh cảnh báo "resources still in use at exit" do Dictionary static giữ AudioStream.
+static func release_all() -> void:
+	for p in _players:
+		if is_instance_valid(p):
+			p.stop()
+			p.stream = null
+	_players.clear()
+	for bp in [_bgm_player, _bgm_fade_player]:
+		if is_instance_valid(bp):
+			bp.stop()
+			bp.stream = null
+	_cache.clear()
+	_active_boss_combats.clear()
+	_last_3d_play_ms.clear()
+	_last_2d_play_ms.clear()
+	_active_3d_count = 0
+	_current_bgm_name = ""
+
+static func get_max_2d_channels() -> int:
+	return 6 if _is_mobile_audio() else 8
+
+static func get_max_3d_channels() -> int:
+	return 6 if _is_mobile_audio() else 14
 
 static func _pct_to_db_offset(pct: float) -> float:
 	if pct <= 0.01:
@@ -252,9 +282,13 @@ static func stop_bgm() -> void:
 static func play_3d(sfx_name: String, world_pos: Vector3, volume_db: float = -3.0, pitch_var: float = 0.08) -> void:
 	if sfx_volume_pct <= 0.01:
 		return
+	var is_mob: bool = _is_mobile_audio()
+	if _active_3d_count >= get_max_3d_channels():
+		return
 	var now_ms: int = Time.get_ticks_msec()
 	var prev_ms: int = int(_last_3d_play_ms.get(sfx_name, -999))
-	if now_ms - prev_ms < 70:
+	var min_gap_3d: int = 115 if is_mob else 70
+	if now_ms - prev_ms < min_gap_3d:
 		return
 	_last_3d_play_ms[sfx_name] = now_ms
 
@@ -269,7 +303,11 @@ static func play_3d(sfx_name: String, world_pos: Vector3, volume_db: float = -3.
 	p3d.volume_db = volume_db + _pct_to_db_offset(sfx_volume_pct)
 	p3d.pitch_scale = randf_range(1.0 - pitch_var, 1.0 + pitch_var)
 	p3d.unit_size = 9.5
-	p3d.max_distance = 45.0
+	p3d.max_distance = 36.0 if is_mob else 45.0
+	_active_3d_count += 1
+	p3d.tree_exited.connect(func():
+		_active_3d_count = maxi(0, _active_3d_count - 1)
+	, CONNECT_ONE_SHOT)
 	tree.current_scene.add_child(p3d)
 	p3d.global_position = world_pos
 	p3d.play()
@@ -278,13 +316,22 @@ static func play_3d(sfx_name: String, world_pos: Vector3, volume_db: float = -3.
 static func play(sfx_name: String, volume_db: float = -5.0, pitch_var: float = 0.08) -> void:
 	if sfx_volume_pct <= 0.01:
 		return
+	var is_mob: bool = _is_mobile_audio()
+	var now_ms: int = Time.get_ticks_msec()
+	var prev_2d: int = int(_last_2d_play_ms.get(sfx_name, -999))
+	var min_gap_2d: int = 75 if is_mob else 35
+	if now_ms - prev_2d < min_gap_2d:
+		return
+	_last_2d_play_ms[sfx_name] = now_ms
+
 	var tree := Engine.get_main_loop() as SceneTree
 	if not tree or not tree.root:
 		return
 
-	# Khởi tạo pool 8 kênh phát âm thanh để nhiều chiêu nổ cùng lúc không bị ngắt tiếng
+	# Khởi tạo pool kênh phát âm thanh (Mobile giới hạn 6 kênh để tránh méo tiếng & khựng khung hình)
 	if _players.is_empty():
-		for i in range(8):
+		var pool_sz: int = get_max_2d_channels()
+		for i in range(pool_sz):
 			var p := AudioStreamPlayer.new()
 			p.bus = "Master"
 			tree.root.call_deferred("add_child", p)
@@ -442,6 +489,8 @@ static func prewarm_combat_sfx(tree_root: Node) -> void:
 	if tree == null:
 		return
 	var sfx_list: Array[String] = [
+		"sfx_hit_sword", "sfx_hit_blunt", "sfx_hit_lightning",
+		"sfx_hit_fire", "sfx_hit_rune", "sfx_hit_crit",
 		"sfx_wolf_die", "sfx_heavy_beast_die", "sfx_dragon_die",
 		"sfx_bird_die", "sfx_wolf_hit", "coin", "equip"
 	]

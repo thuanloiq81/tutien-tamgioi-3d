@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dflsbyg04ynrq"
-path.s3tc="res://.godot/imported/bui_thao_duoc_node_Image_0.jpg-f16d80eda14bda805e010be8ab048bd2.s3tc.ctex"
-path.etc2="res://.godot/imported/bui_thao_duoc_node_Image_0.jpg-f16d80eda14bda805e010be8ab048bd2.etc2.ctex"
+uid="uid://be5046pol68mk"
+path="res://.godot/imported/bui_thao_duoc_node_Image_0.jpg-f16d80eda14bda805e010be8ab048bd2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "a8dd4311983cbe6066717c039edeb61b"
+"md5": "6132268a72f6b121b332a4f29e5c8b2c"
 }
 
 [deps]
 
 source_file="res://assets_3d/bui_thao_duoc_node_Image_0.jpg"
-dest_files=["res://.godot/imported/bui_thao_duoc_node_Image_0.jpg-f16d80eda14bda805e010be8ab048bd2.s3tc.ctex", "res://.godot/imported/bui_thao_duoc_node_Image_0.jpg-f16d80eda14bda805e010be8ab048bd2.etc2.ctex"]
+dest_files=["res://.godot/imported/bui_thao_duoc_node_Image_0.jpg-f16d80eda14bda805e010be8ab048bd2.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -41,5 +39,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=256
-detect_3d/compress_to=0
+process/size_limit=0
+detect_3d/compress_to=1

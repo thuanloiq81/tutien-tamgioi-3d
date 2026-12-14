@@ -187,6 +187,7 @@ func setup_animation_frame() -> void:
 		panel.add_child(anim_frame)
 	anim_frame.position = Vector2(400, 52)
 	anim_frame.size = Vector2(298, 466)
+	anim_frame.clip_contents = true
 	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.17, 0.94), 2, 8, 6))
 	
 	if anim_sprite:
@@ -194,7 +195,7 @@ func setup_animation_frame() -> void:
 			anim_sprite.get_parent().remove_child(anim_sprite)
 			anim_frame.add_child(anim_sprite)
 		anim_sprite.centered = true
-		anim_sprite.position = Vector2(138, 190)
+		anim_sprite.position = anim_frame.size * 0.5
 		anim_sprite.scale = Vector2(0.65, 0.65)
 		anim_sprite.visible = true
 		anim_sprite.stop()
@@ -452,6 +453,14 @@ func _on_luyen_dan_pressed() -> void:
 
 	var tier_idx: int = int(scan["tier_idx"])
 	var use_immortal: bool = bool(scan["needs_boss"])
+	var used_bound: bool = false
+	var herb_slot = ui.inventory_slots[int(scan["herb_idx"])]
+	if herb_slot is Dictionary and bool((herb_slot as Dictionary).get("is_bound", false)):
+		used_bound = true
+	if use_immortal:
+		var boss_slot = ui.inventory_slots[int(scan["boss_idx"])]
+		if boss_slot is Dictionary and bool((boss_slot as Dictionary).get("is_bound", false)):
+			used_bound = true
 	_consume_one_from_slot(ui, int(scan["herb_idx"]))
 	if use_immortal:
 		_consume_one_from_slot(ui, int(scan["boss_idx"]))
@@ -486,6 +495,8 @@ func _on_luyen_dan_pressed() -> void:
 		# Thành công
 		var sub_override: Dictionary = {} if selected_recipe_idx == -1 else Global.PILL_SUBTYPES_DB[selected_recipe_idx]
 		var new_pill: Dictionary = Global.create_crafted_pill(quality, sub_override)
+		if used_bound:
+			new_pill["is_bound"] = true
 		
 		GameSFX.play("craft", -3.0)
 		ui.add_item(new_pill)
@@ -502,7 +513,8 @@ func _on_luyen_dan_pressed() -> void:
 				osm.call("check_all_achievements")
 		if status_label:
 			var prefix := "Đan Đạo Thiên Thành! " if upgraded else "Thành công: "
-			status_label.text = prefix + new_pill["name"]
+			var bound_tag := " (Khóa)" if used_bound else ""
+			status_label.text = prefix + new_pill["name"] + bound_tag
 			status_label.modulate = Color(0.45, 1.0, 0.55)
 	
 	is_crafting = false
@@ -514,3 +526,6 @@ func _on_luyen_dan_pressed() -> void:
 	if not players_save.is_empty() and players_save[0].has_method("save_data_to_global"):
 		players_save[0].call("save_data_to_global", true)
 	refresh_recipe_ui()
+
+func _exit_tree() -> void:
+	is_crafting = false

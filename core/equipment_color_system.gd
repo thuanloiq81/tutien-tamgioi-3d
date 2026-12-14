@@ -262,10 +262,10 @@ static func _apply_node_recursive(node: Node, shader: Shader, profile: Dictionar
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
-			var c_str: float = EquipmentTuningConfig.get_float("color_strength")
-			var t_con: float = EquipmentTuningConfig.get_float("trim_contrast")
-			var s_drk: float = EquipmentTuningConfig.get_float("strap_darken")
-			var f_rim: float = EquipmentTuningConfig.get_float("fresnel_rim") + float(profile.get("quality_rim_add", 0.0))
+			var c_str: float = 0.88
+			var t_con: float = 1.00
+			var s_drk: float = 0.85
+			var f_rim: float = 0.16 + float(profile.get("quality_rim_add", 0.0))
 
 			# Gắn metadata để SkillVFX3D dùng chung ĐÚNG bản đồ RGB Mask này cho hào quang cường hóa (+5..+15)!
 			if not mask_path.is_empty():

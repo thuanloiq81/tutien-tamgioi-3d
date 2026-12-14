@@ -302,27 +302,30 @@ func _rebuild_destination_rows() -> void:
 		btn_tp.pressed.connect(func(): _teleport_player_to_island(target_pos, target_name, target_scene, is_bc))
 		hb.add_child(btn_tp)
 
+var _prox_timer: float = 0.0
+var _in_anim_range: bool = true
+
 func _process(delta: float) -> void:
-	if outer_ring:
-		outer_ring.rotate_y(-delta * 1.1)
-	if inner_ring:
-		inner_ring.rotate_y(delta * 1.6)
-	if core_crystal:
-		core_crystal.rotate_y(delta * 2.0)
-		core_crystal.position.y = 1.25 + sin(Time.get_ticks_msec() * 0.003) * 0.15
+	if _in_anim_range:
+		if outer_ring:
+			outer_ring.rotate_y(-delta * 1.1)
+		if inner_ring:
+			inner_ring.rotate_y(delta * 1.6)
+		if core_crystal:
+			core_crystal.rotate_y(delta * 2.0)
+			core_crystal.position.y = 1.25 + sin(Time.get_ticks_msec() * 0.003) * 0.15
 
-	var closest: Node3D = null
-	var min_d: float = 999.0
-	for p_node in get_tree().get_nodes_in_group("player"):
-		if p_node is Node3D and is_instance_valid(p_node):
-			var d: float = global_position.distance_to((p_node as Node3D).global_position)
-			if d < min_d:
-				min_d = d
-				closest = p_node as Node3D
-
-	var is_close: bool = (closest != null and min_d <= 3.8)
-	if is_close:
-		target_player = closest
+	_prox_timer -= delta
+	if _prox_timer > 0.0:
+		return
+	_prox_timer = 0.18 if not _in_anim_range else 0.14
+	if not is_instance_valid(target_player):
+		var players := get_tree().get_nodes_in_group("player")
+		if players.size() > 0 and players[0] is Node3D:
+			target_player = players[0] as Node3D
+	var d_sq: float = global_position.distance_squared_to(target_player.global_position) if is_instance_valid(target_player) else 999999.0
+	_in_anim_range = (d_sq <= 5625.0) # 75m (ngoài tầm sương mù tự ngưng xoay nhẫn/tinh thể!)
+	var is_close: bool = d_sq <= 14.44 # 3.8^2
 	if is_close != player_near:
 		player_near = is_close
 		if label_prompt:

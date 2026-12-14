@@ -191,15 +191,38 @@ func setup_animation_frame() -> void:
 		panel.add_child(anim_frame)
 	anim_frame.position = Vector2(400, 52)
 	anim_frame.size = Vector2(298, 466)
+	anim_frame.clip_contents = true
 	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.17, 0.94), 2, 8, 6))
 
 	if anim_sprite:
 		if anim_sprite.get_parent() != anim_frame:
 			anim_sprite.get_parent().remove_child(anim_sprite)
 			anim_frame.add_child(anim_sprite)
+		# Tự cắt lại 8 khung (4 cột x 2 hàng) theo đúng kích thước texture thực tế đã nạp (chống lệch size_limit Mobile!)
+		var sheet_tex := load("res://Assets/tranphap.png") as Texture2D
+		if sheet_tex:
+			var tex_sz: Vector2 = sheet_tex.get_size()
+			var cols: int = 4
+			var rows: int = 2
+			var fw: float = tex_sz.x / float(cols)
+			var fh: float = tex_sz.y / float(rows)
+			if fw > 8.0 and fh > 8.0:
+				var sf := SpriteFrames.new()
+				sf.add_animation("CraftAnim")
+				sf.set_animation_loop("CraftAnim", false)
+				sf.set_animation_speed("CraftAnim", 6.0)
+				for r in range(rows):
+					for c in range(cols):
+						var at := AtlasTexture.new()
+						at.atlas = sheet_tex
+						at.region = Rect2(float(c) * fw, float(r) * fh, fw, fh)
+						sf.add_frame("CraftAnim", at)
+				anim_sprite.sprite_frames = sf
+				anim_sprite.animation = &"CraftAnim"
+				var fit_sc: float = minf(256.0 / fw, 320.0 / fh)
+				anim_sprite.scale = Vector2(fit_sc, fit_sc)
 		anim_sprite.centered = true
-		anim_sprite.position = Vector2(138, 190)
-		anim_sprite.scale = Vector2(0.38, 0.38)
+		anim_sprite.position = anim_frame.size * 0.5
 		anim_sprite.visible = true
 		anim_sprite.stop()
 		anim_sprite.frame = 0
@@ -466,6 +489,14 @@ func _on_luyen_tran_pressed() -> void:
 
 	var tier_idx: int = int(scan["tier_idx"])
 	var use_immortal: bool = bool(scan["needs_boss"])
+	var used_bound: bool = false
+	var stone_slot = ui.inventory_slots[int(scan["stone_idx"])]
+	if stone_slot is Dictionary and bool((stone_slot as Dictionary).get("is_bound", false)):
+		used_bound = true
+	if use_immortal:
+		var boss_slot = ui.inventory_slots[int(scan["boss_idx"])]
+		if boss_slot is Dictionary and bool((boss_slot as Dictionary).get("is_bound", false)):
+			used_bound = true
 	_consume_one_from_slot(ui, int(scan["stone_idx"]))
 	if use_immortal:
 		_consume_one_from_slot(ui, int(scan["boss_idx"]))
@@ -501,6 +532,8 @@ func _on_luyen_tran_pressed() -> void:
 		var tran_ban_subtypes: Array = Global.EQUIP_SUBTYPES_DB["Trận Bàn"]
 		var sub_override: Dictionary = {} if selected_recipe_idx == -1 else tran_ban_subtypes[selected_recipe_idx]
 		var new_array: Dictionary = Global.create_crafted_equipment("Trận Bàn", quality, sub_override)
+		if used_bound:
+			new_array["is_bound"] = true
 		
 		GameSFX.play("craft", -3.0)
 		ui.add_item(new_array)
@@ -510,7 +543,8 @@ func _on_luyen_tran_pressed() -> void:
 			qm.record_craft()
 		if status_label:
 			var prefix := "Trận Đạo Thông Thần! " if upgraded else "Luyện thành công: "
-			status_label.text = prefix + new_array["name"]
+			var bound_tag := " (Khóa)" if used_bound else ""
+			status_label.text = prefix + new_array["name"] + bound_tag
 			status_label.modulate = Color(0.45, 1.0, 0.55)
 	
 	is_crafting = false
@@ -522,3 +556,6 @@ func _on_luyen_tran_pressed() -> void:
 	if not players_save.is_empty() and players_save[0].has_method("save_data_to_global"):
 		players_save[0].call("save_data_to_global", true)
 	refresh_recipe_ui()
+
+func _exit_tree() -> void:
+	is_crafting = false

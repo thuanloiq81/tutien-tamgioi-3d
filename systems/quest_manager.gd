@@ -94,7 +94,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "realm",
 		"target": 5,
 		"exp_reward": 15000,
-		"stone_reward": 4000,
+		"stone_reward": 1200,
 		"item_reward": {"name": "Tiên phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Tiên phẩm", "stat_type": "atk_bonus", "atk_bonus": 175, "stat_label": "+175 ATK"}
 	},
 
@@ -106,7 +106,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "kill_monster",
 		"target": 35,
 		"exp_reward": 24000,
-		"stone_reward": 6000,
+		"stone_reward": 1500,
 		"item_reward": {"name": "Tiên phẩm Đạo Y", "type": "Y Phục", "quality": "Tiên phẩm", "stat_type": "hp_bonus", "hp_bonus": 1400, "stat_label": "+1400 MAX_HP"}
 	},
 	{
@@ -116,7 +116,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "gather",
 		"target": 10,
 		"exp_reward": 32000,
-		"stone_reward": 8000,
+		"stone_reward": 1800,
 		"item_reward": {"name": "Tiên phẩm Yêu Hoàng Nội Đan", "type": "Nguyên Liệu Boss", "quality": "Tiên phẩm", "count": 2}
 	},
 	{
@@ -126,7 +126,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "craft",
 		"target": 6,
 		"exp_reward": 45000,
-		"stone_reward": 11000,
+		"stone_reward": 2200,
 		"item_reward": {"name": "Tiên phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Tiên phẩm", "count": 2, "perm_atk": 35, "exp_gain": 4000}
 	},
 	{
@@ -136,7 +136,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "kill_boss",
 		"target": 8,
 		"exp_reward": 68000,
-		"stone_reward": 16000,
+		"stone_reward": 3000,
 		"item_reward": {"name": "Hậu Thiên Linh Bảo Bảo Kiếm", "type": "Pháp Bảo", "quality": "Hậu Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 425, "stat_label": "+425 ATK"}
 	},
 	{
@@ -146,7 +146,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "realm",
 		"target": 10,
 		"exp_reward": 120000,
-		"stone_reward": 30000,
+		"stone_reward": 4200,
 		"item_reward": {"name": "Hậu Thiên Linh Bảo Đạo Y", "type": "Y Phục", "quality": "Hậu Thiên Linh Bảo", "stat_type": "hp_bonus", "hp_bonus": 3400, "stat_label": "+3400 MAX_HP"}
 	},
 
@@ -158,7 +158,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "kill_monster",
 		"target": 60,
 		"exp_reward": 200000,
-		"stone_reward": 50000,
+		"stone_reward": 5500,
 		"item_reward": {"name": "Tiên Thiên Linh Bảo Bảo Kiếm", "type": "Pháp Bảo", "quality": "Tiên Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 1050, "stat_label": "+1050 ATK"}
 	},
 	{
@@ -168,7 +168,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "gather",
 		"target": 18,
 		"exp_reward": 280000,
-		"stone_reward": 75000,
+		"stone_reward": 6800,
 		"item_reward": {"name": "Tiên Thiên Linh Bảo Chân Long Tinh Huyết", "type": "Nguyên Liệu Boss", "quality": "Tiên Thiên Linh Bảo", "count": 3}
 	},
 	{
@@ -178,7 +178,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "kill_boss",
 		"target": 15,
 		"exp_reward": 420000,
-		"stone_reward": 120000,
+		"stone_reward": 8500,
 		"item_reward": {"name": "Thánh Khí Bảo Kiếm", "type": "Pháp Bảo", "quality": "Thánh Khí", "stat_type": "atk_bonus", "atk_bonus": 2600, "stat_label": "+2600 ATK"}
 	},
 	{
@@ -188,19 +188,20 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"type": "realm",
 		"target": 13,
 		"exp_reward": 1000000,
-		"stone_reward": 300000,
+		"stone_reward": 12000,
 		"item_reward": {"name": "Thánh Khí Hồng Mông Khai Thiên Điển", "type": "Công Pháp", "quality": "Thánh Khí", "atk_bonus": 1040, "hp_bonus": 13000, "hp_regen": 58, "mp_regen": 140, "exp_regen": 48, "stat_label": "+1040 ATK, +13000 HP | Hồi 58 HP, 140 MP, 48 EXP/s"}
 	}
 ]
 
-# Nhiệm Vụ Tông Môn (Đồng bộ phần thưởng Cống Hiến + Linh Thạch + Tu Vi)
+# Nhiệm Vụ Tông Môn / Treo Thưởng (giá trị quy chuẩn Hạ phẩm LT Khóa, tối đa 10 lần/ngày chống lạm phát!)
+const MAX_DAILY_BOUNTIES: int = 10
 const BOUNTY_QUESTS: Array[Dictionary] = [
-	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 15, "reward_stone_qual": "Hạ phẩm", "reward_exp": 150, "reward_contrib": 15},
-	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 30, "reward_stone_qual": "Trung phẩm", "reward_exp": 500, "reward_contrib": 35},
-	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 25, "reward_stone_qual": "Thượng phẩm", "reward_exp": 2500, "reward_contrib": 60},
-	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 40, "reward_stone_qual": "Cực phẩm", "reward_exp": 6000, "reward_contrib": 120},
-	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 30, "reward_stone_qual": "Tiên phẩm", "reward_exp": 20000, "reward_contrib": 200},
-	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 60, "reward_stone_qual": "Tiên phẩm", "reward_exp": 50000, "reward_contrib": 400}
+	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 25, "reward_stone_qual": "Hạ phẩm", "reward_exp": 150, "reward_contrib": 15},
+	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 70, "reward_stone_qual": "Hạ phẩm", "reward_exp": 500, "reward_contrib": 35},
+	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 180, "reward_stone_qual": "Hạ phẩm", "reward_exp": 2500, "reward_contrib": 60},
+	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 420, "reward_stone_qual": "Hạ phẩm", "reward_exp": 6000, "reward_contrib": 120},
+	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 650, "reward_stone_qual": "Hạ phẩm", "reward_exp": 20000, "reward_contrib": 200},
+	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 1250, "reward_stone_qual": "Hạ phẩm", "reward_exp": 50000, "reward_contrib": 400}
 ]
 
 var quest_progress: Dictionary = {}
@@ -427,20 +428,9 @@ func claim_reward(quest_id: String) -> bool:
 	if exp_reward > 0 and p and p.has_method("add_exp"):
 		p.add_exp(exp_reward)
 
-	# Give linh thach (Khóa)
+	# Give linh thach (Khóa — tự quy đổi mệnh giá gọn tránh đầy ô túi)
 	if stone_reward > 0:
-		var stone_item = {
-			"name": "Hạ phẩm Linh Thạch (Khóa)",
-			"type": "Linh Thạch",
-			"quality": "Hạ phẩm",
-			"count": stone_reward,
-			"is_bound": true,
-			"stackable": true
-		}
-		if p and p.has_method("collect_item"):
-			p.collect_item(stone_item)
-		elif Global.has_method("add_item_to_inventory"):
-			Global.add_item_to_inventory(stone_item)
+		Global.add_linh_thach_value(stone_reward, true)
 
 	# Give special item (chuẩn hóa & khớp hệ phái cho Pháp Bảo thưởng cốt truyện)
 	var rewarded_item_name: String = ""
@@ -734,9 +724,23 @@ func _accept_bounty_from_manager(q: Dictionary) -> void:
 func _claim_bounty_from_manager(q: Dictionary) -> void:
 	if not Global.has_meta("bounty_state"): return
 	var state = Global.get_meta("bounty_state")
-	state[q["id"]] = {"status": "available", "kills": 0}
-
+	var today_str: String = Time.get_date_string_from_system()
+	if str(state.get("_daily_date", "")) != today_str:
+		state["_daily_date"] = today_str
+		state["_daily_count"] = 0
+	var used_today: int = int(state.get("_daily_count", 0))
 	var p = _get_active_player()
+	if used_today >= MAX_DAILY_BOUNTIES:
+		GameSFX.play("slam", -6.0)
+		_notify_player_floating(p, "Đã đạt giới hạn %d/%d Treo Thưởng hôm nay!" % [used_today, MAX_DAILY_BOUNTIES], Color(1.0, 0.45, 0.32))
+		return
+	var lt_val: int = maxi(1, int(q["reward_stones"]))
+	if not Global.can_fit_linh_thach_value(lt_val, true):
+		GameSFX.play("slam", -6.0)
+		_notify_player_floating(p, "Túi đồ đầy, không thể nhận thưởng!", Color(1.0, 0.35, 0.35))
+		return
+	state["_daily_count"] = used_today + 1
+	state[q["id"]] = {"status": "available", "kills": 0}
 
 	# Add exp & Sect Contribution
 	if p and p.has_method("add_exp"):
@@ -745,23 +749,11 @@ func _claim_bounty_from_manager(q: Dictionary) -> void:
 	if sm and sm.has_method("add_contribution"):
 		sm.call("add_contribution", int(q.get("reward_contrib", 25)))
 
-	# Add Linh Thach (Khóa - chống dồn tiền acc phụ)
-	var stone_item := {
-		"type": "Linh Thạch",
-		"name": q["reward_stone_qual"] + " Linh Thạch (Khóa)",
-		"quality": q["reward_stone_qual"],
-		"count": int(q["reward_stones"]),
-		"is_bound": true,
-		"stackable": true,
-		"description": "Linh thạch nhận từ nhiệm vụ [Khóa - Không thể giao dịch]."
-	}
-	if p and p.has_method("collect_item"):
-		p.collect_item(stone_item)
-	elif Global.has_method("add_item_to_inventory"):
-		Global.add_item_to_inventory(stone_item)
+	# Add Linh Thach (Khóa - quy đổi mệnh giá chuẩn, chống lạm phát & dồn tiền acc phụ)
+	Global.add_linh_thach_value(lt_val, true)
 
 	GameSFX.play("craft", -3.0)
-	_notify_player_floating(p, "✦ Hoàn thành: +%d Linh Thạch & +%d Tu Vi!" % [q["reward_stones"], q["reward_exp"]], Color(0.45, 1.0, 0.55))
+	_notify_player_floating(p, "✦ Hoàn thành (%d/%d): +%s (Khóa) & +%d Tu Vi!" % [used_today + 1, MAX_DAILY_BOUNTIES, VatPham.format_linh_thach_price(lt_val), q["reward_exp"]], Color(0.45, 1.0, 0.55))
 
 	_update_tracker_display()
 	_refresh_quest_list()

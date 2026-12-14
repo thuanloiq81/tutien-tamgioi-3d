@@ -10,6 +10,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 global uniform vec4 wind_dir_strength; // xy = hướng gió world XZ, z = cường độ [0.22..0.98], w = pha sóng liên tục
 global uniform vec2 wind_flow_offset;
 global uniform float world_night_factor;
+global uniform float mobile_perf_mode;
 
 uniform vec3 plains_shallow : source_color = vec3(0.16, 0.54, 0.58);
 uniform vec3 plains_deep    : source_color = vec3(0.05, 0.22, 0.34);
@@ -42,31 +43,36 @@ float vnoise(vec2 p) {
 
 void vertex() {
 	vec4 wp = MODEL_MATRIX * vec4(VERTEX, 1.0);
-	vec2 wdir = normalize(wind_dir_strength.xy + vec2(0.0001, 0.0));
-	vec2 wperp = vec2(-wdir.y, wdir.x);
-	float wstr = wind_dir_strength.z;
-	float flow_proj = dot(wind_flow_offset, wdir);
-	float along = dot(wp.xz, wdir);
-	float across = dot(wp.xz, wperp);
-	// Sóng chính chạy xuôi đúng chiều gió + gợn phụ giao thoa dịu mắt
-	float wave1 = sin(along * 0.52 - flow_proj * 3.1) * cos(across * 0.24 + flow_proj * 0.7);
-	float wave2 = sin(along * 0.95 + across * 0.35 - flow_proj * 4.6) * 0.40;
-	float amp = mix(0.022, 0.052, clamp(wstr, 0.0, 1.0));
-	VERTEX.y += (wave1 + wave2) * amp * clamp(COLOR.r, 0.0, 1.0);
+	if (mobile_perf_mode < 0.5) {
+		vec2 wdir = normalize(wind_dir_strength.xy + vec2(0.0001, 0.0));
+		vec2 wperp = vec2(-wdir.y, wdir.x);
+		float wstr = wind_dir_strength.z;
+		float flow_proj = dot(wind_flow_offset, wdir);
+		float along = dot(wp.xz, wdir);
+		float across = dot(wp.xz, wperp);
+		// Sóng chính chạy xuôi đúng chiều gió + gợn phụ giao thoa dịu mắt
+		float wave1 = sin(along * 0.52 - flow_proj * 3.1) * cos(across * 0.24 + flow_proj * 0.7);
+		float wave2 = sin(along * 0.95 + across * 0.35 - flow_proj * 4.6) * 0.40;
+		float amp = mix(0.022, 0.052, clamp(wstr, 0.0, 1.0));
+		VERTEX.y += (wave1 + wave2) * amp * clamp(COLOR.r, 0.0, 1.0);
+	}
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_depth = clamp(COLOR.r, 0.0, 1.0);
 	v_biome_g = clamp(COLOR.g, 0.0, 1.0);
 }
 
 void fragment() {
-	vec2 wdir = normalize(wind_dir_strength.xy + vec2(0.0001, 0.0));
-	vec2 wperp = vec2(-wdir.y, wdir.x);
-	// Gợn sóng bề mặt trôi mượt đúng 1 chiều gió nhờ wind_flow_offset tích phân liên tục (0 giật khi đổi hướng gió!)
-	vec2 uv1 = v_world_pos.xz * 0.28 - wind_flow_offset * 0.95;
-	vec2 uv2 = v_world_pos.xz * 0.54 - wind_flow_offset * 1.45 + wperp * (wind_dir_strength.w * 0.06);
-	float r1 = vnoise(uv1);
-	float r2 = vnoise(uv2);
-	float ripple = (r1 * 0.58 + r2 * 0.42);
+	float ripple = 0.5;
+	if (mobile_perf_mode < 0.5) {
+		vec2 wdir = normalize(wind_dir_strength.xy + vec2(0.0001, 0.0));
+		vec2 wperp = vec2(-wdir.y, wdir.x);
+		// Gợn sóng bề mặt trôi mượt đúng 1 chiều gió nhờ wind_flow_offset tích phân liên tục (0 giật khi đổi hướng gió!)
+		vec2 uv1 = v_world_pos.xz * 0.28 - wind_flow_offset * 0.95;
+		vec2 uv2 = v_world_pos.xz * 0.54 - wind_flow_offset * 1.45 + wperp * (wind_dir_strength.w * 0.06);
+		float r1 = vnoise(uv1);
+		float r2 = vnoise(uv2);
+		ripple = (r1 * 0.58 + r2 * 0.42);
+	}
 
 	// Pha màu nước mượt mà theo hệ sinh thái (Plains/Sea -> Forest Lotus -> Swamp)
 	float f_w = smoothstep(0.15, 0.45, v_biome_g) * (1.0 - smoothstep(0.60, 0.85, v_biome_g));

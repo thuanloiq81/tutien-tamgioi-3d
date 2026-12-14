@@ -9,6 +9,7 @@ const SHARE_RADIUS: float = 1000.0
 var party_id: String = ""
 var leader_id: int = 0
 var _receiving_network_exp: bool = false
+var _applying_network_party: bool = false
 # Cấu trúc mỗi thành viên:
 # { "id": int, "name": String, "class": String, "realm_index": int, "sub_layer": int, "hp": int, "max_hp": int, "is_bot": bool }
 var members: Array[Dictionary] = []
@@ -37,6 +38,22 @@ func _notify_local_player_party_changed() -> void:
 				p.set("party_id", party_id)
 			if p.has_method("recalculate_stats"):
 				p.recalculate_stats()
+	# Đồng bộ party_id và màu tên Tổ Đội lên toàn bộ RemotePlayer3D đang có mặt trên bản đồ!
+	for rp in get_tree().get_nodes_in_group("remote_player"):
+		if not is_instance_valid(rp):
+			continue
+		var matched: bool = false
+		if not party_id.is_empty():
+			var r_pid: int = int(rp.get("peer_id")) if rp.get("peer_id") != null else -1
+			var r_name: String = str(rp.get("player_name")) if rp.get("player_name") != null else ""
+			for m in members:
+				if (r_pid > 0 and int(m.get("id", -1)) == r_pid) or (not r_name.is_empty() and str(m.get("name", "")) == r_name):
+					matched = true
+					break
+		if "party_id" in rp:
+			rp.set("party_id", party_id if matched else "")
+		if rp.has_method("_update_overhead"):
+			rp.call("_update_overhead")
 
 # ==============================================================================
 # KIỂM TRA ĐỒNG ĐỘI (DÙNG ĐỂ TẮT SÁT THƯƠNG ĐỒNG MINH KHI PVP / ĐÁNH AOE)
@@ -61,23 +78,27 @@ func is_party_member(node: Node) -> bool:
 	if node_party_id != null and str(node_party_id) != "" and str(node_party_id) == party_id:
 		return true
 
-	# 3. Chỉ kiểm tra ID thành viên đối với người chơi (player)
-	if node.is_in_group("player"):
+	# 3. Kiểm tra ID thành viên đối với người chơi local (player) & người chơi online (remote_player)
+	if node.is_in_group("player") or node.is_in_group("remote_player"):
 		var candidate_ids: Array[int] = []
 		if node.get("member_id") != null:
 			candidate_ids.append(int(node.get("member_id")))
 		if node.get("peer_id") != null:
 			candidate_ids.append(int(node.get("peer_id")))
-		if multiplayer.has_multiplayer_peer() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+		if node.is_in_group("player") and multiplayer.has_multiplayer_peer() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
 			candidate_ids.append(node.get_multiplayer_authority())
 
 		for m in members:
 			var m_id: int = int(m.get("id", -1))
-			if m_id in candidate_ids:
+			if m_id > 0 and (m_id in candidate_ids):
 				return true
 
-	# 4. Kiểm tra theo tên nhân vật/đồng hành (dùng cho bot tổ đội spawn trên map)
-	var node_char_name: String = str(node.get("character_name")) if node.get("character_name") != null else ""
+	# 4. Kiểm tra theo tên nhân vật/đồng hành (dùng cho cả bot tổ đội & RemotePlayer3D)
+	var node_char_name: String = ""
+	if node.get("character_name") != null and not str(node.get("character_name")).is_empty():
+		node_char_name = str(node.get("character_name"))
+	elif node.get("player_name") != null and not str(node.get("player_name")).is_empty():
+		node_char_name = str(node.get("player_name"))
 	if node_char_name != "":
 		for m in members:
 			if str(m.get("name", "")) == node_char_name:
@@ -88,7 +109,7 @@ func is_party_member(node: Node) -> bool:
 func are_allies(entity_a: Node, entity_b: Node) -> bool:
 	if not is_instance_valid(entity_a) or not is_instance_valid(entity_b):
 		return false
-	if entity_a.is_in_group("monsters") or entity_b.is_in_group("monsters"):
+	if entity_a.is_in_group("monster") or entity_b.is_in_group("monster") or entity_a.is_in_group("monsters") or entity_b.is_in_group("monsters"):
 		return false
 	if entity_a == entity_b:
 		return true
@@ -121,6 +142,10 @@ func _build_self_member_data() -> Dictionary:
 func create_party() -> void:
 	if is_in_party():
 		return
+	var nm := get_node_or_null("/root/NetworkManager")
+	if nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")) and not bool(nm.get("is_server")) and nm.has_method("request_create_party"):
+		nm.call("request_create_party")
+		return
 	var me := _build_self_member_data()
 	leader_id = int(me["id"])
 	party_id = "party_%d" % leader_id
@@ -132,6 +157,9 @@ func create_party() -> void:
 func leave_party() -> void:
 	if not is_in_party():
 		return
+	var nm := get_node_or_null("/root/NetworkManager")
+	if not _applying_network_party and nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")) and not bool(nm.get("is_server")) and nm.has_method("request_leave_party"):
+		nm.call("request_leave_party")
 	party_id = ""
 	leader_id = 0
 	members.clear()
@@ -220,6 +248,9 @@ func sync_self_vitals(cur_hp: int, max_hp: int) -> void:
 			break
 
 func apply_network_party_update(p_id: String, new_leader_id: int, net_members: Array) -> void:
+	var prev_pid: String = party_id
+	var prev_cnt: int = members.size()
+	_applying_network_party = true
 	party_id = p_id
 	leader_id = new_leader_id
 	members.clear()
@@ -228,10 +259,12 @@ func apply_network_party_update(p_id: String, new_leader_id: int, net_members: A
 			members.append(entry.duplicate(true))
 	_notify_local_player_party_changed()
 	party_updated.emit(members)
-	if p_id.is_empty():
-		party_message.emit("Đã rời khỏi Tổ Đội.", Color(1.0, 0.75, 0.35))
-	else:
-		party_message.emit("Đồng bộ Tổ Đội Online (%d thành viên)." % members.size(), Color(0.45, 1.0, 0.55))
+	_applying_network_party = false
+	if p_id != prev_pid or members.size() != prev_cnt:
+		if p_id.is_empty():
+			party_message.emit("Đã rời khỏi Tổ Đội.", Color(1.0, 0.75, 0.35))
+		else:
+			party_message.emit("Đồng bộ Tổ Đội Online (%d thành viên)." % members.size(), Color(0.45, 1.0, 0.55))
 
 func apply_network_party_exp(amount: int, from_name: String) -> void:
 	if amount <= 0:

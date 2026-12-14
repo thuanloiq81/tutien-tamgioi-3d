@@ -52,6 +52,7 @@ var active_parties: Dictionary = {}
 var active_duels: Dictionary = {}
 var pending_duel_invites: Dictionary = {}
 var _duel_relay: Node = null
+var _coop_relay: Node = null
 
 # Lưu trữ vĩnh viễn trên Cloud qua Firebase Firestore REST API (đọc từ biến môi trường Server)
 var firebase_project_id: String = ""
@@ -71,6 +72,29 @@ var _retry_attempt: int = 0
 var _retry_countdown: float = 0.0
 var _ping_timer: float = PING_HEARTBEAT_INTERVAL
 var _last_pong_ms: int = 0
+var _last_auth_acc: String = ""
+var _last_auth_pass_hash: String = ""
+var _in_game_reconnecting: bool = false
+
+func remember_login_credentials(acc: String, pass_hash: String) -> void:
+	_last_auth_acc = acc.strip_edges()
+	_last_auth_pass_hash = pass_hash.strip_edges()
+
+func clear_login_credentials() -> void:
+	_last_auth_acc = ""
+	_last_auth_pass_hash = ""
+	_in_game_reconnecting = false
+
+func clear_all_remote_players() -> void:
+	var tree := get_tree()
+	if not tree:
+		return
+	for rp in tree.get_nodes_in_group("remote_player"):
+		if is_instance_valid(rp):
+			var pid: int = int(rp.get("peer_id"))
+			if is_instance_valid(_coop_relay) and _coop_relay.has_method("clear_peer_cache"):
+				_coop_relay.call("clear_peer_cache", pid)
+			rp.queue_free()
 
 func _ready() -> void:
 	var duel_script := load("res://core/duel_rpc_relay.gd")
@@ -79,6 +103,12 @@ func _ready() -> void:
 		_duel_relay.name = "DuelRpcRelay"
 		_duel_relay.set_script(duel_script)
 		add_child(_duel_relay)
+	var coop_script := load("res://core/coop_rpc_relay.gd")
+	if coop_script:
+		_coop_relay = Node.new()
+		_coop_relay.name = "CoopRpcRelay"
+		_coop_relay.set_script(coop_script)
+		add_child(_coop_relay)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -290,22 +320,46 @@ func _on_connected_to_server() -> void:
 	_retry_attempt = 0
 	_retry_countdown = 0.0
 	_ping_timer = PING_HEARTBEAT_INTERVAL
+	if _in_game_reconnecting and not _last_auth_acc.is_empty() and not _last_auth_pass_hash.is_empty():
+		rpc_id(1, "rpc_login", _last_auth_acc, _last_auth_pass_hash)
+		return
 	connection_succeeded.emit()
 
 func _on_connection_failed() -> void:
 	if _schedule_auto_retry():
 		return
 	_auto_retry_enabled = false
+	if _in_game_reconnecting:
+		_in_game_reconnecting = false
+		var cs := get_node_or_null("/root/ChatSystem")
+		if cs and cs.has_method("add_message"):
+			cs.call("add_message", "Hệ Thống", "❌ Không thể tự kết nối lại Server! Tiến độ cục bộ đã được lưu đệm an toàn — hãy kiểm tra mạng hoặc Đăng Xuất [ESC] để vào lại.", "Hệ Thống", Color(1.0, 0.45, 0.40))
+		return
 	connection_failed.emit()
 
 func _on_server_disconnected() -> void:
 	if is_server:
 		return
-	if not Global.get_meta("has_authenticated", false) and _schedule_auto_retry():
+	if Global.get_meta("has_authenticated", false):
+		# Mất mạng giữa trận (vd: điện thoại chuyển Wi-Fi <-> 4G): lưu đệm ngay, xóa bóng người chơi cũ và tự kết nối lại
+		flush_all_local_progress_to_global()
+		clear_all_remote_players()
+		if not _is_quitting_gracefully and not _target_server_url.is_empty() and not _last_auth_acc.is_empty():
+			_in_game_reconnecting = true
+			_auto_retry_enabled = true
+			_retry_attempt = 0
+			var cs := get_node_or_null("/root/ChatSystem")
+			if cs and cs.has_method("add_message"):
+				cs.call("add_message", "Hệ Thống", "⚠ Mất kết nối Server (đổi mạng/gián đoạn)! Đang tự động kết nối lại...", "Hệ Thống", Color(1.0, 0.85, 0.35))
+			if _schedule_auto_retry():
+				return
+		_in_game_reconnecting = false
+		_auto_retry_enabled = false
+		return
+	if _schedule_auto_retry():
 		return
 	_auto_retry_enabled = false
-	if not Global.get_meta("has_authenticated", false):
-		connection_failed.emit()
+	connection_failed.emit()
 
 @rpc("any_peer", "call_remote", "unreliable")
 func rpc_ping(client_ms: int) -> void:
@@ -328,6 +382,10 @@ func _on_peer_disconnected(id: int) -> void:
 		_save_player_to_disk(id)
 		_leave_party_server(id)
 		_clear_duel_for_peer_server(id, "Đối phương đã rời khỏi trận.")
+		if is_instance_valid(_coop_relay) and _coop_relay.has_method("clear_peer_cache"):
+			_coop_relay.call("clear_peer_cache", id)
+		if is_instance_valid(_duel_relay) and _duel_relay.has_method("clear_peer_cache"):
+			_duel_relay.call("clear_peer_cache", id)
 		connected_players.erase(id)
 		for pid in connected_players.keys():
 			rpc_id(int(pid), "rpc_remove_remote_player", id)
@@ -375,6 +433,11 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 	var p_realm_idx: int = int(st.get("realm_index", 0))
 	var p_realm: String = Global.REALM_NAMES[clampi(p_realm_idx, 0, Global.REALM_NAMES.size() - 1)]
 	var stored_hash: String = str(save_data.get("_auth_hash", password_hash))
+	var saved_gender: String = str(st.get("gender", "Nữ" if p_class == "Pháp Tu" else "Nam"))
+	var saved_oid: String = str(save_data.get("active_outfit_id", ""))
+	var saved_dye: int = OutfitDye3D.get_preset_index_by_shop_id(saved_oid)
+	if saved_dye < 0:
+		saved_dye = int(save_data.get("outfit_dye_index", -1))
 
 	connected_players[sender_id] = {
 		"account_id": clean_acc,
@@ -383,6 +446,13 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 		"name": p_name,
 		"class": p_class,
 		"realm": p_realm,
+		"gender": saved_gender,
+		"dye_index": saved_dye,
+		"weapon_class": EquipmentVisual3D.encode_network_appearance_from_save_dict(save_data, p_class, saved_gender),
+		"realm_index": clampi(p_realm_idx, 0, 13),
+		"mount_id": "",
+		"is_flying": false,
+		"companion_pet_id": str(save_data.get("active_companion_pet_id", "")),
 		"pos": Vector3.ZERO,
 		"data": save_data.duplicate(true),
 		"last_pvp_ms": 0,
@@ -436,6 +506,17 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 		Global.save_online_cache(true)
 		if needs_resync_to_cloud:
 			call_deferred("request_sync_player_snapshot")
+		if _in_game_reconnecting:
+			_in_game_reconnecting = false
+			var cs := get_node_or_null("/root/ChatSystem")
+			if cs and cs.has_method("add_message"):
+				cs.call("add_message", "Hệ Thống", "✦ Đã khôi phục kết nối Server & đồng bộ dữ liệu thành công!", "Hệ Thống", Color(0.45, 1.0, 0.65))
+			var tree_rc := get_tree()
+			if tree_rc:
+				for p in tree_rc.get_nodes_in_group("player"):
+					if is_instance_valid(p) and p.has_method("_notify_network_join_map"):
+						p.call_deferred("_notify_network_join_map")
+			return
 		player_data_loaded.emit()
 	else:
 		cancel_auto_retry(false)
@@ -570,6 +651,8 @@ func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) ->
 		merged["_ad_state"] = (cur_data["_ad_state"] as Dictionary).duplicate(true)
 	merged["_auth_hash"] = str(entry.get("auth_hash", ""))
 	entry["data"] = merged
+	entry["dye_index"] = safe_dye_idx
+	entry["weapon_class"] = EquipmentVisual3D.encode_network_appearance_from_save_dict(merged, str(entry.get("class", "Kiếm Tu")), str(entry.get("gender", "Nam")))
 	_save_player_to_disk(sender_id, true)
 	if expect_ack:
 		rpc_id(sender_id, "rpc_sync_player_snapshot_ack", int(merged["save_revision"]))
@@ -956,6 +1039,8 @@ func _sync_party_to_members(party_id: String) -> void:
 	for m_id in p_data["members"]:
 		var info: Dictionary = connected_players.get(int(m_id), {})
 		var st: Dictionary = info.get("data", {}).get("stats", {})
+		var live_max_hp: int = maxi(100, int(info.get("max_hp", st.get("hp", 200))))
+		var live_hp: int = clampi(int(info.get("hp", live_max_hp)), 0, live_max_hp)
 		member_list.append({
 			"id": int(m_id),
 			"name": str(info.get("name", st.get("name", "Đạo Hữu %d" % int(m_id)))),
@@ -963,8 +1048,8 @@ func _sync_party_to_members(party_id: String) -> void:
 			"realm": str(info.get("realm", "Luyện Khí")),
 			"realm_index": int(st.get("realm_index", 0)),
 			"sub_layer": int(st.get("sub_layer", 1)),
-			"hp": int(st.get("hp", 200)),
-			"max_hp": maxi(100, int(st.get("hp", 200))),
+			"hp": live_hp,
+			"max_hp": live_max_hp,
 			"is_bot": false
 		})
 	for m_id in p_data["members"]:
@@ -1201,6 +1286,8 @@ func rpc_switch_channel(channel_id: String) -> void:
 			rpc_id(sender_id, "rpc_spawn_remote_player", pid, p_info.get("name", "Đạo Hữu"), p_info.get("class", "Kiếm Tu"), p_info.get("realm", "Luyện Khí"), _to_vec2_pos(p_v3))
 			rpc_id(sender_id, "rpc_remote_transform", pid, p_v3, float(p_info.get("rot_y", 0.0)), str(p_info.get("anim", "idle")))
 			rpc_id(sender_id, "rpc_remote_vitals", pid, int(p_info.get("hp", 300)), int(p_info.get("max_hp", 300)), int(p_info.get("mp", 200)), int(p_info.get("max_mp", 200)))
+			if is_instance_valid(_coop_relay) and _coop_relay.has_method("send_cached_appearance_pair"):
+				_coop_relay.call("send_cached_appearance_pair", sender_id, int(pid))
 
 func _to_vec2_pos(p: Variant) -> Vector2:
 	if p is Vector3:
@@ -1247,11 +1334,14 @@ func rpc_request_join_map(p_name: String, p_class: String, p_realm: String, pos:
 			rpc_id(pid, "rpc_spawn_remote_player", sender_id, p_name, p_class, p_realm, pos)
 			var s_v3: Vector3 = connected_players[sender_id].get("pos", Vector3.ZERO) if connected_players[sender_id].get("pos") is Vector3 else Vector3(pos.x, 0.0, pos.y)
 			rpc_id(pid, "rpc_remote_transform", sender_id, s_v3, float(connected_players[sender_id].get("rot_y", 0.0)), str(connected_players[sender_id].get("anim", "idle")))
+			rpc_id(pid, "rpc_remote_vitals", sender_id, int(connected_players[sender_id].get("hp", 300)), int(connected_players[sender_id].get("max_hp", 300)), int(connected_players[sender_id].get("mp", 200)), int(connected_players[sender_id].get("max_mp", 200)))
 			var old_info = connected_players[pid]
 			var old_v3: Vector3 = old_info.get("pos", Vector3.ZERO) if old_info.get("pos") is Vector3 else Vector3.ZERO
 			rpc_id(sender_id, "rpc_spawn_remote_player", pid, old_info.get("name", "Đạo Hữu"), old_info.get("class", "Kiếm Tu"), old_info.get("realm", "Luyện Khí"), _to_vec2_pos(old_v3))
 			rpc_id(sender_id, "rpc_remote_transform", pid, old_v3, float(old_info.get("rot_y", 0.0)), str(old_info.get("anim", "idle")))
 			rpc_id(sender_id, "rpc_remote_vitals", pid, int(old_info.get("hp", 300)), int(old_info.get("max_hp", 300)), int(old_info.get("mp", 200)), int(old_info.get("max_mp", 200)))
+			if is_instance_valid(_coop_relay) and _coop_relay.has_method("send_cached_appearance_pair"):
+				_coop_relay.call("send_cached_appearance_pair", sender_id, int(pid))
 
 func send_transform_update(pos: Vector3, rot_y: float, anim_name: String) -> void:
 	if is_online_connected() and not is_server:
@@ -1273,12 +1363,32 @@ func rpc_update_transform(pos: Vector3, rot_y: float, anim_name: String) -> void
 		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
 			rpc_id(int(pid), "rpc_remote_transform", sender_id, pos, rot_y, anim_name)
 
+func _get_remote_player_node(peer_id: int) -> Node:
+	var scene_root := get_tree().current_scene if get_tree() else null
+	if not scene_root:
+		return null
+	# Tra cứu trực tiếp O(1) thay vì find_child() đệ quy toàn bản đồ 1000m gây tụt FPS Mobile khi đông người!
+	return scene_root.get_node_or_null("remote_player_%d" % peer_id)
+
+func send_monster_damage(monster_name: String, dmg: int, is_crit: bool, new_hp: int, max_hp_val: int, world_pos: Vector3) -> void:
+	if is_instance_valid(_coop_relay) and _coop_relay.has_method("send_monster_damage"):
+		_coop_relay.call("send_monster_damage", monster_name, dmg, is_crit, new_hp, max_hp_val, world_pos)
+
+func send_party_buff(buff_type: String, value: float, duration: float, skill_name: String, origin: Vector3) -> void:
+	if is_instance_valid(_coop_relay) and _coop_relay.has_method("send_party_buff"):
+		_coop_relay.call("send_party_buff", buff_type, value, duration, skill_name, origin)
+
+func send_avatar_appearance(gender: String, dye_index: int, weapon_class: String) -> void:
+	if is_instance_valid(_coop_relay) and _coop_relay.has_method("send_avatar_appearance"):
+		_coop_relay.call("send_avatar_appearance", gender, dye_index, weapon_class)
+
+func send_avatar_showcase(realm_index: int, mount_id: String, is_flying: bool, companion_pet_id: String) -> void:
+	if is_instance_valid(_coop_relay) and _coop_relay.has_method("send_avatar_showcase"):
+		_coop_relay.call("send_avatar_showcase", realm_index, mount_id, is_flying, companion_pet_id)
+
 @rpc("authority", "call_remote", "unreliable_ordered")
 func rpc_remote_transform(peer_id: int, pos: Vector3, rot_y: float, anim_name: String) -> void:
-	var scene_root := get_tree().current_scene
-	if not scene_root:
-		return
-	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
+	var remote_node := _get_remote_player_node(peer_id)
 	if is_instance_valid(remote_node) and remote_node.has_method("apply_network_transform"):
 		remote_node.call("apply_network_transform", pos, rot_y, anim_name)
 
@@ -1305,13 +1415,17 @@ func rpc_update_vitals(hp_val: int, max_hp_val: int, mp_val: int, max_mp_val: in
 	for pid in connected_players.keys():
 		if int(pid) != sender_id and str(connected_players[pid].get("channel", "")) == s_ch:
 			rpc_id(int(pid), "rpc_remote_vitals", sender_id, safe_hp, safe_max_hp, safe_mp, safe_max_mp)
+	# Đồng bộ thanh máu Tổ Đội trực tiếp (giới hạn 1 giây/lần tránh spam mạng)
+	var party_id: String = _get_peer_party_id(sender_id)
+	if not party_id.is_empty():
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - int(connected_players[sender_id].get("last_party_hp_ms", 0)) >= 900:
+			connected_players[sender_id]["last_party_hp_ms"] = now_ms
+			_sync_party_to_members(party_id)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_remote_vitals(peer_id: int, hp_val: int, max_hp_val: int, mp_val: int, max_mp_val: int) -> void:
-	var scene_root := get_tree().current_scene
-	if not scene_root:
-		return
-	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
+	var remote_node := _get_remote_player_node(peer_id)
 	if is_instance_valid(remote_node) and remote_node.has_method("apply_network_vitals"):
 		remote_node.call("apply_network_vitals", hp_val, max_hp_val, mp_val, max_mp_val)
 
@@ -1346,7 +1460,7 @@ func set_arena_phasing(active: bool) -> void:
 	if not scene_root:
 		return
 	for child in scene_root.get_children():
-		if is_instance_valid(child) and child is Node3D and child.name.begins_with("remote_player_"):
+		if is_instance_valid(child) and child is Node3D and (child.name.begins_with("remote_player_") or child.name.begins_with("RemoteCompanionPet_")):
 			(child as Node3D).visible = not active
 
 @rpc("authority", "call_remote", "reliable")
@@ -1354,16 +1468,16 @@ func rpc_remote_skill_vfx(peer_id: int, skill_tag: String, origin: Vector3, forw
 	remote_skill_vfx_received.emit(peer_id, skill_tag)
 	if arena_phase_hide_remote_players:
 		return
-	var scene_root := get_tree().current_scene
-	if not scene_root:
-		return
-	var remote_node = scene_root.find_child("remote_player_%d" % peer_id, true, false)
+	var remote_node := _get_remote_player_node(peer_id)
 	if is_instance_valid(remote_node) and remote_node.has_method("play_remote_skill_vfx"):
 		remote_node.call("play_remote_skill_vfx", skill_tag, origin, forward, target_pos)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_spawn_remote_player(peer_id: int, p_name: String, p_class: String, p_realm: String, pos: Vector2) -> void:
 	if peer_id == multiplayer.get_unique_id():
+		return
+	if get_tree() == null or get_tree().current_scene == null:
+		spawn_remote_player_avatar.call_deferred(peer_id, p_name, p_class, p_realm, pos)
 		return
 	spawn_remote_player_avatar(peer_id, p_name, p_class, p_realm, pos)
 
@@ -1376,7 +1490,7 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 	if not scene_root:
 		return null
 	var node_name := "remote_player_%d" % peer_id
-	var existing = scene_root.find_child(node_name, true, false)
+	var existing := scene_root.get_node_or_null(node_name)
 	if is_instance_valid(existing) and existing is Node3D:
 		return existing as Node3D
 
@@ -1394,33 +1508,8 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 			fallback_y = (local_ps[0] as Node3D).global_position.y
 		avatar_root.global_position = Vector3(pos.x, fallback_y, pos.y)
 
-	var model_map: Dictionary = {
-		"Kiếm Tu": "res://assets_3d/nam.glb",
-		"Pháp Tu": "res://assets_3d/nu.glb",
-		"Thể Tu": "res://assets_3d/nam.glb",
-		"Luyện Đan": "res://assets_3d/nam.glb",
-		"Luyện Khí": "res://assets_3d/nam.glb",
-		"Trận Pháp": "res://assets_3d/nam.glb"
-	}
-	var glb_path: String = model_map.get(p_class, "res://assets_3d/nam.glb")
-	if ResourceLoader.exists(glb_path):
-		var packed := load(glb_path) as PackedScene
-		if packed:
-			var model_inst := packed.instantiate()
-			model_inst.name = "RemoteModel3D"
-			avatar_root.add_child(model_inst)
-			OutfitDye3D.apply_outfit_dye(model_inst, glb_path, OutfitDye3D.get_class_default_dye(p_class))
-			var r_ap := model_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
-			var r_skel := model_inst.find_child("Skeleton3D", true, false) as Skeleton3D
-			if r_ap and r_skel:
-				CustomAnimations3D.install_custom_animations(r_ap, r_skel, "idle")
-				for loop_anim in ["idle", "run", "walk", "meditate", "fly_cloud", "ride_beast", "ride_beast_wide"]:
-					if r_ap.has_animation(loop_anim):
-						r_ap.get_animation(loop_anim).loop_mode = Animation.LOOP_LINEAR
-				if r_ap.has_animation("idle"):
-					r_ap.play("idle", 0.0)
-				elif r_ap.has_animation("Short_Breathe_and_Look_Around"):
-					r_ap.play("Short_Breathe_and_Look_Around", 0.0)
+	var default_gender: String = "Nữ" if p_class == "Pháp Tu" else "Nam"
+	avatar_root.apply_avatar_appearance(default_gender, OutfitDye3D.get_class_default_dye(p_class), p_class)
 
 	var lbl := Label3D.new()
 	lbl.name = "RemoteOverheadLabel3D"
@@ -1435,6 +1524,12 @@ func spawn_remote_player_avatar(peer_id: int, p_name: String, p_class: String, p
 	SkillVFX3D.attach_overhead_bars_3d(avatar_root, 2.08, 1.56, 0.28)
 	SkillVFX3D.attach_blob_shadow(avatar_root, 0.72)
 	avatar_root.setup_remote_info(peer_id, p_name, p_class, p_realm, 300, 300, 200, 200)
+	var pm_sp := get_node_or_null("/root/PartyManager")
+	if pm_sp and pm_sp.has_method("is_party_member") and bool(pm_sp.call("is_party_member", avatar_root)):
+		avatar_root.party_id = str(pm_sp.get("party_id"))
+		avatar_root._update_overhead()
+	if is_instance_valid(_coop_relay) and _coop_relay.has_method("apply_cached_to_remote"):
+		_coop_relay.call("apply_cached_to_remote", peer_id, avatar_root)
 	return avatar_root
 
 func send_pvp_damage(target_peer_id: int, damage: int) -> void:
@@ -1476,16 +1571,13 @@ func rpc_apply_pvp_damage(attacker_peer_id: int, damage: int) -> void:
 		return
 	var players := get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and is_instance_valid(players[0]) and players[0].has_method("take_damage"):
-		var scene_root := get_tree().current_scene
-		var attacker_node: Node = scene_root.find_child("remote_player_%d" % attacker_peer_id, true, false) if scene_root else null
+		var attacker_node: Node = _get_remote_player_node(attacker_peer_id)
 		players[0].call("take_damage", damage, attacker_node, is_duel_attacker)
 
 func remove_remote_player(peer_id: int) -> void:
-	var scene_root := get_tree().current_scene
-	if not scene_root:
-		return
-	var node_name := "remote_player_%d" % peer_id
-	var existing = scene_root.find_child(node_name, true, false)
+	if is_instance_valid(_coop_relay) and _coop_relay.has_method("clear_peer_cache"):
+		_coop_relay.call("clear_peer_cache", peer_id)
+	var existing := _get_remote_player_node(peer_id)
 	if is_instance_valid(existing):
 		existing.queue_free()
 

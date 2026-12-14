@@ -64,6 +64,8 @@ static var _shader_ground_lotus: Shader = null
 static var _shader_mist_mote: Shader = null
 
 var current_realm_index: int = -1
+var remote_lite_mode: bool = false
+var _showcase_lod_visible: bool = true
 var _time: float = 0.0
 var _step_trail_timer: float = 0.0
 var _outfit_accent_color: Color = Color(1.0, 0.92, 0.65)
@@ -176,26 +178,49 @@ void fragment() {
 		_shader_ground_lotus = Shader.new()
 		_shader_ground_lotus.code = """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+uniform sampler2D rune_tex : filter_linear_mipmap, repeat_disable;
+uniform bool has_rune_tex = false;
 uniform vec4 primary_col : source_color = vec4(1.0, 0.85, 0.3, 1.0);
 uniform vec4 secondary_col : source_color = vec4(0.55, 0.9, 1.0, 1.0);
 uniform float intensity = 1.45;
 uniform float petals = 8.0;
 
+vec2 rot2d(vec2 uv, float ang) {
+	vec2 c = uv - vec2(0.5);
+	float s = sin(ang);
+	float co = cos(ang);
+	return vec2(c.x * co - c.y * s, c.x * s + c.y * co) + vec2(0.5);
+}
+
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float ring1 = smoothstep(0.035, 0.0, abs(r - 0.90));
-	float ring2 = smoothstep(0.025, 0.0, abs(r - 0.62));
-	float petal_curve = 0.56 + 0.28 * abs(cos(a * petals * 0.5 + TIME * 0.7));
-	float lotus = smoothstep(0.045, 0.0, abs(r - petal_curve)) * smoothstep(0.20, 0.35, r);
-	float fill = smoothstep(petal_curve, petal_curve - 0.22, r) * 0.14;
-	float pat = clamp(ring1 + ring2 * 0.7 + lotus * 0.95 + fill, 0.0, 1.0);
-	float mask = smoothstep(1.0, 0.93, r);
-	vec3 col = mix(secondary_col.rgb, primary_col.rgb, clamp(ring1 + lotus * 0.8, 0.0, 1.0));
-	ALBEDO = col * intensity;
-	ALPHA = pat * mask * 0.68;
+	float mask = smoothstep(1.0, 0.94, r);
+	if (has_rune_tex) {
+		vec2 uv_a = rot2d(UV, TIME * 0.24);
+		vec2 uv_b = rot2d(UV, -TIME * 0.36);
+		float outer_r = texture(rune_tex, uv_a).r;
+		float inner_g = texture(rune_tex, uv_b).g;
+		float qi_b = texture(rune_tex, uv_a).b;
+		float wave = 0.76 + 0.24 * sin(r * 14.0 - TIME * 2.8);
+		float crisp = clamp(outer_r * 0.95 + inner_g * 1.12, 0.0, 1.0);
+		float pat = clamp(crisp + qi_b * wave * 0.50, 0.0, 1.0);
+		vec3 col = mix(secondary_col.rgb, primary_col.rgb, smoothstep(0.92, 0.22, r));
+		col = mix(col, vec3(1.0, 0.98, 0.90), clamp(pow(crisp, 1.6) * 0.55, 0.0, 1.0));
+		ALBEDO = col * intensity * (0.88 + 0.12 * wave);
+		ALPHA = clamp(pat * mask * 0.72, 0.0, 0.88);
+	} else {
+		float a = atan(p.y, p.x);
+		float ring1 = smoothstep(0.035, 0.0, abs(r - 0.90));
+		float ring2 = smoothstep(0.025, 0.0, abs(r - 0.62));
+		float petal_curve = 0.56 + 0.28 * abs(cos(a * petals * 0.5 + TIME * 0.7));
+		float lotus = smoothstep(0.045, 0.0, abs(r - petal_curve)) * smoothstep(0.20, 0.35, r);
+		float pat = clamp(ring1 + ring2 * 0.7 + lotus * 0.95, 0.0, 1.0);
+		vec3 col = mix(secondary_col.rgb, primary_col.rgb, clamp(ring1 + lotus * 0.8, 0.0, 1.0));
+		ALBEDO = col * intensity;
+		ALPHA = pat * mask * 0.68;
+	}
 }
 """
 	if _shader_mist_mote == null:
@@ -226,7 +251,8 @@ void fragment() {
 """
 
 func _ready() -> void:
-	name = "RealmAura3D"
+	if not ("Remote" in name):
+		name = "RealmAura3D"
 	process_priority = 50
 	_ensure_shaders()
 
@@ -308,9 +334,25 @@ func apply_tuning_live() -> void:
 		_particles.emitting = rp_on
 	if is_instance_valid(_aura_light):
 		_aura_light.visible = VFXTuningConfig.get_bool("enable_realm_light")
+	if not _showcase_lod_visible:
+		set_showcase_visible(false)
 
 	_apply_overlay_materials(style, _bound_model_root, _bound_weapon_root)
 	_sync_phap_tuong_transform(0.0)
+
+func set_showcase_visible(flag: bool) -> void:
+	_showcase_lod_visible = flag
+	visible = flag
+	if is_instance_valid(_avatar_pivot):
+		_avatar_pivot.visible = flag and VFXTuningConfig.get_bool("enable_phap_tuong")
+	if is_instance_valid(_avatar_waist_particles):
+		var mist_on: bool = flag and VFXTuningConfig.get_bool("enable_phap_tuong") and VFXTuningConfig.get_bool("enable_phap_tuong_mist")
+		_avatar_waist_particles.visible = mist_on
+		_avatar_waist_particles.emitting = mist_on
+	if is_instance_valid(_particles):
+		_particles.visible = flag and VFXTuningConfig.get_bool("enable_realm_particles")
+		_particles.emitting = _particles.visible
+	set_process(flag)
 
 func get_attached_spine_bone() -> String:
 	return _attached_bone_name
@@ -472,8 +514,9 @@ func _rebuild_phap_tuong(style: Dictionary) -> void:
 	if not built_any:
 		_build_fallback_upper_silhouette()
 
-	# 4. Làn linh khí hạt tròn mềm dâng lên ở vùng eo tan biến của Pháp Tướng (từ Hóa Thần trở lên)
-	if avatar_tier >= 2:
+	# 4. Làn linh khí hạt tròn mềm dâng lên ở vùng eo tan biến của Pháp Tướng (từ Hóa Thần trở lên; bỏ hạt CPU cho người khác trên Mobile để giữ 60 FPS!)
+	var is_mob_rm: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	if avatar_tier >= 2 and not (remote_lite_mode and is_mob_rm):
 		_avatar_waist_particles = CPUParticles3D.new()
 		_avatar_waist_particles.name = "PhapTuongWaistMist"
 		_avatar_waist_particles.emitting = true
@@ -587,10 +630,13 @@ func _rebuild_visuals(style: Dictionary) -> void:
 
 	var p_col: Color = style["primary"]
 	var s_col: Color = style["secondary"]
+	var is_mob_v: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var orb_count: int = int(style["orbs"])
+	if remote_lite_mode and is_mob_v:
+		orb_count = mini(orb_count, 3)
 	var ground_tier: int = int(style["ground_ring"])
-	var part_amt: int = int(style["particles"])
-	var light_e: float = float(style["light"])
+	var part_amt: int = 0 if (remote_lite_mode and is_mob_v) else (mini(int(style["particles"]), 8) if remote_lite_mode else int(style["particles"]))
+	var light_e: float = 0.0 if (remote_lite_mode or SkillVFX3D.vfx_quality_level <= 0) else float(style["light"])
 
 	# 1. PHÁP TƯỚNG NỬA NGƯỜI TRÊN DẠNG ÁNH SÁNG GẮN XƯƠNG LƯNG
 	_rebuild_phap_tuong(style)
@@ -643,6 +689,9 @@ func _rebuild_visuals(style: Dictionary) -> void:
 		g_mesh.rotation_degrees.x = -90.0
 		var gmat := ShaderMaterial.new()
 		gmat.shader = _shader_ground_lotus
+		if ResourceLoader.exists("res://Assets/vfx/rune_formation_1024.png"):
+			gmat.set_shader_parameter("rune_tex", load("res://Assets/vfx/rune_formation_1024.png"))
+			gmat.set_shader_parameter("has_rune_tex", true)
 		gmat.set_shader_parameter("primary_col", p_col)
 		gmat.set_shader_parameter("secondary_col", s_col)
 		gmat.set_shader_parameter("intensity", 1.15 + float(ground_tier) * 0.28)
@@ -714,6 +763,8 @@ func _rebuild_visuals(style: Dictionary) -> void:
 		_particles.emitting = rp_on
 	if is_instance_valid(_aura_light):
 		_aura_light.visible = VFXTuningConfig.get_bool("enable_realm_light")
+	if not _showcase_lod_visible:
+		set_showcase_visible(false)
 
 func _apply_overlay_materials(style: Dictionary, model_root: Node, weapon_root: Node) -> void:
 	_ensure_shaders()
@@ -751,14 +802,17 @@ func _set_mesh_overlay_recursive(node: Node, mat: Material, skip_branch: Node) -
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
-		# Không ghi đè hiệu ứng phát sáng cường hóa cấp cao (+5/+9/+12/+15) trên Vũ khí & Y Phục
+		# Không ghi đè hiệu ứng phát sáng cường hóa cấp cao (+5/+9/+12/+15) hay bóng X-Ray đang bật
 		if not mi.has_meta("weapon_enhance_overlay") and not mi.has_meta("outfit_enhance_overlay") and not mi.has_meta("phap_tuong_mesh"):
-			mi.material_overlay = mat
+			if mi.has_meta("_xray_applied"):
+				mi.set_meta("_xray_prev_overlay", mat)
+			else:
+				mi.material_overlay = mat
 	for c in node.get_children():
 		_set_mesh_overlay_recursive(c, mat, skip_branch)
 
 func _process(delta: float) -> void:
-	if current_realm_index <= 0:
+	if current_realm_index <= 0 or not is_visible_in_tree():
 		return
 	_time += delta
 
@@ -789,8 +843,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_ground_pivot):
 		_ground_pivot.rotate_y(-0.55 * delta)
 
-	# 4. Dấu chân linh khí khi chạy (từ Nguyên Anh trở lên)
-	if current_realm_index >= 3:
+	# 4. Dấu chân linh khí khi chạy (chỉ tạo cho nhân vật chính, bỏ qua trên Remote để tiết kiệm draw call khi đông người)
+	if not remote_lite_mode and current_realm_index >= 3:
 		var owner_body := get_parent() as CharacterBody3D
 		if is_instance_valid(owner_body) and owner_body.is_on_floor():
 			var h_spd := Vector2(owner_body.velocity.x, owner_body.velocity.z).length()

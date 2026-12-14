@@ -108,6 +108,7 @@ grow_vertical = 2
 color = Color(0, 0, 0, 0.55)
 
 [node name="MainWindow" type="Panel" parent="." unique_id=987114403]
+clip_contents = true
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -126,8 +127,12 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_left = 18.0
+offset_top = 14.0
+offset_right = -18.0
+offset_bottom = -14.0
+grow_horizontal = 1
+grow_vertical = 1
 theme_override_constants/separation = 10
 
 [node name="HeaderBar" type="HBoxContainer" parent="MainWindow/VBox" unique_id=987114405]
@@ -139,6 +144,8 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.88, 0.4, 1)
 theme_override_font_sizes/font_size = 17
 text = "✦ NHÀ ĐẤU GIÁ VẠN GIỚI — THIÊN CƠ PHƯỜNG THỊ ✦"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="PlayerLTCounter" type="Label" parent="MainWindow/VBox/HeaderBar" unique_id=987114407]
 layout_mode = 2
@@ -217,6 +224,7 @@ text = "Làm Mới"
 [node name="ScrollMarket" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/MarketPanel" unique_id=987114420]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="MarketListVBox" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/MarketPanel/ScrollMarket" unique_id=987114421]
 layout_mode = 2
@@ -247,6 +255,7 @@ text = "Chọn vật phẩm trong túi đồ để treo bán:"
 [node name="ScrollInv" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/SellPanel/InventorySide" unique_id=987114425]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="InvListVBox" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/InventorySide/ScrollInv" unique_id=987114426]
 layout_mode = 2
@@ -363,8 +372,9 @@ theme_override_constants/separation = 14
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.4, 1, 0.6, 1)
-theme_override_font_sizes/font_size = 14
-text = "Lợi nhuận bán hàng chờ nhận: 0 Linh Thạch (Đã khấu trừ 5% thuế sàn)"
+theme_override_font_sizes/font_size = 13
+text = "Lợi nhuận bán hàng chờ nhận: 0 Linh Thạch (Đã khấu trừ 8% thuế sàn)"
+autowrap_mode = 3
 
 [node name="BtnClaimRevenue" type="Button" parent="MainWindow/VBox/ContentStack/MyListingsPanel/RevenueBox" unique_id=987114443]
 custom_minimum_size = Vector2(170, 32)
@@ -376,24 +386,29 @@ text = "✦ Nhận Linh Thạch ✦"
 [node name="ScrollMyListings" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel" unique_id=987114444]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="MyListingsVBox" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel/ScrollMyListings" unique_id=987114445]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="FooterBar" type="HBoxContainer" parent="MainWindow/VBox" unique_id=987114446]
+[node name="FooterBar" type="VBoxContainer" parent="MainWindow/VBox" unique_id=987114446]
 layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="LblStatus" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114448]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 12
+text = "Sẵn sàng"
+autowrap_mode = 3
 
 [node name="LblRuleNote" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114447]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.8, 0.65, 0.45, 1)
 theme_override_font_sizes/font_size = 11
-text = "✦ Quy chế Vạn Giới: Mọi giao dịch giữa các tu sĩ đều phải qua Nhà Đấu Giá. Nghiêm cấm giao dịch cá nhân. Phí sàn 5%."
-
-[node name="LblStatus" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114448]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
-theme_override_font_sizes/font_size = 12
-text = "Sẵn sàng"
+text = "✦ Quy chế Vạn Giới: Mọi giao dịch giữa các tu sĩ đều qua Nhà Đấu Giá. Phí sàn 8%."
+autowrap_mode = 3

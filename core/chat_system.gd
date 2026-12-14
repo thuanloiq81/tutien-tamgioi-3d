@@ -466,8 +466,14 @@ func receive_nearby_chat(sender: String, realm: String, msg: String, sender_pos:
 			local_pos_2d = (local_player as Node2D).global_position
 		if local_pos_2d.distance_to(sender_pos) > NEARBY_RADIUS_3D:
 			return
-		if local_pos_2d.distance_to(sender_pos) < 1.5:
+		if sender == Global.player_name or local_pos_2d.distance_to(sender_pos) < 1.5:
 			spawn_overhead_bubble(local_player, msg)
+		else:
+			# Hiện bong bóng chat 3D ngay trên đầu RemotePlayer3D người nói!
+			for rp in get_tree().get_nodes_in_group("remote_player"):
+				if is_instance_valid(rp) and str(rp.get("player_name")) == sender:
+					spawn_overhead_bubble(rp, msg)
+					break
 
 	var safe_msg := msg.replace("[", "(").replace("]", ")")
 	var line := "[color=#73ff8c][Khu Vực][/color] [color=#a8e6cf][%s][/color] [b]%s:[/b] %s" % [realm, sender, safe_msg]

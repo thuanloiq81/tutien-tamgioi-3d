@@ -26,6 +26,7 @@ var bgm_volume: float = 0.70
 var sfx_volume: float = 0.85
 var shadows_enabled: bool = true
 var show_overhead_names: bool = true
+var max_visible_players: int = 0 # 0 = Toàn bộ, 5 = 5 người, 10 = 10 người
 
 # --- 3. PHÚC LỢI & ĐIỂM DANH HÀNG NGÀY ---
 var checkin_days_claimed: int = 0 # 0..7
@@ -44,20 +45,20 @@ var ad_window_start_unix: int = 0
 var ad_last_claim_unix: int = 0
 
 const CHECKIN_7_REWARDS: Array[Dictionary] = [
-	{"day": 1, "label": "Ngày 1: 80 Linh Thạch", "lt": 80, "item": {}},
-	{"day": 2, "label": "Ngày 2: 3 Hồi Linh Thảo", "lt": 60, "item": {"name": "Hạ phẩm Hồi Linh Thảo", "type": "Thảo Dược", "quality": "Hạ phẩm", "count": 3}},
-	{"day": 3, "label": "Ngày 3: 180 Linh Thạch", "lt": 180, "item": {}},
-	{"day": 4, "label": "Ngày 4: 2 Tụ Nguyên Đan (Trung)", "lt": 120, "item": {"name": "Trung phẩm Tụ Nguyên Đan", "type": "Đan Dược", "quality": "Trung phẩm", "count": 2, "hp_restore": 88, "exp_gain": 150}},
-	{"day": 5, "label": "Ngày 5: 350 Linh Thạch", "lt": 350, "item": {}},
-	{"day": 6, "label": "Ngày 6: 5 Huyền Thiết (Thượng)", "lt": 200, "item": {"name": "Thượng phẩm Huyền Thiết", "type": "Khoáng Thạch", "quality": "Thượng phẩm", "count": 5}},
-	{"day": 7, "label": "Ngày 7: 800 LT + Cuồng Lực Đan", "lt": 800, "item": {"name": "Cực phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Cực phẩm", "count": 1, "perm_atk": 14, "exp_gain": 1200}},
+	{"day": 1, "label": "Ngày 1: 30 Linh Thạch (Khóa)", "lt": 30, "item": {}},
+	{"day": 2, "label": "Ngày 2: 25 LT + 3 Hồi Linh Thảo", "lt": 25, "item": {"name": "Hạ phẩm Hồi Linh Thảo", "type": "Thảo Dược", "quality": "Hạ phẩm", "count": 3, "is_bound": true}},
+	{"day": 3, "label": "Ngày 3: 60 Linh Thạch (Khóa)", "lt": 60, "item": {}},
+	{"day": 4, "label": "Ngày 4: 45 LT + 2 Tụ Nguyên Đan (Trung)", "lt": 45, "item": {"name": "Trung phẩm Tụ Nguyên Đan", "type": "Đan Dược", "quality": "Trung phẩm", "count": 2, "hp_restore": 88, "exp_gain": 150, "is_bound": true}},
+	{"day": 5, "label": "Ngày 5: 110 Linh Thạch (Khóa)", "lt": 110, "item": {}},
+	{"day": 6, "label": "Ngày 6: 75 LT + 5 Huyền Thiết (Thượng)", "lt": 75, "item": {"name": "Thượng phẩm Huyền Thiết", "type": "Khoáng Thạch", "quality": "Thượng phẩm", "count": 5, "is_bound": true}},
+	{"day": 7, "label": "Ngày 7: 280 LT + Cuồng Lực Đan", "lt": 280, "item": {"name": "Cực phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Cực phẩm", "count": 1, "perm_atk": 14, "exp_gain": 1200, "is_bound": true}},
 ]
 
 const ONLINE_MILESTONES: Array[Dictionary] = [
-	{"mins": 1, "label": "Online 1 phút: 50 LT", "lt": 50},
-	{"mins": 5, "label": "Online 5 phút: 120 LT", "lt": 120},
-	{"mins": 15, "label": "Online 15 phút: 250 LT", "lt": 250},
-	{"mins": 30, "label": "Online 30 phút: 500 LT", "lt": 500},
+	{"mins": 1, "label": "Online 1 phút: 15 LT", "lt": 15},
+	{"mins": 5, "label": "Online 5 phút: 35 LT", "lt": 35},
+	{"mins": 15, "label": "Online 15 phút: 65 LT", "lt": 65},
+	{"mins": 30, "label": "Online 30 phút: 130 LT", "lt": 130},
 ]
 
 # --- 4. DANH HIỆU & THÀNH TỰU (TITLES & ACHIEVEMENTS) ---
@@ -158,9 +159,11 @@ func is_mobile_device() -> bool:
 func _ready() -> void:
 	if is_mobile_device():
 		shadows_enabled = false
+		max_visible_players = 5
 	load_data()
 	if is_mobile_device() and not FileAccess.file_exists(SAVE_FILE):
 		shadows_enabled = false
+		max_visible_players = 5
 	var today := Time.get_date_string_from_system()
 	if online_date != today:
 		online_date = today
@@ -590,6 +593,14 @@ func get_leaderboard(tab_id: String) -> Array[Dictionary]:
 # ==============================================================================
 # 5. CÀI ĐẶT (SETTINGS)
 # ==============================================================================
+func set_max_visible_players(limit_val: int) -> void:
+	if limit_val in [0, 5, 10]:
+		max_visible_players = limit_val
+	else:
+		max_visible_players = 0
+	apply_settings()
+	save_data()
+
 func apply_settings() -> void:
 	GameSFX.set_bgm_volume(bgm_volume)
 	GameSFX.set_sfx_volume(sfx_volume)
@@ -623,6 +634,10 @@ func apply_settings() -> void:
 			var cam := vp.get_camera_3d() if vp else null
 			if cam:
 				cam.far = minf(cam.far, 110.0)
+	if get_tree():
+		for rp in get_tree().get_nodes_in_group("remote_player"):
+			if is_instance_valid(rp) and rp.has_method("_update_crowd_lod"):
+				rp.call("_update_crowd_lod")
 	settings_changed.emit()
 
 func _refresh_ad_window() -> void:
@@ -676,6 +691,24 @@ func apply_server_ad_reward(success: bool, msg: String, _server_ngoc: int, serve
 		save_data()
 		GameSFX.play("rune", -3.0)
 	Global.show_announcement(msg, Color.GREEN if success else Color.RED)
+	welfare_updated.emit()
+
+func reset_session_state() -> void:
+	# Xóa sạch tiến độ tài khoản cũ trong bộ nhớ (giữ nguyên cài đặt đồ họa/âm thanh thiết bị)
+	pk_mode = PKMode.PEACE
+	duel_wins = 0
+	checkin_days_claimed = 0
+	last_checkin_date = ""
+	online_seconds_today = 0.0
+	online_date = Time.get_date_string_from_system()
+	online_milestones_claimed.clear()
+	newbie_goals_claimed.clear()
+	unlocked_titles.clear()
+	equipped_title_id = ""
+	pills_crafted_count = 0
+	ad_claims_used = 0
+	ad_window_start_unix = 0
+	ad_last_claim_unix = 0
 	welfare_updated.emit()
 
 func export_sync_data() -> Dictionary:
@@ -779,6 +812,7 @@ func save_data(trigger_cloud_sync: bool = true) -> void:
 		"sfx_volume": sfx_volume,
 		"shadows_enabled": shadows_enabled,
 		"show_overhead_names": show_overhead_names,
+		"max_visible_players": max_visible_players,
 		"checkin_days_claimed": checkin_days_claimed,
 		"last_checkin_date": last_checkin_date,
 		"online_seconds_today": online_seconds_today,
@@ -819,6 +853,9 @@ func load_data() -> void:
 	sfx_volume = float(parsed.get("sfx_volume", 0.85))
 	shadows_enabled = bool(parsed.get("shadows_enabled", true))
 	show_overhead_names = bool(parsed.get("show_overhead_names", true))
+	var default_vis_limit: int = 5 if is_mobile_device() else 0
+	var loaded_vis_limit: int = int(parsed.get("max_visible_players", default_vis_limit))
+	max_visible_players = loaded_vis_limit if loaded_vis_limit in [0, 5, 10] else default_vis_limit
 	checkin_days_claimed = int(parsed.get("checkin_days_claimed", 0))
 	last_checkin_date = str(parsed.get("last_checkin_date", ""))
 	online_seconds_today = float(parsed.get("online_seconds_today", 0.0))

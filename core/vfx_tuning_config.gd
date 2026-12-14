@@ -80,6 +80,7 @@ const DEFAULTS: Dictionary = {
 
 	# 8. Dáng tay chân theo từng Animation (chỉnh trực tiếp trong bảng F9, áp dụng realtime cả Preview & In-Game)
 	"enable_anim_pose_tuner": true,
+	"pose_schema_version": 2,
 	"per_anim_pose": {}
 }
 
@@ -99,11 +100,11 @@ const ANIM_POSE_SLIDER_DEFAULTS: Dictionary = {
 	"hips_y_offset": 0.0   # Nâng(+) / Hạ(-) trọng tâm hông (m)
 }
 
-# Mặc định chuẩn sinh học: khắc phục lỗi rộng háng A-pose ở đứng / đi / chạy ngay lập tức
+# Mặc định chuẩn sinh học (walk & run Meshy mới đã thẳng chân tự nhiên, chỉ khép nhẹ idle)
 const ANIM_POSE_BUILTIN_PRESETS: Dictionary = {
 	"idle": {"leg_spread": -6.0},
-	"walk": {"leg_spread": -7.5},
-	"run":  {"leg_spread": -8.0},
+	"walk": {"leg_spread": 0.0},
+	"run":  {"leg_spread": 0.0},
 }
 
 const ANIM_POSE_CATALOG: Array = [
@@ -187,8 +188,28 @@ static func ensure_loaded() -> void:
 	_data = DEFAULTS.duplicate(true)
 	if FileAccess.file_exists(PROJECT_DEFAULTS_PATH):
 		_merge_from_file(PROJECT_DEFAULTS_PATH)
+	var proj_poses: Dictionary = (_data.get("per_anim_pose", {}) as Dictionary).duplicate(true) if _data.get("per_anim_pose") is Dictionary else {}
 	if FileAccess.file_exists(USER_CONFIG_PATH):
+		var user_ver: int = _peek_pose_schema_version(USER_CONFIG_PATH)
 		_merge_from_file(USER_CONFIG_PATH)
+		if user_ver < 2 and _data.get("per_anim_pose") is Dictionary:
+			var up: Dictionary = _data["per_anim_pose"]
+			for k_mig in ["walk", "run", "meditate"]:
+				if proj_poses.has(k_mig):
+					up[k_mig] = (proj_poses[k_mig] as Dictionary).duplicate(true)
+				else:
+					up.erase(k_mig)
+			_data["pose_schema_version"] = 2
+
+static func _peek_pose_schema_version(path: String) -> int:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if not f:
+		return 0
+	var parsed = JSON.parse_string(f.get_as_text())
+	f.close()
+	if parsed is Dictionary:
+		return int((parsed as Dictionary).get("pose_schema_version", 0))
+	return 0
 
 static func _merge_from_file(path: String) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)

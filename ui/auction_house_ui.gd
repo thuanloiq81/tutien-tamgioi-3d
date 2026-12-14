@@ -88,6 +88,11 @@ func _ready() -> void:
 		dark_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	if is_instance_valid(main_window):
 		UITheme.apply_ancient_window(main_window, Vector2(880, 540))
+		main_window.clip_contents = true
+	if is_instance_valid(lbl_status):
+		lbl_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl_status.custom_minimum_size = Vector2(0, 18)
 	if is_instance_valid(btn_close):
 		UITheme.apply_close_button(btn_close)
 		btn_close.pressed.connect(close_ui)
@@ -353,6 +358,9 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 
 	var lbl_name = Label.new()
 	lbl_name.text = "【%s】 %s (x%d)" % [item_qual, item_name, count]
+	lbl_name.clip_text = true
+	lbl_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lbl_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lbl_name.add_theme_color_override("font_color", Global.get_quality_color(item_qual))
 	lbl_name.add_theme_font_size_override("font_size", 13)
 	vbox_info.add_child(lbl_name)
@@ -361,6 +369,8 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	if not req_txt.is_empty():
 		var lbl_req = Label.new()
 		lbl_req.text = req_txt
+		lbl_req.clip_text = true
+		lbl_req.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var chk := VatPham.can_class_equip(item, Global.selected_class)
 		lbl_req.add_theme_color_override("font_color", Color(0.55, 0.95, 0.85) if bool(chk.get("ok", true)) else Color(1.0, 0.58, 0.35))
 		lbl_req.add_theme_font_size_override("font_size", 10)
@@ -368,6 +378,8 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 
 	var lbl_seller = Label.new()
 	lbl_seller.text = "Người bán: %s %s" % [seller, "(Bản thân)" if is_mine else ""]
+	lbl_seller.clip_text = true
+	lbl_seller.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_seller.add_theme_color_override("font_color", Color(0.55, 0.75, 0.95))
 	lbl_seller.add_theme_font_size_override("font_size", 11)
 	vbox_info.add_child(lbl_seller)
@@ -517,6 +529,9 @@ func _refresh_sell_inventory() -> void:
 
 		var btn = Button.new()
 		btn.custom_minimum_size = Vector2(0, 40)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.focus_mode = Control.FOCUS_NONE
 		var eq_chk := VatPham.can_class_equip(it, Global.selected_class)
 		var mismatch_tag := " [Lệch hệ]" if (it_type == "Pháp Bảo" and not bool(eq_chk.get("ok", true))) else ""
@@ -600,12 +615,14 @@ func _update_tax_estimate() -> void:
 	var qty: int = int(spin_qty.value)
 	var price: int = int(spin_price.value)
 	var total: int = qty * price
-	var tax: int = int(ceil(total * 0.05))
+	var tax_rate: float = float(AuctionManager.TAX_RATE) if AuctionManager else 0.08
+	var tax: int = int(ceil(total * tax_rate))
+	var list_fee: int = int(AuctionManager.get_listing_fee(total)) if (AuctionManager and AuctionManager.has_method("get_listing_fee")) else maxi(2, int(ceil(total * 0.02)))
 	var payout: int = total - tax
 	var dur_idx: int = option_duration.selected
 	var dur_min: int = DURATION_VALUES[dur_idx] if dur_idx >= 0 and dur_idx < DURATION_VALUES.size() else 60
-	lbl_tax_estimate.text = "Giá khởi điểm: %s LT | Thời gian đấu: %d phút\nPhí sàn (5%%): %s LT\nThực nhận dự tính: %s LT (nếu trúng giá khởi điểm)" % [
-		_format_number(total), dur_min, _format_number(tax), _format_number(payout)
+	lbl_tax_estimate.text = "Giá khởi điểm: %s LT | Thời gian: %d phút\nPhí niêm yết (2%%): %s LT | Phí sàn (%d%%): %s LT\nThực nhận dự tính: %s LT (khi bán thành công)" % [
+		_format_number(total), dur_min, _format_number(list_fee), int(round(tax_rate * 100.0)), _format_number(tax), _format_number(payout)
 	]
 
 func _on_confirm_list_pressed() -> void:
@@ -717,6 +734,7 @@ func _refresh_my_listings() -> void:
 
 		var lbl = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var leader_str = "Chưa có ai" if current_bidder.is_empty() else current_bidder
 		lbl.text = "【%s】 %s (x%d) — Giá cao nhất: %s LT (%s) — Còn lại: %s" % [
 			item_qual, item_name, count, _format_number(current_bid), leader_str, _format_time_remaining(maxi(0, end_time - now))

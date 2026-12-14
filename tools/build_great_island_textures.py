@@ -143,10 +143,10 @@ def evaluate_great_island(x, z):
     w_desert /= w_sum
     w_boss   /= w_sum
 
-    # === 1. ĐỊA HÌNH 5 HỆ SINH THÁI ===
-    # A) Đồng Bằng (Plains SW): gợn sóng êm thoáng, 2 hồ nước + rạch chảy ra biển Tây
-    n_p = fbm_2d(x, z, 0.0095, 4, seed=11)
-    h_plains = 0.35 + (n_p - 0.35) * 2.8
+    # === 1. ĐỊA HÌNH 5 HỆ SINH THÁI (NÂNG CẤP ĐỒI NÚI HÙNG VĨ CHO ĐẰNG VÂN NGẮM CẢNH!) ===
+    # A) Đồng Bằng (Plains SW): đồi cỏ gợn sóng rộng thoáng, 2 hồ nước + rạch chảy ra biển Tây
+    n_p = fbm_2d(x, z, 0.0085, 4, seed=11)
+    h_plains = 0.55 + (n_p - 0.30) * 7.2
     plains_carve = np.zeros_like(x, dtype=np.float32)
     pwob = (fbm_2d(x, z, 0.035, 2, seed=13) - 0.5) * 0.24
     for px0, pz0, rx, rz in PLAINS_PONDS:
@@ -156,9 +156,9 @@ def evaluate_great_island(x, z):
     plains_carve = np.maximum(plains_carve, 1.0 - smoothstep(4.0, 9.5, d_stream))
     h_plains = h_plains * (1.0 - plains_carve) + (-2.05) * plains_carve
 
-    # B) Rừng Rậm (Forest NW): gò đồi rừng rậm sâu rộng + 3 Ao Sen tự nhiên
-    n_f = fbm_2d(x, z, 0.0115, 4, seed=21)
-    h_forest = 0.85 + (n_f - 0.30) * 4.5
+    # B) Rừng Rậm (Forest NW): dãy đồi núi rừng rậm trập trùng + 3 Ao Sen tự nhiên
+    n_f = fbm_2d(x, z, 0.010, 4, seed=21)
+    h_forest = 1.25 + (n_f - 0.28) * 11.5
     lotus_carve = np.zeros_like(x, dtype=np.float32)
     fwob = (fbm_2d(x, z, 0.038, 2, seed=25) - 0.5) * 0.24
     for lx, lz, rx, rz in FOREST_LOTUS_PONDS:
@@ -166,9 +166,9 @@ def evaluate_great_island(x, z):
         lotus_carve = np.maximum(lotus_carve, 1.0 - smoothstep(0.60, 1.15, dl))
     h_forest = h_forest * (1.0 - lotus_carve) + (-1.95) * lotus_carve
 
-    # C) Đầm Lầy (Swamp NE): nền trũng thấp nhiều ao hồ/vũng nước + bờ bùn thoải
-    n_s = fbm_2d(x, z, 0.013, 4, seed=31)
-    h_swamp = -0.10 + (n_s - 0.35) * 2.0
+    # C) Đầm Lầy (Swamp NE): nền trũng thấp nhiều ao hồ + gò đất đá rêu phong nổi cao
+    n_s = fbm_2d(x, z, 0.012, 4, seed=31)
+    h_swamp = 0.05 + (n_s - 0.34) * 4.2
     swamp_carve = np.zeros_like(x, dtype=np.float32)
     swob = (fbm_2d(x, z, 0.042, 2, seed=37) - 0.5) * 0.28
     for sx, sz, rx, rz in SWAMP_PONDS:
@@ -176,11 +176,11 @@ def evaluate_great_island(x, z):
         swamp_carve = np.maximum(swamp_carve, 1.0 - smoothstep(0.56, 1.15, ds))
     h_swamp = h_swamp * (1.0 - swamp_carve) + (-1.78) * swamp_carve
 
-    # D) Sa Mạc (Desert SE): biển cồn cát uốn lượn mềm mại rộng lớn
-    dune_phase = (x * 0.034 + z * 0.025) + (fbm_2d(x, z, 0.0085, 3, seed=41) - 0.5) * 4.5
-    dunes = np.power(np.clip(np.sin(dune_phase) * 0.5 + 0.5, 0.0, 1.0), 1.35) * 3.1
-    n_d = fbm_2d(x, z, 0.012, 4, seed=43)
-    h_desert = 0.50 + dunes + (n_d - 0.4) * 2.1
+    # D) Sa Mạc (Desert SE): biển cồn cát nhấp nhô cao rộng + hẻm núi cát
+    dune_phase = (x * 0.030 + z * 0.022) + (fbm_2d(x, z, 0.0085, 3, seed=41) - 0.5) * 4.5
+    dunes = np.power(np.clip(np.sin(dune_phase) * 0.5 + 0.5, 0.0, 1.0), 1.30) * 6.2
+    n_d = fbm_2d(x, z, 0.011, 4, seed=43)
+    h_desert = 0.85 + dunes + (n_d - 0.38) * 5.2
 
     # E) Khu Boss Thế Giới (GIỮ NGUYÊN Y = +3.60m, R = 32m!)
     h_boss = np.full_like(x, BOSS_Y, dtype=np.float32)
@@ -204,9 +204,48 @@ def evaluate_great_island(x, z):
             road_dist = np.minimum(road_dist, dist_to_segment(x, z, poly[i][0], poly[i][1], poly[i + 1][0], poly[i + 1][1]))
     road_mask = (1.0 - smoothstep(3.6, 7.0, road_dist)) * (1.0 - boss_floor)
 
-    # Giữ đường đi luôn nổi êm trên mực nước (nhất là băng qua Đầm Lầy!)
-    road_safe_h = np.maximum(h, 0.28)
-    h = h * (1.0 - road_mask * 0.85) + road_safe_h * (road_mask * 0.85)
+    # === 1B. CÁC ĐỈNH NÚI TIÊN CẢNH CAO (18m..44m) ĐỂ NGƯỜI CHƠI BAY & ĐỨNG NGẮM CẢNH ===
+    # (cx, cz, radius, peak_height, plateau_flatness) — bố trí lệch hoàn toàn khỏi đường đi, ao hồ & sân Boss!
+    SCENIC_PEAKS = [
+        # Đồng Bằng (SW): 3 ngọn đồi cỏ đỉnh phẳng ngắm toàn cảnh
+        (-360.0,  225.0, 68.0, 24.0, 0.34),
+        (-115.0,  365.0, 72.0, 28.0, 0.32),
+        (-245.0,  350.0, 56.0, 19.0, 0.30),
+        # Rừng Rậm (NW): 3 đỉnh núi Tiên Sơn cao nhất đảo (40m - 44m!)
+        (-365.0, -175.0, 74.0, 40.0, 0.26),
+        (-200.0, -370.0, 78.0, 44.0, 0.28),
+        (-105.0, -140.0, 46.0, 20.0, 0.32),
+        # Đầm Lầy (NE): 2 ngọn núi đá vôi sừng sững giữa sương mù đầm lầy
+        ( 365.0, -225.0, 64.0, 32.0, 0.25),
+        ( 165.0, -395.0, 66.0, 36.0, 0.26),
+        # Sa Mạc (SE): 3 khối núi đá sa thạch đỉnh phẳng (Mesa) hùng vĩ
+        ( 370.0,  170.0, 70.0, 34.0, 0.42),
+        ( 195.0,  365.0, 74.0, 38.0, 0.40),
+        ( 128.0,  140.0, 46.0, 18.0, 0.44),
+    ]
+    all_pond_carve = np.maximum(plains_carve, np.maximum(lotus_carve, swamp_carve))
+    d_portal = np.sqrt((x + 188.0) ** 2 + (z - 187.0) ** 2)
+    mtn_safe = (
+        smoothstep(BOSS_ARENA_R + 12.0, BOSS_ARENA_R + 36.0, r)
+        * smoothstep(7.5, 22.0, road_dist)
+        * smoothstep(18.0, 42.0, d_portal)
+        * (1.0 - smoothstep(0.05, 0.28, all_pond_carve))
+    )
+    ridge_noise = fbm_2d(x, z, 0.018, 4, seed=888)
+    mtn_add = np.zeros_like(x, dtype=np.float32)
+    for mx, mz, mrad, mh, plat in SCENIC_PEAKS:
+        md = np.sqrt((x - mx) ** 2 + (z - mz) ** 2)
+        # Vách núi gồ ghề tự nhiên + đỉnh phẳng nhẹ để đậu thú cưỡi / ngồi tu luyện ngắm cảnh!
+        warped = md / mrad + (ridge_noise - 0.5) * 0.26
+        profile = 1.0 - smoothstep(plat, 1.0, warped)
+        # Bậc đá tự nhiên nhẹ trên sườn núi
+        terraced = profile * 0.86 + np.power(np.clip(profile, 0.0, 1.0), 1.6) * 0.14
+        mtn_add = np.maximum(mtn_add, terraced * mh)
+    h = h + mtn_add * mtn_safe
+
+    # Giữ đường đi luôn êm mượt trên mực nước (nhất là băng qua Đầm Lầy & sườn đồi!)
+    road_safe_h = np.clip(h, 0.32, 6.5)
+    h = h * (1.0 - road_mask * 0.88) + road_safe_h * (road_mask * 0.88)
 
     # Đường bờ Đại Đảo 1.000m (R trung bình ~442m với vịnh & mũi tự nhiên, thả dốc xuống đáy biển -3.85m)
     coast_wob = (fbm_2d(x, z, 0.0055, 3, seed=99) - 0.5) * 56.0 + np.cos(ang * 5.0) * 14.0
@@ -327,6 +366,17 @@ def build_great_island_maps():
     shore = 1.0 - smoothstep(0.0, 0.80, np.abs(h2 - WATER_LEVEL_Y))
     c_shore = np.stack([0.38 + n_fine * 0.08, 0.34 + n_fine * 0.07, 0.25 + n_fine * 0.05], axis=-1) * (1.0 - ws2[:, :, None] * 0.45)
     albedo = albedo * (1.0 - shore[:, :, None] * 0.65) + c_shore * (shore[:, :, None] * 0.65)
+
+    # Đá vách núi tự nhiên trên sườn dốc các dãy đồi núi cao (granite xám xanh ở ĐB/Rừng/Đầm Lầy & sa thạch đỏ vàng ở Sa Mạc!)
+    gx_h = cv2.Sobel(h2, cv2.CV_32F, 1, 0, ksize=3) / (8.0 * (2.0 * WORLD_HALF / S))
+    gz_h = cv2.Sobel(h2, cv2.CV_32F, 0, 1, ksize=3) / (8.0 * (2.0 * WORLD_HALF / S))
+    slope2 = np.sqrt(gx_h * gx_h + gz_h * gz_h)
+    cliff_mask = smoothstep(0.28, 0.68, slope2) * smoothstep(2.5, 8.0, h2)
+    strata = np.sin(h2 * 1.45 + n_med * 3.2) * 0.5 + 0.5
+    c_cliff_granite = np.stack([0.30 + n_fine * 0.12 + strata * 0.06, 0.32 + n_fine * 0.11 + strata * 0.05, 0.34 + n_fine * 0.10 + strata * 0.05], axis=-1)
+    c_cliff_sand = np.stack([0.56 + n_fine * 0.12 + strata * 0.08, 0.36 + n_fine * 0.09 + strata * 0.06, 0.22 + n_fine * 0.06 + strata * 0.04], axis=-1)
+    c_cliff = c_cliff_granite * (1.0 - wd2[:, :, None]) + c_cliff_sand * wd2[:, :, None]
+    albedo = albedo * (1.0 - cliff_mask[:, :, None] * 0.82) + c_cliff * (cliff_mask[:, :, None] * 0.82)
 
     under = 1.0 - smoothstep(-1.65, WATER_LEVEL_Y - 0.05, h2)
     albedo = albedo * (1.0 - under[:, :, None] * 0.55) + np.array([0.11, 0.16, 0.15])[None, None, :] * (under[:, :, None] * 0.55)

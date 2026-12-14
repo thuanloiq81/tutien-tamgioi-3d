@@ -331,6 +331,12 @@ func _build_visuals() -> void:
 			var sc2: float = 0.35 + float(tier_idx) * 0.019
 			loaded.scale = Vector3.ONE * sc2
 			_model_pivot.add_child(loaded)
+		# Vật phẩm rơi đất có cột sáng/vòng phát sáng riêng -> tắt đổ bóng để tránh tốn shadow draw call khi rớt nhiều đồ
+		for l_mi in loaded.find_children("*", "MeshInstance3D", true, false):
+			var lm := l_mi as MeshInstance3D
+			if lm:
+				lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				lm.visibility_range_end = 42.0
 
 	# Cột sáng phẩm chất (dùng chung mesh & material theo tier để tránh compile shader/cấp phát lại)
 	var beam_h: float = 1.25 + float(tier_idx) * 0.16
@@ -338,6 +344,7 @@ func _build_visuals() -> void:
 	_beam_mesh.mesh = _get_shared_beam_mesh(tier_idx)
 	_beam_mesh.position = Vector3(0.0, beam_h * 0.5, 0.0)
 	_beam_mesh.material_override = _get_shared_beam_mat(tier_idx, q_col)
+	_beam_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_beam_mesh)
 
 	# Vòng tiên quang 3D xoay quanh vật phẩm (Tiên phẩm+: 1 vòng | Tiên Thiên / Thánh Khí: 2 vòng đan chéo)
@@ -348,11 +355,13 @@ func _build_visuals() -> void:
 		a_mi.position = Vector3(0.0, 0.30, 0.0)
 		a_mi.rotation_degrees = Vector3(58.0 if ai == 0 else -58.0, 0.0, 22.0 if ai == 0 else -22.0)
 		a_mi.material_override = _get_shared_aura_mat(tier_idx, q_col)
+		a_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(a_mi)
 		_aura_rings.append(a_mi)
 
 	# Vòng sáng dưới đất
 	var ring_mi := MeshInstance3D.new()
+	ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring_mi.mesh = _get_shared_ring_mesh()
 	ring_mi.position = Vector3(0.0, 0.03, 0.0)
 	ring_mi.material_override = _get_shared_ring_mat(tier_idx, q_col)

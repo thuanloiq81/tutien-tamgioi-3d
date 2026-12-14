@@ -6,6 +6,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 global uniform vec4 wind_dir_strength; // xy = hướng gió world XZ, z = cường độ [0.22..0.98], w = pha sóng liên tục
 global uniform vec2 wind_flow_offset;
+global uniform float mobile_perf_mode;
 
 uniform vec4 albedo_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -34,7 +35,7 @@ void vertex() {
 	float h_t = hang_mode ? clamp(1.0 - h_raw, 0.0, 1.0) : clamp(h_raw, 0.0, 1.0);
 	float bend_w = h_t * h_t;
 
-	if (bend_w > 0.001) {
+	if (mobile_perf_mode < 0.5 && bend_w > 0.001) {
 		vec2 wdir = normalize(wind_dir_strength.xy + vec2(0.0001, 0.0));
 		float wstr = wind_dir_strength.z;
 		float wphase = wind_dir_strength.w;

@@ -161,29 +161,31 @@ static func attach_hoof_clouds(skel: Skeleton3D, rig: Dictionary) -> Array[Node3
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			holder.add_child(mi)
 
-		# Hạt vân khí nhỏ bốc lên quanh móng chân
-		var pt := CPUParticles3D.new()
-		pt.name = "CloudWisps"
-		pt.amount = 10
-		pt.lifetime = 0.75
-		pt.explosiveness = 0.0
-		pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		pt.emission_sphere_radius = 0.12
-		pt.direction = Vector3(0.0, 0.4, -1.0)
-		pt.spread = 35.0
-		pt.gravity = Vector3(0.0, 0.35, 0.0)
-		pt.initial_velocity_min = 0.15
-		pt.initial_velocity_max = 0.42
-		pt.scale_amount_min = 0.04
-		pt.scale_amount_max = 0.09
-		var pm := SphereMesh.new()
-		pm.radius = 0.5
-		pm.height = 1.0
-		pm.radial_segments = 8
-		pm.rings = 4
-		pm.material = cloud_mat
-		pt.mesh = pm
-		holder.add_child(pt)
+		# Hạt vân khí nhỏ bốc lên quanh móng chân (chỉ bật trên PC để giữ 60 FPS Mobile khi nhiều người cưỡi Thần Thú!)
+		var is_mob_beast: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+		if not is_mob_beast and SkillVFX3D.vfx_quality_level > 0:
+			var pt := CPUParticles3D.new()
+			pt.name = "CloudWisps"
+			pt.amount = 10
+			pt.lifetime = 0.75
+			pt.explosiveness = 0.0
+			pt.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+			pt.emission_sphere_radius = 0.12
+			pt.direction = Vector3(0.0, 0.4, -1.0)
+			pt.spread = 35.0
+			pt.gravity = Vector3(0.0, 0.35, 0.0)
+			pt.initial_velocity_min = 0.15
+			pt.initial_velocity_max = 0.42
+			pt.scale_amount_min = 0.04
+			pt.scale_amount_max = 0.09
+			var pm := SphereMesh.new()
+			pm.radius = 0.5
+			pm.height = 1.0
+			pm.radial_segments = 8
+			pm.rings = 4
+			pm.material = cloud_mat
+			pt.mesh = pm
+			holder.add_child(pt)
 
 		created.append(holder)
 

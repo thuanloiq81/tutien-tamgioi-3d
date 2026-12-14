@@ -439,12 +439,10 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D mask_tex : hint_default_black, filter_linear, repeat_disable;
-uniform sampler2D hide_mask_tex : hint_default_black, filter_linear, repeat_disable;
 
 uniform bool has_normal = false;
 uniform bool has_orm = false;
 uniform bool use_rgb_mask = true;
-uniform bool has_hide_mask = false;
 uniform float dye_strength : hint_range(0.0, 1.0) = 0.0;
 uniform float dye_brightness : hint_range(0.4, 2.0) = 1.0;
 uniform vec3 dye_tint = vec3(1.0, 1.0, 1.0);
@@ -460,30 +458,9 @@ uniform float trim_emission : hint_range(0.0, 2.0) = 0.0;
 uniform vec4 rim_color : source_color = vec4(1.0, 0.85, 0.35, 1.0);
 uniform float rim_strength : hint_range(0.0, 1.5) = 0.0;
 
-// Luồng ẩn lưới gốc DUY NHẤT, thống nhất theo nam_mask.png / nu_mask.png (KHÔNG biến dạng / ép dẹp VERTEX!):
-// - equip_hide_y_phuc: ẩn toàn bộ vùng màu R/G/B trên nam_mask/nu_mask (+ mép vạt đen sát sàn hm.r), CHỪA nguyên vùng đen Đầu-Cổ, Bàn Tay & Bàn Chân gốc!
-// - equip_hide_hair:   chỉ khi đội Nón Mão Giáp Nặng -> ẩn vùng tóc đen trên đầu (hm.g), giữ nguyên khuôn mặt & cổ!
-// - equip_hide_giay:   chỉ khi mang Giày -> ẩn vùng đen bàn chân gốc (hm.b); khi KHÔNG mang Giày thì bàn chân gốc hiển thị 100%!
-uniform bool equip_hide_y_phuc = false;
-uniform bool equip_hide_hair = false;
-uniform bool equip_hide_giay = false;
-
 void fragment() {
 	vec3 m = use_rgb_mask ? texture(mask_tex, UV).rgb : vec3(0.0);
 	float mask_sum = m.r + m.g + m.b;
-
-	if (equip_hide_y_phuc || equip_hide_hair || equip_hide_giay) {
-		vec3 hm = has_hide_mask ? texture(hide_mask_tex, UV).rgb : vec3(0.0);
-		if (equip_hide_y_phuc && (mask_sum > 0.18 || hm.r > 0.45)) {
-			discard;
-		}
-		if (equip_hide_hair && hm.g > 0.45) {
-			discard;
-		}
-		if (equip_hide_giay && hm.b > 0.45) {
-			discard;
-		}
-	}
 
 	vec4 base = texture(albedo_tex, UV);
 	vec3 final_col = base.rgb;
@@ -542,7 +519,7 @@ void fragment() {
 static func get_preset(idx: int) -> Dictionary:
 	return OUTFIT_PRESETS[clampi(idx, 0, OUTFIT_PRESETS.size() - 1)]
 
-static func _resolve_masks_for_model(model_path: String) -> Array:
+static func _resolve_mask_for_model(model_path: String) -> Texture2D:
 	var char_base := model_path.get_file().get_basename()
 	var mask_path := "res://assets_3d/masks/%s_mask.png" % char_base
 	if not ResourceLoader.exists(mask_path):
@@ -550,28 +527,18 @@ static func _resolve_masks_for_model(model_path: String) -> Array:
 			mask_path = "res://assets_3d/masks/nu_mask.png"
 		else:
 			mask_path = "res://assets_3d/masks/nam_mask.png"
-	var hide_path := "res://assets_3d/masks/%s_hide_mask.png" % char_base
-	if not ResourceLoader.exists(hide_path):
-		if char_base.begins_with("nu_") or char_base == "nu" or ("nu" in char_base):
-			hide_path = "res://assets_3d/masks/nu_hide_mask.png"
-		else:
-			hide_path = "res://assets_3d/masks/nam_hide_mask.png"
-	var mask_tex: Texture2D = load(mask_path) if ResourceLoader.exists(mask_path) else null
-	var hide_tex: Texture2D = load(hide_path) if ResourceLoader.exists(hide_path) else null
-	return [mask_tex, hide_tex]
+	return load(mask_path) if ResourceLoader.exists(mask_path) else null
 
 static func apply_outfit_dye(model_root: Node, model_path: String, preset_idx: int, skip_branch: Node = null) -> void:
 	if not is_instance_valid(model_root):
 		return
 	_ensure_shader()
 	var preset := get_preset(preset_idx)
-	var masks := _resolve_masks_for_model(model_path)
-	var mask_tex: Texture2D = masks[0]
-	var hide_tex: Texture2D = masks[1]
+	var mask_tex: Texture2D = _resolve_mask_for_model(model_path)
 
 	model_root.set_meta("_last_dye_model_path", model_path)
 	model_root.set_meta("_last_dye_preset_idx", preset_idx)
-	_apply_recursive(model_root, model_root, preset, mask_tex, hide_tex, skip_branch)
+	_apply_recursive(model_root, preset, mask_tex, skip_branch)
 
 	# Gắn / gỡ Phi Phong (Áo Choàng 3D) vào xương vai theo bộ trang phục
 	if preset.has("cape"):
@@ -579,39 +546,19 @@ static func apply_outfit_dye(model_root: Node, model_path: String, preset_idx: i
 	else:
 		OutfitCape3D.remove_cape(model_root)
 
-static func set_equipment_underlay_mask(model_root: Node, has_y_phuc: bool, has_giay: bool, model_path: String = "", skip_branch: Node = null, has_heavy_non_mao: bool = false) -> void:
-	if not is_instance_valid(model_root):
-		return
-	var eff_y: bool = has_y_phuc and EquipmentTuningConfig.get_bool("hide_under_y_phuc")
-	var eff_h: bool = has_heavy_non_mao and EquipmentTuningConfig.get_bool("hide_hair_under_heavy_helm")
-	var eff_g: bool = has_giay and EquipmentTuningConfig.get_bool("hide_under_giay")
-	model_root.set_meta("equip_hide_y_phuc", eff_y)
-	model_root.set_meta("equip_hide_hair", eff_h)
-	model_root.set_meta("equip_hide_giay", eff_g)
-	var use_path: String = model_path if not model_path.is_empty() else str(model_root.get_meta("_last_dye_model_path", "res://assets_3d/nam.glb"))
-	var p_idx: int = int(model_root.get_meta("_last_dye_preset_idx", 0))
-	_ensure_shader()
-	var preset := get_preset(p_idx)
-	var masks := _resolve_masks_for_model(use_path)
-	_apply_recursive(model_root, model_root, preset, masks[0], masks[1], skip_branch)
-
-static func _apply_recursive(root_owner: Node, node: Node, preset: Dictionary, mask_tex: Texture2D, hide_tex: Texture2D, skip_branch: Node) -> void:
-	if node == skip_branch or node is BoneAttachment3D or node.is_in_group("aura") or node.has_meta("phap_tuong_root") or node.has_meta("phap_tuong_mesh") or node.has_meta("is_outfit_cape") or node.has_meta("is_worn_equip_slot"):
+static func _apply_recursive(node: Node, preset: Dictionary, mask_tex: Texture2D, skip_branch: Node) -> void:
+	if node == skip_branch or node is BoneAttachment3D or node.is_in_group("aura") or node.has_meta("phap_tuong_root") or node.has_meta("phap_tuong_mesh") or node.has_meta("is_outfit_cape"):
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
 			var dye_enabled: bool = bool(preset.get("enabled", false))
-			var hide_yp: bool = bool(root_owner.get_meta("equip_hide_y_phuc", false))
-			var hide_hr: bool = bool(root_owner.get_meta("equip_hide_hair", false))
-			var hide_gi: bool = bool(root_owner.get_meta("equip_hide_giay", false))
-			var any_hide: bool = hide_yp or hide_hr or hide_gi
 			var t_bright: float = VFXTuningConfig.get_float("dye_brightness")
 			var t_r: float = VFXTuningConfig.get_float("dye_tint_r")
 			var t_g: float = VFXTuningConfig.get_float("dye_tint_g")
 			var t_b: float = VFXTuningConfig.get_float("dye_tint_b")
 			var has_tuning: bool = absf(t_bright - 1.0) > 0.01 or absf(t_r - 1.0) > 0.01 or absf(t_g - 1.0) > 0.01 or absf(t_b - 1.0) > 0.01
-			if (not dye_enabled and not has_tuning and not any_hide) or (mask_tex == null and hide_tex == null):
+			if (not dye_enabled and not has_tuning) or mask_tex == null:
 				for s_i in range(mi.mesh.get_surface_count()):
 					mi.set_surface_override_material(s_i, null)
 			else:
@@ -636,17 +583,8 @@ static func _apply_recursive(root_owner: Node, node: Node, preset: Dictionary, m
 						mi.set_surface_override_material(s_i, new_mat)
 						smat = new_mat
 					var sh_mat := smat as ShaderMaterial
-					if mask_tex != null:
-						sh_mat.set_shader_parameter("mask_tex", mask_tex)
-						sh_mat.set_shader_parameter("use_rgb_mask", true)
-					else:
-						sh_mat.set_shader_parameter("use_rgb_mask", false)
-					if hide_tex != null:
-						sh_mat.set_shader_parameter("hide_mask_tex", hide_tex)
-						sh_mat.set_shader_parameter("has_hide_mask", true)
-					else:
-						sh_mat.set_shader_parameter("has_hide_mask", false)
-					# Bộ Cao Cấp ưu tiên giữ độ đậm màu rực chuẩn (>= 0.86) kể cả khi người chơi giảm nhẹ dye_strength chung
+					sh_mat.set_shader_parameter("mask_tex", mask_tex)
+					sh_mat.set_shader_parameter("use_rgb_mask", true)
 					var base_str: float = VFXTuningConfig.get_float("dye_strength")
 					var eff_str: float = maxf(base_str, 0.88) if bool(preset.get("premium", false)) else base_str
 					sh_mat.set_shader_parameter("dye_strength", eff_str if dye_enabled else 0.0)
@@ -659,8 +597,5 @@ static func _apply_recursive(root_owner: Node, node: Node, preset: Dictionary, m
 					sh_mat.set_shader_parameter("trim_emission", float(preset.get("trim_emission", 0.0)))
 					sh_mat.set_shader_parameter("rim_color", preset.get("rim_color", preset["trim"]))
 					sh_mat.set_shader_parameter("rim_strength", float(preset.get("rim_strength", 0.0)))
-					sh_mat.set_shader_parameter("equip_hide_y_phuc", hide_yp)
-					sh_mat.set_shader_parameter("equip_hide_hair", hide_hr)
-					sh_mat.set_shader_parameter("equip_hide_giay", hide_gi)
 	for c in node.get_children():
-		_apply_recursive(root_owner, c, preset, mask_tex, hide_tex, skip_branch)
+		_apply_recursive(c, preset, mask_tex, skip_branch)

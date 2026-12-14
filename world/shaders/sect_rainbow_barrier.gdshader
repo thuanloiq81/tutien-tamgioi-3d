@@ -6,6 +6,7 @@ render_mode blend_add, depth_draw_never, cull_disabled, unshaded;
 // - Viền Fresnel + dải linh khí 7 màu xoắn ốc lưu chuyển mềm mại
 // - Gợn sóng phát sáng cục bộ khi người chơi bay/tiến lại gần mặt kết giới!
 
+global uniform float mobile_perf_mode;
 uniform float dome_radius = 101.0;
 uniform vec3 player_world_pos = vec3(0.0, 0.0, 8.0);
 uniform float base_opacity : hint_range(0.0, 1.0) = 0.24;
@@ -57,48 +58,56 @@ void fragment() {
 		discard;
 	}
 
-	float t = TIME * flow_speed;
-	float az = atan(v_world_pos.z, v_world_pos.x); // -PI..PI
 	float h_norm = clamp((v_world_pos.y + 1.5) / dome_radius, 0.0, 1.0);
-
-	// Dải hào quang 7 màu lưu chuyển xoắn ốc mượt mà
-	float wave1 = sin(az * 3.0 + h_norm * 7.5 - t * 2.2) * 0.5 + 0.5;
-	float wave2 = cos(az * 5.0 - h_norm * 5.0 + t * 1.6) * 0.5 + 0.5;
-	float qi_flow = wave1 * 0.62 + wave2 * 0.38;
-
-	float hue_phase = az / 6.2831853 + h_norm * 0.72 - t * 0.35 + (qi_flow - 0.5) * 0.14;
-	vec3 col7 = rainbow7(hue_phase);
-
-	// Lưới lục giác hộ tông tinh tế trên bề mặt cầu
-	vec2 dome_uv = vec2(az * 16.0, h_norm * 42.0 - t * 1.8);
-	float hex = hex_grid(dome_uv);
-
-	// Hiệu ứng Fresnel: trong suốt ở trực diện, sáng mờ ảo ở viền cong vòm cầu
 	vec3 N = normalize(NORMAL);
 	vec3 V = normalize(VIEW);
 	float fres = pow(1.0 - abs(dot(N, V)), 2.2);
-
-	// Dải chân kết giới phát sáng nhẹ ngay trên mặt nước biển (Y = -1.2..+5.5m)
-	float base_ring = (1.0 - smoothstep(-1.2, 6.5, v_world_pos.y)) * smoothstep(-1.8, -0.4, v_world_pos.y);
-
-	// Gợn sóng phản ứng linh khí khi người chơi bay/chạy tới sát vòm kết giới
 	float d_player = length(v_world_pos - player_world_pos);
 	float prox = (1.0 - smoothstep(1.5, 16.0, d_player));
-	float prox_ripple = (sin(d_player * 2.4 - TIME * 6.5) * 0.5 + 0.5) * prox;
+	float base_ring = (1.0 - smoothstep(-1.2, 6.5, v_world_pos.y)) * smoothstep(-1.8, -0.4, v_world_pos.y);
 
-	float alpha = base_opacity * (0.14 + fres * 0.86) * (0.68 + qi_flow * 0.52);
-	alpha += hex * (0.04 + fres * 0.14 + prox * 0.32);
-	alpha += base_ring * 0.28;
-	alpha += prox * 0.38 + prox_ripple * 0.24;
+	// Nhánh siêu nhẹ cho Mobile GPU (không atan, không hex_grid, giảm ~5x ALU trên toàn màn hình)
+	if (mobile_perf_mode > 0.5) {
+		float phase = fract(h_norm * 0.75 + (v_world_pos.x + v_world_pos.z) * 0.0035 - TIME * flow_speed * 0.25);
+		vec3 col_m = mix(vec3(0.28, 0.82, 0.98), vec3(0.88, 0.50, 0.98), abs(phase * 2.0 - 1.0));
+		col_m = mix(col_m, vec3(1.0, 0.86, 0.36), prox * 0.55 + base_ring * 0.35);
+		float a_m = base_opacity * (0.10 + fres * 0.78) + base_ring * 0.24 + prox * 0.42;
+		a_m *= (1.0 - smoothstep(0.72, 0.98, h_norm) * 0.50) * smoothstep(-1.8, -0.5, v_world_pos.y);
+		ALBEDO = col_m * (1.0 + prox * 0.65);
+		ALPHA = clamp(a_m, 0.0, 0.75);
+	} else {
+		float t = TIME * flow_speed;
+		float az = atan(v_world_pos.z, v_world_pos.x); // -PI..PI
 
-	// Mờ dần thật êm ở đỉnh vòm để không che nắng/bầu trời
-	float zenith_soft = 1.0 - smoothstep(0.72, 0.98, h_norm) * 0.45;
-	alpha = clamp(alpha * zenith_soft, 0.0, 0.85);
+		// Dải hào quang 7 màu lưu chuyển xoắn ốc mượt mà
+		float wave1 = sin(az * 3.0 + h_norm * 7.5 - t * 2.2) * 0.5 + 0.5;
+		float wave2 = cos(az * 5.0 - h_norm * 5.0 + t * 1.6) * 0.5 + 0.5;
+		float qi_flow = wave1 * 0.62 + wave2 * 0.38;
 
-	// Làm mềm ranh giới sát đáy nước
-	alpha *= smoothstep(-1.8, -0.5, v_world_pos.y);
+		float hue_phase = az / 6.2831853 + h_norm * 0.72 - t * 0.35 + (qi_flow - 0.5) * 0.14;
+		vec3 col7 = rainbow7(hue_phase);
 
-	vec3 final_col = col7 * (0.95 + qi_flow * 0.45 + hex * 0.35 + prox * 0.85);
-	ALBEDO = final_col;
-	ALPHA = alpha;
+		// Lưới lục giác hộ tông tinh tế trên bề mặt cầu
+		vec2 dome_uv = vec2(az * 16.0, h_norm * 42.0 - t * 1.8);
+		float hex = hex_grid(dome_uv);
+
+		// Gợn sóng phản ứng linh khí khi người chơi bay/chạy tới sát vòm kết giới
+		float prox_ripple = (sin(d_player * 2.4 - TIME * 6.5) * 0.5 + 0.5) * prox;
+
+		float alpha = base_opacity * (0.14 + fres * 0.86) * (0.68 + qi_flow * 0.52);
+		alpha += hex * (0.04 + fres * 0.14 + prox * 0.32);
+		alpha += base_ring * 0.28;
+		alpha += prox * 0.38 + prox_ripple * 0.24;
+
+		// Mờ dần thật êm ở đỉnh vòm để không che nắng/bầu trời
+		float zenith_soft = 1.0 - smoothstep(0.72, 0.98, h_norm) * 0.45;
+		alpha = clamp(alpha * zenith_soft, 0.0, 0.85);
+
+		// Làm mềm ranh giới sát đáy nước
+		alpha *= smoothstep(-1.8, -0.5, v_world_pos.y);
+
+		vec3 final_col = col7 * (0.95 + qi_flow * 0.45 + hex * 0.35 + prox * 0.85);
+		ALBEDO = final_col;
+		ALPHA = alpha;
+	}
 }

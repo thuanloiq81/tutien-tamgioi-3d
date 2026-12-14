@@ -17,6 +17,10 @@ class_name GatherNode3D
 @export var max_hits: int = 3
 @export var respawn_time: float = 12.0
 @export var model_scale: float = 2.4
+var _prox_timer: float = 0.0
+var _cached_player: Node3D = null
+var _is_mobile_cached: bool = false
+var _title_visible_state: bool = false
 
 const MODEL_PATHS: Dictionary = {
 	"Linh Thạch": "res://assets_3d/mo_linh_thach_node.glb",
@@ -76,8 +80,18 @@ var base_model_scale: Vector3 = Vector3.ONE
 var hit_cooldown: float = 0.0
 
 func _ready() -> void:
+	_is_mobile_cached = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	add_to_group("gather_nodes")
+	# Chỉ bật _input khi người chơi thực sự đứng gần mỏ (<= 3.2m), tránh 240 node quét sự kiện phím mỗi frame!
+	set_process_input(false)
+	# Trải đều pha kiểm tra ban đầu để không bị dồn 240 node cùng 1 frame khi vừa vào Đại Đảo
+	_prox_timer = float(get_instance_id() % 19) * 0.025
 	_setup_node()
+
+static func _get_cached_node_scene(path: String) -> PackedScene:
+	if not ResourceLoader.exists(path):
+		return null
+	return ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
 
 func _setup_node() -> void:
 	var path: String = MODEL_PATHS.get(resource_type, "res://assets_3d/mo_linh_thach_node.glb")
@@ -89,15 +103,26 @@ func _setup_node() -> void:
 		remove_child(old_model)
 		old_model.queue_free()
 
-	var scene = load(path) as PackedScene
+	var scene := _get_cached_node_scene(path)
 	if scene:
 		model_node = scene.instantiate()
 		model_node.name = "Model"
-		# Đáy đế đá tròn của GLB ở khoảng y = -0.30, đặt y = 0.28 * model_scale để chìm nhẹ 5cm xuống đất
-		base_model_pos = Vector3(0.0, 0.28 * model_scale, 0.0)
-		base_model_scale = Vector3(model_scale, model_scale, model_scale)
+		# Cả 3 file GLB đã chìm sạch bệ dưới Y = 0.0 (còn phần chân cắm âm dưới đất tránh hở dốc);
+		# hạ thêm 2cm (-0.02) để quặng/tinh thể/hoa mọc thẳng tự nhiên từ nền đất của từng vùng!
+		var eff_scale: float = model_scale * (1.12 if resource_type == "Thảo Dược" else 1.06)
+		base_model_pos = Vector3(0.0, -0.02, 0.0)
+		base_model_scale = Vector3(eff_scale, eff_scale, eff_scale)
 		model_node.position = base_model_pos
 		model_node.scale = base_model_scale
+		# Tối ưu GPU FPS cho 240 mỏ: tắt đổ bóng thừa (mỏ đã có đế AO PBR) & bật visibility_range culling ngoài sương mù
+		var vis_end: float = 56.0 if _is_mobile_cached else 88.0
+		for mi in model_node.find_children("*", "MeshInstance3D", true, false):
+			var mesh_inst := mi as MeshInstance3D
+			if mesh_inst:
+				mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mesh_inst.visibility_range_end = vis_end
+				mesh_inst.visibility_range_end_margin = 6.0
+				mesh_inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(model_node)
 
 	_setup_labels()
@@ -108,17 +133,20 @@ func _setup_labels() -> void:
 		label_title = Label3D.new()
 		label_title.name = "LabelTitle"
 		label_title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label_title.position = Vector3(0, 0.65 * model_scale + 0.35, 0)
+		label_title.position = Vector3(0, 0.56 * model_scale + 0.32, 0)
 		label_title.font_size = 24
 		label_title.outline_size = 7
 		label_title.outline_modulate = Color(0.05, 0.05, 0.05)
+		# Ẩn mặc định ngoài tầm gần (cắt >235 draw call Label3D alpha-blend ở xa ngoài bản đồ!)
+		label_title.visible = Engine.is_editor_hint()
+		_title_visible_state = label_title.visible
 		add_child(label_title)
 
 	if not label_prompt:
 		label_prompt = Label3D.new()
 		label_prompt.name = "LabelPrompt"
 		label_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label_prompt.position = Vector3(0, 0.65 * model_scale, 0)
+		label_prompt.position = Vector3(0, 0.56 * model_scale, 0)
 		label_prompt.font_size = 20
 		label_prompt.outline_size = 6
 		label_prompt.modulate = Color(0.45, 1.0, 0.65)
@@ -159,12 +187,20 @@ func roll_random_quality() -> void:
 
 	var yield_count: int = randi_range(1, 2)
 	if resource_type == "Linh Thạch":
+		# Siết chống lạm phát: Mỏ Linh Thạch chỉ rớt mệnh giá nhỏ (Hạ/Trung Khóa) thay vì Tiên phẩm 10.000 LT/viên!
 		var stone_q: String = "Hạ phẩm"
+		var stone_cnt: int = randi_range(2, 4)
 		match realm_tier:
-			"Thượng Giới": stone_q = "Cực phẩm" if randf() < 0.25 else "Thượng phẩm"
-			"Tiên Giới":   stone_q = "Tiên phẩm" if randf() < 0.25 else "Cực phẩm"
-			_:             stone_q = "Trung phẩm" if randf() < 0.25 else "Hạ phẩm"
-		resource_data = VatPham.create_spirit_stone(stone_q, yield_count, "Linh thạch Khóa [%s] dùng luyện trận & nâng cấp" % realm_tier, true)
+			"Thượng Giới":
+				stone_q = "Trung phẩm"
+				stone_cnt = randi_range(1, 2) # 10..20 LT Khóa
+			"Tiên Giới":
+				stone_q = "Trung phẩm"
+				stone_cnt = randi_range(4, 6) # 40..60 LT Khóa
+			_:
+				stone_q = "Hạ phẩm"
+				stone_cnt = randi_range(2, 4) # 2..4 LT Khóa
+		resource_data = VatPham.create_spirit_stone(stone_q, stone_cnt, "Linh thạch Khóa [%s] dùng luyện trận & nâng cấp" % realm_tier, true)
 		resource_data["name"] = stone_q + " " + base_name + " (Khóa)"
 	elif resource_type == "Khoáng Thạch":
 		resource_data = VatPham.create_ore(qual_name, base_name, yield_count, realm_tier)
@@ -180,25 +216,46 @@ func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 	if hit_cooldown > 0.0:
-		hit_cooldown -= delta
+		hit_cooldown = maxf(0.0, hit_cooldown - delta)
 
 	if is_depleted:
 		return
 
-	closest_player = null
-	var min_dist: float = 999.0
-	var players = get_tree().get_nodes_in_group("player")
-	for p_node in players:
-		var p = p_node as Node3D
-		if is_instance_valid(p):
-			var d = global_position.distance_to(p.global_position)
-			if d < min_dist:
-				min_dist = d
-				closest_player = p
+	_prox_timer -= delta
+	if _prox_timer > 0.0:
+		return
 
-	var is_close: bool = (closest_player != null and min_dist <= 3.2)
+	if not is_instance_valid(_cached_player):
+		var players := get_tree().get_nodes_in_group("player")
+		if players.size() > 0 and players[0] is Node3D:
+			_cached_player = players[0] as Node3D
+	closest_player = _cached_player
+
+	var dist_sq: float = 999999.0
+	if is_instance_valid(closest_player):
+		dist_sq = global_position.distance_squared_to(closest_player.global_position)
+
+	# LOD Polling thích ứng theo khoảng cách (mỏ xa >40m chỉ quét ~1 lần/giây!)
+	var jitter: float = float(get_instance_id() % 7) * 0.012
+	if dist_sq > 1600.0: # > 40m
+		_prox_timer = (0.95 if _is_mobile_cached else 0.72) + jitter
+	elif dist_sq > 361.0: # 19m .. 40m
+		_prox_timer = (0.38 if _is_mobile_cached else 0.26) + jitter
+	else: # < 19m (gần người chơi -> phản hồi mượt tức thì)
+		_prox_timer = (0.16 if _is_mobile_cached else 0.10) + jitter
+
+	# Distance culling cho LabelTitle (18m Mobile / 24m PC) -> cắt hàng trăm draw call chữ ngoài tầm!
+	var title_range_sq: float = 324.0 if _is_mobile_cached else 576.0
+	var show_title: bool = dist_sq <= title_range_sq
+	if show_title != _title_visible_state:
+		_title_visible_state = show_title
+		if label_title:
+			label_title.visible = show_title
+
+	var is_close: bool = dist_sq <= 10.24 # 3.2^2
 	if is_close != player_near:
 		player_near = is_close
+		set_process_input(player_near)
 		if label_prompt:
 			label_prompt.visible = player_near
 
@@ -273,16 +330,26 @@ func start_respawn() -> void:
 	is_depleted = true
 	hit_count = 0
 	player_near = false
+	_title_visible_state = false
+	set_process(false)
+	set_process_input(false)
 	visible = false
+	if label_prompt:
+		label_prompt.visible = false
+	if label_title:
+		label_title.visible = false
 	var col = get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if col:
 		col.set_deferred("disabled", true)
-	get_tree().create_timer(respawn_time).timeout.connect(_on_respawn_complete, CONNECT_ONE_SHOT)
+	var eff_respawn: float = 45.0 if resource_type == "Linh Thạch" else respawn_time
+	get_tree().create_timer(eff_respawn).timeout.connect(_on_respawn_complete, CONNECT_ONE_SHOT)
 
 func _on_respawn_complete() -> void:
 	roll_random_quality()
 	is_depleted = false
 	visible = true
+	_prox_timer = 0.0
+	set_process(true)
 	var col = get_node_or_null("CollisionShape3D") as CollisionShape3D
 	if col:
 		col.set_deferred("disabled", false)

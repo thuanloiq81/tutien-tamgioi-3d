@@ -12,7 +12,8 @@ signal listing_settled(listing: Dictionary, winner_name: String)
 signal listing_cancelled(listing: Dictionary)
 signal revenue_claimed(amount: int)
 
-const TAX_RATE: float = 0.05 # 5% phí giao dịch
+const TAX_RATE: float = 0.08 # 8% phí sàn giao dịch (chống lạm phát Linh Thạch Không Khóa)
+const LISTING_FEE_RATE: float = 0.02 # 2% phí niêm yết (tối thiểu 2 LT, chống dùng Sàn làm kho miễn phí/spam)
 const SAVE_PATH: String = "user://auction_data.dat"
 
 # Các mốc thời gian đấu giá (phút)
@@ -141,6 +142,9 @@ func get_item_price_bounds(item_data: Dictionary, quantity: int = 1) -> Dictiona
 		"max_price": max_p
 	}
 
+func get_listing_fee(starting_price: int) -> int:
+	return maxi(2, int(ceil(float(maxi(1, starting_price)) * LISTING_FEE_RATE)))
+
 # ================= ĐĂNG BÁN ĐẤU GIÁ =================
 func list_item(item_data: Dictionary, quantity: int, starting_price: int, duration_minutes: int, seller_name: String, is_player: bool = true) -> Dictionary:
 	if quantity <= 0 or starting_price <= 0:
@@ -165,6 +169,12 @@ func list_item(item_data: Dictionary, quantity: int, starting_price: int, durati
 			return {
 				"success": false,
 				"message": "Giá khởi điểm vượt quá mức tối đa (%d LT) quy định để chống thao túng thị trường!" % max_p
+			}
+		var list_fee: int = get_listing_fee(starting_price)
+		if not Global.spend_linh_thach(list_fee, true):
+			return {
+				"success": false,
+				"message": "Không đủ phí niêm yết %d Linh Thạch (2%% giá khởi điểm)!" % list_fee
 			}
 
 	var valid_duration: int = duration_minutes if duration_minutes in DURATION_OPTIONS else 60
@@ -550,6 +560,9 @@ func load_auction_data() -> void:
 		return
 	var fa = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if fa:
+		if fa.get_length() < 4:
+			fa.close()
+			return
 		var data = fa.get_var()
 		fa.close()
 		if typeof(data) == TYPE_DICTIONARY:

@@ -36,8 +36,10 @@ var _weapon_glow: Node3D = null
 var _outfit_glow: Node3D = null
 var _camera: Camera3D = null
 var _hint_label: Label = null
+var _set_badge_label: Label = null
 
 var _loaded_gender: String = ""
+var _loaded_model_path: String = ""
 var _loaded_weapon_name: String = ""
 var _yaw_deg: float = 12.0
 var _dragging: bool = false
@@ -166,6 +168,21 @@ func _setup_overlay_hint() -> void:
 	_hint_label.add_theme_constant_override("outline_size", 3)
 	add_child(_hint_label)
 
+	_set_badge_label = Label.new()
+	_set_badge_label.name = "ArmorSetBadgeLabel"
+	_set_badge_label.text = ""
+	_set_badge_label.visible = false
+	_set_badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_set_badge_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_set_badge_label.offset_top = 4.0
+	_set_badge_label.offset_bottom = 24.0
+	_set_badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_set_badge_label.add_theme_font_size_override("font_size", 10)
+	_set_badge_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42, 0.96))
+	_set_badge_label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.95))
+	_set_badge_label.add_theme_constant_override("outline_size", 3)
+	add_child(_set_badge_label)
+
 func set_preview_active(active: bool) -> void:
 	if is_instance_valid(_sub_vp):
 		_sub_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
@@ -233,10 +250,12 @@ func _resolve_weapon_transform(player_class: String, gender: String) -> Dictiona
 		}
 	return {"pos": Vector3(0.105, -0.035, 0.08), "rot": Vector3(3.43, 130.7, -55.13), "scale": Vector3(1.12, 1.12, 1.12)}
 
-func _ensure_character_model(gender: String) -> void:
+func _ensure_character_model(gender: String, target_model_path: String = "") -> void:
 	if not is_instance_valid(_char_pivot):
 		return
-	if _loaded_gender == gender and is_instance_valid(_model_root):
+	var base_path := "res://assets_3d/nu.glb" if gender == "nu" else "res://assets_3d/nam.glb"
+	var model_path := target_model_path if (not target_model_path.is_empty() and ResourceLoader.exists(target_model_path)) else base_path
+	if _loaded_gender == gender and _loaded_model_path == model_path and is_instance_valid(_model_root):
 		return
 	if is_instance_valid(_model_root):
 		_model_root.queue_free()
@@ -244,8 +263,8 @@ func _ensure_character_model(gender: String) -> void:
 	_weapon_node = null
 	_loaded_weapon_name = ""
 	_loaded_gender = gender
+	_loaded_model_path = model_path
 
-	var model_path := "res://assets_3d/nu.glb" if gender == "nu" else "res://assets_3d/nam.glb"
 	if not ResourceLoader.exists(model_path):
 		return
 	var packed := load(model_path) as PackedScene
@@ -255,6 +274,7 @@ func _ensure_character_model(gender: String) -> void:
 	if not is_instance_valid(inst):
 		return
 	inst.name = "Model"
+	inst.set_meta("_active_model_path", model_path)
 	_char_pivot.add_child(inst)
 	_model_root = inst
 
@@ -325,10 +345,6 @@ func sync_from_player(player_node: Node) -> void:
 	if is_instance_valid(player_node) and player_node.has_method("_get_gender_tag"):
 		gender = str(player_node.call("_get_gender_tag"))
 
-	_ensure_character_model(gender)
-	if not is_instance_valid(_model_root):
-		return
-
 	var gear_map: Dictionary = {}
 	if is_instance_valid(player_node) and player_node.has_method("get_equipped_gear_map"):
 		gear_map = player_node.call("get_equipped_gear_map")
@@ -341,17 +357,42 @@ func sync_from_player(player_node: Node) -> void:
 			"Giày": Global.equipped_giay,
 		}
 
+	var full_set: Dictionary = EquipmentVisual3D.resolve_full_set_state(gear_map, gender)
+	_ensure_character_model(gender, str(full_set.get("model_path", "")))
+	if not is_instance_valid(_model_root):
+		return
+
+	# Cập nhật huy hiệu tiến độ Hóa Thân Bộ Giáp (3/3 món cùng bộ)
+	if is_instance_valid(_set_badge_label):
+		var p_cnt: int = int(full_set.get("piece_count", 0))
+		var s_title: String = str(full_set.get("set_title", ""))
+		if bool(full_set.get("active", false)):
+			_set_badge_label.text = "✨ Hóa Thân: %s (3/3)" % s_title
+			_set_badge_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36, 0.98))
+			_set_badge_label.visible = true
+		elif bool(full_set.get("pending_model", false)):
+			_set_badge_label.text = "★ Đủ Bộ %s (3/3)" % s_title
+			_set_badge_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 0.95))
+			_set_badge_label.visible = true
+		elif p_cnt > 0:
+			_set_badge_label.text = "Bộ %s: %d/3 (Đủ 3 món → Hóa Thân)" % [s_title, p_cnt]
+			_set_badge_label.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.88))
+			_set_badge_label.visible = true
+		else:
+			_set_badge_label.visible = false
+
 	var phap_bao: Dictionary = gear_map.get("Pháp Bảo", {})
 	var y_phuc: Dictionary = gear_map.get("Y Phục", {})
 
 	_sync_weapon_mesh(cls_str, gender, phap_bao)
 
-	# 1. Màu nhuộm / Ngoại trang + Phi Phong Vai
+	# 1. Màu nhuộm / Ngoại trang + Phi Phong Vai (chỉ áp cho model gốc; model Hóa Thân giữ nguyên chất liệu PBR riêng)
 	var dye_idx: int = int(player_node.get("outfit_dye_index")) if (is_instance_valid(player_node) and player_node.get("outfit_dye_index") != null) else int(Global.outfit_dye_index)
 	if dye_idx < 0:
 		dye_idx = OutfitDye3D.get_class_default_dye(cls_str)
 	var model_path := "res://assets_3d/nu.glb" if gender == "nu" else "res://assets_3d/nam.glb"
-	OutfitDye3D.apply_outfit_dye(_model_root, model_path, dye_idx, _weapon_node)
+	if not bool(full_set.get("active", false)):
+		OutfitDye3D.apply_outfit_dye(_model_root, model_path, dye_idx, _weapon_node)
 
 	# 2. Đồng bộ cả 5 slot trang bị hiển thị 3D + phối màu biến thể!
 	EquipmentVisual3D.sync_all_equipment(_model_root, gender, gear_map, _weapon_node)

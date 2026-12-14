@@ -5,6 +5,29 @@ const PATH_THANH_VAN_KIEM: String = "res://assets_3d/thanh_van_kiem.glb"
 const PATH_THAN_CON: String = "res://assets_3d/than_con.glb"
 const PATH_THAN_BUA: String = "res://assets_3d/than_bua.glb"
 static var _vfx_weapon_cache: Dictionary = {}
+static var _vfx_prop_mesh_cache: Dictionary = {}
+
+static func _load_vfx_prop_mesh(prop_name: String) -> Mesh:
+	if _vfx_prop_mesh_cache.has(prop_name):
+		return _vfx_prop_mesh_cache[prop_name] as Mesh
+	var path: String = "res://assets_3d/vfx_props/%s.glb" % prop_name
+	if not ResourceLoader.exists(path):
+		return null
+	var ps := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE) as PackedScene
+	if not ps:
+		return null
+	var inst := ps.instantiate()
+	var found_mesh: Mesh = null
+	if inst:
+		for ch in inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := ch as MeshInstance3D
+			if mi and mi.mesh != null:
+				found_mesh = mi.mesh
+				break
+		inst.free()
+	if found_mesh != null:
+		_vfx_prop_mesh_cache[prop_name] = found_mesh
+	return found_mesh
 
 static func _get_vfx_weapon_scene(path: String) -> PackedScene:
 	if _vfx_weapon_cache.has(path):
@@ -41,8 +64,11 @@ static var _shader_realistic_fire: Shader = null
 static var _shader_realistic_slash: Shader = null
 static var _shader_realistic_ice: Shader = null
 static var _shader_golden_bell: Shader = null
+static var _shader_hit_impact: Shader = null
 
 static var _noise_tex: ImageTexture = null
+static var _tex_rune_formation: Texture2D = null
+static var _tex_impact_flare: Texture2D = null
 static var _mesh_curved_slash: ArrayMesh = null
 static var _mesh_temple_bell: ArrayMesh = null
 static var _mesh_rock_chunk: ArrayMesh = null
@@ -50,11 +76,23 @@ static var _mesh_rock_chunk: ArrayMesh = null
 # === NÂNG CẤP HIỆU NĂNG & CẢM GIÁC ĐÁNH (Theo chuẩn tối ưu Godot 4 Mobile & Chống tụt FPS khi đông người) ===
 static var vfx_quality_level: int = 2 # 0 = Thấp (Mobile yếu), 1 = Trung bình, 2 = Cao
 static var other_player_vfx_mode: int = 1 # 0 = Ẩn VFX người khác, 1 = Rút gọn khi đông, 2 = Đầy đủ
+static var _platform_defaults_applied: bool = false
 static var _active_vfx_count: int = 0
 static var _active_light_count: int = 0
 const MAX_ACTIVE_LIGHTS: int = 3
 const CROWDED_VFX_THRESHOLD: int = 12
 const HARD_VFX_CAP: int = 28
+
+static func _is_mobile_perf() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
+static func ensure_platform_defaults() -> void:
+	if _platform_defaults_applied:
+		return
+	_platform_defaults_applied = true
+	if _is_mobile_perf():
+		vfx_quality_level = 0
+		other_player_vfx_mode = 1
 static var _shaders_prewarmed: bool = false
 static var _hitstop_active: bool = false
 static var _last_hitstop_ms: int = 0
@@ -406,7 +444,8 @@ static func _get_rock_chunk_mesh() -> ArrayMesh:
 	return _mesh_rock_chunk
 
 static func is_crowded_vfx() -> bool:
-	return _active_vfx_count >= CROWDED_VFX_THRESHOLD
+	var th: int = 6 if _is_mobile_perf() else CROWDED_VFX_THRESHOLD
+	return _active_vfx_count >= th
 
 static func _track_vfx_node(node: Node) -> void:
 	if not is_instance_valid(node):
@@ -434,9 +473,12 @@ static func _try_acquire_vfx_light(parent: Node3D, col: Color, energy: float, om
 	return light
 
 static func should_spawn_remote_vfx(is_ultimate: bool = false) -> bool:
-	if other_player_vfx_mode <= 0 or _active_vfx_count >= HARD_VFX_CAP:
+	ensure_platform_defaults()
+	var hard_cap: int = 14 if _is_mobile_perf() else HARD_VFX_CAP
+	var crowd_th: int = 6 if _is_mobile_perf() else CROWDED_VFX_THRESHOLD
+	if other_player_vfx_mode <= 0 or _active_vfx_count >= hard_cap:
 		return false
-	if other_player_vfx_mode == 1 and is_crowded_vfx():
+	if other_player_vfx_mode == 1 and _active_vfx_count >= crowd_th:
 		return is_ultimate
 	return true
 
@@ -463,6 +505,7 @@ static func get_lod_particle_count(base_amount: int, tree_root: Node = null, pos
 
 ## Làm ấm (prewarm) toàn bộ 13 Spatial Shader 1 lần lúc vào màn -> chống khựng FPS khi tung chiêu đầu tiên!
 static func prewarm_shaders(tree_root: Node) -> void:
+	ensure_platform_defaults()
 	if _shaders_prewarmed or tree_root == null or not tree_root.is_inside_tree():
 		return
 	_shaders_prewarmed = true
@@ -477,9 +520,10 @@ static func prewarm_shaders(tree_root: Node) -> void:
 		_shader_plasma_beam, _shader_fissure_wave, _shader_telegraph, _shader_demonic_cloud,
 		_shader_hex_shield, _shader_realistic_smoke, _shader_ground_scorch,
 		_shader_realistic_fire, _shader_realistic_slash, _shader_realistic_ice,
-		_shader_golden_bell
+		_shader_golden_bell, _shader_hit_impact
 	]
 	var n_tex := _ensure_noise_texture()
+	_ensure_vfx_textures()
 	var q := _get_shared_unit_quad()
 	for sh in all_shaders:
 		if sh == null:
@@ -490,6 +534,12 @@ static func prewarm_shaders(tree_root: Node) -> void:
 		var sm := ShaderMaterial.new()
 		sm.shader = sh
 		sm.set_shader_parameter("noise_tex", n_tex)
+		if _tex_rune_formation != null:
+			sm.set_shader_parameter("rune_tex", _tex_rune_formation)
+			sm.set_shader_parameter("has_rune_tex", true)
+		if _tex_impact_flare != null:
+			sm.set_shader_parameter("impact_tex", _tex_impact_flare)
+			sm.set_shader_parameter("has_impact_tex", true)
 		mi.material_override = sm
 		holder.add_child(mi)
 	# Làm ấm trước cả 2 SystemFont chiến đấu + bộ ký tự tiếng Việt / icon để lần giết quái đầu KHÔNG bị đứng hình nạp font Windows!
@@ -570,7 +620,14 @@ static func _get_palette(base_col: Color) -> Dictionary:
 	var edge := Color.from_hsv(fmod(base_col.h + 0.085, 1.0), clampf(base_col.s * 1.15, 0.45, 1.0), clampf(base_col.v * 0.72, 0.25, 1.0), base_col.a)
 	return {"core": core, "mid": base_col, "edge": edge}
 
+static func _ensure_vfx_textures() -> void:
+	if _tex_rune_formation == null and ResourceLoader.exists("res://Assets/vfx/rune_formation_1024.png"):
+		_tex_rune_formation = load("res://Assets/vfx/rune_formation_1024.png") as Texture2D
+	if _tex_impact_flare == null and ResourceLoader.exists("res://Assets/vfx/impact_flare_512.png"):
+		_tex_impact_flare = load("res://Assets/vfx/impact_flare_512.png") as Texture2D
+
 static func _ensure_shaders() -> void:
+	_ensure_vfx_textures()
 	if _shader_energy == null:
 		_shader_energy = Shader.new()
 		_shader_energy.code = """
@@ -596,29 +653,54 @@ void fragment() {
 		_shader_rune = Shader.new()
 		_shader_rune.code = """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+uniform sampler2D rune_tex : filter_linear_mipmap, repeat_disable;
+uniform bool has_rune_tex = false;
 uniform vec4 core_color : source_color = vec4(1.0, 0.98, 0.9, 1.0);
 uniform vec4 mid_color : source_color = vec4(0.25, 0.9, 0.85, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.15, 0.35, 0.95, 1.0);
 uniform float intensity = 1.85;
 uniform float alpha_mult = 1.0;
+uniform float spin_speed = 0.38;
+
+vec2 rot2d(vec2 uv, float ang) {
+	vec2 c = uv - vec2(0.5);
+	float s = sin(ang);
+	float co = cos(ang);
+	return vec2(c.x * co - c.y * s, c.x * s + c.y * co) + vec2(0.5);
+}
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float ring1 = smoothstep(0.035, 0.0, abs(r - 0.92));
-	float ring2 = smoothstep(0.028, 0.0, abs(r - 0.72));
-	float ring3 = smoothstep(0.025, 0.0, abs(r - 0.38));
-	float octagram = smoothstep(0.035, 0.0, abs(r - (0.56 + 0.16 * cos(a * 8.0 + TIME * 1.6))));
-	float ticks = step(0.45, sin(a * 16.0 - TIME * 2.2)) * smoothstep(0.08, 0.0, abs(r - 0.82));
-	float glow_bg = smoothstep(0.98, 0.15, r) * 0.24;
-	float pattern = clamp(ring1 + ring2 * 0.85 + ring3 * 0.8 + octagram * 0.9 + ticks * 0.75 + glow_bg, 0.0, 1.0);
-	float mask = smoothstep(1.0, 0.93, r);
-	vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.95, 0.35, r));
-	col = mix(col, core_color.rgb, clamp(ring1 + octagram * 0.65 + ring3 * 0.5, 0.0, 1.0));
-	ALBEDO = col * intensity;
-	ALPHA = pattern * mask * alpha_mult;
+	float mask = smoothstep(1.0, 0.95, r);
+	if (has_rune_tex) {
+		// 2 lớp Cổ Ngữ Bát Quái (R) & Bát Giác Liên Hoa Thái Cực (G) xoay ngược chiều mượt mà trong 1 draw call!
+		vec2 uv_outer = rot2d(UV, TIME * spin_speed);
+		vec2 uv_inner = rot2d(UV, -TIME * spin_speed * 1.38);
+		float outer_seal = texture(rune_tex, uv_outer).r;
+		float inner_star = texture(rune_tex, uv_inner).g;
+		float qi_glow = texture(rune_tex, uv_outer).b;
+		float qi_wave = 0.72 + 0.28 * sin(r * 16.0 - TIME * 4.2);
+		float crisp = clamp(outer_seal * 1.15 + inner_star * 1.10, 0.0, 1.0);
+		float halo = qi_glow * qi_wave * 0.62;
+		float pat = clamp(crisp + halo, 0.0, 1.0);
+		vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.96, 0.28, r));
+		col = mix(col, core_color.rgb, clamp(pow(crisp, 1.35) * 0.82 + smoothstep(0.20, 0.0, r) * 0.35, 0.0, 1.0));
+		ALBEDO = col * intensity * (0.86 + 0.14 * qi_wave);
+		ALPHA = clamp(pat * mask * alpha_mult, 0.0, 0.96);
+	} else {
+		float a = atan(p.y, p.x);
+		float ring1 = smoothstep(0.032, 0.0, abs(r - 0.92));
+		float ring2 = smoothstep(0.024, 0.0, abs(r - 0.72));
+		float ring3 = smoothstep(0.022, 0.0, abs(r - 0.38));
+		float octagram = smoothstep(0.03, 0.0, abs(r - (0.56 + 0.14 * cos(a * 8.0 + TIME * 1.6))));
+		float pattern = clamp(ring1 + ring2 * 0.85 + ring3 * 0.8 + octagram * 0.9, 0.0, 1.0);
+		vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.95, 0.35, r));
+		col = mix(col, core_color.rgb, clamp(ring1 + octagram * 0.65, 0.0, 1.0));
+		ALBEDO = col * intensity;
+		ALPHA = pattern * mask * alpha_mult;
+	}
 }
 """
 	if _shader_crescent == null:
@@ -649,7 +731,9 @@ void fragment() {
 		_shader_shockwave = Shader.new()
 		_shader_shockwave.code = """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+uniform sampler2D impact_tex : filter_linear_mipmap, repeat_disable;
+uniform bool has_impact_tex = false;
 uniform vec4 core_color : source_color = vec4(1.0, 0.98, 0.9, 1.0);
 uniform vec4 mid_color : source_color = vec4(1.0, 0.55, 0.15, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.85, 0.15, 0.25, 1.0);
@@ -659,15 +743,28 @@ uniform float alpha_mult = 1.0;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	float wobble = 0.035 * sin(a * 10.0 + TIME * 9.0);
-	float ring = smoothstep(0.18, 0.0, abs(r - (0.76 + wobble)));
-	float inner = smoothstep(0.10, 0.0, abs(r - (0.50 - wobble)));
-	float mask = smoothstep(1.0, 0.88, r);
-	vec3 col = mix(edge_color.rgb, mid_color.rgb, ring);
-	col = mix(col, core_color.rgb, clamp(ring * 0.65 + inner * 0.5, 0.0, 1.0));
-	ALBEDO = col * intensity;
-	ALPHA = clamp((ring + inner * 0.55) * mask * alpha_mult, 0.0, 1.0);
+	float mask = smoothstep(1.0, 0.90, r);
+	if (has_impact_tex) {
+		float ca = cos(TIME * 2.4);
+		float sa = sin(TIME * 2.4);
+		vec2 c = UV - vec2(0.5);
+		vec2 ruv = vec2(c.x * ca - c.y * sa, c.x * sa + c.y * ca) + vec2(0.5);
+		float splash = texture(impact_tex, ruv).g;
+		float hot = pow(splash, 1.8);
+		vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.08, 0.65, splash));
+		col = mix(col, core_color.rgb, clamp(hot * 1.15, 0.0, 1.0));
+		ALBEDO = col * intensity;
+		ALPHA = clamp(splash * mask * alpha_mult, 0.0, 1.0);
+	} else {
+		float a = atan(p.y, p.x);
+		float wobble = 0.035 * sin(a * 10.0 + TIME * 9.0);
+		float ring = smoothstep(0.18, 0.0, abs(r - (0.76 + wobble)));
+		float inner = smoothstep(0.10, 0.0, abs(r - (0.50 - wobble)));
+		vec3 col = mix(edge_color.rgb, mid_color.rgb, ring);
+		col = mix(col, core_color.rgb, clamp(ring * 0.65 + inner * 0.5, 0.0, 1.0));
+		ALBEDO = col * intensity;
+		ALPHA = clamp((ring + inner * 0.55) * mask * alpha_mult, 0.0, 1.0);
+	}
 }
 """
 	if _shader_aura_dome == null:
@@ -805,7 +902,9 @@ void fragment() {
 		_shader_fissure_wave = Shader.new()
 		_shader_fissure_wave.code = """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+uniform sampler2D impact_tex : filter_linear_mipmap, repeat_disable;
+uniform bool has_impact_tex = false;
 uniform vec4 core_color : source_color = vec4(1.0, 0.96, 0.78, 1.0);
 uniform vec4 mid_color : source_color = vec4(1.0, 0.48, 0.12, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.75, 0.16, 0.06, 1.0);
@@ -815,19 +914,28 @@ uniform float alpha_mult = 1.0;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
-	float a = atan(p.y, p.x);
-	// Vết nứt địa chấn phân nhánh tự nhiên + vòng xung kích đất đá
-	float crack_ang = abs(sin(a * 7.0 + sin(r * 14.0 - TIME * 4.0) * 1.4));
-	float cracks = smoothstep(0.92, 1.0, crack_ang) * smoothstep(0.96, 0.08, r);
-	float sub_crack = smoothstep(0.95, 1.0, abs(cos(a * 13.0 - r * 9.0))) * smoothstep(0.85, 0.15, r) * 0.65;
-	float shock = smoothstep(0.14, 0.0, abs(r - (0.82 + 0.03 * sin(a * 9.0)))) * 0.85;
-	float center_heat = exp(-r * r * 6.5) * 0.75;
 	float mask = smoothstep(1.0, 0.92, r);
-	float pat = clamp(cracks + sub_crack + shock + center_heat, 0.0, 1.0);
-	vec3 col = mix(edge_color.rgb, mid_color.rgb, pat);
-	col = mix(col, core_color.rgb, clamp(cracks * 0.85 + center_heat, 0.0, 1.0));
-	ALBEDO = col * intensity;
-	ALPHA = pat * mask * alpha_mult;
+	if (has_impact_tex) {
+		float cracks = texture(impact_tex, UV).b;
+		float shock = texture(impact_tex, UV).g * 0.55;
+		float pulse = 0.82 + 0.18 * sin(r * 12.0 - TIME * 7.5);
+		float pat = clamp(cracks * 1.18 + shock, 0.0, 1.0);
+		vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.10, 0.65, pat));
+		col = mix(col, core_color.rgb, clamp(pow(cracks, 1.45) * 1.15, 0.0, 1.0));
+		ALBEDO = col * intensity * pulse;
+		ALPHA = clamp(pat * mask * alpha_mult, 0.0, 1.0);
+	} else {
+		float a = atan(p.y, p.x);
+		float crack_ang = abs(sin(a * 7.0 + sin(r * 14.0 - TIME * 4.0) * 1.4));
+		float cracks = smoothstep(0.92, 1.0, crack_ang) * smoothstep(0.96, 0.08, r);
+		float shock = smoothstep(0.14, 0.0, abs(r - 0.82)) * 0.85;
+		float center_heat = exp(-r * r * 6.5) * 0.75;
+		float pat = clamp(cracks + shock + center_heat, 0.0, 1.0);
+		vec3 col = mix(edge_color.rgb, mid_color.rgb, pat);
+		col = mix(col, core_color.rgb, clamp(cracks * 0.85 + center_heat, 0.0, 1.0));
+		ALBEDO = col * intensity;
+		ALPHA = pat * mask * alpha_mult;
+	}
 }
 """
 	if _shader_telegraph == null:
@@ -925,8 +1033,10 @@ void fragment() {
 		_shader_ground_scorch = Shader.new()
 		_shader_ground_scorch.code = """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_mix, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled;
 uniform sampler2D noise_tex : repeat_enable, filter_linear;
+uniform sampler2D impact_tex : filter_linear_mipmap, repeat_disable;
+uniform bool has_impact_tex = false;
 uniform vec4 glow_color : source_color = vec4(1.0, 0.42, 0.08, 1.0);
 uniform vec4 char_color : source_color = vec4(0.05, 0.04, 0.04, 0.88);
 uniform float heat = 1.0;
@@ -938,13 +1048,13 @@ void fragment() {
 	float fbm = texture(noise_tex, UV * 1.6).r;
 	float voronoi = texture(noise_tex, UV * 2.2).g;
 	float char_mask = smoothstep(0.96, 0.18, r + (fbm - 0.5) * 0.34);
-	float cracks = smoothstep(0.32, 0.06, voronoi) * smoothstep(0.92, 0.10, r);
+	float cracks = has_impact_tex ? texture(impact_tex, UV).b : (smoothstep(0.32, 0.06, voronoi) * smoothstep(0.92, 0.10, r));
 	float center_ember = exp(-r * r * 5.0) * (0.55 + 0.45 * fbm);
-	float ember = clamp(cracks * 1.15 + center_ember * 0.85, 0.0, 1.0) * heat;
-	vec3 col = mix(char_color.rgb, glow_color.rgb * 2.6, clamp(ember, 0.0, 1.0));
-	col = mix(col, vec3(1.0, 0.95, 0.72) * 3.0, clamp(pow(ember, 2.2), 0.0, 1.0));
+	float ember = clamp(cracks * 1.25 + center_ember * 0.75, 0.0, 1.0) * heat;
+	vec3 col = mix(char_color.rgb, glow_color.rgb * 2.8, clamp(ember, 0.0, 1.0));
+	col = mix(col, vec3(1.0, 0.96, 0.78) * 3.2, clamp(pow(ember, 2.0), 0.0, 1.0));
 	ALBEDO = col;
-	ALPHA = clamp((char_mask * char_color.a + ember * 0.55) * alpha_mult, 0.0, 0.95);
+	ALPHA = clamp((char_mask * char_color.a + ember * 0.65) * alpha_mult, 0.0, 0.96);
 }
 """
 	if _shader_realistic_fire == null:
@@ -976,25 +1086,62 @@ void fragment() {
 		_shader_realistic_slash = Shader.new()
 		_shader_realistic_slash.code = """
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
 uniform sampler2D noise_tex : repeat_enable, filter_linear;
-uniform vec4 core_color : source_color = vec4(1.0, 0.99, 0.92, 1.0);
+uniform vec4 core_color : source_color = vec4(1.0, 0.99, 0.94, 1.0);
 uniform vec4 mid_color : source_color = vec4(1.0, 0.82, 0.22, 1.0);
 uniform vec4 edge_color : source_color = vec4(0.95, 0.38, 0.08, 1.0);
-uniform float intensity = 2.6;
+uniform float intensity = 2.75;
 uniform float alpha_mult = 1.0;
 
 void fragment() {
-	float arc_fade = sin(clamp(UV.x, 0.0, 1.0) * 3.14159);
+	float arc_fade = pow(sin(clamp(UV.x, 0.0, 1.0) * 3.14159), 0.72);
 	float blade_v = clamp(UV.y, 0.0, 1.0);
-	float n = texture(noise_tex, vec2(UV.x * 2.4 - TIME * 2.6, UV.y * 1.5)).b;
-	float streak = texture(noise_tex, vec2(UV.x * 3.8 - TIME * 4.2, UV.y * 2.2)).r;
-	float hot_edge = smoothstep(0.68, 0.94, blade_v) * smoothstep(1.0, 0.93, blade_v);
-	float body = smoothstep(0.05, 0.85, blade_v) * (0.45 + 0.75 * n) * (0.55 + 0.65 * streak);
-	vec3 col = mix(edge_color.rgb, mid_color.rgb, clamp(body * 1.2, 0.0, 1.0));
-	col = mix(col, core_color.rgb, clamp(hot_edge * 1.5 + pow(body, 2.5) * 0.4, 0.0, 1.0));
+	float n = texture(noise_tex, vec2(UV.x * 2.6 - TIME * 3.2, UV.y * 1.6)).b;
+	float streak = texture(noise_tex, vec2(UV.x * 4.4 - TIME * 5.2, UV.y * 2.4)).r;
+	// Mép lưỡi kiếm trắng rực sắc bén + dải khí xé rách như bút mực Tiên Hiệp
+	float razor_edge = smoothstep(0.76, 0.93, blade_v) * smoothstep(1.0, 0.955, blade_v);
+	float tail_erode = smoothstep(0.06, 0.78, blade_v - (1.0 - n) * 0.26);
+	float rib = smoothstep(0.32, 0.88, streak) * smoothstep(0.18, 0.88, blade_v);
+	float body = clamp(tail_erode * (0.48 + 0.72 * streak) + rib * 0.35, 0.0, 1.0);
+	vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.12, 0.72, body));
+	col = mix(col, core_color.rgb, clamp(razor_edge * 1.65 + pow(body, 2.4) * 0.55, 0.0, 1.0));
 	ALBEDO = col * intensity;
-	ALPHA = clamp((body + hot_edge * 0.95) * arc_fade * alpha_mult, 0.0, 1.0);
+	ALPHA = clamp((body * 0.88 + razor_edge * 1.15) * arc_fade * alpha_mult, 0.0, 1.0);
+}
+"""
+	if _shader_hit_impact == null:
+		_shader_hit_impact = Shader.new()
+		_shader_hit_impact.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+uniform sampler2D impact_tex : filter_linear_mipmap, repeat_disable;
+uniform vec4 core_color : source_color = vec4(1.0, 1.0, 0.96, 1.0);
+uniform vec4 mid_color : source_color = vec4(1.0, 0.80, 0.22, 1.0);
+uniform vec4 edge_color : source_color = vec4(0.95, 0.32, 0.08, 1.0);
+uniform float intensity = 2.8;
+uniform float alpha_mult = 1.0;
+uniform bool is_crit_mode = false;
+
+void vertex() {
+	if (is_crit_mode) {
+		MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+		MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(
+			vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
+			vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+			vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
+			vec4(0.0, 0.0, 0.0, 1.0)
+		);
+	}
+}
+
+void fragment() {
+	vec3 smp = texture(impact_tex, UV).rgb;
+	float val = is_crit_mode ? clamp(smp.r * 1.25 + smp.g * 0.32, 0.0, 1.0) : smp.g;
+	vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.08, 0.58, val));
+	col = mix(col, core_color.rgb, clamp(pow(val, 1.65) * 1.25, 0.0, 1.0));
+	ALBEDO = col * intensity;
+	ALPHA = clamp(val * alpha_mult, 0.0, 1.0);
 }
 """
 	if _shader_realistic_ice == null:
@@ -1452,9 +1599,9 @@ static func apply_weapon_enhance_glow(weapon: Node3D, color: Color, tier: int, e
 	weapon.add_child(fx)
 	var center: Vector3 = combined.get_center() if has_aabb else Vector3(0.0, 0.35, 0.0)
 
-	# Ánh sáng nhẹ gọn ôm quanh vũ khí, không gây chói lóa / che nhân vật
+	# Ánh sáng nhẹ gọn ôm quanh vũ khí, không gây chói lóa / che nhân vật (tắt OmniLight trên Mobile/Thấp để giữ FPS!)
 	var l_mult: float = VFXTuningConfig.get_float("weapon_light_mult")
-	if l_mult > 0.02:
+	if l_mult > 0.02 and vfx_quality_level > 0:
 		var light := OmniLight3D.new()
 		light.light_color = color
 		var base_e: float = clampf((0.20 + float(t_clamped) * 0.13 + energy * 0.05) * l_mult, 0.05, 2.2)
@@ -1577,6 +1724,9 @@ static func create_rune_disk(radius: float, color: Color, intensity: float = 1.8
 	mi.rotation_degrees.x = -90.0
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader_rune
+	if _tex_rune_formation != null:
+		mat.set_shader_parameter("rune_tex", _tex_rune_formation)
+		mat.set_shader_parameter("has_rune_tex", true)
 	mat.set_shader_parameter("core_color", pal["core"])
 	mat.set_shader_parameter("mid_color", pal["mid"])
 	mat.set_shader_parameter("edge_color", pal["edge"])
@@ -1584,6 +1734,95 @@ static func create_rune_disk(radius: float, color: Color, intensity: float = 1.8
 	mat.set_shader_parameter("alpha_mult", 1.0)
 	mi.material_override = mat
 	return mi
+
+## Phản hồi va chạm & bạo kích siêu nhẹ cho Mobile (1-2 quad unshaded + âm thanh va chạm 2 nhịp!)
+static func spawn_hit_impact(tree_root: Node, pos: Vector3, is_crit: bool = false, attacker_class: String = "", color_override: Color = Color(0, 0, 0, 0)) -> void:
+	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
+		return
+	_ensure_shaders()
+	var col: Color = color_override
+	var impact_sfx: String = "sfx_hit_sword"
+	match attacker_class:
+		"Pháp Tu":
+			if col.a <= 0.01: col = Color(0.55, 0.78, 1.0)
+			impact_sfx = "sfx_hit_lightning"
+		"Thể Tu":
+			if col.a <= 0.01: col = Color(1.0, 0.68, 0.20)
+			impact_sfx = "sfx_hit_blunt"
+		"Luyện Đan", "Đan Tu":
+			if col.a <= 0.01: col = Color(1.0, 0.45, 0.14)
+			impact_sfx = "sfx_hit_fire"
+		"Luyện Khí", "Khí Tu":
+			if col.a <= 0.01: col = Color(1.0, 0.80, 0.25)
+			impact_sfx = "sfx_hit_blunt"
+		"Trận Pháp", "Trận Tu":
+			if col.a <= 0.01: col = Color(0.22, 0.96, 0.82)
+			impact_sfx = "sfx_hit_rune"
+		_:
+			if col.a <= 0.01: col = Color(1.0, 0.90, 0.38)
+			impact_sfx = "sfx_hit_sword"
+	if is_crit:
+		col = col.lerp(Color(1.0, 0.88, 0.28), 0.55)
+		GameSFX.play("sfx_hit_crit", -2.5, 0.06)
+		if not is_crowded_vfx():
+			trigger_hitstop(tree_root, 0.028, 0.30)
+			_shake_camera(tree_root, 0.14, 0.12)
+	else:
+		GameSFX.play(impact_sfx, -5.0, 0.10)
+
+	if _tex_impact_flare == null:
+		return
+	var pal := _get_palette(col)
+	var holder := Node3D.new()
+	_track_vfx_node(holder)
+	tree_root.add_child(holder)
+	holder.global_position = pos
+
+	var q := _get_shared_unit_quad()
+	var splash := MeshInstance3D.new()
+	splash.mesh = q
+	splash.rotation_degrees = Vector3(randf_range(-42.0, 42.0), randf_range(0.0, 360.0), randf_range(-35.0, 35.0))
+	var smat := ShaderMaterial.new()
+	smat.shader = _shader_hit_impact
+	smat.set_shader_parameter("impact_tex", _tex_impact_flare)
+	smat.set_shader_parameter("core_color", pal["core"])
+	smat.set_shader_parameter("mid_color", pal["mid"])
+	smat.set_shader_parameter("edge_color", pal["edge"])
+	smat.set_shader_parameter("intensity", 2.65 if is_crit else 2.05)
+	smat.set_shader_parameter("alpha_mult", 0.95)
+	smat.set_shader_parameter("is_crit_mode", false)
+	splash.material_override = smat
+	var s0: float = 0.45 if is_crit else 0.35
+	var s1: float = 2.05 if is_crit else 1.28
+	splash.scale = Vector3.ONE * s0
+	holder.add_child(splash)
+
+	var dur: float = 0.24 if is_crit else 0.18
+	var tw := holder.create_tween().set_parallel(true)
+	tw.tween_property(splash, "scale", Vector3.ONE * s1, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(a: float): smat.set_shader_parameter("alpha_mult", a), 0.95, 0.0, dur)
+
+	if is_crit:
+		# Tia chớp chữ thập Bạo Kích sắc bén (1 quad billboard -> 0.02ms GPU trên Mobile!)
+		var flare := MeshInstance3D.new()
+		flare.mesh = q
+		var fmat := ShaderMaterial.new()
+		fmat.shader = _shader_hit_impact
+		fmat.set_shader_parameter("impact_tex", _tex_impact_flare)
+		fmat.set_shader_parameter("core_color", Color(1.0, 1.0, 0.96, 1.0))
+		fmat.set_shader_parameter("mid_color", col)
+		fmat.set_shader_parameter("edge_color", pal["edge"])
+		fmat.set_shader_parameter("intensity", 3.25)
+		fmat.set_shader_parameter("alpha_mult", 1.0)
+		fmat.set_shader_parameter("is_crit_mode", true)
+		flare.material_override = fmat
+		flare.scale = Vector3.ONE * 0.42
+		holder.add_child(flare)
+		tw.tween_property(flare, "scale", Vector3.ONE * 2.45, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		tw.tween_method(func(a: float): fmat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.26)
+		if not is_crowded_vfx():
+			spawn_burst_particles(tree_root, pos, col, 10, 6.2, 0.10)
+	tw.chain().tween_callback(holder.queue_free)
 
 static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, count: int = 28, speed: float = 6.0, part_scale: float = 0.14) -> void:
 	if not parent or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
@@ -1665,6 +1904,9 @@ static func spawn_explosion(tree_root: Node, pos: Vector3, color: Color, radius:
 	ring.position.y = 0.09
 	var r_mat := ShaderMaterial.new()
 	r_mat.shader = _shader_shockwave
+	if _tex_impact_flare != null:
+		r_mat.set_shader_parameter("impact_tex", _tex_impact_flare)
+		r_mat.set_shader_parameter("has_impact_tex", true)
 	r_mat.set_shader_parameter("core_color", pal["core"])
 	r_mat.set_shader_parameter("mid_color", pal["mid"])
 	r_mat.set_shader_parameter("edge_color", pal["edge"])
@@ -2052,6 +2294,9 @@ static func spawn_ground_scorch(tree_root: Node, pos: Vector3, radius: float, gl
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader_ground_scorch
 	mat.set_shader_parameter("noise_tex", _ensure_noise_texture())
+	if _tex_impact_flare != null:
+		mat.set_shader_parameter("impact_tex", _tex_impact_flare)
+		mat.set_shader_parameter("has_impact_tex", true)
 	mat.set_shader_parameter("glow_color", glow_col)
 	mat.set_shader_parameter("char_color", Color(0.05, 0.04, 0.04, 0.86))
 	mat.set_shader_parameter("heat", 1.0)
@@ -2802,7 +3047,6 @@ static func spawn_frost_burst(tree_root: Node, target_pos: Vector3, damage: int 
 	var n_tex := _ensure_noise_texture()
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 3.0 + float(lv) * 0.4
-	var spike_count: int = 8 + lv * 4
 	var slow_dur: float = 3.0 + float(lv) * 0.6
 	var frost_col: Color = get_evolved_color(Color(0.28, 0.88, 1.0), lv)
 
@@ -2826,19 +3070,29 @@ static func spawn_frost_burst(tree_root: Node, target_pos: Vector3, damage: int 
 
 	var spikes_holder := Node3D.new()
 	frost_root.add_child(spikes_holder)
-	for i in range(spike_count):
-		var ang := (float(i) / float(spike_count)) * TAU + randf_range(-0.15, 0.15)
-		var dist := randf_range(0.85, eff_radius * 0.88)
+	var ice_mesh := _load_vfx_prop_mesh("vfx_ice_crystal")
+	var cluster_count: int = (5 + lv * 2) if vfx_quality_level == 0 else (6 + lv * 2)
+	for i in range(cluster_count):
+		var ang := (float(i) / float(cluster_count)) * TAU + randf_range(-0.18, 0.18)
+		var dist := randf_range(0.65, eff_radius * 0.84)
 		var sp := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		var h := randf_range(1.4, 2.4 + float(lv) * 0.35)
-		var w := randf_range(0.32, 0.52)
-		pm.size = Vector3(w, h, w)
-		sp.mesh = pm
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if ice_mesh != null:
+			sp.mesh = ice_mesh
+			var sc_h := randf_range(0.75, 1.32 + float(lv) * 0.16)
+			var sc_w := randf_range(0.78, 1.18)
+			sp.scale = Vector3(sc_w, sc_h, sc_w)
+			sp.position = Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
+		else:
+			var pm := PrismMesh.new()
+			var h := randf_range(1.4, 2.4 + float(lv) * 0.35)
+			var w := randf_range(0.32, 0.52)
+			pm.size = Vector3(w, h, w)
+			sp.mesh = pm
+			sp.position = Vector3(cos(ang) * dist, h * 0.38, sin(ang) * dist)
 		sp.material_override = spike_mat
-		sp.position = Vector3(cos(ang) * dist, h * 0.38, sin(ang) * dist)
-		sp.rotation.y = -ang + PI * 0.5
-		sp.rotation.x = randf_range(0.18, 0.45)
+		sp.rotation.y = -ang + randf_range(-0.6, 0.6)
+		sp.rotation.x = randf_range(0.08, 0.24)
 		spikes_holder.add_child(sp)
 
 	spikes_holder.scale = Vector3(1.0, 0.05, 1.0)
@@ -2848,7 +3102,7 @@ static func spawn_frost_burst(tree_root: Node, target_pos: Vector3, damage: int 
 		frost_root.create_tween().tween_property(ice_flash, "light_energy", 0.0, 0.65)
 	spawn_debris_chunks(tree_root, target_pos, 10 + lv * 2, Color(0.75, 0.95, 1.0, 0.92), 7.5, true)
 	spawn_dust_ring(tree_root, target_pos, eff_radius, Color(0.68, 0.90, 0.98, 0.68), 7)
-	_play_sfx(tree_root, "sfx_ice_shatter", -3.0)
+	_play_sfx(tree_root, "sfx_bang_suong", -3.0)
 
 	for m in _get_combat_targets(tree_root):
 		if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(target_pos) <= eff_radius:
@@ -3062,6 +3316,9 @@ static func spawn_heavy_swing(tree_root: Node, origin: Vector3, _forward: Vector
 
 	var wave_mat := ShaderMaterial.new()
 	wave_mat.shader = _shader_shockwave
+	if _tex_impact_flare != null:
+		wave_mat.set_shader_parameter("impact_tex", _tex_impact_flare)
+		wave_mat.set_shader_parameter("has_impact_tex", true)
 	wave_mat.set_shader_parameter("core_color", pal["core"])
 	wave_mat.set_shader_parameter("mid_color", pal["mid"])
 	wave_mat.set_shader_parameter("edge_color", pal["edge"])
@@ -3175,32 +3432,19 @@ static func spawn_golden_body_buff(tree_root: Node, player_node: Node3D, damage:
 	var bell_holder := Node3D.new()
 	bell_aura.add_child(bell_holder)
 
-	# Chuông Chùa 3D đúc liền khối (Lathed SurfaceTool - mượt 100%, chạm khắc hoa văn cổ tự!)
+	# Chuông Kim Cang 3D điêu khắc 8 múi đài sen & quai rồng Bồ Lao (1 draw call siêu nhẹ!)
 	var bell_body := MeshInstance3D.new()
-	bell_body.mesh = _get_temple_bell_mesh()
+	bell_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sculpted_bell := _load_vfx_prop_mesh("vfx_golden_bell")
+	if sculpted_bell != null:
+		bell_body.mesh = sculpted_bell
+		bell_body.scale = Vector3(1.48, 1.38, 1.48)
+	else:
+		bell_body.mesh = _get_temple_bell_mesh()
 	bell_body.material_override = bell_mat
 	bell_holder.add_child(bell_body)
 
-	# Quai chuông trên đỉnh & Vành kim cang đáy chuông
-	var crown := MeshInstance3D.new()
-	var crown_m := TorusMesh.new()
-	crown_m.inner_radius = 0.14
-	crown_m.outer_radius = 0.26
-	crown.mesh = crown_m
-	crown.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	crown.position = Vector3(0.0, 2.48, 0.0)
-	crown.material_override = bell_mat
-	bell_holder.add_child(crown)
-
 	var rim_mat := create_glow_mat(Color(1.0, 0.88, 0.28), 2.1)
-	var bottom_rim := MeshInstance3D.new()
-	var rim_m := TorusMesh.new()
-	rim_m.inner_radius = 1.44
-	rim_m.outer_radius = 1.56
-	bottom_rim.mesh = rim_m
-	bottom_rim.position = Vector3(0.0, 0.08, 0.0)
-	bottom_rim.material_override = rim_mat
-	bell_holder.add_child(bottom_rim)
 
 	var rune_disk := create_rune_disk(eff_rad * 0.72, col, 1.65)
 	rune_disk.position = Vector3(0.0, 0.06, 0.0)
@@ -3438,32 +3682,36 @@ static func spawn_exploding_cauldron(tree_root: Node, target_pos: Vector3, damag
 	orb_pivot.position = Vector3(0, 6.2, 0)
 	root.add_child(orb_pivot)
 
-	var core := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.90 + float(lv) * 0.12
-	sph.height = sph.radius * 2.0
-	core.mesh = sph
-	core.material_override = create_glow_mat(col, 2.3)
-	orb_pivot.add_child(core)
+	# Đỉnh Đồng Luyện Đan 3 Chân chạm khắc cổ điển (thay thế khối cầu SphereMesh thô!)
+	var cauldron_mi := MeshInstance3D.new()
+	cauldron_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cauldron_mesh := _load_vfx_prop_mesh("vfx_bronze_cauldron")
+	if cauldron_mesh != null:
+		cauldron_mi.mesh = cauldron_mesh
+		var c_sc: float = 1.28 + float(lv) * 0.18
+		cauldron_mi.scale = Vector3.ONE * c_sc
+		cauldron_mi.position.y = -0.85 * c_sc
+	else:
+		var sph := SphereMesh.new()
+		sph.radius = 0.90 + float(lv) * 0.12
+		sph.height = sph.radius * 2.0
+		cauldron_mi.mesh = sph
+		cauldron_mi.material_override = create_glow_mat(col, 2.3)
+	orb_pivot.add_child(cauldron_mi)
 
-	var ring_cnt: int = 2 + lv
-	for i in range(ring_cnt):
-		var r := MeshInstance3D.new()
-		var t := TorusMesh.new()
-		t.inner_radius = 1.15 + float(i) * 0.12
-		t.outer_radius = t.inner_radius + 0.15
-		r.mesh = t
-		r.material_override = create_glow_mat(Color(1.0, 0.80, 0.20), 2.1)
-		r.rotation_degrees = Vector3(45.0 * (1.0 if i % 2 == 0 else -1.0), float(i) * 45.0, 45.0 * (1.0 if i % 2 == 0 else -1.0))
-		orb_pivot.add_child(r)
+	# Vòng phù văn hỏa diễm xoay quanh Đỉnh Đồng
+	var aura_ring := create_rune_disk(1.55 + float(lv) * 0.22, Color(1.0, 0.72, 0.18), 2.0)
+	aura_ring.position.y = 0.10
+	orb_pivot.add_child(aura_ring)
 
 	var tween = root.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(orb_pivot, "position:y", 0.85, 0.34).set_ease(Tween.EASE_IN)
-	tween.tween_property(orb_pivot, "rotation_degrees:y", 360.0, 0.34)
+	tween.tween_property(orb_pivot, "position:y", 0.95, 0.34).set_ease(Tween.EASE_IN)
+	tween.tween_property(orb_pivot, "rotation_degrees:y", 270.0, 0.34)
 	tween.chain().tween_callback(func():
 		orb_pivot.visible = false
 		spawn_explosion(tree_root, target_pos, col, eff_radius)
+		spawn_ground_scorch(tree_root, target_pos, eff_radius * 0.92, col, 2.4)
 		if lv >= 2:
 			spawn_explosion(tree_root, target_pos + Vector3(0, 0.35, 0), Color(1.0, 0.88, 0.32), eff_radius * 0.72)
 		for m in _get_combat_targets(tree_root):
@@ -3500,6 +3748,44 @@ static func spawn_medicine_lotus(tree_root: Node, center_pos: Vector3, damage: i
 	var rune := create_rune_disk(eff_radius, col, 1.95 + float(lv) * 0.25)
 	rune.position.y = 0.07
 	lotus_root.add_child(rune)
+
+	# Hoa Sen 3D điêu khắc 3 tầng 22 cánh uốn cong & đài nhụy hạt sen vàng (giảm từ 25 draw call -> 1 draw call siêu mượt!)
+	var lotus_mesh := _load_vfx_prop_mesh("vfx_sacred_lotus")
+	var lotus_mi := MeshInstance3D.new()
+	lotus_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var l_mat_fade: StandardMaterial3D = null
+	if lotus_mesh != null:
+		lotus_mi.mesh = lotus_mesh
+		var orig_m := lotus_mesh.surface_get_material(0)
+		if orig_m is StandardMaterial3D:
+			l_mat_fade = (orig_m as StandardMaterial3D).duplicate() as StandardMaterial3D
+			l_mat_fade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			l_mat_fade.emission_enabled = true
+			l_mat_fade.emission = col
+			l_mat_fade.emission_energy_multiplier = 0.45 + float(lv) * 0.18
+			lotus_mi.material_override = l_mat_fade
+		var target_sc: float = 1.65 + float(lv) * 0.28
+		lotus_mi.position.y = 0.08
+		lotus_mi.scale = Vector3(target_sc * 0.22, target_sc * 0.12, target_sc * 0.22)
+		lotus_root.add_child(lotus_mi)
+		spawn_explosion(tree_root, center_pos, col, eff_radius)
+		for m in _get_combat_targets(tree_root):
+			if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(center_pos) <= eff_radius:
+				if m.has_method("take_damage"):
+					_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), true)
+		var lr_mat := rune.material_override as ShaderMaterial
+		var l_tw := lotus_root.create_tween()
+		l_tw.set_parallel(true)
+		l_tw.tween_property(lotus_mi, "scale", Vector3(target_sc, target_sc * 1.15, target_sc), 0.48).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		l_tw.tween_property(lotus_root, "rotation_degrees:y", 145.0, 3.6)
+		l_tw.chain().set_parallel(true)
+		if l_mat_fade:
+			l_tw.tween_method(func(a: float): l_mat_fade.albedo_color.a = a, 1.0, 0.0, 1.25)
+		l_tw.tween_property(lotus_mi, "scale:y", 0.05, 1.25)
+		if lr_mat:
+			l_tw.tween_method(func(a: float): lr_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 1.25)
+		l_tw.chain().tween_callback(func(): lotus_root.queue_free())
+		return
 
 	var stamen := MeshInstance3D.new()
 	var sph := SphereMesh.new()
@@ -3828,14 +4114,23 @@ static func spawn_binding_cage(tree_root: Node, target_pos: Vector3, damage: int
 	var pillar_mat := create_glow_mat(col, 2.0 + float(lv) * 0.2)
 	var ring_mat := create_glow_mat(Color(1.0, 0.88, 0.34), 2.15)
 	var p_rad: float = eff_radius * 0.88
+	var jade_pillar_mesh := _load_vfx_prop_mesh("vfx_jade_pillar")
 	for i in range(pillar_count):
 		var ang := (float(i) / float(pillar_count)) * TAU
 		var pil := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.26, 2.8 + float(lv) * 0.3, 0.26)
-		pil.mesh = pm
-		pil.material_override = pillar_mat
-		pil.position = Vector3(cos(ang) * p_rad, (2.8 + float(lv) * 0.3) * 0.5, sin(ang) * p_rad)
+		pil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if jade_pillar_mesh != null:
+			pil.mesh = jade_pillar_mesh
+			var sc_p: float = 0.96 + float(lv) * 0.14
+			pil.scale = Vector3(sc_p, sc_p * 1.12, sc_p)
+			pil.position = Vector3(cos(ang) * p_rad, 0.0, sin(ang) * p_rad)
+			pil.rotation.y = -ang
+		else:
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.26, 2.8 + float(lv) * 0.3, 0.26)
+			pil.mesh = pm
+			pil.material_override = pillar_mat
+			pil.position = Vector3(cos(ang) * p_rad, (2.8 + float(lv) * 0.3) * 0.5, sin(ang) * p_rad)
 		cage.add_child(pil)
 
 	var chains: Array[MeshInstance3D] = []
@@ -3874,17 +4169,23 @@ static func spawn_spirit_gathering(tree_root: Node, player_node: Node3D, duratio
 	if not aura: return
 
 	var crystal_ring := Node3D.new()
-	crystal_ring.position = Vector3(0, 0.95, 0)
+	crystal_ring.position = Vector3(0, 0.65, 0)
 	aura.add_child(crystal_ring)
 	var crystals: Array[MeshInstance3D] = []
+	var jade_crys_mesh := _load_vfx_prop_mesh("vfx_jade_pillar")
 	for i in range(crys_count):
 		var ang := (float(i) / float(crys_count)) * TAU
 		var crys := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.30, 0.88 + float(lv) * 0.12, 0.30)
-		crys.mesh = pm
-		var c_col := col if (i % 2 == 0) else Color(1.0, 0.88, 0.38)
-		crys.material_override = create_glow_mat(c_col, 2.1)
+		crys.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if jade_crys_mesh != null:
+			crys.mesh = jade_crys_mesh
+			crys.scale = Vector3.ONE * (0.42 + float(lv) * 0.06)
+		else:
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.30, 0.88 + float(lv) * 0.12, 0.30)
+			crys.mesh = pm
+			var c_col := col if (i % 2 == 0) else Color(1.0, 0.88, 0.38)
+			crys.material_override = create_glow_mat(c_col, 2.1)
 		crys.position = Vector3(cos(ang) * (eff_rad * 0.68), 0.0, sin(ang) * (eff_rad * 0.68))
 		crystal_ring.add_child(crys)
 		crystals.append(crys)
@@ -4101,13 +4402,15 @@ static func spawn_meditation_aura(player_node: Node3D, is_boosted_zone: bool = f
 	gpu.draw_pass_1 = pmesh
 	aura.add_child(gpu)
 
-	# 6. Ánh sáng dịu thở theo nhịp tọa thiền
-	var light := OmniLight3D.new()
-	light.light_color = pal["mid"]
-	light.light_energy = 1.5
-	light.omni_range = 4.2
-	light.position = Vector3(0, 0.85, 0)
-	aura.add_child(light)
+	# 6. Ánh sáng dịu thở theo nhịp tọa thiền (chỉ bật khi chất lượng VFX > 0 để tiết kiệm đèn động trên Mobile!)
+	var light: OmniLight3D = null
+	if vfx_quality_level > 0:
+		light = OmniLight3D.new()
+		light.light_color = pal["mid"]
+		light.light_energy = 1.5
+		light.omni_range = 4.2
+		light.position = Vector3(0, 0.85, 0)
+		aura.add_child(light)
 
 	player_node.add_child(aura)
 	aura.position = Vector3.ZERO
@@ -4187,6 +4490,9 @@ static func spawn_jump_ring(parent: Node, pos: Vector3, is_double_jump: bool = f
 	ring.rotation_degrees.x = -90.0
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader_shockwave
+	if _tex_impact_flare != null:
+		mat.set_shader_parameter("impact_tex", _tex_impact_flare)
+		mat.set_shader_parameter("has_impact_tex", true)
 	mat.set_shader_parameter("core_color", Color(1.0, 0.96, 0.72, 1.0) if is_double_jump else pal["core"])
 	mat.set_shader_parameter("mid_color", pal["mid"])
 	mat.set_shader_parameter("edge_color", pal["edge"])
@@ -4210,6 +4516,9 @@ static func spawn_jump_ring(parent: Node, pos: Vector3, is_double_jump: bool = f
 		inner.rotation_degrees.x = -90.0
 		var mat2 := ShaderMaterial.new()
 		mat2.shader = _shader_rune
+		if _tex_rune_formation != null:
+			mat2.set_shader_parameter("rune_tex", _tex_rune_formation)
+			mat2.set_shader_parameter("has_rune_tex", true)
 		mat2.set_shader_parameter("core_color", Color(1.0, 0.95, 0.65, 1.0))
 		mat2.set_shader_parameter("mid_color", Color(0.35, 0.92, 1.0, 0.9))
 		mat2.set_shader_parameter("edge_color", Color(0.15, 0.55, 1.0, 0.8))
@@ -4267,12 +4576,12 @@ static func create_demonic_cloud_mount(tier_name: String = "Thượng Giới") -
 
 # Vòng Cảnh Báo Telegraph mềm mại nạp dần từ tâm ra viền (giúp người chơi canh nhịp Nhảy / Lướt né chiêu!)
 static func spawn_telegraph_circle(tree_root: Node, center_pos: Vector3, radius: float, duration: float, color: Color = Color(1.0, 0.22, 0.16)) -> void:
-	if not tree_root: return
+	if not is_instance_valid(tree_root): return
 	_ensure_shaders()
 	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(radius * 2.0, radius * 2.0)
-	mi.mesh = q
+	_track_vfx_node(mi)
+	mi.mesh = _get_shared_unit_quad()
+	mi.scale = Vector3(radius * 2.0, radius * 2.0, 1.0)
 	mi.rotation_degrees.x = -90.0
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader_telegraph
@@ -4288,23 +4597,27 @@ static func spawn_telegraph_circle(tree_root: Node, center_pos: Vector3, radius:
 	tw.tween_method(func(a: float): mat.set_shader_parameter("alpha_mult", a), 0.92, 0.0, 0.08)
 	tw.tween_callback(mi.queue_free)
 
-# [NHÓM 1 & 3] Vệt 3 Móng Vuốt Xé Toạc Không Khí (Shader Claw Marks + hạt tia sáng mềm)
+# [NHÓM 1 & 3] Vệt 3 Móng Vuốt Xé Toạc Không Khí (Shader Claw Marks + hạt tia sáng mềm, tối ưu Mobile)
 static func spawn_beast_claw_slash(tree_root: Node, origin: Vector3, forward: Vector3, color: Color = Color(0.55, 0.92, 1.0), radius: float = 2.2, cross_slash: bool = false) -> void:
-	if not tree_root: return
+	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
+		return
 	_ensure_shaders()
 	var pal := _get_palette(color)
 	var holder := Node3D.new()
+	_track_vfx_node(holder)
 	tree_root.add_child(holder)
 	var dir_n: Vector3 = forward.normalized() if forward.length_squared() > 0.001 else Vector3(0.0, 0.0, 1.0)
 	holder.global_position = origin + dir_n * 1.15 + Vector3(0.0, 1.0, 0.0)
 	holder.rotation.y = atan2(dir_n.x, dir_n.z)
 
+	var uq := _get_shared_unit_quad()
 	var count := 2 if cross_slash else 1
 	for i in range(count):
 		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(radius * 1.65, radius * 1.15)
-		mi.mesh = q
+		mi.mesh = uq
+		var base_sx: float = radius * 1.65
+		var base_sy: float = radius * 1.15
+		mi.scale = Vector3(base_sx, base_sy, 1.0)
 		var tilt_z: float = (-32.0 if i == 0 else 32.0) if cross_slash else randf_range(-28.0, 28.0)
 		mi.rotation_degrees = Vector3(-18.0, 0.0, tilt_z)
 		var mat := ShaderMaterial.new()
@@ -4312,71 +4625,79 @@ static func spawn_beast_claw_slash(tree_root: Node, origin: Vector3, forward: Ve
 		mat.set_shader_parameter("core_color", pal["core"])
 		mat.set_shader_parameter("mid_color", pal["mid"])
 		mat.set_shader_parameter("edge_color", pal["edge"])
-		mat.set_shader_parameter("intensity", 2.65)
+		mat.set_shader_parameter("intensity", 2.75)
 		mat.set_shader_parameter("alpha_mult", 1.0)
 		mi.material_override = mat
 		holder.add_child(mi)
 
 		var tw_m := mi.create_tween().set_parallel(true)
-		tw_m.tween_property(mi, "scale", Vector3(1.38, 1.25, 1.0), 0.34).set_ease(Tween.EASE_OUT)
+		tw_m.tween_property(mi, "scale", Vector3(base_sx * 1.38, base_sy * 1.25, 1.0), 0.34).set_ease(Tween.EASE_OUT)
 		tw_m.tween_method(func(a: float): mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.34)
 
-	spawn_burst_particles(tree_root, holder.global_position, color, 14 if cross_slash else 8, 4.5, 0.11)
+	if not is_crowded_vfx():
+		spawn_burst_particles(tree_root, holder.global_position, color, get_lod_particle_count(12 if cross_slash else 6, tree_root, origin), 4.5, 0.11)
 	var tw := holder.create_tween()
 	tw.tween_property(holder, "global_position", holder.global_position + dir_n * 1.2, 0.35).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(holder.queue_free)
 
 # [NHÓM 1 - Kỹ năng Vồ Tới] Vệt gió / sương băng / u ảnh xé gió khi Sói Tuyết, Bạch Hổ, Hắc Báo lao vồ
 static func spawn_beast_pounce_vfx(tree_root: Node, start_pos: Vector3, end_pos: Vector3, color: Color) -> void:
-	if not tree_root: return
+	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
+		return
 	_ensure_shaders()
 	var diff := end_pos - start_pos
 	if diff.length() < 0.2:
 		diff = Vector3(0.0, 0.0, 1.0)
 	var pal := _get_palette(color)
 	var wake := Node3D.new()
+	_track_vfx_node(wake)
 	tree_root.add_child(wake)
 	var b_mat := ShaderMaterial.new()
 	b_mat.shader = _shader_plasma_beam
 	b_mat.set_shader_parameter("core_color", pal["core"])
 	b_mat.set_shader_parameter("mid_color", pal["mid"])
 	b_mat.set_shader_parameter("edge_color", pal["edge"])
-	b_mat.set_shader_parameter("intensity", 2.2)
-	b_mat.set_shader_parameter("alpha_mult", 0.85)
+	b_mat.set_shader_parameter("intensity", 2.3)
+	b_mat.set_shader_parameter("alpha_mult", 0.88)
 	_add_bolt_segment(wake, start_pos + Vector3(0, 0.85, 0), end_pos + Vector3(0, 0.85, 0), 0.42, b_mat)
 	spawn_beast_claw_slash(tree_root, end_pos - diff.normalized() * 0.8, diff.normalized(), color, 2.5, true)
 	var tw := wake.create_tween()
-	tw.tween_method(func(a: float): b_mat.set_shader_parameter("alpha_mult", a), 0.85, 0.0, 0.42)
+	tw.tween_method(func(a: float): b_mat.set_shader_parameter("alpha_mult", a), 0.88, 0.0, 0.40)
 	tw.tween_callback(wake.queue_free)
 
-# [NHÓM 2 - Kỹ năng Chấn Địa / Dung Nham Địa Liệt] Nứt mặt đất phát sáng + sóng xung kích bụi lửa (Cự Hùng, Thiết Trư, Man Ngưu, Nham Tích)
+# [NHÓM 2 - Kỹ năng Chấn Địa / Dung Nham Địa Liệt] Nứt mặt đất phân nhánh phát sáng + sóng xung kích (tối ưu Mobile)
 static func spawn_beast_earth_shatter(tree_root: Node, center_pos: Vector3, radius: float = 3.8, color: Color = Color(1.0, 0.58, 0.18), is_lava: bool = false) -> void:
-	if not tree_root: return
+	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
+		return
 	_ensure_shaders()
 	var pal := _get_palette(color)
 	var root_fx := Node3D.new()
+	_track_vfx_node(root_fx)
 	tree_root.add_child(root_fx)
 	root_fx.global_position = center_pos
 
 	var fissure := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(radius * 2.1, radius * 2.1)
-	fissure.mesh = q
-	fissure.rotation_degrees.x = -90.0
+	fissure.mesh = _get_shared_unit_quad()
+	var f_sz: float = radius * 2.15
+	fissure.rotation_degrees = Vector3(-90.0, randf_range(0.0, 360.0), 0.0)
 	fissure.position.y = 0.08
 	var f_mat := ShaderMaterial.new()
 	f_mat.shader = _shader_fissure_wave
+	if _tex_impact_flare != null:
+		f_mat.set_shader_parameter("impact_tex", _tex_impact_flare)
+		f_mat.set_shader_parameter("has_impact_tex", true)
 	f_mat.set_shader_parameter("core_color", Color(1.0, 0.96, 0.72, 1.0) if is_lava else pal["core"])
 	f_mat.set_shader_parameter("mid_color", Color(1.0, 0.32, 0.06, 1.0) if is_lava else pal["mid"])
 	f_mat.set_shader_parameter("edge_color", Color(0.65, 0.08, 0.02, 1.0) if is_lava else pal["edge"])
-	f_mat.set_shader_parameter("intensity", 2.75 if is_lava else 2.3)
+	f_mat.set_shader_parameter("intensity", 2.85 if is_lava else 2.4)
 	f_mat.set_shader_parameter("alpha_mult", 1.0)
 	fissure.material_override = f_mat
-	fissure.scale = Vector3(0.25, 0.25, 1.0)
+	fissure.scale = Vector3(f_sz * 0.25, f_sz * 0.25, 1.0)
 	root_fx.add_child(fissure)
 
 	if is_lava:
-		# Nham Tích phun 3 cột mạch dung nham plasma bốc cao rực lửa!
+		# Nham Tích / Boss phun 2-3 cột mạch dung nham plasma bốc cao rực lửa!
+		var col_cnt: int = 2 if vfx_quality_level == 0 else 3
 		var p_mat := ShaderMaterial.new()
 		p_mat.shader = _shader_plasma_beam
 		p_mat.set_shader_parameter("core_color", Color(1.0, 0.95, 0.65, 1.0))
@@ -4384,93 +4705,123 @@ static func spawn_beast_earth_shatter(tree_root: Node, center_pos: Vector3, radi
 		p_mat.set_shader_parameter("edge_color", Color(0.75, 0.10, 0.02, 1.0))
 		p_mat.set_shader_parameter("intensity", 2.8)
 		p_mat.set_shader_parameter("alpha_mult", 0.95)
-		for k in range(3):
-			var ang := float(k) * TAU / 3.0 + randf_range(-0.3, 0.3)
+		for k in range(col_cnt):
+			var ang := float(k) * TAU / float(col_cnt) + randf_range(-0.3, 0.3)
 			var d := radius * 0.45
 			var lp := Vector3(cos(ang) * d, 0.0, sin(ang) * d)
 			_add_bolt_segment(root_fx, lp, lp + Vector3(0, 3.6, 0), 0.36, p_mat)
-		root_fx.create_tween().tween_method(func(a: float): p_mat.set_shader_parameter("alpha_mult", a), 0.95, 0.0, 0.95)
+		root_fx.create_tween().tween_method(func(a: float): p_mat.set_shader_parameter("alpha_mult", a), 0.95, 0.0, 0.90)
 
-	spawn_explosion(tree_root, center_pos, color, radius * 0.88)
+	if vfx_quality_level > 0 and not is_crowded_vfx():
+		spawn_ground_scorch(tree_root, center_pos, radius * 0.85, Color(1.0, 0.38, 0.08) if is_lava else color, 2.2)
+	spawn_explosion(tree_root, center_pos, color, radius * 0.82)
 	var tw := root_fx.create_tween()
-	tw.tween_property(fissure, "scale", Vector3(1.05, 1.05, 1.0), 0.24).set_ease(Tween.EASE_OUT)
+	tw.tween_property(fissure, "scale", Vector3(f_sz * 1.05, f_sz * 1.05, 1.0), 0.24).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.45)
-	tw.tween_method(func(a: float): f_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.85)
+	tw.tween_method(func(a: float): f_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.82)
 	tw.tween_callback(root_fx.queue_free)
 
-# [NHÓM 3 - Kỹ năng Liệt Diễm Sư Hống] Sóng âm hỏa diễm đa tầng 360 độ (Sư Tử & Vương Thú Nộ Hống)
+# [NHÓM 3 - Kỹ năng Liệt Diễm Sư Hống] Sóng âm hỏa diễm biên mực đa tầng 360 độ (tối ưu overdraw Mobile!)
 static func spawn_beast_roar_wave(tree_root: Node, origin: Vector3, radius: float = 4.2, color: Color = Color(1.0, 0.42, 0.12)) -> void:
-	if not tree_root: return
+	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
+		return
 	_ensure_shaders()
 	var pal := _get_palette(color)
 	var roar_root := Node3D.new()
+	_track_vfx_node(roar_root)
 	tree_root.add_child(roar_root)
 	roar_root.global_position = origin + Vector3(0.0, 1.05, 0.0)
 
-	# 3 vòng sóng âm nghiêng góc khác nhau bung rộng cực kỳ uy lực
-	var tilts := [Vector3(-90.0, 0.0, 0.0), Vector3(-68.0, 30.0, 18.0), Vector3(-112.0, -35.0, -18.0)]
+	var uq := _get_shared_unit_quad()
+	var tilts: Array = [Vector3(-90.0, 0.0, 0.0), Vector3(-70.0, 32.0, 18.0)] if vfx_quality_level == 0 else [Vector3(-90.0, 0.0, 0.0), Vector3(-68.0, 30.0, 18.0), Vector3(-112.0, -35.0, -18.0)]
 	for i in range(tilts.size()):
 		var ring := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(2.0, 2.0)
-		ring.mesh = q
+		ring.mesh = uq
 		ring.rotation_degrees = tilts[i]
 		var r_mat := ShaderMaterial.new()
 		r_mat.shader = _shader_shockwave
+		if _tex_impact_flare != null:
+			r_mat.set_shader_parameter("impact_tex", _tex_impact_flare)
+			r_mat.set_shader_parameter("has_impact_tex", true)
 		r_mat.set_shader_parameter("core_color", pal["core"])
 		r_mat.set_shader_parameter("mid_color", pal["mid"])
 		r_mat.set_shader_parameter("edge_color", pal["edge"])
-		r_mat.set_shader_parameter("intensity", 2.5)
+		r_mat.set_shader_parameter("intensity", 2.55)
 		r_mat.set_shader_parameter("alpha_mult", 0.95)
 		ring.material_override = r_mat
-		ring.scale = Vector3(0.25, 0.25, 1.0)
+		ring.scale = Vector3(0.55, 0.55, 1.0)
 		roar_root.add_child(ring)
 
-		var dur := 0.58 + float(i) * 0.10
+		var dur := 0.55 + float(i) * 0.10
+		var end_s: float = radius * 2.25
 		var tw_r := ring.create_tween().set_parallel(true)
-		tw_r.tween_property(ring, "scale", Vector3(radius * 1.15, radius * 1.15, 1.0), dur).set_ease(Tween.EASE_OUT)
+		tw_r.tween_property(ring, "scale", Vector3(end_s, end_s, 1.0), dur).set_ease(Tween.EASE_OUT)
 		tw_r.tween_method(func(a: float): r_mat.set_shader_parameter("alpha_mult", a), 0.95, 0.0, dur)
 
-	spawn_burst_particles(tree_root, roar_root.global_position, color, 28, radius * 2.6, 0.15)
-	roar_root.create_tween().tween_interval(0.85).finished.connect(roar_root.queue_free, CONNECT_ONE_SHOT)
+	if not is_crowded_vfx():
+		spawn_burst_particles(tree_root, roar_root.global_position, color, get_lod_particle_count(22, tree_root, origin), radius * 2.5, 0.14)
+	roar_root.create_tween().tween_interval(0.82).finished.connect(roar_root.queue_free, CONNECT_ONE_SHOT)
 
 # [NHÓM 4 - Tứ Đại Thần Thú Tiên Giới] Tuyệt kỹ nguyên tố tầm xa dùng được cả mặt đất lẫn không chiến!
 static func spawn_divine_beast_skill_vfx(tree_root: Node, beast_id: String, start_pos: Vector3, target_pos: Vector3, _caster: Node3D = null) -> void:
-	if not tree_root: return
+	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
+		return
 	_ensure_shaders()
 	match beast_id:
 		"ky_lan":
-			# Ngọc Kỳ Thánh Lôi: Sét Ngọc Bích - Hoàng Kim giáng thẳng vào mục tiêu + Pháp trận Tường Thụy
+			# Ngọc Kỳ Thánh Lôi: Vòng Trận Cổ Ngữ Ngọc Bích + Thánh Lôi giáng thẳng vào mục tiêu!
+			var kl_rune := create_rune_disk(3.2, Color(0.32, 1.0, 0.78), 1.95)
+			_track_vfx_node(kl_rune)
+			tree_root.add_child(kl_rune)
+			kl_rune.global_position = target_pos + Vector3(0.0, 0.08, 0.0)
+			var kr_mat := kl_rune.material_override as ShaderMaterial
+			var ktw := kl_rune.create_tween()
+			ktw.tween_interval(0.45)
+			if kr_mat:
+				ktw.tween_method(func(a: float): kr_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.55)
+			ktw.tween_callback(kl_rune.queue_free)
 			spawn_lightning_strike(tree_root, target_pos, 0, Color(0.35, 1.0, 0.75), 1.15)
 		"ung_long":
-			# Thái Cổ Long Tức: Luồng Thủy-Lôi Long Tức Plasma phóng thẳng từ miệng Rồng tới mục tiêu!
+			# Thái Cổ Long Tức: Luồng Thủy-Lôi Long Tức Plasma + sóng xung kích thủy lôi!
 			var breath_node := Node3D.new()
+			_track_vfx_node(breath_node)
 			tree_root.add_child(breath_node)
 			var b_mat := ShaderMaterial.new()
 			b_mat.shader = _shader_plasma_beam
 			b_mat.set_shader_parameter("core_color", Color(1.0, 0.98, 0.92, 1.0))
 			b_mat.set_shader_parameter("mid_color", Color(0.28, 0.86, 1.0, 1.0))
 			b_mat.set_shader_parameter("edge_color", Color(0.15, 0.42, 1.0, 1.0))
-			b_mat.set_shader_parameter("intensity", 2.9)
+			b_mat.set_shader_parameter("intensity", 2.95)
 			b_mat.set_shader_parameter("alpha_mult", 1.0)
 			_add_bolt_segment(breath_node, start_pos + Vector3(0, 1.15, 0), target_pos + Vector3(0, 0.9, 0), 0.52, b_mat)
-			spawn_explosion(tree_root, target_pos + Vector3(0, 0.6, 0), Color(0.28, 0.86, 1.0), 3.4)
+			spawn_explosion(tree_root, target_pos + Vector3(0, 0.6, 0), Color(0.28, 0.86, 1.0), 3.3)
 			var tw := breath_node.create_tween()
-			tw.tween_method(func(a: float): b_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.62)
+			tw.tween_method(func(a: float): b_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.60)
 			tw.tween_callback(breath_node.queue_free)
 		"cung_ky":
-			# Hung Uyên Huyết Lôi Bạo: Bão trảm phong tím-đỏ chéo chữ X + sét ma giới giáng nổ!
+			# Hung Uyên Huyết Lôi Bạo: Vòng Trận Ma Tím-Đỏ + Bão trảm phong chéo chữ X + sét ma giới!
 			var dir_ck := (target_pos - start_pos).normalized()
 			if dir_ck.length_squared() < 0.01: dir_ck = Vector3(0.0, 0.0, 1.0)
+			var ck_rune := create_rune_disk(2.9, Color(0.92, 0.18, 0.52), 1.85)
+			_track_vfx_node(ck_rune)
+			tree_root.add_child(ck_rune)
+			ck_rune.global_position = target_pos + Vector3(0.0, 0.08, 0.0)
+			var ckr_mat := ck_rune.material_override as ShaderMaterial
+			var ctw := ck_rune.create_tween()
+			ctw.tween_interval(0.38)
+			if ckr_mat:
+				ctw.tween_method(func(a: float): ckr_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.48)
+			ctw.tween_callback(ck_rune.queue_free)
 			spawn_beast_claw_slash(tree_root, target_pos - dir_ck * 1.1, dir_ck, Color(0.92, 0.22, 0.58), 2.8, true)
 			spawn_lightning_strike(tree_root, target_pos, 0, Color(0.85, 0.20, 0.65), 1.05)
 		"chu_tuoc":
-			# Phượng Hoàng Hỏa Vũ: 3 luồng cánh lửa nguyệt nha vút tới kích nổ Thái Dương Chân Hỏa!
+			# Phượng Hoàng Hỏa Vũ: 2-3 luồng cánh lửa nguyệt nha vút tới kích nổ Thái Dương Chân Hỏa!
 			var dir_ct := (target_pos - start_pos).normalized()
 			if dir_ct.length_squared() < 0.01: dir_ct = Vector3(0.0, 0.0, 1.0)
-			for ang_deg in [-16.0, 0.0, 16.0]:
+			var angles: Array = [-14.0, 14.0] if vfx_quality_level == 0 else [-16.0, 0.0, 16.0]
+			for ang_deg in angles:
 				var sub_dir := dir_ct.rotated(Vector3.UP, deg_to_rad(ang_deg))
 				spawn_sword_slash(tree_root, start_pos + Vector3(0, 0.4, 0), sub_dir, Color(1.0, 0.48, 0.12), 2.4)
-			spawn_explosion(tree_root, target_pos + Vector3(0, 0.6, 0), Color(1.0, 0.45, 0.10), 3.8)
+			spawn_explosion(tree_root, target_pos + Vector3(0, 0.6, 0), Color(1.0, 0.45, 0.10), 3.6)
 		_:
 			spawn_explosion(tree_root, target_pos, Color(1.0, 0.38, 0.20), 2.8)

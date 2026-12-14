@@ -195,6 +195,7 @@ func setup_layout_and_animation() -> void:
 	anim_frame_ref = anim_frame
 	anim_frame.position = Vector2(404, 92)
 	anim_frame.size = Vector2(312, 424)
+	anim_frame.clip_contents = true
 	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.17, 0.94), 2, 8, 6))
 	
 	if anim_sprite:
@@ -202,7 +203,7 @@ func setup_layout_and_animation() -> void:
 			anim_sprite.get_parent().remove_child(anim_sprite)
 			anim_frame.add_child(anim_sprite)
 		anim_sprite.centered = true
-		anim_sprite.position = Vector2(146, 178)
+		anim_sprite.position = anim_frame.size * 0.5
 		anim_sprite.scale = Vector2(0.66, 0.66)
 		anim_sprite.visible = true
 		anim_sprite.stop()
@@ -882,7 +883,8 @@ func dismantle_bag_slot(slot_idx: int) -> Dictionary:
 		return {"success": false}
 	var yld := VatPham.get_dismantle_yield(item)
 	var item_name := VatPham.get_display_name(item)
-	var ore_item := VatPham.create_ore(str(yld["ore_quality"]), "Tinh Thiết", int(yld["ore_qty"]))
+	var ore_item := VatPham.create_ore(str(yld["ore_quality"]), "Tinh Thiết (Khóa)", int(yld["ore_qty"]))
+	ore_item["is_bound"] = true
 	ore_item["_skip_gather_quest"] = true
 	var saved_item: Dictionary = item
 	inv[slot_idx] = null
@@ -929,10 +931,21 @@ func dismantle_low_quality_items() -> Dictionary:
 				ore_by_qual[oq] = int(ore_by_qual.get(oq, 0)) + oqty
 	if total_cnt <= 0:
 		return {"success": false, "count": 0}
+	var empty_before: int = 0
+	for s in inv:
+		if s == null:
+			empty_before += 1
+	var needed_slots: int = ore_by_qual.size() + (1 if total_lt > 0 else 0)
+	if empty_before + target_indices.size() < needed_slots:
+		if is_instance_valid(dismantle_feedback_label):
+			dismantle_feedback_label.text = "❌ Túi đồ không đủ chỗ trống để nhận khoáng thạch sau phân giải!"
+			dismantle_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42))
+		return {"success": false, "count": 0}
 	for idx in target_indices:
 		inv[idx] = null
 	for oq in ore_by_qual.keys():
-		var ore_item := VatPham.create_ore(str(oq), "Tinh Thiết", int(ore_by_qual[oq]))
+		var ore_item := VatPham.create_ore(str(oq), "Tinh Thiết (Khóa)", int(ore_by_qual[oq]))
+		ore_item["is_bound"] = true
 		ore_item["_skip_gather_quest"] = true
 		Global.add_item_to_inventory(ore_item)
 	Global.add_linh_thach_value(total_lt, true)
@@ -1194,6 +1207,14 @@ func _on_luyen_khi_pressed() -> void:
 
 	var tier_idx: int = int(scan["tier_idx"])
 	var use_immortal: bool = bool(scan["needs_boss"])
+	var used_bound: bool = false
+	var ore_slot = ui.inventory_slots[int(scan["ore_idx"])]
+	if ore_slot is Dictionary and bool((ore_slot as Dictionary).get("is_bound", false)):
+		used_bound = true
+	if use_immortal:
+		var boss_slot = ui.inventory_slots[int(scan["boss_idx"])]
+		if boss_slot is Dictionary and bool((boss_slot as Dictionary).get("is_bound", false)):
+			used_bound = true
 	_consume_one_from_slot(ui, int(scan["ore_idx"]))
 	if use_immortal:
 		_consume_one_from_slot(ui, int(scan["boss_idx"]))
@@ -1227,6 +1248,8 @@ func _on_luyen_khi_pressed() -> void:
 	else:
 		# Thành công (đồng bộ 3 chặng: Rèn Luyện Khí -> Túi đồ -> Mặc lên người 3D)
 		var new_gear: Dictionary = VatPham.normalize_equipment_item(Global.create_crafted_equipment(selected_category, quality))
+		if used_bound:
+			new_gear["is_bound"] = true
 		
 		GameSFX.play("craft", -3.0)
 		ui.add_item(new_gear)
@@ -1240,12 +1263,14 @@ func _on_luyen_khi_pressed() -> void:
 			var detail_note := ""
 			if not vis_info.is_empty():
 				detail_note = " [%s · %s]" % [str(vis_info.get("branch_label", "")), str(vis_info.get("palette_name", ""))]
+			var bound_tag := " (Khóa)" if used_bound else ""
 			var eq_chk := VatPham.can_class_equip(new_gear, Global.selected_class)
 			if not bool(eq_chk.get("ok", true)):
-				status_label.text = prefix + new_gear["name"] + detail_note + " (Lệch hệ — có thể bán Phường Thị hoặc đăng Đấu Giá!)"
+				var market_note := " (Lệch hệ · Khóa — chỉ dùng để phân giải/bán NPC!)" if used_bound else " (Lệch hệ — có thể bán Phường Thị hoặc đăng Đấu Giá!)"
+				status_label.text = prefix + new_gear["name"] + detail_note + bound_tag + market_note
 				status_label.modulate = Color(1.0, 0.78, 0.35)
 			else:
-				status_label.text = prefix + new_gear["name"] + detail_note
+				status_label.text = prefix + new_gear["name"] + detail_note + bound_tag
 				status_label.modulate = Color(0.45, 1.0, 0.55)
 	
 	is_crafting = false
@@ -1257,3 +1282,6 @@ func _on_luyen_khi_pressed() -> void:
 	if not players_save.is_empty() and players_save[0].has_method("save_data_to_global"):
 		players_save[0].call("save_data_to_global", true)
 	refresh_recipe_ui()
+
+func _exit_tree() -> void:
+	is_crafting = false

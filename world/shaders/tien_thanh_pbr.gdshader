@@ -15,6 +15,7 @@ uniform sampler2D grass_albedo_tex : source_color, filter_linear_mipmap_anisotro
 uniform sampler2D grass_normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_rough_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_seamless_grass = false;
+uniform bool mobile_lite_mode = false;
 uniform float grass_detail_strength : hint_range(0.0, 1.0) = 0.78;
 uniform float grass_normal_strength : hint_range(0.0, 1.2) = 0.54;
 
@@ -189,21 +190,21 @@ void fragment() {
 	// Nhận diện đường gạch đá chuẩn xác (không rò đường gạch vuông lên nền cỏ nhạt)
 	float sat = max(alb.r, max(alb.g, alb.b)) - min(alb.r, min(alb.g, alb.b));
 	float lum = dot(alb, vec3(0.299, 0.587, 0.114));
-	float edge_noise = (fbm_rot(wp * 0.28) - 0.5) * 0.18 + (fbm_rot(wp * 0.92 + vec2(7.1, 19.4)) - 0.5) * 0.08;
+	float edge_noise = mobile_lite_mode
+		? ((vnoise(wp * 0.30) - 0.5) * 0.18)
+		: ((fbm_rot(wp * 0.28) - 0.5) * 0.18 + (fbm_rot(wp * 0.92 + vec2(7.1, 19.4)) - 0.5) * 0.08);
 	float is_road = smoothstep(0.115, 0.045, sat) * smoothstep(0.35, 0.48, lum) * smoothstep(-0.25, 0.12, v_world_y);
 	float stone_mask = clamp(max(any_stone_pad, is_road), 0.0, 1.0);
 
 	// Vi nhiễu vật liệu (hạt đá / sớ cỏ) dùng FBM xoay chống bệt nhựa & 0 ô vuông
-	float micro = fbm_rot(wp * 1.55) - 0.5;
+	float micro = mobile_lite_mode ? (vnoise(wp * 1.45) - 0.5) : (fbm_rot(wp * 1.55) - 0.5);
 
 	vec3 final_alb = alb;
 	vec3 final_nrm = base_nrm;
 	float rough = clamp(orm.g * roughness_boost + micro * 0.06, 0.80, 0.96);
 
-	// Thảm cỏ PBR Hexagonal Stochastic Anti-Tiling + biên tiếp giáp hữu cơ siêu mượt với sân đá, lối đi, vách dốc & bờ ao!
+	// Thảm cỏ PBR Hexagonal Stochastic Anti-Tiling (PC) / Fast 2-Tap Rotated Anti-Tiling (Mobile = nhanh gấp ~7 lần!)
 	if (use_seamless_grass) {
-		vec2 ddx_wp = dFdx(wp);
-		vec2 ddy_wp = dFdy(wp);
 		float slope_flat = smoothstep(0.64, 0.90, normalize(v_world_normal).y + edge_noise * 0.25);
 		float above_water = smoothstep(-0.92, -0.05, v_world_y + edge_noise * 0.45);
 		float green_ratio = alb.g / max(alb.r, 0.06);
@@ -212,43 +213,58 @@ void fragment() {
 		float grass_mask = clamp(road_feather * slope_flat * above_water * mix(0.26, 1.0, is_greenish), 0.0, 1.0);
 
 		if (grass_mask > 0.008) {
-			// Lấy mẫu lục giác ngẫu nhiên (0 lưới ô vuông) theo 2 tầng gần/xa mượt mà
-			vec2 uv_close = wp * 0.23;
-			vec2 uv_far = wp * 0.098 + vec2(3.17, 7.41);
-			vec2 dx_c = ddx_wp * 0.23; vec2 dy_c = ddy_wp * 0.23;
-			vec2 dx_f = ddx_wp * 0.098; vec2 dy_f = ddy_wp * 0.098;
+			if (mobile_lite_mode) {
+				// Chế độ siêu nhẹ cho GPU điện thoại: chỉ 2 texture tap xoay 19° & 61° lệch tỷ lệ -> 0 ô vuông, 0 tụt FPS!
+				mat2 r_a = mat2(vec2(0.9455, 0.3256), vec2(-0.3256, 0.9455));
+				mat2 r_b = mat2(vec2(0.4848, 0.8746), vec2(-0.8746, 0.4848));
+				vec3 ga = texture(grass_albedo_tex, r_a * (wp * 0.20)).rgb;
+				vec3 gb = texture(grass_albedo_tex, r_b * (wp * 0.11) + vec2(3.17, 7.41)).rgb;
+				float sun_patch = vnoise(wp * 0.036);
+				vec3 g_alb = mix(ga, gb, 0.46) * mix(vec3(0.93, 0.99, 0.93), vec3(1.08, 1.04, 0.92), sun_patch) * vec3(1.04, 1.06, 0.98);
+				vec3 base_match = g_alb * clamp(alb / max(vec3(0.20, 0.32, 0.11), vec3(0.05)), vec3(0.76), vec3(1.22));
+				final_alb = mix(final_alb, mix(base_match, g_alb, 0.52), grass_mask * grass_detail_strength);
+				rough = mix(rough, 0.90, grass_mask * 0.72);
+			} else {
+				vec2 ddx_wp = dFdx(wp);
+				vec2 ddy_wp = dFdy(wp);
+				// Lấy mẫu lục giác ngẫu nhiên (0 lưới ô vuông) theo 2 tầng gần/xa mượt mà
+				vec2 uv_close = wp * 0.23;
+				vec2 uv_far = wp * 0.098 + vec2(3.17, 7.41);
+				vec2 dx_c = ddx_wp * 0.23; vec2 dy_c = ddy_wp * 0.23;
+				vec2 dx_f = ddx_wp * 0.098; vec2 dy_f = ddy_wp * 0.098;
 
-			vec3 g_alb_c, g_nrm_c;
-			float g_rgh_c;
-			sample_grass_hex(uv_close, dx_c, dy_c, g_alb_c, g_nrm_c, g_rgh_c);
+				vec3 g_alb_c, g_nrm_c;
+				float g_rgh_c;
+				sample_grass_hex(uv_close, dx_c, dy_c, g_alb_c, g_nrm_c, g_rgh_c);
 
-			vec3 g_alb_f, g_nrm_f;
-			float g_rgh_f;
-			sample_grass_hex(uv_far, dx_f, dy_f, g_alb_f, g_nrm_f, g_rgh_f);
+				vec3 g_alb_f, g_nrm_f;
+				float g_rgh_f;
+				sample_grass_hex(uv_far, dx_f, dy_f, g_alb_f, g_nrm_f, g_rgh_f);
 
-			float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos);
-			float d_blend = smoothstep(10.0, 38.0, cam_dist);
+				float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos);
+				float d_blend = smoothstep(10.0, 38.0, cam_dist);
 
-			vec3 g_alb = mix(g_alb_c, g_alb_f, mix(0.22, 0.74, d_blend));
-			vec3 g_nrm = mix(g_nrm_c, g_nrm_f, mix(0.20, 0.70, d_blend));
-			float g_rgh = mix(g_rgh_c, g_rgh_f, mix(0.25, 0.65, d_blend));
+				vec3 g_alb = mix(g_alb_c, g_alb_f, mix(0.22, 0.74, d_blend));
+				vec3 g_nrm = mix(g_nrm_c, g_nrm_f, mix(0.20, 0.70, d_blend));
+				float g_rgh = mix(g_rgh_c, g_rgh_f, mix(0.25, 0.65, d_blend));
 
-			// Biến thiên mảng cỏ tự nhiên bằng FBM xoay (dải nắng ấm / râm mát dịu, tuyệt đối không ô vuông)
-			float sun_patch = fbm_rot(wp * 0.032) * 0.65 + fbm_rot(wp * 0.088 + vec2(11.4, 29.7)) * 0.35;
-			vec3 meadow_tone = mix(vec3(0.92, 0.99, 0.93), vec3(1.09, 1.05, 0.91), sun_patch);
-			g_alb *= meadow_tone * vec3(1.04, 1.06, 0.98);
+				// Biến thiên mảng cỏ tự nhiên bằng FBM xoay (dải nắng ấm / râm mát dịu, tuyệt đối không ô vuông)
+				float sun_patch = fbm_rot(wp * 0.032) * 0.65 + fbm_rot(wp * 0.088 + vec2(11.4, 29.7)) * 0.35;
+				vec3 meadow_tone = mix(vec3(0.92, 0.99, 0.93), vec3(1.09, 1.05, 0.91), sun_patch);
+				g_alb *= meadow_tone * vec3(1.04, 1.06, 0.98);
 
-			// Chuyển tiếp hữu cơ theo độ cao cụm cỏ ở viền tiếp giáp (cỏ len lỏi mượt vào mép đường đá/đất, không cắt cục!)
-			float tuft_h = clamp((g_alb.g - 0.14) * 2.4 + edge_noise * 0.65, 0.0, 1.0);
-			float organic_mask = smoothstep(0.06, 0.94, grass_mask * 1.12 + (tuft_h - 0.5) * 0.28 * (1.0 - abs(grass_mask * 2.0 - 1.0)));
+				// Chuyển tiếp hữu cơ theo độ cao cụm cỏ ở viền tiếp giáp (cỏ len lỏi mượt vào mép đường đá/đất, không cắt cục!)
+				float tuft_h = clamp((g_alb.g - 0.14) * 2.4 + edge_noise * 0.65, 0.0, 1.0);
+				float organic_mask = smoothstep(0.06, 0.94, grass_mask * 1.12 + (tuft_h - 0.5) * 0.28 * (1.0 - abs(grass_mask * 2.0 - 1.0)));
 
-			// Hài hòa sắc độ với nền gốc mạnh hơn ở vùng viền chuyển tiếp để không có ranh màu gắt
-			vec3 base_match = g_alb * clamp(alb / max(vec3(0.20, 0.32, 0.11), vec3(0.05)), vec3(0.74), vec3(1.24));
-			vec3 harmonized = mix(base_match, g_alb, smoothstep(0.15, 0.75, organic_mask) * 0.62);
+				// Hài hòa sắc độ với nền gốc mạnh hơn ở vùng viền chuyển tiếp để không có ranh màu gắt
+				vec3 base_match = g_alb * clamp(alb / max(vec3(0.20, 0.32, 0.11), vec3(0.05)), vec3(0.74), vec3(1.24));
+				vec3 harmonized = mix(base_match, g_alb, smoothstep(0.15, 0.75, organic_mask) * 0.62);
 
-			final_alb = mix(final_alb, harmonized, organic_mask * grass_detail_strength);
-			final_nrm = blend_detail_normal(final_nrm, g_nrm, organic_mask * grass_normal_strength * mix(1.0, 0.42, d_blend));
-			rough = mix(rough, clamp(g_rgh, 0.82, 0.96), organic_mask * 0.78);
+				final_alb = mix(final_alb, harmonized, organic_mask * grass_detail_strength);
+				final_nrm = blend_detail_normal(final_nrm, g_nrm, organic_mask * grass_normal_strength * mix(1.0, 0.42, d_blend));
+				rough = mix(rough, clamp(g_rgh, 0.82, 0.96), organic_mask * 0.78);
+			}
 		}
 	}
 

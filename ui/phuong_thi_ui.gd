@@ -18,13 +18,14 @@ extends CanvasLayer
 
 const SHOP_ITEMS: Array[Dictionary] = VatPham.SHOP_ITEMS
 
+const MAX_DAILY_BOUNTIES: int = 10
 const BOUNTY_QUESTS: Array[Dictionary] = [
-	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 40, "reward_stone_qual": "Hạ phẩm", "reward_exp": 300},
-	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 130, "reward_stone_qual": "Trung phẩm", "reward_exp": 1000},
-	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 280, "reward_stone_qual": "Thượng phẩm", "reward_exp": 4500},
-	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 750, "reward_stone_qual": "Cực phẩm", "reward_exp": 12000},
-	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 1500, "reward_stone_qual": "Tiên phẩm", "reward_exp": 40000},
-	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 3600, "reward_stone_qual": "Tiên phẩm", "reward_exp": 100000}
+	{"id": "ha_1", "tab": "Hạ Giới", "min_realm": 0, "title": "Trừ Yêu Thanh Vân Sơn", "desc": "Tiêu diệt 5 yêu thú bất kỳ.", "target_kills": 5, "reward_stones": 25, "reward_stone_qual": "Hạ phẩm", "reward_exp": 300},
+	{"id": "ha_2", "tab": "Hạ Giới", "min_realm": 0, "title": "Thanh Trừng Sơn Lâm", "desc": "Tiêu diệt 15 yêu thú Hạ Giới.", "target_kills": 15, "reward_stones": 70, "reward_stone_qual": "Hạ phẩm", "reward_exp": 1000},
+	{"id": "thuong_1", "tab": "Thượng Giới", "min_realm": 5, "title": "Săn Yêu Vạn Yêu Sâm Lâm", "desc": "Tiêu diệt 10 yêu thú Thượng Giới.", "target_kills": 10, "reward_stones": 180, "reward_stone_qual": "Hạ phẩm", "reward_exp": 4500},
+	{"id": "thuong_2", "tab": "Thượng Giới", "min_realm": 5, "title": "Bình Định Yêu Triều", "desc": "Tiêu diệt 25 yêu thú Thượng Giới.", "target_kills": 25, "reward_stones": 420, "reward_stone_qual": "Hạ phẩm", "reward_exp": 12000},
+	{"id": "tien_1", "tab": "Tiên Giới", "min_realm": 10, "title": "Chinh Phạt Cửu Trùng Thiên", "desc": "Tiêu diệt 15 hung thú Tiên Giới.", "target_kills": 15, "reward_stones": 650, "reward_stone_qual": "Hạ phẩm", "reward_exp": 40000},
+	{"id": "tien_2", "tab": "Tiên Giới", "min_realm": 10, "title": "Trấn Áp Thái Cổ Ma Thần", "desc": "Tiêu diệt 30 hung thú Tiên Giới.", "target_kills": 30, "reward_stones": 1250, "reward_stone_qual": "Hạ phẩm", "reward_exp": 100000}
 ]
 
 var mode_buttons: Dictionary = {}
@@ -35,14 +36,14 @@ var is_npc_locked_mode: bool = false
 const REFRESH_SHOP_COST: int = 50
 const MAX_SELL_SLOTS: int = 12
 const SELL_BASE_PRICES: Dictionary = {
-	"Hạ phẩm": 10,
-	"Trung phẩm": 28,
-	"Thượng phẩm": 75,
-	"Cực phẩm": 210,
-	"Tiên phẩm": 580,
-	"Hậu Thiên Linh Bảo": 1300,
-	"Tiên Thiên Linh Bảo": 2900,
-	"Thánh Khí": 6500
+	"Hạ phẩm": 6,
+	"Trung phẩm": 16,
+	"Thượng phẩm": 42,
+	"Cực phẩm": 110,
+	"Tiên phẩm": 260,
+	"Hậu Thiên Linh Bảo": 520,
+	"Tiên Thiên Linh Bảo": 1050,
+	"Thánh Khí": 2200
 }
 var staged_sell_indices: Array[int] = []
 var dynamic_cong_phap_stock: Dictionary = {"Hạ Giới": [], "Thượng Giới": [], "Tiên Giới": []}
@@ -61,8 +62,12 @@ func _ready() -> void:
 	if btn_close: btn_close.pressed.connect(close_panel)
 	if btn_mode_shop: btn_mode_shop.pressed.connect(func(): current_mode = "shop"; staged_sell_indices.clear(); GameSFX.play("equip", -7.0); refresh_ui())
 	if btn_mode_bounty: btn_mode_bounty.pressed.connect(func(): current_mode = "bounty"; staged_sell_indices.clear(); GameSFX.play("equip", -7.0); refresh_ui())
+	if btn_mode_shop:
+		btn_mode_shop.text = "Thương Hội"
+	if btn_mode_bounty:
+		btn_mode_bounty.text = "Treo Thưởng"
 	if btn_sell_junk:
-		btn_sell_junk.text = "💰 Bán Đồ Cho NPC"
+		btn_sell_junk.text = "💰 Bán Đồ"
 		btn_sell_junk.pressed.connect(func():
 			current_mode = "sell"
 			GameSFX.play("equip", -7.0)
@@ -70,13 +75,16 @@ func _ready() -> void:
 		)
 
 	if mode_bar:
+		mode_bar.add_theme_constant_override("separation", 6)
 		var btn_ex := mode_bar.get_node_or_null("BtnExchangeJade") as Button
 		if not btn_ex:
 			btn_ex = Button.new()
 			btn_ex.name = "BtnExchangeJade"
 			mode_bar.add_child(btn_ex)
-		btn_ex.text = "💎 Đổi Tiên Ngọc"
-		btn_ex.custom_minimum_size = Vector2(145, 36)
+		btn_ex.text = "💎 Đổi Ngọc"
+		btn_ex.custom_minimum_size = Vector2(0, 34)
+		btn_ex.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_ex.clip_text = true
 		_apply_gold_button_style(btn_ex, false)
 		btn_ex.pressed.connect(func():
 			current_mode = "exchange"
@@ -90,8 +98,10 @@ func _ready() -> void:
 			btn_refresh_shop = Button.new()
 			btn_refresh_shop.name = "BtnRefreshShop"
 			mode_bar.add_child(btn_refresh_shop)
-		btn_refresh_shop.text = "Làm Mới Sạp (%d LT)" % REFRESH_SHOP_COST
-		btn_refresh_shop.custom_minimum_size = Vector2(170, 36)
+		btn_refresh_shop.text = "Làm Mới (%d LT)" % REFRESH_SHOP_COST
+		btn_refresh_shop.custom_minimum_size = Vector2(0, 34)
+		btn_refresh_shop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn_refresh_shop.clip_text = true
 		_apply_gold_button_style(btn_refresh_shop, false)
 		btn_refresh_shop.pressed.connect(func():
 			if _count_all_linh_thach() < REFRESH_SHOP_COST:
@@ -138,13 +148,17 @@ func apply_ancient_ui_styling() -> void:
 		UITheme.apply_close_button(btn_close)
 
 	if header_info_label:
+		header_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		header_info_label.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
 		header_info_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 
 	var tab_h: float = 40.0 if UITheme.is_mobile() else 34.0
 	for b in [btn_mode_shop, btn_mode_bounty, btn_sell_junk, btn_realm_ha, btn_realm_thuong, btn_realm_tien]:
 		if b:
-			b.custom_minimum_size = Vector2(110, tab_h)
+			b.custom_minimum_size = Vector2(0, tab_h)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.clip_text = true
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			b.focus_mode = Control.FOCUS_NONE
 			b.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 			_apply_gold_button_style(b, b == btn_sell_junk)
@@ -153,6 +167,7 @@ func apply_ancient_ui_styling() -> void:
 		list_container.add_theme_constant_override("separation", 6)
 
 	if status_label:
+		status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		status_label.add_theme_font_size_override("font_size", 12)
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 
@@ -516,6 +531,9 @@ func _on_buy_item(entry: Dictionary) -> void:
 		return
 	var item_copy: Dictionary = VatPham.normalize_equipment_item(entry["item"])
 	item_copy["_skip_gather_quest"] = true
+	# Khóa hàng mua từ NPC Phường Thị để tuyệt đối cấm rửa LT Khóa -> LT Không Khóa qua Sàn Đấu Giá!
+	item_copy["is_bound"] = true
+	var bound_before: int = int(Global.get_linh_thach_breakdown().get("bound", 0))
 	if _count_all_linh_thach() < cost:
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Không đủ %s!" % VatPham.format_linh_thach_price(cost)
@@ -532,7 +550,7 @@ func _on_buy_item(entry: Dictionary) -> void:
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 		return
 	if not _give_item(item_copy):
-		Global.add_linh_thach_value(cost, false)
+		Global.add_linh_thach_value(cost, bound_before > 0)
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Túi đồ đã đầy (49/49 ô), đã hoàn trả Linh Thạch!"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
@@ -558,20 +576,24 @@ func _claim_bounty_reward(q: Dictionary) -> void:
 	if str(q_prog.get("status", "")) != "active" or int(q_prog.get("kills", 0)) < int(q["target_kills"]):
 		refresh_ui()
 		return
-	var stone_item := {
-		"type": "Linh Thạch",
-		"name": q["reward_stone_qual"] + " Linh Thạch (Khóa)",
-		"quality": q["reward_stone_qual"],
-		"count": int(q["reward_stones"]),
-		"is_bound": true,
-		"stackable": true,
-		"description": "Linh thạch nhận từ Bảng Treo Thưởng [Khóa - Không thể giao dịch]."
-	}
-	if not _give_item(stone_item):
+	var today_str: String = Time.get_date_string_from_system()
+	if str(state.get("_daily_date", "")) != today_str:
+		state["_daily_date"] = today_str
+		state["_daily_count"] = 0
+	var used_today: int = int(state.get("_daily_count", 0))
+	if used_today >= MAX_DAILY_BOUNTIES:
+		GameSFX.play("slam", -6.0)
+		status_label.text = "Đã đạt giới hạn %d/%d nhiệm vụ Treo Thưởng hôm nay (chống lạm phát)!" % [used_today, MAX_DAILY_BOUNTIES]
+		status_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.32))
+		return
+	var lt_val: int = maxi(1, int(q["reward_stones"]))
+	if not Global.can_fit_linh_thach_value(lt_val, true):
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Túi đồ đầy (49/49 ô), không thể nhận thưởng!"
 		status_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 		return
+	Global.add_linh_thach_value(lt_val, true)
+	state["_daily_count"] = used_today + 1
 	state[q["id"]] = {"status": "available", "kills": 0}
 	var players := get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and players[0].has_method("add_exp"):
@@ -581,7 +603,7 @@ func _claim_bounty_reward(q: Dictionary) -> void:
 	var qm = get_node_or_null("/root/QuestManager")
 	if qm and qm.has_method("refresh_bounty_tracker"):
 		qm.refresh_bounty_tracker()
-	status_label.text = "Hoàn thành! Nhận +%d Linh Thạch & +%d Tu Vi" % [q["reward_stones"], q["reward_exp"]]
+	status_label.text = "Hoàn thành (%d/%d hôm nay)! Nhận +%s (Khóa) & +%d Tu Vi" % [used_today + 1, MAX_DAILY_BOUNTIES, VatPham.format_linh_thach_price(lt_val), q["reward_exp"]]
 	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
 
 func _get_live_inventory() -> Array:
@@ -603,15 +625,26 @@ func _is_item_sellable(item: Variant) -> bool:
 func get_item_sell_price(item: Dictionary) -> int:
 	if not _is_item_sellable(item):
 		return 0
-	var norm_q := Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
-	var base_p: int = int(SELL_BASE_PRICES.get(norm_q, 10))
 	var t := str(item.get("type", ""))
+	if t == "Phế Liệu":
+		return maxi(1, int(item.get("count", 1)))
+	var norm_q := Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
+	var base_p: int = int(SELL_BASE_PRICES.get(norm_q, 6))
 	var is_gear: bool = t in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]
-	var unit_p: int = base_p if is_gear else maxi(5, int(round(float(base_p) * 0.5)))
-	if is_gear:
+	var unit_p: int = base_p
+	if not is_gear:
+		if t in ["Thảo Dược", "Khoáng Thạch"]:
+			unit_p = maxi(1, int(round(float(base_p) * 0.15)))
+		elif t == "Đan Dược":
+			unit_p = maxi(2, int(round(float(base_p) * 0.25)))
+		elif t == "Nguyên Liệu Boss":
+			unit_p = maxi(8, int(round(float(base_p) * 0.40)))
+		else:
+			unit_p = maxi(1, int(round(float(base_p) * 0.20)))
+	else:
 		var enh_lv: int = VatPham.get_enhance_level(item)
 		if enh_lv > 0:
-			unit_p = int(round(float(unit_p) * (1.0 + float(enh_lv) * 0.15)))
+			unit_p = int(round(float(unit_p) * (1.0 + float(enh_lv) * 0.12)))
 	var qty: int = maxi(1, int(item.get("count", 1)))
 	return maxi(1, unit_p * qty)
 
@@ -664,20 +697,14 @@ func stage_low_tier_items() -> int:
 
 func confirm_sell_staged_items() -> Dictionary:
 	var inv := _get_live_inventory()
-	var bound_lt: int = 0
-	var unbound_lt: int = 0
+	var total_lt: int = 0
 	var sold_slots: int = 0
 	var valid_indices: Array[int] = []
 	for idx in staged_sell_indices:
 		if idx >= 0 and idx < inv.size() and _is_item_sellable(inv[idx]):
 			var it: Dictionary = inv[idx]
-			var p_val: int = get_item_sell_price(it)
-			if bool(it.get("is_bound", false)):
-				bound_lt += p_val
-			else:
-				unbound_lt += p_val
+			total_lt += get_item_sell_price(it)
 			valid_indices.append(idx)
-	var total_lt: int = bound_lt + unbound_lt
 	if valid_indices.is_empty():
 		GameSFX.play("slam", -6.0)
 		status_label.text = "Hãy chọn trang bị từ túi bên trái đặt vào ô thu mua của NPC trước!"
@@ -689,11 +716,10 @@ func confirm_sell_staged_items() -> Dictionary:
 		sold_slots += 1
 	staged_sell_indices.clear()
 
-	# Tách bạch LT Khóa (từ đồ Khóa) và LT Không Khóa (từ đồ Không Khóa) + quy đổi mệnh giá chuẩn chống tràn stack
-	if unbound_lt > 0:
-		Global.add_linh_thach_value(unbound_lt, false)
-	if bound_lt > 0:
-		Global.add_linh_thach_value(bound_lt, true)
+	# Siết chống lạm phát: Bán đồ cho NPC Thương Hội LUÔN trả Linh Thạch KHÓA!
+	# (Muốn nhận Linh Thạch Không Khóa phải giao dịch với người chơi qua Sàn Đấu Giá, đánh Boss Thế Giới hoặc đổi Tiên Ngọc.)
+	if total_lt > 0:
+		Global.add_linh_thach_value(total_lt, true)
 	var scene := get_tree().current_scene
 	if scene:
 		var ui = scene.find_child("CharacterUI", true, false)

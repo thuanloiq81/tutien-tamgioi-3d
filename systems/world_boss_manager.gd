@@ -14,25 +14,25 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 		"title": "★ Cửu U Ma Quân [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 1",
 		"hp": 220000, "atk": 520, "def": 450, "scale": 1.65,
-		"top1_exp": 12000, "top1_stone": 450, "top1_qual": "Cực phẩm",
-		"top2_exp": 7500, "top2_stone": 280, "top2_qual": "Thượng phẩm",
-		"part_exp": 4000, "part_stone": 140, "part_qual": "Trung phẩm"
+		"top1_exp": 12000, "top1_stone": 180, "top1_qual": "Cực phẩm",
+		"top2_exp": 7500, "top2_stone": 110, "top2_qual": "Thượng phẩm",
+		"part_exp": 4000, "part_stone": 50, "part_qual": "Trung phẩm"
 	},
 	"Thượng Giới": {
 		"title": "★ Thái Cổ Huyết Ma Vương [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 3900000, "atk": 6500, "def": 4280, "scale": 1.85,
-		"top1_exp": 85000, "top1_stone": 1400, "top1_qual": "Hậu Thiên Linh Bảo",
-		"top2_exp": 52000, "top2_stone": 880, "top2_qual": "Tiên phẩm",
-		"part_exp": 26000, "part_stone": 450, "part_qual": "Cực phẩm"
+		"hp": 3900000, "atk": 6500, "def": 2800, "scale": 1.85,
+		"top1_exp": 85000, "top1_stone": 480, "top1_qual": "Hậu Thiên Linh Bảo",
+		"top2_exp": 52000, "top2_stone": 280, "top2_qual": "Tiên phẩm",
+		"part_exp": 26000, "part_stone": 120, "part_qual": "Cực phẩm"
 	},
 	"Tiên Giới": {
 		"title": "★ Hỗn Độn Thiên Ma Hoàng [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 20600000, "atk": 28000, "def": 20800, "scale": 2.05,
-		"top1_exp": 450000, "top1_stone": 3500, "top1_qual": "Thánh Khí",
-		"top2_exp": 280000, "top2_stone": 2100, "top2_qual": "Tiên Thiên Linh Bảo",
-		"part_exp": 140000, "part_stone": 1000, "part_qual": "Hậu Thiên Linh Bảo"
+		"hp": 20600000, "atk": 28000, "def": 11500, "scale": 2.05,
+		"top1_exp": 450000, "top1_stone": 1000, "top1_qual": "Thánh Khí",
+		"top2_exp": 280000, "top2_stone": 600, "top2_qual": "Tiên Thiên Linh Bảo",
+		"part_exp": 140000, "part_stone": 260, "part_qual": "Hậu Thiên Linh Bảo"
 	}
 }
 
@@ -299,10 +299,16 @@ func record_damage(player_name: String, dmg: int, from_network: bool = false) ->
 
 func apply_remote_boss_damage(player_name: String, dmg: int) -> void:
 	record_damage(player_name, dmg, true)
-	if is_instance_valid(active_world_boss) and active_world_boss.has_method("take_damage"):
+	if is_instance_valid(active_world_boss) and int(active_world_boss.get("current_state")) != 6:
 		var cur_hp: int = int(active_world_boss.get("current_hp"))
-		if cur_hp > dmg:
-			active_world_boss.set("current_hp", cur_hp - dmg)
+		var next_hp: int = maxi(0, cur_hp - maxi(1, dmg))
+		active_world_boss.set("current_hp", next_hp)
+		if active_world_boss.has_method("_update_overhead_hud"):
+			active_world_boss.call("_update_overhead_hud")
+		_refresh_leaderboard_display()
+		if next_hp <= 0 and active_world_boss.has_method("perform_death"):
+			active_world_boss.set("_killed_by_remote_name", player_name)
+			active_world_boss.call("perform_death")
 
 func on_world_boss_defeated(boss_node: Node) -> void:
 	if active_world_boss != boss_node:
@@ -382,25 +388,26 @@ func _distribute_player_rewards(rank: int) -> void:
 	if p and p.has_method("add_exp"):
 		p.add_exp(exp_reward)
 
-	var stone_item = {
-		"name": "Thượng phẩm Linh Thạch",
-		"type": "Linh Thạch",
-		"quality": "Thượng phẩm",
-		"count": stone_reward,
-		"stackable": true
-	}
+	# Phát chính xác giá trị Linh Thạch Không Khóa theo quy chuẩn Hạ phẩm LT (sửa lỗi nhân nhầm x100 Thượng phẩm!)
+	var lt_ok: bool = Global.add_linh_thach_value(stone_reward, false)
+	if not lt_ok:
+		var fallback_stone := VatPham.create_spirit_stone("Hạ phẩm", stone_reward, "Thưởng Boss Thế Giới [Không khóa]", false)
+		var am_lt := get_node_or_null("/root/AuctionManager")
+		if am_lt and am_lt.has_method("_queue_pending_item") and not Global.player_name.is_empty():
+			am_lt.call("_queue_pending_item", Global.player_name, fallback_stone)
+			am_lt.call("save_auction_data")
+
 	var equip_reward: Dictionary = VatPham.normalize_equipment_item(Global.create_crafted_equipment("Pháp Bảo", reward_tier))
-	for rw_item in [stone_item, equip_reward]:
-		var got_ok: bool = false
-		if p and p.has_method("collect_item"):
-			got_ok = bool(p.collect_item(rw_item))
-		elif Global.has_method("add_item_to_inventory"):
-			got_ok = bool(Global.add_item_to_inventory(rw_item))
-		if not got_ok:
-			var am := get_node_or_null("/root/AuctionManager")
-			if am and am.has_method("_queue_pending_item") and not Global.player_name.is_empty():
-				am.call("_queue_pending_item", Global.player_name, rw_item)
-				am.call("save_auction_data")
+	var got_ok: bool = false
+	if p and p.has_method("collect_item"):
+		got_ok = bool(p.collect_item(equip_reward))
+	elif Global.has_method("add_item_to_inventory"):
+		got_ok = bool(Global.add_item_to_inventory(equip_reward))
+	if not got_ok:
+		var am := get_node_or_null("/root/AuctionManager")
+		if am and am.has_method("_queue_pending_item") and not Global.player_name.is_empty():
+			am.call("_queue_pending_item", Global.player_name, equip_reward)
+			am.call("save_auction_data")
 
 	if p and p.has_method("save_data_to_global"):
 		p.call("save_data_to_global", true)

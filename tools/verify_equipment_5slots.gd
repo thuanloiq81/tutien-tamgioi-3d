@@ -136,9 +136,51 @@ func _run_checks() -> void:
 	await process_frame
 	print("[3/5] Stage 1 LootDrop3D real GLB + variant tint (0 geometric BoxMesh): OK")
 
-	# 5. Verify Default Disabled Worn 3D Outfit Toggle (ENABLE_WORN_OUTFIT_3D == false) + Preserved Re-enablement on nam.glb & nu.glb
-	if EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D:
-		failures.append("EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D should default to false while 3D outfit display is paused")
+	# 5. Verify 3-Piece Full-Set Avatar Transformation Mode (ENABLE_FULL_SET_TRANSFORMATION == true, zero piece-by-piece attaching!)
+	if not EquipmentVisual3D.ENABLE_FULL_SET_TRANSFORMATION:
+		failures.append("Expected Full-Set Transformation mode (ENABLE_FULL_SET_TRANSFORMATION=true)")
+	var heavy_nm_chk := VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][0]) # giap_nang
+	var light_nm_chk := VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][4]) # giap_nhe
+	var heavy_yp_chk := VatPham.create_equipment("Y Phục", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][1]) # giap_nang
+	var heavy_gi_chk := VatPham.create_equipment("Giày", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Giày"][2]) # def -> giap_nang
+	var st_2 := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": heavy_nm_chk, "Y Phục": heavy_yp_chk}, "nam")
+	if int(st_2.get("piece_count", 0)) != 2 or bool(st_2.get("is_complete", true)):
+		failures.append("2/3 heavy set should report piece_count=2, is_complete=false")
+	var st_mix := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": light_nm_chk, "Y Phục": heavy_yp_chk, "Giày": heavy_gi_chk}, "nam")
+	if int(st_mix.get("piece_count", 0)) != 2 or bool(st_mix.get("is_complete", true)):
+		failures.append("Mismatched 3 pieces (1 light + 2 heavy) must NOT trigger Full-Set Transformation")
+	var st_3 := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": heavy_nm_chk, "Y Phục": heavy_yp_chk, "Giày": heavy_gi_chk}, "nam")
+	if int(st_3.get("piece_count", 0)) != 3 or not bool(st_3.get("is_complete", false)) or not bool(st_3.get("active", false)) or str(st_3.get("expected_set_id", "")) != "nam_giap_nang":
+		failures.append("3/3 matching heavy set failed active Full-Set Transformation: " + str(st_3))
+
+	# Verify all 4 production Full-Set Armor GLBs + 24 animations + Skeleton3D
+	for set_id in ["nam_giap_nang", "nam_giap_nhe", "nu_giap_nang", "nu_giap_nhe"]:
+		var set_path := "res://assets_3d/armor_sets/%s.glb" % set_id
+		if not ResourceLoader.exists(set_path):
+			failures.append("Missing Full-Set Armor GLB: " + set_path)
+			continue
+		var s_ps := load(set_path) as PackedScene
+		if s_ps == null:
+			failures.append("Failed to load Full-Set Armor GLB: " + set_path)
+			continue
+		var s_inst := s_ps.instantiate()
+		root.add_child(s_inst)
+		var ap_node := s_inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var sk_node := s_inst.find_child("Skeleton3D", true, false) as Skeleton3D
+		if ap_node == null:
+			failures.append("Full-Set Armor GLB missing AnimationPlayer: " + set_id)
+		else:
+			var anims := ap_node.get_animation_list()
+			if anims.size() < 24:
+				failures.append("Full-Set Armor GLB %s has only %d animations (expected 24)" % [set_id, anims.size()])
+			for req_a in ["idle", "walk", "run", "slash", "meditate"]:
+				if not ap_node.has_animation(req_a):
+					failures.append("Full-Set Armor GLB %s missing animation '%s'" % [set_id, req_a])
+		if sk_node == null or (sk_node.find_bone("mixamorig_RightHand") < 0 and sk_node.find_bone("mixamorig:RightHand") < 0):
+			failures.append("Full-Set Armor GLB missing Skeleton3D/mixamorig_RightHand: " + set_id)
+		s_inst.queue_free()
+		await process_frame
+
 	for g_tag in ["nam", "nu"]:
 		var m_ps := load("res://assets_3d/%s.glb" % g_tag) as PackedScene
 		var m_root := Node3D.new()
@@ -149,35 +191,21 @@ func _run_checks() -> void:
 
 		var test_gears := {
 			"Pháp Bảo": sword,
-			"Nón Mão": VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][0]),
-			"Y Phục": VatPham.create_equipment("Y Phục", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][1]),
-			"Phụ Kiện": VatPham.create_equipment("Phụ Kiện", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Phụ Kiện"][0]), # ngoc_boi
-			"Giày": VatPham.create_equipment("Giày", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Giày"][0]),
+			"Nón Mão": heavy_nm_chk,
+			"Y Phục": heavy_yp_chk,
+			"Phụ Kiện": VatPham.create_equipment("Phụ Kiện", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Phụ Kiện"][0]),
+			"Giày": heavy_gi_chk,
 		}
-		# 5a. Default paused mode: 0 worn 3D outfit meshes attached & 0 base mesh hidden!
+		# 5a. Default Full-Set mode: 0 separate piece-attach meshes, base 5 modular parts stay 100% intact!
 		EquipmentVisual3D.sync_all_equipment(m_root, g_tag, test_gears, null)
 		for sn in ["EquipNonMaoAttach", "EquipYPhucSkinnedMesh", "EquipGiayLeftAttach", "EquipGiayRightAttach", "EquipPhuKienAttach"]:
 			if m_root.find_child(sn, true, false) != null:
-				failures.append("Paused outfit 3D mode should NOT attach %s on %s.glb" % [sn, g_tag])
-		if bool(m_root.get_meta("equip_hide_y_phuc", false)) or bool(m_root.get_meta("equip_hide_hair", false)) or bool(m_root.get_meta("equip_hide_giay", false)):
-			failures.append("Paused outfit 3D mode should keep base mesh 100%% visible on %s.glb" % g_tag)
-
-		# 5b. Temporarily re-enable toggle to verify preserved 3D armor code/assets still work cleanly
-		EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = true
-		EquipmentVisual3D.sync_all_equipment(m_root, g_tag, test_gears, null)
-		for sn in ["EquipNonMaoAttach", "EquipYPhucSkinnedMesh", "EquipGiayLeftAttach", "EquipGiayRightAttach"]:
-			if m_root.find_child(sn, true, false) == null:
-				failures.append("Re-enabled EquipmentVisual3D missing %s on %s.glb" % [sn, g_tag])
-		if m_root.find_child("EquipPhuKienAttach", true, false) != null:
-			failures.append("MU Online rule violated: EquipPhuKienAttach should NOT attach 3D mesh on %s.glb" % g_tag)
-		EquipmentVisual3D.clear_worn_equipment(m_root)
-		EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = false
-		await process_frame
-		if m_root.find_child("EquipYPhucSkinnedMesh", true, false) != null:
-			failures.append("EquipmentVisual3D failed to clear worn meshes on %s.glb" % g_tag)
+				failures.append("Full-Set mode must NOT attach separate piece %s on %s.glb" % [sn, g_tag])
+		if int(m_root.get_meta("full_set_count", 0)) != 3:
+			failures.append("Full-Set metadata full_set_count != 3 on %s.glb" % g_tag)
 		m_root.queue_free()
 		await process_frame
-	print("[4/10] Worn 3D outfit paused cleanly (default=OFF) + preserved re-enablement check: OK")
+	print("[4/10] 3-Piece Full-Set Avatar Transformation detection (0/3, 2/3, mix, 3/3) & clean base model: OK")
 
 	# Verify CharacterUI scene instantiates with CharacterPreviewViewport3D & all 7 equipment slots
 	var cui_ps := load("res://ui/character_ui.tscn") as PackedScene
@@ -230,6 +258,7 @@ func _run_checks() -> void:
 		var cross_weapon := VatPham.create_class_matched_phap_bao("Thượng phẩm", "Pháp Tu", true) # Phất Trần
 		if glob:
 			glob.selected_class = "Kiếm Tu"
+			glob.inventory_slots.append(VatPham.create_spirit_stone("Hạ phẩm", 50, "", false))
 		if bool(VatPham.can_class_equip(cross_weapon, "Kiếm Tu").get("ok", true)):
 			failures.append("Phất Trần should be blocked from equipping by Kiếm Tu")
 		var bounds: Dictionary = am.call("get_item_price_bounds", cross_weapon)
@@ -270,65 +299,19 @@ func _run_checks() -> void:
 
 	print("[6/7] Extended sync (Normalization, Quest, LoiDai, Boss, LuyenKhi, Shop, Auction, PreviewStudio, Inspect): OK")
 
-	# 7. Verify EquipmentTuningConfig, Layered PBR Shader, Y Phuc Arm/Leg Deformation, Underlay Hiding & F9 Equipment Tuner UI
-	EquipmentTuningConfig.ensure_loaded()
-	EquipmentTuningConfig.set_piece_val("Y Phục", "giap_nang", "nam", "arm_length", -0.05)
-	EquipmentTuningConfig.set_piece_val("Y Phục", "giap_nang", "nam", "leg_length", 0.04)
-	EquipmentTuningConfig.set_piece_val("Y Phục", "giap_nang", "nam", "leg_flare", 1.12)
-	EquipmentTuningConfig.set_piece_val("Giày", "giap_nang", "nam", "pos_y", -0.01)
-	EquipmentTuningConfig.set_piece_val("Nón Mão", "giap_nang", "nam", "rot_x", 5.0)
-	var yp_tune := EquipmentTuningConfig.get_piece_tuning("Y Phục", "giap_nang", "nam")
-	if absf(float(yp_tune["arm_length"]) + 0.05) > 0.001 or absf(float(yp_tune["leg_flare"]) - 1.12) > 0.001:
-		failures.append("EquipmentTuningConfig failed to store Y Phuc arm/leg tuning")
-
-	# Verify deformed Y Phuc skinned mesh + layered ShaderMaterial + underlay mask on nam.glb
-	var nam_ps := load("res://assets_3d/nam.glb") as PackedScene
-	var nam_root := Node3D.new()
-	nam_root.name = "Model"
-	nam_root.add_child(nam_ps.instantiate())
-	root.add_child(nam_root)
-	var full_heavy := {
-		"Pháp Bảo": sword,
-		"Nón Mão": VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][0]),
-		"Y Phục": VatPham.create_equipment("Y Phục", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][1]),
-		"Phụ Kiện": VatPham.create_equipment("Phụ Kiện", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Phụ Kiện"][0]),
-		"Giày": VatPham.create_equipment("Giày", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Giày"][2]),
-	}
-	EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = true
-	EquipmentVisual3D.sync_all_equipment(nam_root, "nam", full_heavy, null)
-	var yp_mi := nam_root.find_child("EquipYPhucSkinnedMesh", true, false) as MeshInstance3D
-	if yp_mi == null or yp_mi.mesh == null or yp_mi.skin == null:
-		failures.append("Deformed EquipYPhucSkinnedMesh missing mesh or skin binding")
-	else:
-		var mat0 := yp_mi.get_surface_override_material(0)
-		if not (mat0 is ShaderMaterial) or not mat0.has_meta("is_equip_variant_mat"):
-			failures.append("EquipYPhucSkinnedMesh missing layered PBR ShaderMaterial")
-	if not bool(nam_root.get_meta("equip_hide_y_phuc", false)) or not bool(nam_root.get_meta("equip_hide_giay", false)):
-		failures.append("OutfitDye3D underlay hide flags not activated when wearing Y Phục & Giày")
-	EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = false
-	nam_root.queue_free()
-	await process_frame
-
-	# Verify CharacterPreviewStudio F9 Equipment Tuner tab builds cleanly
+	# 7. Verify CharacterPreviewStudio opens/closes cleanly without obsolete F9 Equipment Tuner
 	var st_sc := load("res://systems/character_preview_studio.gd")
 	var st_inst = st_sc.new()
 	root.add_child(st_inst)
 	await process_frame
-	st_inst.call("open_equipment_tuner")
+	st_inst.call("open_preview")
 	await process_frame
-	st_inst.call("_equip_quick_set", "heavy")
-	await process_frame
-	st_inst.call("_equip_quick_set", "light")
-	await process_frame
-	st_inst.call("_equip_quick_set", "clear")
 	st_inst.call("close_preview")
 	st_inst.queue_free()
 	await process_frame
+	print("[7/8] CharacterPreviewStudio clean open/close (obsolete F9 Equipment Tuner removed): OK")
 
-	EquipmentTuningConfig.reset_all()
-	print("[7/8] Layered PBR shader, underlay hide, Y Phuc arm/leg deform & F9 Equipment Tuner UI: OK")
-
-	# 8. Verify EquipmentColorSystem (16 RGB Masks 1024x1024 + 2 Named-Material Accessories + 3-layer profile + Enhance Mask binding)
+	# 8. Verify EquipmentColorSystem (16 RGB Masks 1024x1024 + 2 Named-Material Accessories + 3-layer profile)
 	var expected_masks := [
 		"thanh_van_kiem", "phat_tran", "than_con", "than_bua",
 		"non_mao_giap_nang_nam", "non_mao_giap_nang_nu", "non_mao_giap_nhe_nam", "non_mao_giap_nhe_nu",
@@ -355,64 +338,19 @@ func _run_checks() -> void:
 	if str(acc_prof.get("segmentation_mode", "")) != "material_name":
 		failures.append("EquipmentColorSystem should use material_name mode for Phụ Kiện ngoc_boi")
 
-	var test_nam_ps := load("res://assets_3d/nam.glb") as PackedScene
-	var test_nam := Node3D.new()
-	test_nam.name = "Model"
-	test_nam.add_child(test_nam_ps.instantiate())
-	root.add_child(test_nam)
-	EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = true
-	EquipmentVisual3D.sync_all_equipment(test_nam, "nam", {"Y Phục": enh_yp}, null)
-	var enh_yp_mi := test_nam.find_child("EquipYPhucSkinnedMesh", true, false) as MeshInstance3D
-	if enh_yp_mi == null or str(enh_yp_mi.get_meta("equip_mask_path", "")).is_empty():
-		failures.append("EquipYPhucSkinnedMesh missing equip_mask_path metadata for SkillVFX3D")
-	else:
-		var glow_fx := SkillVFX3D.apply_outfit_enhance_glow(test_nam, "res://assets_3d/nam.glb", null, yp_prof["enhance_color"], 4, false)
-		var ov_m := enh_yp_mi.material_overlay as ShaderMaterial
-		if ov_m == null or not bool(ov_m.get_shader_parameter("equip_mask_mode")):
-			failures.append("SkillVFX3D did not bind equip_mask_mode RGB mask on EquipYPhucSkinnedMesh")
-		if is_instance_valid(glow_fx):
-			glow_fx.queue_free()
-	EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = false
-	test_nam.queue_free()
-	await process_frame
-	print("[8/9] EquipmentColorSystem (16 RGB masks + 2 named accessories + 3-layer profile + masked enhance glow): OK")
-
-	# 9. Verify UV Hide Masks (nam_hide_mask.png & nu_hide_mask.png) + Heavy vs Light Helmet Hair Hide Rule
-	for hm_path in ["res://assets_3d/masks/nam_hide_mask.png", "res://assets_3d/masks/nu_hide_mask.png"]:
-		if not ResourceLoader.exists(hm_path):
-			failures.append("Missing UV body hide mask: " + hm_path)
-		else:
-			var htex := load(hm_path) as Texture2D
-			if htex == null:
-				failures.append("Failed to load UV body hide mask: " + hm_path)
-
-	for g_tag in ["nam", "nu"]:
-		var hm_ps := load("res://assets_3d/%s.glb" % g_tag) as PackedScene
-		var hm_root := Node3D.new()
-		hm_root.name = "Model"
-		hm_root.add_child(hm_ps.instantiate())
-		root.add_child(hm_root)
-		# Heavy Helmet + Y Phuc + Giay -> ALL 3 hide flags MUST be true!
-		var heavy_nm := VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][0]) # def -> giap_nang
-		var light_nm := VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][4]) # atk_speed -> giap_nhe
-		var yp_it := VatPham.create_equipment("Y Phục", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][1])
-		var gi_it := VatPham.create_equipment("Giày", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Giày"][0])
-		EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = true
-		EquipmentVisual3D.sync_all_equipment(hm_root, g_tag, {"Nón Mão": heavy_nm, "Y Phục": yp_it, "Giày": gi_it}, null)
-		if not bool(hm_root.get_meta("equip_hide_y_phuc", false)) or not bool(hm_root.get_meta("equip_hide_hair", false)) or not bool(hm_root.get_meta("equip_hide_giay", false)):
-			failures.append("Heavy set did not activate all 3 UV hide flags on %s.glb" % g_tag)
-		# Light Helmet -> equip_hide_hair MUST be false!
-		EquipmentVisual3D.sync_all_equipment(hm_root, g_tag, {"Nón Mão": light_nm, "Y Phục": yp_it, "Giày": gi_it}, null)
-		if bool(hm_root.get_meta("equip_hide_hair", true)):
-			failures.append("Light Helmet (giap_nhe) should NOT hide hair on %s.glb" % g_tag)
-		# Clear all -> all 3 hide flags MUST reset to false!
-		EquipmentVisual3D.clear_worn_equipment(hm_root)
-		EquipmentVisual3D.ENABLE_WORN_OUTFIT_3D = false
-		if bool(hm_root.get_meta("equip_hide_y_phuc", true)) or bool(hm_root.get_meta("equip_hide_hair", true)) or bool(hm_root.get_meta("equip_hide_giay", true)):
-			failures.append("clear_worn_equipment did not reset all 3 UV hide flags on %s.glb" % g_tag)
-		hm_root.queue_free()
-		await process_frame
-	print("[9/10] UV Hide Masks (nam/nu_hide_mask.png: R=YPhuc, G=HeavyHelmHair, B=Giay): OK")
+	# 9. Verify Full-Set Custom ID resolution + clean OutfitDye3D without hide-mask discard
+	var custom_nm := heavy_nm_chk.duplicate(true)
+	var custom_yp := heavy_yp_chk.duplicate(true)
+	var custom_gi := heavy_gi_chk.duplicate(true)
+	custom_nm["armor_set_id"] = "huyen_kim_long"
+	custom_yp["armor_set_id"] = "huyen_kim_long"
+	custom_gi["armor_set_id"] = "huyen_kim_long"
+	var st_custom := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": custom_nm, "Y Phục": custom_yp, "Giày": custom_gi}, "nam")
+	if not bool(st_custom.get("is_complete", false)) or str(st_custom.get("expected_set_id", "")) != "nam_huyen_kim_long":
+		failures.append("Custom armor_set_id 3/3 resolution failed: " + str(st_custom))
+	if ResourceLoader.exists("res://assets_3d/masks/nam_hide_mask.png") or ResourceLoader.exists("res://core/equipment_tuning_config.gd"):
+		failures.append("Obsolete hide_mask or equipment_tuning_config still exists")
+	print("[8/9] EquipmentColorSystem + Custom Full-Set ID + Obsolete Cleanup Verified: OK")
 
 	# 10. Verify Core Balance, Currency, Crafting & Trading Transaction Safety
 	var pill_as := VatPham.create_pill("Thánh Khí", VatPham.PILL_SUBTYPES_DB[4]) # perm_atk_speed
@@ -728,6 +666,7 @@ func _run_checks() -> void:
 	print("[13/13] Speed-Gap Evasion (2x=25%%, 3x=50%%, 4x=75%%, >=5x=100%% miss) on Player, Mob, Boss & PvP: OK")
 
 	print("==================================================================")
+	GameSFX.release_all()
 	if failures.is_empty():
 		print("[PASS] ALL 5-SLOT EQUIPMENT 3-STAGE SYNC CHECKS PASSED (0 FAILURES)!")
 		quit(0)

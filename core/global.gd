@@ -378,27 +378,20 @@ func get_pvp_rank_name(pts: int = -1) -> String:
 # Tính phần thưởng Linh Thạch tăng dần theo từng thứ hạng trong BXH Top 100 PvP (Hạng 100 -> Hạng 1)
 func get_top100_rank_reward(rank_num: int = -1) -> Dictionary:
 	var r: int = clampi(pvp_top_rank if rank_num <= 0 else rank_num, 1, 100)
-	# Linh Thạch Top 100 tính theo từng dải phẩm chất (phẩm càng cao số lượng càng ít) — chống lạm phát
-	var match_stones: int = 30
+	# Siết chống lạm phát: Phần thưởng Top 100 tính chính xác theo điểm Hạ phẩm LT (Khóa), KHÔNG nhân nhầm x10.000 Tiên phẩm!
+	var match_stones: int = 20
 	var raw_q: String = "Hạ phẩm"
 	if r <= 3:
-		raw_q = "Tiên phẩm"
-		match_stones = 18 + (3 - r) * 4
+		match_stones = 400 + (3 - r) * 75          # Hạng 1..3: 550 / 475 / 400 LT
 	elif r <= 15:
-		raw_q = "Tiên phẩm"
-		match_stones = 8 + int(round(float(15 - r) * 0.5))
+		match_stones = 200 + (15 - r) * 12         # Hạng 4..15: 200..332 LT
 	elif r <= 40:
-		raw_q = "Cực phẩm"
-		match_stones = 15 + int(round(float(40 - r) * 0.8))
+		match_stones = 95 + int(round(float(40 - r) * 3.4)) # Hạng 16..40: 95..180 LT
 	elif r <= 70:
-		raw_q = "Thượng phẩm"
-		match_stones = 20 + int(round(float(70 - r) * 1.2))
-	elif r <= 85:
-		raw_q = "Trung phẩm"
-		match_stones = 25 + (85 - r) * 2
+		match_stones = 40 + int(round(float(70 - r) * 1.5)) # Hạng 41..70: 40..85 LT
 	else:
-		match_stones = 30 + (100 - r) * 3
-	var daily_stones: int = int(round(float(match_stones) * 1.5))
+		match_stones = 15 + int(round(float(100 - r) * 0.7)) # Hạng 71..100: 15..36 LT
+	var daily_stones: int = match_stones * 2       # Bổng lộc ngày: 30..1,100 LT Khóa/ngày!
 
 	var eff_q: String = clamp_quality_to_realm(raw_q, active_realm_suppression)
 	var title: String = "● Tân Tú Bách Cường (Hạng #%d)" % r

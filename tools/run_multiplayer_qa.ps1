@@ -4,9 +4,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $GodotExe = "D:\Software\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe"
-$ProjectDir = "d:\Games\game-2d"
+$ProjectDir = "d:\Games\game-3d"
 $RunTag = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()
-$AccountsDir = Join-Path $env:APPDATA "Godot\app_userdata\game2D\accounts"
+$AccountsDir = Join-Path $env:APPDATA "Godot\app_userdata\game3D\accounts"
 $LogDir = Join-Path $ProjectDir "tools\net_qa_logs"
 
 New-Item -ItemType Directory -Force -Path $AccountsDir | Out-Null
@@ -44,8 +44,8 @@ for ($i = 0; $i -lt 24; $i++) {
     if ($SrvProc.HasExited) { break }
     if (Test-Path $SrvOut) {
         $txt = Get-Content $SrvOut -Raw -ErrorAction SilentlyContinue
-        if ($txt -and $txt -match "WebSocket Server|San sang|18910") {
-            Start-Sleep -Seconds 3
+        if ($txt -and ($txt -match "WebSocket Server|San sang|Sẵn sàng|$Port")) {
+            Start-Sleep -Seconds 2
             $SrvReady = $true
             break
         }

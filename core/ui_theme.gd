@@ -381,6 +381,7 @@ static func ensure_modal_backdrop(layer_owner: Node, panel: Control, on_outside_
 static func apply_ancient_window(panel: Control, min_size: Vector2 = Vector2(720, 500)) -> void:
 	if not is_instance_valid(panel):
 		return
+	panel.clip_contents = true
 	attach_responsive_window(panel, min_size, 0.92, 0.88)
 	panel.add_theme_stylebox_override("panel", make_ancient_panel_style(3, 10, 16))
 	decorate_xianxia_panel(panel, GOLD_BRIGHT, 14.0, true)

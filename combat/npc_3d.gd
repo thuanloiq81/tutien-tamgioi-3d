@@ -38,6 +38,9 @@ const MODEL_PATHS: Dictionary = {
 }
 
 var player_near: bool = false
+var _cached_player: Node3D = null
+var _prox_timer: float = 0.0
+var _player_in_view_range: bool = true
 var anim_player: AnimationPlayer = null
 var label_title: Label3D = null
 var label_prompt: Label3D = null
@@ -147,38 +150,35 @@ func _setup_aura_ring():
 		add_child(aura_mesh)
 
 func _process(delta: float):
+	_prox_timer -= delta
+	if _prox_timer <= 0.0:
+		var is_mob: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+		_prox_timer = (0.16 if is_mob else 0.08) + (float(get_instance_id() % 5) * 0.008)
+		if not is_instance_valid(_cached_player):
+			var players = get_tree().get_nodes_in_group("player")
+			if players.size() > 0 and players[0] is Node3D:
+				_cached_player = players[0] as Node3D
+		var d2: float = global_position.distance_squared_to(_cached_player.global_position) if is_instance_valid(_cached_player) else 999999.0
+		_player_in_view_range = (d2 <= 784.0) # 28m
+		var is_close: bool = (d2 <= 12.25) # 3.5m^2
+		if is_close != player_near:
+			player_near = is_close
+			if label_prompt:
+				label_prompt.visible = player_near
+
+	if not _player_in_view_range:
+		return
+
 	if aura_mesh:
-		# Vòng hào quang tự động xoay tròn nhẹ nhàng
 		aura_mesh.rotate_y(delta * 0.8)
 
-	# Tìm người chơi ĐANG ĐỨNG GẦN NHẤT
-	var closest_player: Node3D = null
-	var min_dist: float = 999.0
-	
-	var players = get_tree().get_nodes_in_group("player")
-	for p_node in players:
-		var p = p_node as Node3D
-		if is_instance_valid(p):
-			var d = global_position.distance_to(p.global_position)
-			if d < min_dist:
-				min_dist = d
-				closest_player = p
-
-	var is_close: bool = (closest_player != null and min_dist <= 3.5)
-	if is_close != player_near:
-		player_near = is_close
-		if label_prompt:
-			label_prompt.visible = player_near
-
-	if is_close and is_instance_valid(closest_player):
-		# Khi có người chơi lại gần: quay mặt nhìn người ở gần nhất
-		var dir = (closest_player.global_position - global_position).normalized()
+	if player_near and is_instance_valid(_cached_player):
+		var dir = (_cached_player.global_position - global_position).normalized()
 		dir.y = 0.0
 		if dir != Vector3.ZERO:
 			var target_angle = atan2(dir.x, dir.z)
 			rotation.y = lerp_angle(rotation.y, target_angle, 5.0 * delta)
-	else:
-		# Khi không có ai ở gần: từ từ quay mặt về vị trí đứng chuẩn ban đầu
+	elif absf(angle_difference(rotation.y, default_rotation_y)) > 0.01:
 		rotation.y = lerp_angle(rotation.y, default_rotation_y, 3.0 * delta)
 
 func _input(event: InputEvent):

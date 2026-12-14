@@ -11,7 +11,10 @@ var _login_err: String = ""
 var _mail_rejected_msg: String = ""
 var _received_chats: Array[Dictionary] = []
 var _pvp_hits_received: int = 0
+var _party_buffs_received: Array[Dictionary] = []
+var _coop_mob_hits_received: int = 0
 var _local_dummy: Node3D = null
+var _dummy_monster: Node3D = null
 
 func _ready() -> void:
 	var auth := get_node_or_null("/root/AuthCharacterCreation")
@@ -43,16 +46,40 @@ func _spawn_local_dummy_player() -> void:
 	var script := GDScript.new()
 	script.source_code = """extends Node3D
 signal hit_taken(dmg: int)
+signal buff_received(buff_type: String, from_name: String, skill_name: String)
 var hits: int = 0
-func take_damage(amount: int, _attacker: Node = null) -> void:
+func take_damage(amount: int, _attacker: Node = null, _bypass: bool = false) -> void:
 	hits += 1
 	hit_taken.emit(amount)
+func receive_network_party_buff(_from_peer_id: int, from_name: String, buff_type: String, _val: float, _dur: float, skill_name: String = "") -> void:
+	buff_received.emit(buff_type, from_name, skill_name)
 """
 	script.reload()
 	p.set_script(script)
 	p.connect("hit_taken", func(_d: int): _pvp_hits_received += 1)
+	p.connect("buff_received", func(bt: String, fn: String, sn: String):
+		_party_buffs_received.append({"type": bt, "from": fn, "skill": sn})
+	)
 	add_child(p)
 	_local_dummy = p
+
+	# Quái mẫu để kiểm thử đồng bộ Co-op Đánh Quái (CoopRpcRelay)
+	var mob := Node3D.new()
+	mob.name = "Mob_plains_001"
+	mob.add_to_group("monster")
+	var mscr := GDScript.new()
+	mscr.source_code = """extends Node3D
+signal remote_hit(attacker_name: String, dmg: int, remote_hp: int)
+var is_arena_opponent: bool = false
+var is_summoned_minion: bool = false
+func apply_remote_damage(_pid: int, attacker_name: String, dmg: int, _is_crit: bool, remote_hp: int, _remote_max: int) -> void:
+	remote_hit.emit(attacker_name, dmg, remote_hp)
+"""
+	mscr.reload()
+	mob.set_script(mscr)
+	mob.connect("remote_hit", func(_an: String, _d: int, _rh: int): _coop_mob_hits_received += 1)
+	add_child(mob)
+	_dummy_monster = mob
 
 func _assert_cond(ok: bool, test_name: String, detail: String = "") -> void:
 	if ok:
@@ -118,6 +145,8 @@ func _run_client1() -> void:
 	NetworkManager.rpc_id(1, "rpc_login", "qa_net_c1_" + run_tag, "hash_c1")
 	await _wait_until(func(): return _login_ok or not _login_err.is_empty(), 5.0)
 	_assert_cond(_login_ok, "auth_register_login_c1", _login_err)
+	SocialManager.remove_friend("PhapTu_QA2")
+	SocialManager.decline_friend_request("PhapTu_QA2")
 
 	Global.player_name = "KiemTu_QA1"
 	Global.selected_class = "Kiếm Tu"
@@ -135,13 +164,22 @@ func _run_client1() -> void:
 	var c2_peer_id: int = int(c2_node.get("peer_id")) if c2_node else 0
 	await get_tree().create_timer(0.2).timeout
 
-	# 3. Sync Transform + Animation + Skill VFX
+	# 3. Sync Transform + Animation + Skill VFX + Avatar Appearance (gồm Ngoại Trang + Phi Phong #18) + Đồ Khoe (Pháp Tướng + Ứng Long + Linh Sủng Bạch Hổ)
+	NetworkManager.send_avatar_appearance("Nam", 18, "Kiếm Tu")
+	NetworkManager.send_avatar_showcase(4, "ung_long", true, "bach_ho")
 	NetworkManager.send_transform_update(Vector3(12.5, 0.0, -7.25), 1.45, "run")
 	NetworkManager.send_skill_vfx("kiem_4", Vector3(12.5, 0.0, -7.25), Vector3.FORWARD, Vector3(15.0, 0.0, -7.25))
+	# Test Kết Bạn Online (Client 1 gửi -> Client 2 đồng ý)
+	if c2_peer_id > 0:
+		NetworkManager.request_send_friend(c2_peer_id, "PhapTu_QA2")
+	# Test Co-op Đánh Quái Online (Client 1 đánh Mob_plains_001 -> Client 2 thấy máu giảm)
+	NetworkManager.send_monster_damage("Mob_plains_001", 125, true, 375, 500, Vector3.ZERO)
 
-	# Wait for client2 to confirm transform + vfx sync
+	# Wait for client2 to confirm transform + vfx + friend + coop monster sync
 	var c2_vfx_ack: bool = await _wait_until(func(): return _has_chat("QA_ACK_SYNC"), 8.0)
 	_assert_cond(c2_vfx_ack, "c2_acked_transform_anim_vfx")
+	var became_friend: bool = await _wait_until(func(): return SocialManager.is_friend("PhapTu_QA2"), 6.0)
+	_assert_cond(became_friend, "friend_request_accepted_c1")
 
 	# 4. World & Whisper Chat relay (wait cooldown reset first)
 	ChatSystem._dispatch_world_chat("KiemTu_QA1", "Luyện Khí Tầng 1", "QA_WORLD_HELLO")
@@ -158,10 +196,12 @@ func _run_client1() -> void:
 	# Wait until Party has 2 members
 	var two_members: bool = await _wait_until(func(): return PartyManager.members.size() == 2, 8.0)
 	_assert_cond(two_members, "party_sync_2_members_c1", "size=%d" % PartyManager.members.size())
+	_assert_cond(c2_node != null and PartyManager.is_party_member(c2_node), "party_recognizes_remote_player_c1")
 
-	# 6. Send Party Chat & Party EXP share
+	# 6. Send Party Chat, Party EXP share & Online Party Buff!
 	ChatSystem._dispatch_party_chat(PartyManager.party_id, "KiemTu_QA1", "Luyện Khí Tầng 1", "QA_PARTY_HELLO")
 	NetworkManager.send_party_exp_share(250)
+	NetworkManager.send_party_buff("atk", 1.45, 7.0, "Cuồng Bạo Ấn", Vector3.ZERO)
 
 	# 7. Server-authority checks: forged mail attach_lt must fail
 	_mail_rejected_msg = ""
@@ -224,6 +264,8 @@ func _run_client2() -> void:
 	NetworkManager.rpc_id(1, "rpc_login", "qa_net_c2_" + run_tag, "hash_c2")
 	await _wait_until(func(): return _login_ok or not _login_err.is_empty(), 5.0)
 	_assert_cond(_login_ok, "auth_register_login_c2", _login_err)
+	SocialManager.remove_friend("KiemTu_QA1")
+	SocialManager.decline_friend_request("KiemTu_QA1")
 
 	Global.player_name = "PhapTu_QA2"
 	Global.selected_class = "Pháp Tu"
@@ -238,7 +280,7 @@ func _run_client2() -> void:
 	var seen_c1: bool = await _wait_until(func(): return _find_remote_by_name("KiemTu_QA1") != null, 8.0)
 	_assert_cond(seen_c1, "remote_spawn_c1_on_c2")
 
-	# 3. Verify Transform, Anim & Skill VFX from client1
+	# 3. Verify Transform, Anim, Skill VFX, Appearance, Friend Request & Co-op Monster Sync from client1
 	var synced_c1: bool = await _wait_until(func():
 		var n := _find_remote_by_name("KiemTu_QA1")
 		if n == null:
@@ -247,6 +289,31 @@ func _run_client2() -> void:
 		return dist < 0.75 and str(n.get("_current_anim")) == "run" and str(n.get("_last_skill_tag")) == "kiem_4"
 	, 8.0)
 	_assert_cond(synced_c1, "transform_anim_vfx_sync_c1_to_c2")
+	var outfit_synced: bool = await _wait_until(func():
+		var n := _find_remote_by_name("KiemTu_QA1")
+		return n != null and int(n.get("dye_index")) == 18 and n.find_child("OutfitCapeSpineAttach", true, false) != null
+	, 5.0)
+	_assert_cond(outfit_synced, "outfit_and_cape_sync_c1_to_c2")
+	var showcase_synced: bool = await _wait_until(func():
+		var n := _find_remote_by_name("KiemTu_QA1")
+		if n == null:
+			return false
+		var pid_c1: int = int(n.get("peer_id"))
+		return int(n.get("realm_index")) == 4 and n.get_node_or_null("RemoteRealmAura3D") != null and n.get_node_or_null("RemoteBeastMount3D") != null and get_node_or_null("RemoteCompanionPet_%d" % pid_c1) != null
+	, 5.0)
+	_assert_cond(showcase_synced, "showcase_phap_tuong_mount_pet_sync_c1_to_c2")
+	var got_coop_mob: bool = await _wait_until(func(): return _coop_mob_hits_received >= 1, 5.0)
+	_assert_cond(got_coop_mob, "coop_monster_damage_sync_c1_to_c2", "hits=%d" % _coop_mob_hits_received)
+	var got_friend_req: bool = await _wait_until(func():
+		for req in SocialManager.friend_requests:
+			if str(req.get("name", "")) == "KiemTu_QA1":
+				return true
+		return false
+	, 5.0)
+	_assert_cond(got_friend_req, "friend_request_received_c2")
+	if got_friend_req:
+		SocialManager.accept_friend_request("KiemTu_QA1")
+	_assert_cond(SocialManager.is_friend("KiemTu_QA1"), "friend_accepted_on_c2")
 	ChatSystem._dispatch_world_chat("PhapTu_QA2", "Trúc Cơ Tầng 1", "QA_ACK_SYNC")
 
 	# 4. Verify World & Whisper Chat
@@ -263,11 +330,13 @@ func _run_client2() -> void:
 	var joined_party: bool = await _wait_until(func(): return PartyManager.is_in_party() and PartyManager.members.size() == 2, 6.0)
 	_assert_cond(joined_party, "party_sync_2_members_c2", "pid=%s size=%d" % [PartyManager.party_id, PartyManager.members.size()])
 
-	# 6. Verify Party Chat & Party EXP Share
+	# 6. Verify Party Chat, Party EXP Share & Online Party Buff!
 	var got_party_chat: bool = await _wait_until(func(): return _has_chat("QA_PARTY_HELLO", int(ChatSystem.Channel.PARTY)), 6.0)
 	var got_party_exp: bool = await _wait_until(func(): return Global.player_exp >= exp_before + 250, 6.0)
+	var got_party_buff: bool = await _wait_until(func(): return not _party_buffs_received.is_empty(), 6.0)
 	_assert_cond(got_party_chat, "chat_party_relay")
 	_assert_cond(got_party_exp, "party_exp_share_net", "exp %d -> %d" % [exp_before, Global.player_exp])
+	_assert_cond(got_party_buff, "party_skill_buff_sync_c1_to_c2", "count=%d" % _party_buffs_received.size())
 
 	# 7. Switch to bi_canh_ha_gioi with SafeZone=false, confirm zero hits while still in party
 	NetworkManager.set_map_channel("bi_canh_ha_gioi")
@@ -297,4 +366,6 @@ func _finish_and_quit() -> void:
 	print("[NET-QA][%s][SUMMARY] PASS=%d FAIL=%d" % [role, _passed, _failed])
 	if is_instance_valid(_local_dummy):
 		_local_dummy.queue_free()
+	if is_instance_valid(_dummy_monster):
+		_dummy_monster.queue_free()
 	get_tree().quit(0 if _failed == 0 and _passed > 0 else 1)

@@ -169,23 +169,18 @@ var _dev_controls: Dictionary = {}
 var _dev_pose_anim: String = "idle"
 var _dev_pose_paused: bool = false
 var _dev_pose_loop_active: bool = false
-var _active_dev_tab: String = "vfx" # "vfx" | "equip"
-var _dev_tab_btns: Dictionary = {}
 var _preview_gear: Dictionary = {}
-var _equip_tuner_live_world: bool = true
 
 func _ready() -> void:
 	layer = 135
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	VFXTuningConfig.ensure_loaded()
-	EquipmentTuningConfig.ensure_loaded()
 	_build_ui()
 	_build_3d_stage()
 	visible = false
 
 func open_preview() -> void:
 	VFXTuningConfig.ensure_loaded()
-	EquipmentTuningConfig.ensure_loaded()
 	_preview_class = Global.selected_class if not Global.selected_class.is_empty() else "Kiếm Tu"
 	_preview_gender = Global.gender if not Global.gender.is_empty() else "Nam"
 	_preview_realm_idx = clampi(Global.realm_index, 0, Global.REALM_NAMES.size() - 1)
@@ -217,13 +212,6 @@ func open_preview() -> void:
 	_refresh_dev_panel_visibility()
 	_rebuild_dev_tuner_ui()
 	_update_camera_transform()
-
-func open_equipment_tuner() -> void:
-	_active_dev_tab = "equip"
-	if VFXTuningConfig.DEV_TUNER_ALLOWED:
-		VFXTuningConfig.set_val("dev_tuner_visible", true)
-	open_preview()
-	_refresh_dev_tab_buttons()
 
 func close_preview() -> void:
 	_clear_stage_vfx()
@@ -357,7 +345,6 @@ func _build_ui() -> void:
 	btn_enter.add_theme_color_override("font_color", Color(1.0, 0.98, 0.85))
 	btn_enter.pressed.connect(func():
 		VFXTuningConfig.apply_to_live_world(get_tree())
-		EquipmentTuningConfig.apply_to_live_world(get_tree())
 		close_preview()
 		enter_game_requested.emit()
 	)
@@ -464,25 +451,6 @@ func _build_ui() -> void:
 	)
 	dev_head.add_child(btn_hide_dev)
 
-	# Thanh chuyển tab nhanh trong bảng Dev F9 (Hiệu Ứng & Dáng | Trang Bị 5 Slot)
-	var dev_tab_hb := HBoxContainer.new()
-	dev_tab_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dev_tab_hb.add_theme_constant_override("separation", 6)
-	dev_outer.add_child(dev_tab_hb)
-	_dev_tab_btns.clear()
-	for dt in [["vfx", "✨ Hiệu Ứng & Dáng"], ["equip", "🛡 Trang Bị 5 Slot"]]:
-		var cap_dt: String = dt[0]
-		var tb := _make_small_btn(dt[1], _active_dev_tab == cap_dt)
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.custom_minimum_size = Vector2(0, 30)
-		tb.pressed.connect(func():
-			_active_dev_tab = cap_dt
-			_refresh_dev_tab_buttons()
-			_rebuild_dev_tuner_ui()
-		)
-		dev_tab_hb.add_child(tb)
-		_dev_tab_btns[cap_dt] = tb
-
 	var dev_sc := ScrollContainer.new()
 	dev_sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	dev_sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -517,10 +485,8 @@ func _build_ui() -> void:
 	UITheme.apply_gold_button(btn_save_user, true, Color(0.32, 0.92, 0.65))
 	btn_save_user.pressed.connect(func():
 		var ok1 := VFXTuningConfig.save_to_user()
-		var ok2 := EquipmentTuningConfig.save_to_user()
 		VFXTuningConfig.apply_to_live_world(get_tree())
-		EquipmentTuningConfig.apply_to_live_world(get_tree())
-		_dev_status_lbl.text = "✓ Đã lưu vfx_tuning & equipment_tuning (user://) & áp dụng vào game!" if (ok1 and ok2) else "❌ Lưu thất bại!"
+		_dev_status_lbl.text = "✓ Đã lưu vfx_tuning (user://) & áp dụng vào game!" if ok1 else "❌ Lưu thất bại!"
 	)
 	dev_foot.add_child(btn_save_user)
 
@@ -533,10 +499,8 @@ func _build_ui() -> void:
 	UITheme.apply_gold_button(btn_save_res, false, Color(0.45, 0.85, 1.0))
 	btn_save_res.pressed.connect(func():
 		VFXTuningConfig.save_to_user()
-		EquipmentTuningConfig.save_to_user()
 		var ok1 := VFXTuningConfig.save_to_project_defaults()
-		var ok2 := EquipmentTuningConfig.save_to_project_defaults()
-		_dev_status_lbl.text = "✓ Đã xuất vfx_tuning_defaults & equipment_tuning_defaults (res://core/)!" if (ok1 and ok2) else "⚠ Chỉ lưu được ở bản Editor (đã lưu user://)."
+		_dev_status_lbl.text = "✓ Đã xuất vfx_tuning_defaults (res://core/)!" if ok1 else "⚠ Chỉ lưu được ở bản Editor (đã lưu user://)."
 	)
 	dev_foot.add_child(btn_save_res)
 
@@ -549,11 +513,9 @@ func _build_ui() -> void:
 	UITheme.apply_gold_button(btn_reset_all, false, Color(1.0, 0.48, 0.35))
 	btn_reset_all.pressed.connect(func():
 		VFXTuningConfig.reset_all()
-		EquipmentTuningConfig.reset_all()
 		_rebuild_dev_tuner_ui()
 		_apply_live_tuning_to_stage()
-		EquipmentTuningConfig.apply_to_live_world(get_tree())
-		_dev_status_lbl.text = "↺ Đã đặt lại toàn bộ thông số Hiệu Ứng & Trang Bị về mặc định."
+		_dev_status_lbl.text = "↺ Đã đặt lại toàn bộ thông số Hiệu Ứng về mặc định."
 	)
 	dev_foot.add_child(btn_reset_all)
 
@@ -1710,23 +1672,12 @@ func _build_tab_skill() -> void:
 # ==============================================================================
 # BẢNG DEV TINH CHỈNH & BẬT/TẮT GỠ THỬ TOÀN BỘ HIỆU ỨNG (CỘT PHẢI)
 # ==============================================================================
-func _refresh_dev_tab_buttons() -> void:
-	for k in _dev_tab_btns.keys():
-		var b: Button = _dev_tab_btns[k]
-		if is_instance_valid(b):
-			UITheme.apply_gold_button(b, str(k) == _active_dev_tab, Color(0.38, 0.88, 1.0))
-
 func _rebuild_dev_tuner_ui() -> void:
 	if not is_instance_valid(_dev_body):
 		return
 	for c in _dev_body.get_children():
 		c.queue_free()
 	_dev_controls.clear()
-	_refresh_dev_tab_buttons()
-
-	if _active_dev_tab == "equip":
-		_build_dev_equipment_tuner_ui()
-		return
 
 	# 1. Trang phục & Nhuộm màu
 	var s1 := _add_dev_section("👘 1. Trang Phục & Nhuộm Màu", "outfit_dye")
@@ -2118,415 +2069,6 @@ func _rebuild_dev_tuner_ui() -> void:
 		_dev_status_lbl.text = "✓ Đã lưu dáng tay chân vào vfx_tuning_defaults.json & user://!" if ok else "✓ Đã lưu user://vfx_tuning_config.json!"
 	)
 	s7.add_child(b_p_save)
-
-# ==============================================================================
-# TAB F9: MẶC NHANH BỘ GIÁP & CĂN CHỈNH 5 SLOT TRANG BỊ THỜI GIAN THỰC
-# ==============================================================================
-func _equip_quick_set(branch_mode: String) -> void:
-	if branch_mode == "clear":
-		_preview_gear = {"Pháp Bảo": {}, "Nón Mão": {}, "Y Phục": {}, "Phụ Kiện": {}, "Giày": {}}
-	elif branch_mode == "heavy":
-		_preview_gear = {
-			"Pháp Bảo": VatPham.create_class_matched_phap_bao("Tiên phẩm", _preview_class, true),
-			"Nón Mão": VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][0]), # Cổ Mão (def -> giap_nang)
-			"Y Phục": VatPham.create_equipment("Y Phục", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][1]),     # Chiến Giáp (def -> giap_nang)
-			"Phụ Kiện": VatPham.create_equipment("Phụ Kiện", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Phụ Kiện"][0]), # Ngọc Bội (mp -> ngoc_boi)
-			"Giày": VatPham.create_equipment("Giày", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Giày"][2]),           # Chiến Ngoa (def -> giap_nang)
-		}
-	elif branch_mode == "light":
-		_preview_gear = {
-			"Pháp Bảo": VatPham.create_class_matched_phap_bao("Tiên phẩm", _preview_class, false),
-			"Nón Mão": VatPham.create_equipment("Nón Mão", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Nón Mão"][2]), # Cuồng Mão (atk -> giap_nhe)
-			"Y Phục": VatPham.create_equipment("Y Phục", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][4]),     # Phong Y (atk_spd -> giap_nhe)
-			"Phụ Kiện": VatPham.create_equipment("Phụ Kiện", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Phụ Kiện"][3]), # Vòng Hộ Thể (def -> vong_tay)
-			"Giày": VatPham.create_equipment("Giày", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Giày"][0]),           # Thần Hành Ngoa (spd -> giap_nhe)
-		}
-	_rebuild_preview_actor()
-	if _equip_tuner_live_world:
-		_sync_preview_gear_to_world(false)
-	_rebuild_dev_tuner_ui()
-
-func _sync_preview_gear_to_world(force_copy_items: bool = true) -> void:
-	if force_copy_items:
-		Global.equipped_phap_bao = (_preview_gear.get("Pháp Bảo", {}) as Dictionary).duplicate(true)
-		Global.equipped_non_mao = (_preview_gear.get("Nón Mão", {}) as Dictionary).duplicate(true)
-		Global.equipped_y_phuc = (_preview_gear.get("Y Phục", {}) as Dictionary).duplicate(true)
-		Global.equipped_phu_kien = (_preview_gear.get("Phụ Kiện", {}) as Dictionary).duplicate(true)
-		Global.equipped_giay = (_preview_gear.get("Giày", {}) as Dictionary).duplicate(true)
-		for p in get_tree().get_nodes_in_group("player"):
-			if is_instance_valid(p):
-				p.set("equipped_phap_bao", Global.equipped_phap_bao)
-				p.set("equipped_non_mao", Global.equipped_non_mao)
-				p.set("equipped_y_phuc", Global.equipped_y_phuc)
-				p.set("equipped_phu_kien", Global.equipped_phu_kien)
-				p.set("equipped_giay", Global.equipped_giay)
-				if p.has_method("recalculate_stats"):
-					p.call("recalculate_stats")
-	EquipmentTuningConfig.apply_to_live_world(get_tree())
-
-func _notify_equip_tuning_changed() -> void:
-	_apply_live_tuning_to_stage()
-	if _equip_tuner_live_world:
-		EquipmentTuningConfig.apply_to_live_world(get_tree())
-
-func _add_equip_card(title: String, on_reset: Callable = Callable()) -> VBoxContainer:
-	var card := _make_card()
-	_dev_body.add_child(card)
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 4)
-	card.add_child(vb)
-
-	var hb := HBoxContainer.new()
-	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hb.add_theme_constant_override("separation", 6)
-	vb.add_child(hb)
-
-	var lbl := Label.new()
-	lbl.text = title
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl.clip_text = true
-	lbl.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.48))
-	hb.add_child(lbl)
-
-	if on_reset.is_valid():
-		var b_rst := Button.new()
-		b_rst.text = "↺"
-		b_rst.tooltip_text = "Đặt lại mặc định mục này"
-		b_rst.custom_minimum_size = Vector2(30, 24)
-		b_rst.focus_mode = Control.FOCUS_NONE
-		UITheme.apply_gold_button(b_rst, false)
-		b_rst.pressed.connect(on_reset)
-		hb.add_child(b_rst)
-	return vb
-
-func _build_dev_equipment_tuner_ui() -> void:
-	EquipmentTuningConfig.ensure_loaded()
-	var g_tag: String = "nu" if ("nu.glb" in _get_model_path()) else "nam"
-	var g_disp: String = "Nữ (_nu)" if g_tag == "nu" else "Nam (_nam)"
-
-	# === A. MẶC NHANH TRỌN BỘ GIÁP & ĐỒNG BỘ ===
-	var qa := _add_equip_card("⚡ Mặc Nhanh Bộ Giáp · Khung " + g_disp)
-	var q_grid := GridContainer.new()
-	q_grid.columns = 2
-	q_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	q_grid.add_theme_constant_override("h_separation", 5)
-	q_grid.add_theme_constant_override("v_separation", 5)
-	qa.add_child(q_grid)
-
-	var b_heavy := _make_small_btn("🛡 Full Giáp Nặng", false)
-	b_heavy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_heavy.pressed.connect(func():
-		_equip_quick_set("heavy")
-		_dev_status_lbl.text = "✓ Đã mặc trọn bộ Giáp Nặng (%s)!" % g_disp
-	)
-	q_grid.add_child(b_heavy)
-
-	var b_light := _make_small_btn("🪶 Full Giáp Nhẹ", false)
-	b_light.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_light.pressed.connect(func():
-		_equip_quick_set("light")
-		_dev_status_lbl.text = "✓ Đã mặc trọn bộ Giáp Nhẹ (%s)!" % g_disp
-	)
-	q_grid.add_child(b_light)
-
-	var b_gender := _make_small_btn("🔄 Đổi Nam / Nữ", false)
-	b_gender.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_gender.pressed.connect(func():
-		if _preview_gender == "Nữ":
-			_preview_gender = "Nam"
-			if _preview_class == "Pháp Tu":
-				_preview_class = "Kiếm Tu"
-		else:
-			_preview_gender = "Nữ"
-			if not (_preview_class in ["Kiếm Tu", "Luyện Đan", "Pháp Tu"]):
-				_preview_class = "Kiếm Tu"
-		_rebuild_preview_actor()
-		_refresh_left_tab_ui()
-		_rebuild_dev_tuner_ui()
-	)
-	q_grid.add_child(b_gender)
-
-	var b_clear := _make_small_btn("🧹 Tháo 5 Slot", false)
-	b_clear.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_clear.pressed.connect(func():
-		_equip_quick_set("clear")
-		_dev_status_lbl.text = "✓ Đã tháo toàn bộ 5 slot trang bị thử nghiệm."
-	)
-	q_grid.add_child(b_clear)
-
-	var b_push_world := _make_small_btn("🌍 Mặc Bộ Này Lên Nhân Vật Ngoài Map + Khung [C]", true)
-	b_push_world.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_push_world.clip_text = true
-	b_push_world.pressed.connect(func():
-		_sync_preview_gear_to_world(true)
-		_dev_status_lbl.text = "✓ Đã đồng bộ bộ 5 slot & thông số lên nhân vật ngoài map + Thông Tin Đạo Tử!"
-	)
-	qa.add_child(b_push_world)
-
-	var cb_live := CheckBox.new()
-	cb_live.text = "Tự cập nhật thanh trượt tức thì ra nhân vật ngoài map & [C]"
-	cb_live.button_pressed = _equip_tuner_live_world
-	cb_live.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cb_live.clip_text = true
-	cb_live.focus_mode = Control.FOCUS_NONE
-	cb_live.add_theme_font_size_override("font_size", UITheme.fs(10, 11))
-	cb_live.toggled.connect(func(v: bool): _equip_tuner_live_world = v)
-	qa.add_child(cb_live)
-
-	# === B. CHỌN TỪNG MÓN LẺ & PHỐI MÀU CHO 4 BỘ PHẬN HIỂN THỊ 3D (CHUẨN MU ONLINE) ===
-	var qb := _add_equip_card("🎒 Chọn Từng Món & Phối Màu (4 Bộ Phận 3D)")
-	var mu_3d_slots: Array[String] = ["Pháp Bảo", "Nón Mão", "Y Phục", "Giày"]
-	for slot_name in mu_3d_slots:
-		var cap_slot: String = slot_name
-		var cur_it: Dictionary = _preview_gear.get(cap_slot, {}) if (_preview_gear.get(cap_slot) is Dictionary) else {}
-		var cur_stat: String = VatPham.infer_item_stat_key(cur_it) if not cur_it.is_empty() else ""
-
-		var row_hb := HBoxContainer.new()
-		row_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_hb.add_theme_constant_override("separation", 6)
-		qb.add_child(row_hb)
-
-		var sl_lbl := Label.new()
-		sl_lbl.text = cap_slot + ":"
-		sl_lbl.custom_minimum_size = Vector2(68, 0)
-		sl_lbl.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
-		sl_lbl.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
-		row_hb.add_child(sl_lbl)
-
-		var opt := OptionButton.new()
-		opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		opt.custom_minimum_size = Vector2(0, 28)
-		opt.clip_text = true
-		opt.focus_mode = Control.FOCUS_NONE
-		opt.add_theme_font_size_override("font_size", UITheme.fs(10, 11))
-		opt.add_item("— (Tháo / Trống) —", 0)
-		var subs: Array = VatPham.EQUIP_SUBTYPES_DB.get(cap_slot, [])
-		var sel_idx: int = 0
-		for si in range(subs.size()):
-			var sub: Dictionary = subs[si]
-			var sample := VatPham.create_equipment(cap_slot, "Tiên phẩm", sub)
-			var vis := VatPham.resolve_equipment_visual(sample, g_tag)
-			var tag_lbl := "%s · %s (%s)" % [str(sub["sub_name"]), str(vis.get("branch_label", "")), str(vis.get("palette_name", ""))]
-			opt.add_item(tag_lbl, si + 1)
-			if not cur_it.is_empty() and str(sub["stat"]) == cur_stat:
-				sel_idx = si + 1
-		opt.select(sel_idx)
-		opt.item_selected.connect(func(idx: int):
-			if idx <= 0:
-				_preview_gear[cap_slot] = {}
-			else:
-				var chosen_sub: Dictionary = subs[idx - 1]
-				_preview_gear[cap_slot] = VatPham.create_equipment(cap_slot, "Tiên phẩm", chosen_sub)
-			if cap_slot == "Pháp Bảo":
-				_rebuild_preview_actor()
-			else:
-				_apply_live_tuning_to_stage()
-			_rebuild_dev_tuner_ui()
-		)
-		row_hb.add_child(opt)
-
-	# Xác định nhánh đang mặc (để thanh trượt chỉnh đúng món/nhánh đang xem)
-	var yp_item: Dictionary = _preview_gear.get("Y Phục", {}) if (_preview_gear.get("Y Phục") is Dictionary) else {}
-	var yp_branch: String = str(VatPham.resolve_equipment_visual(yp_item, g_tag).get("branch", "giap_nang")) if not yp_item.is_empty() else "giap_nang"
-	var gi_item: Dictionary = _preview_gear.get("Giày", {}) if (_preview_gear.get("Giày") is Dictionary) else {}
-	var gi_branch: String = str(VatPham.resolve_equipment_visual(gi_item, g_tag).get("branch", "giap_nang")) if not gi_item.is_empty() else "giap_nang"
-	var nm_item: Dictionary = _preview_gear.get("Nón Mão", {}) if (_preview_gear.get("Nón Mão") is Dictionary) else {}
-	var nm_branch: String = str(VatPham.resolve_equipment_visual(nm_item, g_tag).get("branch", "giap_nang")) if not nm_item.is_empty() else "giap_nang"
-
-	# === C1. ĐỘ LỚN TỔNG THỂ & PHÁP BẢO ===
-	var sc_g := _add_equip_card("📏 1. Độ Lớn / Nhỏ Tổng Thể & Pháp Bảo", func():
-		EquipmentTuningConfig.set_val("global_scale", 1.00)
-		EquipmentTuningConfig.set_val("phap_bao_scale", 1.00)
-		_notify_equip_tuning_changed()
-		_rebuild_dev_tuner_ui()
-	)
-	_add_custom_slider(sc_g, "Độ lớn chung 4 Bộ Phận (Scale)", EquipmentTuningConfig.get_float("global_scale"), 0.75, 1.35, 0.01, func(v: float):
-		EquipmentTuningConfig.set_val("global_scale", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_g, "Độ lớn Pháp Bảo bổ sung", EquipmentTuningConfig.get_float("phap_bao_scale"), 0.60, 1.60, 0.02, func(v: float):
-		EquipmentTuningConfig.set_val("phap_bao_scale", v)
-		_notify_equip_tuning_changed()
-	)
-
-	# === C2. Y PHỤC (ĐỘ LỚN, CHIỀU DÀI TAY GIÁP, PHẦN CHÂN GIÁP) ===
-	var yp_label := "Giáp Nặng" if yp_branch == "giap_nang" else "Giáp Nhẹ"
-	var sc_yp := _add_equip_card("🦺 2. Y Phục (%s · %s)" % [yp_label, g_tag], func():
-		EquipmentTuningConfig.reset_piece("Y Phục", yp_branch, g_tag)
-		_notify_equip_tuning_changed()
-		_rebuild_dev_tuner_ui()
-		_dev_status_lbl.text = "↺ Đã đặt lại mặc định Y Phục (%s_%s)" % [yp_branch, g_tag]
-	)
-	var yp_t := EquipmentTuningConfig.get_piece_tuning("Y Phục", yp_branch, g_tag)
-	_add_custom_slider(sc_yp, "Độ lớn / nhỏ Y Phục (Scale)", float(yp_t.get("scale", 1.0)), 0.80, 1.25, 0.01, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "scale", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Chiều dài tay giáp (m)", float(yp_t.get("arm_length", 0.0)), -0.18, 0.18, 0.005, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "arm_length", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Độ ôm / rộng ống tay giáp", float(yp_t.get("arm_radius", 1.0)), 0.75, 1.35, 0.01, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "arm_radius", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Chiều dài phần chân giáp (m)", float(yp_t.get("leg_length", 0.0)), -0.22, 0.22, 0.005, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "leg_length", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Độ xòe / ôm phần chân giáp", float(yp_t.get("leg_flare", 1.0)), 0.75, 1.40, 0.01, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "leg_flare", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Độ phồng / ôm thân giáp (m)", float(yp_t.get("torso_inflate", 0.0)), -0.025, 0.035, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "torso_inflate", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Dịch lên / xuống Y Phục (Y)", float(yp_t.get("offset_y", 0.0)), -0.08, 0.08, 0.005, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "offset_y", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_yp, "Dịch Trước / Sau Y Phục (Z)", float(yp_t.get("offset_z", 0.0)), -0.10, 0.10, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Y Phục", yp_branch, g_tag, "offset_z", v)
-		_notify_equip_tuning_changed()
-	)
-
-	# === C3. GIÀY (BootLeft / BootRight) ===
-	var gi_label := "Giáp Nặng" if gi_branch == "giap_nang" else "Giáp Nhẹ"
-	var sc_gi := _add_equip_card("🥾 3. Giày (%s · %s)" % [gi_label, g_tag], func():
-		EquipmentTuningConfig.reset_piece("Giày", gi_branch, g_tag)
-		_notify_equip_tuning_changed()
-		_rebuild_dev_tuner_ui()
-		_dev_status_lbl.text = "↺ Đã đặt lại mặc định Giày (%s_%s)" % [gi_branch, g_tag]
-	)
-	var gi_t := EquipmentTuningConfig.get_piece_tuning("Giày", gi_branch, g_tag)
-	_add_custom_slider(sc_gi, "Độ lớn / nhỏ Giày (Scale)", float(gi_t.get("scale", 1.0)), 0.70, 1.40, 0.01, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Giày", gi_branch, g_tag, "scale", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_gi, "Độ cao cổ Giày (Height)", float(gi_t.get("height_scale", 1.0)), 0.70, 1.35, 0.01, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Giày", gi_branch, g_tag, "height_scale", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_gi, "Độ cao sát mặt đất (Y)", float(gi_t.get("pos_y", 0.0)), -0.08, 0.10, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Giày", gi_branch, g_tag, "pos_y", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_gi, "Dịch Trước / Sau mũi giày (Z)", float(gi_t.get("pos_z", 0.0)), -0.08, 0.08, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Giày", gi_branch, g_tag, "pos_z", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_gi, "Khoảng cách Trái / Phải (X)", float(gi_t.get("pos_x", 0.0)), -0.06, 0.06, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Giày", gi_branch, g_tag, "pos_x", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_gi, "Góc chúi / ngẩng mũi giày (°)", float(gi_t.get("rot_x", 0.0)), -20.0, 20.0, 0.5, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Giày", gi_branch, g_tag, "rot_x", v)
-		_notify_equip_tuning_changed()
-	)
-
-	# === C4. NÓN MÃO ===
-	var nm_label := "Giáp Nặng" if nm_branch == "giap_nang" else "Giáp Nhẹ"
-	var sc_nm := _add_equip_card("👑 4. Nón Mão (%s · %s)" % [nm_label, g_tag], func():
-		EquipmentTuningConfig.reset_piece("Nón Mão", nm_branch, g_tag)
-		_notify_equip_tuning_changed()
-		_rebuild_dev_tuner_ui()
-		_dev_status_lbl.text = "↺ Đã đặt lại mặc định Nón Mão (%s_%s)" % [nm_branch, g_tag]
-	)
-	var nm_t := EquipmentTuningConfig.get_piece_tuning("Nón Mão", nm_branch, g_tag)
-	_add_custom_slider(sc_nm, "Độ lớn / nhỏ Nón Mão (Scale)", float(nm_t.get("scale", 1.0)), 0.70, 1.40, 0.01, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Nón Mão", nm_branch, g_tag, "scale", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_nm, "Độ cao trên đỉnh đầu (Y)", float(nm_t.get("pos_y", 0.0)), -0.12, 0.12, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Nón Mão", nm_branch, g_tag, "pos_y", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_nm, "Dịch Trước / Sau trán (Z)", float(nm_t.get("pos_z", 0.0)), -0.12, 0.12, 0.002, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Nón Mão", nm_branch, g_tag, "pos_z", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_nm, "Góc ngẩng / cúi mũ (X°)", float(nm_t.get("rot_x", 0.0)), -35.0, 35.0, 0.5, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Nón Mão", nm_branch, g_tag, "rot_x", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_nm, "Góc xoay trái / phải (Y°)", float(nm_t.get("rot_y", 0.0)), -30.0, 30.0, 0.5, func(v: float):
-		EquipmentTuningConfig.set_piece_val("Nón Mão", nm_branch, g_tag, "rot_y", v)
-		_notify_equip_tuning_changed()
-	)
-
-	# === C5. ẨN VÙNG LƯỚI GỐC (CHUẨN MU ONLINE) & CHẤT LIỆU PHÂN TẦNG PBR ===
-	var sc_mat := _add_equip_card("🎨 5. Ẩn Lưới Gốc (Theo Mask Gốc) & Phối Màu PBR", func():
-		for k in ["hide_under_y_phuc", "hide_hair_under_heavy_helm", "hide_under_giay", "color_strength", "trim_contrast", "strap_darken", "fresnel_rim"]:
-			EquipmentTuningConfig.set_val(k, EquipmentTuningConfig.DEFAULTS[k])
-		_notify_equip_tuning_changed()
-		_rebuild_dev_tuner_ui()
-	)
-	var mu_note := Label.new()
-	mu_note.text = "ℹ Chuẩn MU Online (4 bộ phận 3D): Mặc Y Phục ẩn vùng màu R/G/B (chừa đầu-cổ, tay, chân đen); mang Giày mới ẩn chân đen; Nón Giáp Nặng chỉ ẩn tóc."
-	mu_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	mu_note.add_theme_font_size_override("font_size", UITheme.fs(10, 11))
-	mu_note.add_theme_color_override("font_color", Color(0.76, 0.88, 1.0))
-	sc_mat.add_child(mu_note)
-	for tog_pair in [
-		["hide_under_y_phuc", "Ẩn vùng màu R/G/B gốc dưới Y Phục"],
-		["hide_hair_under_heavy_helm", "Ẩn tóc đen dưới Nón Mão Giáp Nặng"],
-		["hide_under_giay", "Ẩn bàn chân đen gốc khi mang Giày"],
-	]:
-		var tk: String = tog_pair[0]
-		var cb := CheckBox.new()
-		cb.text = tog_pair[1]
-		cb.button_pressed = EquipmentTuningConfig.get_bool(tk)
-		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cb.clip_text = true
-		cb.focus_mode = Control.FOCUS_NONE
-		cb.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
-		cb.toggled.connect(func(v: bool):
-			EquipmentTuningConfig.set_val(tk, v)
-			_notify_equip_tuning_changed()
-		)
-		sc_mat.add_child(cb)
-	_add_custom_slider(sc_mat, "Độ đậm phối màu giáp", EquipmentTuningConfig.get_float("color_strength"), 0.00, 1.00, 0.02, func(v: float):
-		EquipmentTuningConfig.set_val("color_strength", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_mat, "Tương phản viền kim loại", EquipmentTuningConfig.get_float("trim_contrast"), 0.00, 1.50, 0.05, func(v: float):
-		EquipmentTuningConfig.set_val("trim_contrast", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_mat, "Độ tối dây da / khe giáp", EquipmentTuningConfig.get_float("strap_darken"), 0.25, 1.00, 0.02, func(v: float):
-		EquipmentTuningConfig.set_val("strap_darken", v)
-		_notify_equip_tuning_changed()
-	)
-	_add_custom_slider(sc_mat, "Ánh viền Fresnel nhẹ", EquipmentTuningConfig.get_float("fresnel_rim"), 0.00, 0.30, 0.01, func(v: float):
-		EquipmentTuningConfig.set_val("fresnel_rim", v)
-		_notify_equip_tuning_changed()
-	)
-
-	# === C7. LƯU & ĐẶT LẠI RIÊNG CẤU HÌNH TRANG BỊ ===
-	var b_eq_save := _make_small_btn("💾 Lưu Cấu Hình Trang Bị (user:// & res://)", true)
-	b_eq_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_eq_save.clip_text = true
-	b_eq_save.pressed.connect(func():
-		var ok_u := EquipmentTuningConfig.save_to_user()
-		var ok_r := EquipmentTuningConfig.save_to_project_defaults()
-		EquipmentTuningConfig.apply_to_live_world(get_tree())
-		_dev_status_lbl.text = "✓ Đã lưu equipment_tuning_config.json (user://) & equipment_tuning_defaults.json (res://core/)!" if (ok_u and ok_r) else ("✓ Đã lưu user://equipment_tuning_config.json!" if ok_u else "❌ Lưu thất bại!")
-	)
-	sc_mat.add_child(b_eq_save)
-
-	var b_eq_rst := _make_small_btn("↺ Đặt Lại Mặc Định Toàn Bộ Trang Bị", false)
-	b_eq_rst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b_eq_rst.clip_text = true
-	b_eq_rst.pressed.connect(func():
-		EquipmentTuningConfig.reset_all()
-		_notify_equip_tuning_changed()
-		_rebuild_dev_tuner_ui()
-		_dev_status_lbl.text = "↺ Đã đặt lại toàn bộ cấu hình trang bị 5 slot về mặc định!"
-	)
-	sc_mat.add_child(b_eq_rst)
 
 func _play_pose_tuner_anim(anim_key: String) -> void:
 	if not is_instance_valid(_stage_anim):

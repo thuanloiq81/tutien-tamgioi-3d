@@ -13,8 +13,18 @@ var radar_range: float = 68.0
 var _current_island_id: String = ""
 var _cam_height: float = 95.0
 var _pulse_t: float = 0.0
-const MINIMAP_UPDATE_INTERVAL: float = 0.083 # ~12 FPS để tiết kiệm GPU trên Mobile
+const MINIMAP_UPDATE_INTERVAL: float = 0.10 # PC: 10Hz 2D radar dots
+const MINIMAP_UPDATE_INTERVAL_MOBILE: float = 0.20 # Mobile: 5Hz 2D radar dots
+const TERRAIN_SNAP_INTERVAL_PC: float = 0.22
+const TERRAIN_SNAP_INTERVAL_MOBILE: float = 0.45
 var _update_accum: float = 1.0 # Render ngay frame đầu tiên
+var _terrain_snap_accum: float = 1.0
+var _last_snap_pos: Vector3 = Vector3(99999.0, 0.0, 99999.0)
+var _last_snap_fwd: Vector3 = Vector3.ZERO
+var _cached_scene_id: int = 0
+var _cached_portal: Node3D = null
+var _cached_trib: Node3D = null
+var _cached_gather_grps: Array[Node] = []
 
 var _sub_vp: SubViewport = null
 var _mini_cam: Camera3D = null
@@ -52,16 +62,22 @@ func _gui_input(event: InputEvent) -> void:
 			hub.call("_toggle_modal", "fullmap")
 			accept_event()
 
+func _is_mobile_perf() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
 func _setup_terrain_subviewport() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	var is_mob := _is_mobile_perf()
 	_sub_vp = SubViewport.new()
 	_sub_vp.name = "MinimapTerrainVP"
-	_sub_vp.size = Vector2i(140, 140)
+	_sub_vp.size = Vector2i(96, 96) if is_mob else Vector2i(140, 140)
 	_sub_vp.transparent_bg = true
 	_sub_vp.handle_input_locally = false
 	_sub_vp.gui_disable_input = true
 	_sub_vp.positional_shadow_atlas_size = 0
+	_sub_vp.msaa_3d = Viewport.MSAA_DISABLED
+	_sub_vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_sub_vp)
 
@@ -156,14 +172,50 @@ func _update_basis_and_camera() -> void:
 		var b := Basis(_cam_right_xz, _cam_fwd_xz, Vector3.UP)
 		_mini_cam.global_transform = Transform3D(b, cam_pos)
 
+func _sync_scene_caches(sc: Node) -> void:
+	if not is_instance_valid(sc):
+		return
+	var sid: int = sc.get_instance_id()
+	if sid == _cached_scene_id:
+		return
+	_cached_scene_id = sid
+	_cached_portal = sc.find_child("CongDichChuyen3D", true, false) as Node3D
+	_cached_trib = sc.find_child("LoiKiepDai3D", true, false) as Node3D
+	_cached_gather_grps.clear()
+	for grp_name in ["=== MO_KHAI_THAC_TAI_NGUYEN_3D ===", "=== MO_KHAI_THAC_5_VUNG ==="]:
+		var gg := sc.find_child(grp_name, true, false)
+		if gg:
+			_cached_gather_grps.append(gg)
+	_last_snap_pos = Vector3(99999.0, 0.0, 99999.0)
+	_terrain_snap_accum = 1.0
+
 func _process(delta: float) -> void:
+	var is_mob := _is_mobile_perf()
 	_pulse_t += delta * 4.0
 	_update_accum += delta
-	if _update_accum < MINIMAP_UPDATE_INTERVAL:
+	_terrain_snap_accum += delta
+	var ui_interval: float = MINIMAP_UPDATE_INTERVAL_MOBILE if is_mob else MINIMAP_UPDATE_INTERVAL
+	if _update_accum < ui_interval:
 		return
 	_update_accum = 0.0
 	_update_basis_and_camera()
-	if is_instance_valid(_sub_vp):
+
+	# Chỉ render lại SubViewport 3D địa hình khi nhân vật di chuyển đủ xa hoặc xoay camera (tránh double-render 3D world khi đứng yên!)
+	var snap_interval: float = TERRAIN_SNAP_INTERVAL_MOBILE if is_mob else TERRAIN_SNAP_INTERVAL_PC
+	var move_thresh_sq: float = 20.25 if is_mob else 9.0 # Mobile >= 4.5m, PC >= 3.0m
+	var need_terrain_snap: bool = false
+	if is_instance_valid(_sub_vp) and _terrain_snap_accum >= snap_interval:
+		if is_instance_valid(player_ref):
+			var moved_sq: float = player_ref.global_position.distance_squared_to(_last_snap_pos)
+			var rot_changed: bool = _cam_fwd_xz.dot(_last_snap_fwd) < 0.994
+			if moved_sq >= move_thresh_sq or rot_changed:
+				need_terrain_snap = true
+				_last_snap_pos = player_ref.global_position
+				_last_snap_fwd = _cam_fwd_xz
+		else:
+			need_terrain_snap = true
+	if need_terrain_snap and is_instance_valid(_sub_vp):
+		_terrain_snap_accum = 0.0
 		_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	queue_redraw()
 	if is_instance_valid(_overlay_canvas):
@@ -238,8 +290,9 @@ func _draw_radar_overlay(canvas: Control) -> void:
 	var tree := get_tree()
 	var sc := tree.current_scene
 
-	# 3. Mỏ tài nguyên trong tầm radar (chỉ vẽ các mỏ nằm trong radar_range, không dồn ra viền!)
+	# 3. Mỏ tài nguyên trong tầm radar (chỉ vẽ các mỏ nằm trong radar_range, dùng cache thay vì find_child mỗi frame!)
 	if sc:
+		_sync_scene_caches(sc)
 		var g_drawn: Dictionary = {}
 		for g in tree.get_nodes_in_group("gather_nodes"):
 			if is_instance_valid(g) and g is Node3D and (g as Node3D).visible and not bool(g.get("is_depleted")):
@@ -247,9 +300,8 @@ func _draw_radar_overlay(canvas: Control) -> void:
 				var rel_g := world_to_radar_norm((g as Node3D).global_position)
 				if rel_g.length() <= 0.92:
 					canvas.draw_circle(c + rel_g * tex_r, 2.3, Color(0.28, 0.95, 0.52, 0.88))
-		for grp_name in ["=== MO_KHAI_THAC_TAI_NGUYEN_3D ===", "=== MO_KHAI_THAC_5_VUNG ==="]:
-			var gather_grp := sc.find_child(grp_name, true, false)
-			if gather_grp:
+		for gather_grp in _cached_gather_grps:
+			if is_instance_valid(gather_grp):
 				for g in gather_grp.get_children():
 					if g is Node3D and (g as Node3D).visible and not g_drawn.has(g.get_instance_id()):
 						var rel_g2 := world_to_radar_norm((g as Node3D).global_position)
@@ -257,9 +309,8 @@ func _draw_radar_overlay(canvas: Control) -> void:
 							canvas.draw_circle(c + rel_g2 * tex_r, 2.3, Color(0.28, 0.95, 0.52, 0.88))
 
 		# 4. Cổng Truyền Tống (luôn giữ trên viền chỉ hướng khi ở xa) & Lôi Kiếp Đài
-		var portal := sc.find_child("CongDichChuyen3D", true, false) as Node3D
-		if is_instance_valid(portal):
-			var p_pt := c + world_to_radar_offset(portal.global_position, tex_r, true)
+		if is_instance_valid(_cached_portal):
+			var p_pt := c + world_to_radar_offset(_cached_portal.global_position, tex_r, true)
 			var pts := PackedVector2Array([
 				p_pt + Vector2(0, -5.5), p_pt + Vector2(5.5, 0),
 				p_pt + Vector2(0, 5.5), p_pt + Vector2(-5.5, 0)
@@ -267,9 +318,8 @@ func _draw_radar_overlay(canvas: Control) -> void:
 			canvas.draw_colored_polygon(pts, Color(0.22, 0.95, 1.0, 1.0))
 			canvas.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color.WHITE, 1.0)
 
-		var trib := sc.find_child("LoiKiepDai3D", true, false) as Node3D
-		if is_instance_valid(trib):
-			var rel_t := world_to_radar_norm(trib.global_position)
+		if is_instance_valid(_cached_trib):
+			var rel_t := world_to_radar_norm(_cached_trib.global_position)
 			if rel_t.length() <= 0.95:
 				var t_pt := c + rel_t * tex_r
 				canvas.draw_circle(t_pt, 4.6, Color(0.78, 0.42, 1.0, 0.96))

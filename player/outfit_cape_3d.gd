@@ -337,8 +337,9 @@ static func apply_cape(model_root: Node, preset: Dictionary) -> void:
 				outer_c, trim_c, glow_c, glow_mult
 			)
 
-	# 3. Hạt linh quang lơ lửng nhẹ sau Phi Phong (dành cho các bộ có motes = true)
-	if VFXTuningConfig.get_bool("show_cape_motes") and bool(cape_cfg.get("motes", false)) and glow_mult > 0.05:
+	# 3. Hạt linh quang lơ lửng nhẹ sau Phi Phong (tắt trên Mobile / VFX thấp để bảo vệ FPS khi đông người!)
+	var is_mob_cape: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	if not is_mob_cape and SkillVFX3D.vfx_quality_level > 0 and VFXTuningConfig.get_bool("show_cape_motes") and bool(cape_cfg.get("motes", false)) and glow_mult > 0.05:
 		var pts := CPUParticles3D.new()
 		pts.name = "CapeSpiritMotes"
 		pts.set_meta("is_outfit_cape", true)

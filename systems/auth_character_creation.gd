@@ -91,6 +91,13 @@ var _auth_in_flight: bool = false
 var _auth_attempt_id: int = 0
 var _preview_studio: CharacterPreviewStudio = null
 var _preview_from_in_game: bool = false
+var _cli_server_url: String = ""
+var _cli_auto_acc: String = ""
+var _cli_auto_pass: String = ""
+var _cli_auto_name: String = ""
+var _cli_auto_class: String = ""
+var _cli_auto_gender: String = ""
+var _cli_auto_offset_x: float = 0.0
 
 func _ready() -> void:
 	var all_args: PackedStringArray = OS.get_cmdline_args() + OS.get_cmdline_user_args()
@@ -104,8 +111,33 @@ func _ready() -> void:
 		visible = false
 		return
 
+	# Hỗ trợ tham số dòng lệnh tùy chọn để test đa màn hình Online (không ghi đè cấu hình mặc định của người dùng!)
+	for arg in all_args:
+		if arg.begins_with("--server-url="):
+			_cli_server_url = arg.substr(13).strip_edges()
+		elif arg.begins_with("--auto-acc="):
+			_cli_auto_acc = arg.substr(11).strip_edges()
+		elif arg.begins_with("--auto-pass="):
+			_cli_auto_pass = arg.substr(12).strip_edges()
+		elif arg.begins_with("--auto-name="):
+			_cli_auto_name = arg.substr(12).strip_edges()
+		elif arg.begins_with("--auto-class="):
+			var raw_cls: String = arg.substr(13).strip_edges()
+			var cls_alias: Dictionary = {
+				"kiem_tu": "Kiếm Tu", "phap_tu": "Pháp Tu", "the_tu": "Thể Tu",
+				"luyen_dan": "Luyện Đan", "luyen_khi": "Luyện Khí", "tran_phap": "Trận Pháp"
+			}
+			_cli_auto_class = str(cls_alias.get(raw_cls.to_lower(), raw_cls))
+		elif arg.begins_with("--auto-gender="):
+			var raw_g: String = arg.substr(14).strip_edges()
+			_cli_auto_gender = "Nữ" if (raw_g == "Nữ" or raw_g.to_lower() in ["nu", "female", "f"]) else "Nam"
+		elif arg.begins_with("--auto-offset-x="):
+			_cli_auto_offset_x = float(arg.substr(16).strip_edges())
+
 	layer = 90
 	_ensure_server_input()
+	if not _cli_server_url.is_empty() and is_instance_valid(server_input):
+		server_input.text = _cli_server_url
 	_apply_xianxia_auth_styling()
 	_setup_network_signals()
 	_setup_login_signals()
@@ -118,6 +150,8 @@ func _ready() -> void:
 	var vp := get_viewport()
 	if vp and not vp.size_changed.is_connected(_relayout_responsive):
 		vp.size_changed.connect(_relayout_responsive)
+	if not _cli_auto_acc.is_empty():
+		call_deferred("_run_cli_auto_login")
 
 	# Luôn kiểm tra đăng nhập Online trừ khi vừa đăng nhập thành công trong phiên hiện tại
 	var nm := get_node_or_null("/root/NetworkManager")
@@ -378,8 +412,19 @@ func _get_server_url() -> String:
 	var raw: String = server_input.text.strip_edges() if is_instance_valid(server_input) else DEFAULT_SERVER_ADDR
 	var nm_script: GDScript = load("res://core/network_manager.gd") as GDScript
 	var url: String = str(nm_script.call("normalize_server_url", raw)) if nm_script else ("ws://127.0.0.1:8910" if raw.is_empty() else raw)
-	_save_server_addr(url)
+	if _cli_server_url.is_empty():
+		_save_server_addr(url)
 	return url
+
+func _run_cli_auto_login() -> void:
+	if _cli_auto_acc.is_empty():
+		return
+	if is_instance_valid(account_input):
+		account_input.text = _cli_auto_acc
+	var pwd: String = _cli_auto_pass if not _cli_auto_pass.is_empty() else "123456"
+	if is_instance_valid(pass_input):
+		pass_input.text = pwd
+	_begin_online_auth(_cli_auto_acc, pwd, false)
 
 func _setup_network_signals() -> void:
 	var nm := get_node_or_null("/root/NetworkManager")
@@ -452,6 +497,8 @@ func _on_net_connected() -> void:
 	status_label.text = "✦ Đã nối mạng! Đang xác thực tài khoản..."
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm:
+		if nm.has_method("remember_login_credentials"):
+			nm.call("remember_login_credentials", _pending_acc, _pending_pass_hash)
 		nm.rpc_id(1, "rpc_login", _pending_acc, _pending_pass_hash)
 
 func _on_net_failed() -> void:
@@ -480,6 +527,25 @@ func _on_net_data_loaded() -> void:
 	_set_auth_busy(false)
 	var cur_name: String = str(Global.player_name).strip_edges()
 	if _pending_is_register or cur_name.is_empty() or cur_name == "Đạo Hữu":
+		if not _cli_auto_acc.is_empty():
+			# Tự động tạo nhân vật test đa màn hình & vào thẳng thế giới (không chặn bởi Phòng Xem Trước)
+			var target_cls: String = _cli_auto_class if (not _cli_auto_class.is_empty() and PHYSIQUES.has(_cli_auto_class)) else "Kiếm Tu"
+			var locked_g2: String = _get_locked_gender_for_class(target_cls)
+			var target_g: String = locked_g2 if not locked_g2.is_empty() else (_cli_auto_gender if (_cli_auto_gender == "Nam" or _cli_auto_gender == "Nữ") else "Nam")
+			Global.player_name = _cli_auto_name if not _cli_auto_name.is_empty() else _cli_auto_acc
+			Global.selected_class = target_cls
+			Global.gender = target_g
+			Global.outfit_dye_index = -1
+			Global.set_meta("has_authenticated", true)
+			_apply_character_to_world(true)
+			Global.bump_save_revision()
+			Global.save_online_cache(true)
+			var nm_a := get_node_or_null("/root/NetworkManager")
+			if nm_a and nm_a.has_method("request_sync_player_snapshot"):
+				nm_a.call("request_sync_player_snapshot")
+			_notify_player_online_join()
+			_hide_all()
+			return
 		_show_creation()
 	else:
 		var locked_g: String = _get_locked_gender_for_class(Global.selected_class)
@@ -488,13 +554,20 @@ func _on_net_data_loaded() -> void:
 		Global.set_meta("has_authenticated", true)
 		# Tài khoản đã có nhân vật: nạp dữ liệu và vào thẳng game (Phòng Xem Trước 3D chỉ mở 1 lần khi tạo nhân vật mới)
 		_apply_character_to_world(false)
+		var qm_load := get_node_or_null("/root/QuestManager")
+		if qm_load and qm_load.has_method("reload_quest_data"):
+			qm_load.call("reload_quest_data")
 		_notify_player_online_join()
 		_hide_all()
 
 func _notify_player_online_join() -> void:
 	for p in get_tree().get_nodes_in_group("player"):
-		if is_instance_valid(p) and p.has_method("_notify_network_join_map"):
-			p.call("_notify_network_join_map")
+		if is_instance_valid(p):
+			if absf(_cli_auto_offset_x) > 0.01 and p is Node3D:
+				(p as Node3D).global_position.x += _cli_auto_offset_x
+				_cli_auto_offset_x = 0.0
+			if p.has_method("_notify_network_join_map"):
+				p.call("_notify_network_join_map")
 
 func _on_login_pressed() -> void:
 	var acc: String = account_input.text.strip_edges()
@@ -662,7 +735,31 @@ func open_auth_screen() -> void:
 	for p in get_tree().get_nodes_in_group("player"):
 		if is_instance_valid(p):
 			p.set("_has_loaded_authenticated_data", false)
+	# Dọn sạch toàn bộ trạng thái phiên tài khoản cũ (Tổ Đội, Boss Thế Giới, Bang/Hòm Thư, Nhiệm Vụ, Remote Players)
+	var pm := get_node_or_null("/root/PartyManager")
+	if pm and pm.has_method("leave_party"):
+		pm.call("leave_party")
+	var wbm := get_node_or_null("/root/WorldBossManager")
+	if wbm:
+		if wbm.get("damage_records") is Dictionary:
+			(wbm.get("damage_records") as Dictionary).clear()
+		if wbm.has_method("_hide_leaderboard_ui"):
+			wbm.call("_hide_leaderboard_ui")
+	var sm := get_node_or_null("/root/SocialManager")
+	if sm and sm.has_method("reset_session_state"):
+		sm.call("reset_session_state")
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	if osm and osm.has_method("reset_session_state"):
+		osm.call("reset_session_state")
 	Global.reset_session_state_for_login()
+	var qm := get_node_or_null("/root/QuestManager")
+	if qm and qm.has_method("reload_quest_data"):
+		qm.call("reload_quest_data")
+	if nm:
+		if nm.has_method("clear_login_credentials"):
+			nm.call("clear_login_credentials")
+		if nm.has_method("clear_all_remote_players"):
+			nm.call("clear_all_remote_players")
 	if nm and nm.has_method("cancel_auto_retry"):
 		nm.call("cancel_auto_retry", true)
 	elif multiplayer.multiplayer_peer != null:

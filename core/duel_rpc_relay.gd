@@ -6,6 +6,20 @@ extends Node
 # với Server đang chạy và không bao giờ gây lỗi process_confirm_path.
 # ==============================================================================
 
+var _invite_rl_ms: Dictionary = {} # sender_id -> last_invite_msec
+const RL_DUEL_INVITE_MS: int = 1000
+
+func _allow_duel_invite(sender_id: int) -> bool:
+	var now_ms: int = Time.get_ticks_msec()
+	var prev_ms: int = int(_invite_rl_ms.get(sender_id, -999999))
+	if now_ms - prev_ms < RL_DUEL_INVITE_MS:
+		return false
+	_invite_rl_ms[sender_id] = now_ms
+	return true
+
+func clear_peer_cache(peer_id: int) -> void:
+	_invite_rl_ms.erase(peer_id)
+
 func _nm() -> Node:
 	return get_parent()
 
@@ -41,6 +55,8 @@ func rpc_send_duel_invite(target_peer_id: int, target_name: String = "") -> void
 	var pending_duel_invites: Dictionary = nm.get("pending_duel_invites")
 	var sender_id: int = multiplayer.get_remote_sender_id()
 	if not connected_players.has(sender_id):
+		return
+	if not _allow_duel_invite(sender_id):
 		return
 	if active_duels.has(sender_id):
 		rpc_id(sender_id, "rpc_duel_invite_result", false, target_name, "⚠ Bạn đang trong một trận Tỷ Thí khác!")

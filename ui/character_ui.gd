@@ -314,31 +314,6 @@ func _assemble_responsive_layout() -> void:
 	char_preview_3d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview_frame.add_child(char_preview_3d)
 
-	if VFXTuningConfig.DEV_TUNER_ALLOWED:
-		var btn_eq_tuner := Button.new()
-		btn_eq_tuner.name = "BtnOpenF9EquipTuner"
-		btn_eq_tuner.text = "🛠 Chỉnh Giáp [F9]"
-		btn_eq_tuner.custom_minimum_size = Vector2(0, 26)
-		btn_eq_tuner.focus_mode = Control.FOCUS_NONE
-		btn_eq_tuner.add_theme_font_size_override("font_size", UITheme.fs(10, 11))
-		UITheme.apply_gold_button(btn_eq_tuner, false, Color(0.40, 0.88, 1.0))
-		btn_eq_tuner.pressed.connect(func():
-			var studio := get_node_or_null("/root/CharacterPreviewStudio")
-			if not studio:
-				var sc := get_tree().current_scene
-				if sc:
-					studio = sc.find_child("CharacterPreviewStudio", true, false)
-			if studio == null:
-				var st_cls := load("res://systems/character_preview_studio.gd")
-				if st_cls:
-					studio = st_cls.new()
-					studio.name = "CharacterPreviewStudio"
-					get_tree().root.add_child(studio)
-			if is_instance_valid(studio) and studio.has_method("open_equipment_tuner"):
-				studio.call("open_equipment_tuner")
-		)
-		preview_col.add_child(btn_eq_tuner)
-
 	if is_instance_valid(equip_sec):
 		_reparent_control(equip_sec, equip_split)
 		equip_sec.custom_minimum_size = Vector2.ZERO

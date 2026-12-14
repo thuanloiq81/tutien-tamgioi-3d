@@ -20,6 +20,13 @@ var whisper_history: Dictionary = {} # peer_name -> Array[{sender, text, time}]
 
 # --- 2. THẾ LỰC / BANG PHÁI (GUILD / FACTION) ---
 var guild_data: Dictionary = {} # empty = chưa có thế lực
+var last_guild_perk_date: String = ""        # Khóa theo tài khoản (chống thoát/vào bang nhận lại phúc lợi ngày)
+var last_territory_war_date: String = ""     # Khóa Bang Chiến tối đa 1 lần/ngày theo tài khoản
+var vault_deposit_contrib_date: String = ""  # Giới hạn tối đa 5 lần nhận điểm cống hiến gửi kho/ngày
+var vault_deposit_contrib_count: int = 0
+const MAX_DAILY_VAULT_CONTRIB_AWARDS: int = 5
+const TERRITORY_WAR_REWARD_LT: int = 120
+const TERRITORY_WAR_REWARD_FUND: int = 200
 var rival_guilds: Array[Dictionary] = [
 	{"name": "Cửu Tiêu Kiếm Minh", "tag": "Cửu Tiêu", "leader": "Lăng Tiêu Kiếm Tôn", "level": 4, "members": 28, "power": 185000, "territory": "Đảo Rừng Rậm"},
 	{"name": "Vạn Dược Tiên Các", "tag": "Vạn Dược", "leader": "Dược Trần Đạo Nhân", "level": 3, "members": 22, "power": 142000, "territory": "Đảo Đồng Bằng"},
@@ -296,10 +303,7 @@ func create_guild(g_name: String, g_tag: String) -> String:
 			{"name": "Hàn Lập Đạo Hữu", "role": "Trưởng Lão", "realm": "Trúc Cơ Tầng 7", "contrib": 60, "online": true},
 			{"name": "Lục Tuyết Kỳ", "role": "Đệ Tử", "realm": "Luyện Khí Tầng 8", "contrib": 20, "online": false},
 		],
-		"vault": [
-			{"name": "Hạ phẩm Tụ Khí Đan", "type": "Đan Dược", "quality": "Hạ phẩm", "count": 5},
-			{"name": "Trung phẩm Huyền Thiết", "type": "Khoáng Thạch", "quality": "Trung phẩm", "count": 10}
-		]
+		"vault": []
 	}
 	save_data()
 	guild_updated.emit()
@@ -334,9 +338,7 @@ func join_rival_guild(guild_idx: int) -> String:
 			{"name": Global.player_name, "role": "Đệ Tử", "realm": Global.get_realm_display_name(), "contrib": 0, "online": true},
 			{"name": "Tiêu Phong Kiếm", "role": "Trưởng Lão", "realm": "Nguyên Anh Tầng 1", "contrib": 1200, "online": true},
 		],
-		"vault": [
-			{"name": "Trung phẩm Hồi Linh Đan", "type": "Đan Dược", "quality": "Trung phẩm", "count": 4}
-		]
+		"vault": []
 	}
 	save_data()
 	guild_updated.emit()
@@ -405,15 +407,18 @@ func donate_guild(amount: int) -> String:
 func claim_guild_daily_perk() -> String:
 	if not has_guild(): return "Chưa có Thế Lực."
 	var today := Time.get_date_string_from_system()
-	if str(guild_data.get("daily_checkin_date", "")) == today:
+	if last_guild_perk_date == today or str(guild_data.get("daily_checkin_date", "")) == today:
 		return "Hôm nay bạn đã nhận Phúc Lợi Bang rồi!"
+	var bonus_lt: int = mini(260, 60 + int(guild_data.get("level", 1)) * 20)
+	if not Global.can_fit_linh_thach_value(bonus_lt, true):
+		return "Túi đồ đã đầy, hãy dọn bớt trước khi nhận Phúc Lợi Bang!"
+	last_guild_perk_date = today
 	guild_data["daily_checkin_date"] = today
 	guild_data["buff_active"] = true
-	var bonus_lt: int = 150 + int(guild_data.get("level", 1)) * 50
-	Global.add_linh_thach(bonus_lt, "Hạ phẩm", true)
+	Global.add_linh_thach_value(bonus_lt, true)
 	save_data()
 	guild_updated.emit()
-	return "Nhận Phúc Lợi Bang thành công: +%d Linh Thạch & Buff Thế Lực (+10%% ATK)!" % bonus_lt
+	return "Nhận Phúc Lợi Bang thành công: +%d Linh Thạch (Khóa) & Buff Thế Lực (+10%% ATK)!" % bonus_lt
 
 func deposit_to_vault(inv_slot_idx: int) -> String:
 	if not has_guild(): return "Chưa có Thế Lực."
@@ -429,10 +434,18 @@ func deposit_to_vault(inv_slot_idx: int) -> String:
 	guild_data["vault"] = vault
 	Global.inventory_slots[inv_slot_idx] = null
 	Global._notify_character_ui_refresh()
-	guild_data["my_contribution"] = int(guild_data.get("my_contribution", 0)) + 25
+	var today := Time.get_date_string_from_system()
+	if vault_deposit_contrib_date != today:
+		vault_deposit_contrib_date = today
+		vault_deposit_contrib_count = 0
+	var contrib_msg: String = ""
+	if vault_deposit_contrib_count < MAX_DAILY_VAULT_CONTRIB_AWARDS:
+		vault_deposit_contrib_count += 1
+		guild_data["my_contribution"] = int(guild_data.get("my_contribution", 0)) + 25
+		contrib_msg = " (+25 Cống Hiến, %d/%d hôm nay)" % [vault_deposit_contrib_count, MAX_DAILY_VAULT_CONTRIB_AWARDS]
 	save_data()
 	guild_updated.emit()
-	return "Đã cất %s vào Kho Bang (+25 Cống Hiến)!" % str(it.get("name", "Vật phẩm"))
+	return "Đã cất %s vào Kho Bang%s!" % [str(it.get("name", "Vật phẩm")), contrib_msg]
 
 func withdraw_from_vault(vault_idx: int) -> String:
 	if not has_guild(): return "Chưa có Thế Lực."
@@ -444,30 +457,38 @@ func withdraw_from_vault(vault_idx: int) -> String:
 		return "Túi đồ đã đầy!"
 	vault.remove_at(vault_idx)
 	guild_data["vault"] = vault
+	guild_data["my_contribution"] = maxi(0, int(guild_data.get("my_contribution", 0)) - 25)
 	save_data()
 	guild_updated.emit()
-	return "Đã rút %s từ Kho Bang!" % str(it.get("name", "Vật phẩm"))
+	return "Đã rút %s từ Kho Bang (-25 Cống Hiến)!" % str(it.get("name", "Vật phẩm"))
 
 func challenge_territory(rival_idx: int) -> String:
 	if not has_guild(): return "Bạn phải có Thế Lực trước khi Tranh Đoạt!"
+	var today := Time.get_date_string_from_system()
+	if last_territory_war_date == today or str(guild_data.get("territory_war_date", "")) == today:
+		return "Hôm nay Thế Lực đã tham gia Bang Chiến rồi! Hãy quay lại vào ngày mai."
 	if rival_idx < 0 or rival_idx >= rival_guilds.size():
 		return "Mục tiêu không hợp lệ."
+	last_territory_war_date = today
+	guild_data["territory_war_date"] = today
 	var rg: Dictionary = rival_guilds[rival_idx]
 	var my_power: int = 12000 + Global.realm_index * 18000 + int(guild_data.get("level", 1)) * 25000
 	var win: bool = my_power >= int(rg["power"]) * 0.45 or randf() < 0.65
 	if win:
 		guild_data["territory"] = rg["territory"]
-		guild_data["fund"] = int(guild_data.get("fund", 0)) + 600
+		guild_data["fund"] = int(guild_data.get("fund", 0)) + TERRITORY_WAR_REWARD_FUND
 		add_mail("Tiên Minh Chiến Báo", "Chiến Thắng Tranh Đoạt " + str(rg["territory"]),
-			"Thế Lực [%s] đã đánh bại [%s] và chiếm lĩnh tài nguyên %s! Thưởng 400 Linh Thạch." % [get_guild_name(), rg["name"], rg["territory"]],
-			400, [])
+			"Thế Lực [%s] đã đánh bại [%s] và chiếm lĩnh tài nguyên %s! Thưởng %d Linh Thạch (Khóa)." % [get_guild_name(), rg["name"], rg["territory"], TERRITORY_WAR_REWARD_LT],
+			TERRITORY_WAR_REWARD_LT, [], true)
 		save_data()
 		guild_updated.emit()
 		var cs := get_node_or_null("/root/ChatSystem")
 		if cs and cs.has_method("announce_world_event"):
 			cs.announce_world_event("⚔ Thế Lực [%s] đại thắng Bang Chiến, chiếm lĩnh %s!" % [get_guild_name(), rg["territory"]])
-		return "Đại thắng! Thế Lực đã chiếm lĩnh %s (Thưởng đã gửi về Hòm Thư)!" % str(rg["territory"])
+		return "Đại thắng! Thế Lực đã chiếm lĩnh %s (Thưởng %d LT Khóa đã gửi về Hòm Thư)!" % [str(rg["territory"]), TERRITORY_WAR_REWARD_LT]
 	else:
+		save_data()
+		guild_updated.emit()
 		return "Bang Chiến thất bại trước [%s]! Hãy nâng cấp Thế Lực và chiêu mộ thêm cường giả." % str(rg["name"])
 
 # ==============================================================================
@@ -514,10 +535,40 @@ func claim_mail(mail_id: int) -> String:
 			if bool(m.get("claimed", false)):
 				return "Thư này đã nhận đính kèm rồi."
 			var lt: int = int(m.get("linh_thach", 0))
+			var is_b: bool = bool(m.get("lt_is_bound", true))
+			var attached_items: Array = m.get("items", [])
+			var empty_slots: int = 0
+			for sl in Global.inventory_slots:
+				if sl == null:
+					empty_slots += 1
+			var needed_item_slots: int = 0
+			for it in attached_items:
+				if it is Dictionary:
+					var it_d: Dictionary = it as Dictionary
+					if not Global.can_add_item_to_inventory(it_d):
+						return "Túi đồ đã đầy! Hãy dọn bớt ô trống rồi mới nhận thư (vật phẩm vẫn được giữ nguyên)."
+					needed_item_slots += 1
+			var lt_extra_slots: int = 1 if (lt > 0 and not Global.can_fit_linh_thach_value(lt, is_b)) else 0
+			if lt > 0 and not Global.can_fit_linh_thach_value(lt, is_b):
+				return "Túi đồ đã đầy! Không đủ ô chứa Linh Thạch từ thư."
+			if needed_item_slots > 0 and empty_slots < needed_item_slots + lt_extra_slots:
+				# Kiểm tra xem có thể ghép chồng vào ô sẵn có hay không bằng bản sao giả lập
+				var sim_slots := Global.inventory_slots.duplicate(true)
+				var all_fit := true
+				for it in attached_items:
+					if it is Dictionary:
+						var it_c: Dictionary = (it as Dictionary).duplicate(true)
+						it_c["_skip_gather_quest"] = true
+						if not Global.add_item_to_inventory(it_c):
+							all_fit = false
+							break
+				Global.inventory_slots = sim_slots
+				Global._notify_character_ui_refresh()
+				if not all_fit:
+					return "Túi đồ không đủ ô trống để nhận toàn bộ đính kèm thư!"
 			if lt > 0:
-				var is_b: bool = bool(m.get("lt_is_bound", true))
-				Global.add_linh_thach(lt, "Hạ phẩm", is_b)
-			for it in m.get("items", []):
+				Global.add_linh_thach_value(lt, is_b)
+			for it in attached_items:
 				if it is Dictionary:
 					var it_copy: Dictionary = (it as Dictionary).duplicate(true)
 					it_copy["_skip_gather_quest"] = true
@@ -533,7 +584,8 @@ func claim_all_mails() -> int:
 	for m in mails:
 		if not bool(m.get("claimed", true)):
 			claim_mail(int(m.get("id", -1)))
-			count += 1
+			if bool(m.get("claimed", false)):
+				count += 1
 	return count
 
 func delete_read_mails() -> void:
@@ -646,6 +698,23 @@ func _notify_chat(msg: String) -> void:
 	if cs and cs.has_method("add_system_message"):
 		cs.add_system_message(msg)
 
+func reset_session_state() -> void:
+	friends.clear()
+	friend_requests.clear()
+	blacklist.clear()
+	whisper_history.clear()
+	guild_data.clear()
+	mails.clear()
+	active_trade.clear()
+	_next_mail_id = 100
+	last_guild_perk_date = ""
+	last_territory_war_date = ""
+	vault_deposit_contrib_date = ""
+	vault_deposit_contrib_count = 0
+	social_updated.emit()
+	guild_updated.emit()
+	mail_updated.emit()
+
 func export_sync_data() -> Dictionary:
 	return {
 		"friends": friends.duplicate(true),
@@ -653,7 +722,11 @@ func export_sync_data() -> Dictionary:
 		"blacklist": blacklist.duplicate(),
 		"guild_data": guild_data.duplicate(true),
 		"mails": mails.duplicate(true),
-		"next_mail_id": _next_mail_id
+		"next_mail_id": _next_mail_id,
+		"last_guild_perk_date": last_guild_perk_date,
+		"last_territory_war_date": last_territory_war_date,
+		"vault_deposit_contrib_date": vault_deposit_contrib_date,
+		"vault_deposit_contrib_count": vault_deposit_contrib_count
 	}
 
 func import_sync_data(parsed: Dictionary) -> void:
@@ -674,6 +747,10 @@ func import_sync_data(parsed: Dictionary) -> void:
 	for x in parsed.get("mails", []):
 		if x is Dictionary: mails.append((x as Dictionary).duplicate(true))
 	_next_mail_id = int(parsed.get("next_mail_id", 100))
+	last_guild_perk_date = str(parsed.get("last_guild_perk_date", guild_data.get("daily_checkin_date", "")))
+	last_territory_war_date = str(parsed.get("last_territory_war_date", guild_data.get("territory_war_date", "")))
+	vault_deposit_contrib_date = str(parsed.get("vault_deposit_contrib_date", ""))
+	vault_deposit_contrib_count = int(parsed.get("vault_deposit_contrib_count", 0))
 	save_data(false)
 	social_updated.emit()
 	guild_updated.emit()
@@ -686,7 +763,11 @@ func save_data(trigger_cloud_sync: bool = true) -> void:
 		"blacklist": blacklist,
 		"guild_data": guild_data,
 		"mails": mails,
-		"next_mail_id": _next_mail_id
+		"next_mail_id": _next_mail_id,
+		"last_guild_perk_date": last_guild_perk_date,
+		"last_territory_war_date": last_territory_war_date,
+		"vault_deposit_contrib_date": vault_deposit_contrib_date,
+		"vault_deposit_contrib_count": vault_deposit_contrib_count
 	}
 	var f := FileAccess.open(SAVE_FILE, FileAccess.WRITE)
 	if f:
@@ -723,3 +804,7 @@ func load_data() -> void:
 	for x in parsed.get("mails", []):
 		if x is Dictionary: mails.append(x)
 	_next_mail_id = int(parsed.get("next_mail_id", 100))
+	last_guild_perk_date = str(parsed.get("last_guild_perk_date", guild_data.get("daily_checkin_date", "")))
+	last_territory_war_date = str(parsed.get("last_territory_war_date", guild_data.get("territory_war_date", "")))
+	vault_deposit_contrib_date = str(parsed.get("vault_deposit_contrib_date", ""))
+	vault_deposit_contrib_count = int(parsed.get("vault_deposit_contrib_count", 0))

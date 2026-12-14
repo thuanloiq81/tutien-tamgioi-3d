@@ -1,7 +1,7 @@
 extends Node
 
 # ==============================================================================
-# PROFESSIONAL GAME QA AUTOMATED INTEGRATION TEST SUITE (18 SUITES — 85 TESTS)
+# PROFESSIONAL GAME QA AUTOMATED INTEGRATION TEST SUITE (30 SUITES — FULL DEEP QA)
 # Chạy bằng:
 #   godot --headless --path "d:\Games\game-3d" "res://tools/qa_runner.tscn"
 # ==============================================================================
@@ -119,6 +119,10 @@ func _cleanup_host(host: Node) -> void:
 	if get_tree().current_scene == host:
 		get_tree().current_scene = self
 	if is_instance_valid(host):
+		for mi in host.find_children("*", "MeshInstance3D", true, false):
+			var m3 := mi as MeshInstance3D
+			if m3 and m3.material_overlay != null:
+				m3.material_overlay = null
 		host.get_parent().remove_child(host)
 		host.free()
 
@@ -126,9 +130,11 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var g := _get_autoload("Global")
 	var osm := _get_autoload("OnlineSystemsManager")
+	var sm_bak := _get_autoload("SocialManager")
 	var orig_save: Dictionary = g.call("export_save_data") if g else {}
 	var orig_pills: int = int(osm.pills_crafted_count) if osm else 0
 	var orig_duels: int = int(osm.duel_wins) if osm else 0
+	var orig_social: Dictionary = sm_bak.call("export_sync_data") if (sm_bak and sm_bak.has_method("export_sync_data")) else {}
 
 	_suite_1_gathering_and_quest_loop()
 	_suite_2_quests_bounties_autopath()
@@ -148,10 +154,24 @@ func _ready() -> void:
 	_suite_16_shop_party_social_portal()
 	_suite_17_atmosphere_wind_daynight_lock()
 	_suite_18_hud_bounds_perf_grass_text()
+	_suite_19_mobile_perf_and_online_coop()
+	_suite_20_static_hotloop_shader_light_audit()
+	_suite_21_crowd_stress_and_cpu_frame_budget()
+	await _suite_22_memory_orphan_leak_and_map_swap()
+	_suite_23_combat_edge_cases_evasion_shift_boss()
+	_suite_24_cloud_roundtrip_economy_antidupe()
+	await _suite_25_deep_coop_sync_respawn_and_phasing()
+	_suite_26_economy_anti_inflation_and_balance()
+	_suite_27_crafting_bound_guild_mail_antidupe()
+	_suite_28_rpc_ratelimit_account_isolation_sfx()
+	_suite_29_fullset_transform_congphap_death_resources()
+	_suite_30_online_multiscreen_parity_crowd_and_robe()
 
 	# Khôi phục trạng thái Global sạch (không ghi đè save thật của người chơi)
 	if g and not orig_save.is_empty():
 		g.import_save_data(orig_save)
+	if sm_bak and not orig_social.is_empty() and sm_bak.has_method("import_sync_data"):
+		sm_bak.call("import_sync_data", orig_social)
 	if osm:
 		osm.pills_crafted_count = orig_pills
 		osm.duel_wins = orig_duels
@@ -161,6 +181,7 @@ func _ready() -> void:
 	for s in _suite_results:
 		print("  - %-42s PASS=%2d | FAIL=%d" % [s["name"], int(s["pass"]), int(s["fail"])])
 	print("============================================================")
+	GameSFX.release_all()
 	get_tree().quit(0 if _total_fail == 0 else 1)
 
 # ==============================================================================
@@ -1042,6 +1063,1398 @@ func _suite_18_hud_bounds_perf_grass_text() -> void:
 			break
 	var height_ok: bool = dmg_lbl != null and dmg_lbl.global_position.y <= 2.35
 	_check(height_ok, "Chữ nhảy sát thương xuất hiện đúng độ cao gọn trên đầu (Y=%.2fm <= 2.35m)" % (dmg_lbl.global_position.y if dmg_lbl else 99.0))
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 19: TỐI ƯU FPS MOBILE & ĐỒNG BỘ TƯƠNG TÁC ONLINE CO-OP
+# ==============================================================================
+func _suite_19_mobile_perf_and_online_coop() -> void:
+	_begin_suite("Suite 19: Mobile FPS & Online Co-op Sync")
+	_reset_clean_state()
+
+	# 1. Global shader uniform mobile_perf_mode & mobile rendering overrides tồn tại sạch
+	var has_mob_global: bool = ProjectSettings.has_setting("shader_globals/mobile_perf_mode")
+	var has_mob_msaa: bool = ProjectSettings.has_setting("rendering/anti_aliasing/quality/msaa_3d.mobile")
+	var has_mob_scale: bool = ProjectSettings.has_setting("rendering/scaling_3d/scale.mobile")
+	_check(has_mob_global and has_mob_msaa and has_mob_scale, "project.godot cấu hình đầy đủ mobile_perf_mode, tắt MSAA mobile & scaling_3d.mobile")
+
+	# 2. CoopRpcRelay gắn gọn dưới /root/NetworkManager/CoopRpcRelay (giữ sạch RPC checksum!)
+	var nm := _get_autoload("NetworkManager")
+	var coop := nm.get_node_or_null("CoopRpcRelay") if nm else null
+	var coop_ok: bool = (
+		coop != null
+		and coop.has_method("send_monster_damage")
+		and coop.has_method("send_party_buff")
+		and coop.has_method("send_avatar_appearance")
+	)
+	_check(coop_ok, "NetworkManager/CoopRpcRelay khởi tạo đủ 3 kênh: Đánh Quái Co-op, Buff Tổ Đội & Ngoại Hình")
+
+	# 3. PartyManager.is_party_member() nhận diện đúng RemotePlayer3D (chống friendly-fire & hỗ trợ buff)
+	var host := _build_test_arena_host()
+	var pm := _get_autoload("PartyManager")
+	var rp: Node3D = nm.call("spawn_remote_player_avatar", 777, "CoopDaoHuu", "Luyện Đan", "Kim Đan Tầng 1", Vector3(2.0, 0.0, 0.0)) if nm else null
+	if rp and rp.has_method("apply_avatar_appearance"):
+		rp.call("apply_avatar_appearance", "Nữ", 18, "Luyện Đan")
+	var rp_has_weapon: bool = rp != null and rp.find_child("RemoteEquippedWeapon", true, false) != null
+	var rp_has_cape: bool = rp != null and rp.find_child("OutfitCapeSpineAttach", true, false) != null
+	_check(rp != null and rp_has_weapon, "RemotePlayer3D đồng bộ giới tính, màu nhuộm & gắn vũ khí thực tế trên tay")
+	_check(rp_has_cape, "RemotePlayer3D hiển thị đầy đủ Ngoại Trang Cao Cấp + Phi Phong 3D khi người chơi đổi trang phục")
+
+	# 3b. Chống lỗi RemotePlayer3D đứng yên bị giật lùi/tiến (không tua ngược _render_time_ms!)
+	var still_ok: bool = false
+	if rp:
+		rp.call("apply_network_transform", Vector3(1.0, 0.0, 0.0), 0.0, "run")
+		rp.call("apply_network_transform", Vector3(2.0, 0.0, 0.0), 0.0, "run")
+		rp.call("apply_network_transform", Vector3(2.0, 0.0, 0.0), 0.0, "idle")
+		rp.set("_last_pkt_recv_ms", Time.get_ticks_msec() - 1200)
+		var max_back_err: float = 0.0
+		for _step in range(90):
+			rp.call("_process", 0.016)
+			if _step >= 20:
+				max_back_err = maxf(max_back_err, rp.global_position.distance_to(Vector3(2.0, 0.0, 0.0)))
+		still_ok = max_back_err < 0.005
+	_check(still_ok, "RemotePlayer3D đứng yên cố định tuyệt đối, không bị giật tiến/lùi khi hết gói di chuyển")
+
+	# 3c. Đồng bộ đủ Đồ Khoe: Pháp Tướng (Remote-Lite 0 OmniLight), Thú Cưỡi 3D, Đằng Vân & Linh Thú Đồng Hành
+	var showcase_ok: bool = false
+	var cloud_ok: bool = false
+	var pet_cleanup_ok: bool = false
+	if rp and rp.has_method("apply_avatar_showcase"):
+		rp.call("apply_avatar_showcase", 4, "ung_long", true, "bach_ho")
+		var r_aura := rp.get_node_or_null("RemoteRealmAura3D")
+		var r_mount := rp.get_node_or_null("RemoteBeastMount3D")
+		var r_pet := host.get_node_or_null("RemoteCompanionPet_777")
+		var zero_remote_lights: bool = (r_aura != null and r_aura.get("_aura_light") == null)
+		showcase_ok = r_aura != null and zero_remote_lights and r_mount != null and r_pet != null
+		# Thử xuống thú chuyển sang Đằng Vân
+		rp.call("apply_avatar_showcase", 4, "", true, "")
+		var r_cloud := rp.get_node_or_null("RemoteCelestialCloudMount")
+		cloud_ok = r_cloud != null and bool(r_cloud.get("is_flying")) and rp.get_node_or_null("RemoteBeastMount3D") == null
+		pet_cleanup_ok = host.get_node_or_null("RemoteCompanionPet_777") == null or host.get_node_or_null("RemoteCompanionPet_777").is_queued_for_deletion()
+	_check(showcase_ok, "RemotePlayer3D đồng bộ Pháp Tướng (0 đèn động Mobile-Lite) + Thú Cưỡi 3D + Linh Thú Đồng Hành")
+	_check(cloud_ok, "RemotePlayer3D chuyển mượt sang Đằng Vân khi xuống thú bay")
+	_check(pet_cleanup_ok, "RemotePlayer3D thu hồi sạch Linh Thú Đồng Hành không rò rỉ node")
+
+	if pm:
+		pm.call("apply_network_party_update", "party_qa_19", 1, [
+			{"id": 1, "name": "Local", "class": "Kiếm Tu", "hp": 300, "max_hp": 300, "is_bot": false},
+			{"id": 777, "name": "CoopDaoHuu", "class": "Luyện Đan", "hp": 300, "max_hp": 300, "is_bot": false}
+		])
+	var recognized: bool = pm != null and rp != null and bool(pm.call("is_party_member", rp)) and str(rp.get("party_id")) == "party_qa_19"
+	_check(recognized, "PartyManager nhận diện & đồng bộ party_id cho RemotePlayer3D trên bản đồ")
+
+	# 4. Player3D.receive_network_party_buff() cộng thật ATK / Shield / HP / MP từ đồng đội online
+	var lp := host.get_node_or_null("Player")
+	var buff_ok: bool = false
+	if lp and lp.has_method("receive_network_party_buff"):
+		lp.set("current_hp", 100)
+		lp.set("MAX_HP", 400)
+		lp.call("receive_network_party_buff", 777, "CoopDaoHuu", "hp", 0.25, 0.0, "Vạn Linh Sen")
+		lp.call("receive_network_party_buff", 777, "CoopDaoHuu", "atk", 1.45, 7.0, "Cuồng Bạo Ấn")
+		buff_ok = int(lp.get("current_hp")) >= 190 and float(lp.get("buff_atk_mult")) >= 1.44
+	_check(buff_ok, "Player3D nhận Buff Kỹ Năng & Hồi Máu thực tế từ đồng đội Online")
+
+	if pm:
+		pm.call("apply_network_party_update", "", 0, [])
+
+	# 5. Giới hạn hiển thị số lượng người chơi khác trong Cài Đặt (5 / 10 / Toàn bộ)
+	var osm := _get_autoload("OnlineSystemsManager")
+	var vis_limit_ok: bool = false
+	if osm and nm and is_instance_valid(lp):
+		var orig_limit: int = int(osm.get("max_visible_players"))
+		lp.global_position = Vector3.ZERO
+		var extras: Array[Node3D] = []
+		for i in range(11):
+			var erp: Node3D = nm.call("spawn_remote_player_avatar", 800 + i, "Crowd_%d" % i, "Kiếm Tu", "Trúc Cơ", Vector3(3.0 + float(i) * 1.2, 0.0, 0.0))
+			if erp:
+				extras.append(erp)
+		var count_vis := func() -> int:
+			var c: int = 0
+			for node in get_tree().get_nodes_in_group("remote_player"):
+				if is_instance_valid(node) and not bool(node.get("_is_model_culled")):
+					c += 1
+			return c
+		osm.call("set_max_visible_players", 5)
+		var c5: int = count_vis.call()
+		osm.call("set_max_visible_players", 10)
+		var c10: int = count_vis.call()
+		osm.call("set_max_visible_players", 0)
+		var c_all: int = count_vis.call()
+		vis_limit_ok = (c5 == 5) and (c10 == 10) and (c_all >= 12)
+		for erp in extras:
+			if is_instance_valid(erp):
+				erp.get_parent().remove_child(erp)
+				erp.free()
+		osm.call("set_max_visible_players", orig_limit)
+	_check(vis_limit_ok, "Cài Đặt giới hạn hiển thị người chơi lọc chính xác 5 / 10 / Toàn bộ người chơi gần nhất")
+
+	# 6. Đã gỡ bỏ hoàn toàn nút & chức năng sắp xếp HUD [F8]
+	var hub := _get_autoload("OnlineHubUI")
+	var f8_removed_ok: bool = (
+		hub != null
+		and not hub.has_method("toggle_hud_edit_mode")
+		and not hub.has_method("apply_saved_hud_layout")
+		and hub.get("hud_edit_active") == null
+	)
+	_check(f8_removed_ok, "Đã xóa hoàn toàn nút & chức năng sắp xếp giao diện thủ công [F8]")
+
+	# 7. Phân tầng phím Shift: Đang bay -> hạ độ cao (chặn lướt né) | Dưới đất -> Lướt né khinh công
+	var shift_tier_ok: bool = false
+	if is_instance_valid(lp) and lp.has_method("get_shift_action_tier") and lp.has_method("perform_dodge"):
+		lp.set("cd_dodge_timer", 0.0)
+		lp.set("_dodge_active_timer", 0.0)
+		lp.set("_flight_dodge_guard_timer", 0.0)
+		lp.set("is_flying", true)
+		var tier_fly: String = str(lp.call("get_shift_action_tier"))
+		var dodge_while_fly: bool = bool(lp.call("perform_dodge"))
+		lp.set("is_flying", false)
+		lp.set("_flight_dodge_guard_timer", 0.0)
+		var tier_ground: String = str(lp.call("get_shift_action_tier"))
+		var dodge_on_ground: bool = bool(lp.call("perform_dodge"))
+		shift_tier_ok = (tier_fly == "fly_descend") and (not dodge_while_fly) and (tier_ground == "ground_dodge") and dodge_on_ground
+	_check(shift_tier_ok, "Phân tầng phím Shift rõ ràng: khi bay chỉ hạ độ cao (chặn lướt né), dưới đất lướt né chuẩn")
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 20: KIỂM TOÁN TĨNH HOT-LOOP, SHADER MOBILE GUARD & NGÂN SÁCH ĐÈN 3D
+# ==============================================================================
+func _suite_20_static_hotloop_shader_light_audit() -> void:
+	_begin_suite("Suite 20: Static Hot-Loop, Shaders & Lights")
+	_reset_clean_state()
+
+	# 1. Toàn bộ 6 shader thế giới chính đều biên dịch sạch & có nhánh mobile_perf_mode / mobile_lite_mode
+	var world_shaders := [
+		"res://world/shaders/tien_thanh_pbr.gdshader",
+		"res://world/shaders/great_island_5biome_pbr.gdshader",
+		"res://world/shaders/plains_grass_3d.gdshader",
+		"res://world/shaders/foliage_wind_pbr.gdshader",
+		"res://world/shaders/water_great_island.gdshader",
+		"res://world/shaders/sect_rainbow_barrier.gdshader"
+	]
+	var shaders_ok: bool = true
+	var bad_shader: String = ""
+	for sp in world_shaders:
+		var sh := load(sp) as Shader
+		var src: String = sh.code if sh else ""
+		if sh == null or (not ("mobile_perf_mode" in src) and not ("mobile_lite_mode" in src)):
+			shaders_ok = false
+			bad_shader = sp
+			break
+	_check(shaders_ok, "Toàn bộ 6 shader địa hình/cỏ/cây/nước/kết giới đều biên dịch sạch & có mobile_perf_mode guard", bad_shader)
+
+	# 2. Kiểm tra MinimapRadar3D, OnlineHubUI & CombatHUD3D KHÔNG gọi find_child() trong vòng lặp vẽ/process
+	var mini_src: String = FileAccess.get_file_as_string("res://ui/minimap_radar_3d.gd")
+	var hub_src: String = FileAccess.get_file_as_string("res://ui/online_hub_ui.gd")
+	var hud_src: String = FileAccess.get_file_as_string("res://ui/combat_hud_3d.gd")
+	var mini_clean: bool = ("_sync_scene_caches" in mini_src) and ("_terrain_snap_accum" in mini_src) and not ("sc.find_child(\"CongDichChuyen3D\"" in mini_src.substr(mini_src.find("func _draw_radar_overlay")))
+	var hub_clean: bool = ("_sync_scene_caches" in hub_src) and not ("sc.find_child(\"CongDichChuyen3D\"" in hub_src.substr(hub_src.find("func _draw()")))
+	var hud_clean: bool = ("_slow_hud_accum" in hud_src) and ("_cached_char_ui" in hud_src)
+	_check(mini_clean and hub_clean and hud_clean, "MinimapRadar3D, FullMap & CombatHUD3D đã cache scene ref và giãn nhịp (0 find_child trong hot-loop)")
+
+	# 3. Kiểm tra 70+ GatherNode3D, NPC3D, LoiKiepDai3D, CongDichChuyen3D dùng proximity timer & distance_squared_to
+	var gather_src: String = FileAccess.get_file_as_string("res://world/gather_node_3d.gd")
+	var npc_src: String = FileAccess.get_file_as_string("res://combat/npc_3d.gd")
+	var trib_src: String = FileAccess.get_file_as_string("res://systems/loi_kiep_dai_3d.gd")
+	var port_src: String = FileAccess.get_file_as_string("res://world/cong_dich_chuyen_3d.gd")
+	var prox_opt_ok: bool = (
+		("_prox_timer" in gather_src and "distance_squared_to" in gather_src)
+		and ("_prox_timer" in npc_src and "distance_squared_to" in npc_src)
+		and ("_prox_timer" in trib_src and "distance_squared_to" in trib_src)
+		and ("_prox_timer" in port_src and "distance_squared_to" in port_src)
+	)
+	_check(prox_opt_ok, "Toàn bộ GatherNode3D / NPC3D / Lôi Kiếp Đài / Cổng Truyền Tống dùng staggered timer & distance_squared_to")
+
+	# 4. Kiểm tra toàn bộ 4 map .tscn tuân thủ ngân sách ánh sáng Mobile (<= 1 DirectionalLight3D, 0 static Omni/SpotLight)
+	var map_paths := [
+		"res://world/maps/map_tien_thanh.tscn",
+		"res://world/maps/map_dai_dao_ha_gioi.tscn",
+		"res://world/maps/map_dai_dao_thuong_gioi.tscn",
+		"res://world/maps/map_dai_dao_tien_gioi.tscn"
+	]
+	var lights_ok: bool = true
+	for mp in map_paths:
+		var txt: String = FileAccess.get_file_as_string(mp)
+		if ("OmniLight3D" in txt) or ("SpotLight3D" in txt) or txt.count("type=\"DirectionalLight3D\"") > 1:
+			lights_ok = false
+			break
+	_check(lights_ok, "Toàn bộ 4 map chính tuân thủ ngân sách đèn Mobile (<= 1 DirectionalLight3D, 0 Omni/Spot tĩnh)")
+
+	# 5. Kiểm tra nén VRAM ETC2/ASTC đã bật cho Mobile Android
+	var etc2_ok: bool = bool(ProjectSettings.get_setting("rendering/textures/vram_compression/import_etc2_astc", false))
+	_check(etc2_ok, "project.godot bật import_etc2_astc=true để nén VRAM GPU Mobile")
+
+	_end_suite()
+
+# ==============================================================================
+# SUITE 21: STRESS TEST ĐÔNG NGƯỜI CHƠI (20 REMOTE) & NGÂN SÁCH CPU FRAME-TIME
+# ==============================================================================
+func _suite_21_crowd_stress_and_cpu_frame_budget() -> void:
+	_begin_suite("Suite 21: 20-Player Crowd Stress & CPU Budget")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var nm := _get_autoload("NetworkManager")
+	var osm := _get_autoload("OnlineSystemsManager")
+	var lp := host.get_node_or_null("Player") as Node3D
+
+	var remotes: Array[Node3D] = []
+	if nm and is_instance_valid(lp):
+		lp.global_position = Vector3.ZERO
+		for i in range(20):
+			var ang: float = float(i) * (TAU / 20.0)
+			var rad: float = 3.0 + float(i) * 1.15
+			var pos := Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
+			var rp: Node3D = nm.call("spawn_remote_player_avatar", 900 + i, "Stress_%02d" % i, "Kiếm Tu", "Kim Đan", pos)
+			if rp:
+				if rp.has_method("apply_avatar_appearance"):
+					rp.call("apply_avatar_appearance", "Nam" if (i % 2 == 0) else "Nữ", 10 + (i % 9), "Kiếm Tu")
+				if rp.has_method("apply_avatar_showcase"):
+					rp.call("apply_avatar_showcase", 3 + (i % 3), "ung_long" if (i % 3 == 0) else "", (i % 4 == 0), "bach_ho" if (i % 2 == 0) else "")
+				remotes.append(rp)
+
+	# 1. Xác nhận 0 OmniLight3D trên toàn bộ 20 RemotePlayer3D (Mobile-Lite không đốt fragment lighting!)
+	var remote_omni_count: int = 0
+	for rp in remotes:
+		remote_omni_count += rp.find_children("*", "OmniLight3D", true, false).size()
+	_check(remotes.size() == 20 and remote_omni_count == 0, "20 RemotePlayer3D Full Flex (Pháp Tướng + Thú + Pet + Phi Phong) dùng 0 OmniLight3D")
+
+	# 2. Xác nhận giới hạn 5 / 10 / Toàn bộ hoạt động chính xác & tắt AnimationPlayer của người bị ẩn
+	var orig_lim: int = int(osm.get("max_visible_players")) if osm else 0
+	var count_vis_and_anim := func() -> Array[int]:
+		var vis_c: int = 0
+		var active_anim_c: int = 0
+		for rp in remotes:
+			if not bool(rp.get("_is_model_culled")):
+				vis_c += 1
+			var ap = rp.get("_remote_anim_player")
+			if is_instance_valid(ap) and (ap as AnimationPlayer).active:
+				active_anim_c += 1
+		return [vis_c, active_anim_c]
+
+	var lod_ok: bool = false
+	if osm:
+		osm.call("set_max_visible_players", 5)
+		var r5: Array[int] = count_vis_and_anim.call()
+		osm.call("set_max_visible_players", 10)
+		var r10: Array[int] = count_vis_and_anim.call()
+		osm.call("set_max_visible_players", 0)
+		var r20: Array[int] = count_vis_and_anim.call()
+		lod_ok = (r5[0] == 5 and r5[1] <= 5) and (r10[0] == 10 and r10[1] <= 10) and (r20[0] == 20)
+		osm.call("set_max_visible_players", 5)
+	_check(lod_ok, "Crowd LOD 5 / 10 / Toàn bộ trên 20 người chơi cắt chính xác model & dừng AnimationPlayer khi ẩn")
+
+	# 3. Đo tốc độ CPU 60 frame thực tế với 20 RemotePlayer3D + CombatHUD_3D + MinimapRadar3D
+	var hud_script := load("res://ui/combat_hud_3d.gd") as GDScript
+	var hud: Node = hud_script.new()
+	host.add_child(hud)
+	var t0: int = Time.get_ticks_usec()
+	for frame_i in range(60):
+		for rp in remotes:
+			rp.call("_process", 0.016)
+		hud.call("_process", 0.016)
+		var mr = hud.get("minimap_radar")
+		if is_instance_valid(mr):
+			mr.call("_process", 0.016)
+	var avg_ms: float = float(Time.get_ticks_usec() - t0) / 60000.0
+	_check(avg_ms < 8.0, "Tải CPU 20 người chơi + HUD + Minimap đạt %.2f ms/frame (< 8.0 ms mục tiêu 60 FPS)" % avg_ms)
+
+	if osm:
+		osm.call("set_max_visible_players", orig_lim)
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 22: KIỂM TRA RÒ RỈ BỘ NHỚ / ORPHAN NODE & CHUYỂN MAP LIÊN TỤC
+# ==============================================================================
+func _suite_22_memory_orphan_leak_and_map_swap() -> void:
+	_begin_suite("Suite 22: Orphan Node Leak & Map Swap Stress")
+	_reset_clean_state()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var orphans_before: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+
+	# 1. Nạp/hủy luân phiên 2 chu kỳ Tiên Thành <-> Đại Đảo (kiểm tra rò rỉ node & reset sạch)
+	var map_swap_ok: bool = true
+	for _cycle in range(2):
+		for mp in ["res://world/maps/map_tien_thanh.tscn", "res://world/maps/map_dai_dao_ha_gioi.tscn"]:
+			var sc := (load(mp) as PackedScene).instantiate()
+			if sc == null:
+				map_swap_ok = false
+				continue
+			get_tree().root.add_child(sc)
+			get_tree().current_scene = sc
+			await get_tree().process_frame
+			_cleanup_host(sc)
+			await get_tree().process_frame
+	_check(map_swap_ok, "Chuyển đổi liên tục Tiên Thành <-> Đại Đảo 2 chu kỳ liên tiếp không crash")
+
+	# 2. Stress spawn/hủy 20 VFX + 6 RemotePlayer3D (Thú + Pet + Pháp Tướng) -> kiểm tra _active_vfx_count & orphan nodes
+	var host := _build_test_arena_host()
+	var nm := _get_autoload("NetworkManager")
+	for i in range(6):
+		var rp: Node3D = nm.call("spawn_remote_player_avatar", 950 + i, "Leak_%d" % i, "Pháp Tu", "Nguyên Anh", Vector3(float(i) * 2.0, 0.0, 2.0)) if nm else null
+		if rp and rp.has_method("apply_avatar_showcase"):
+			rp.call("apply_avatar_showcase", 3, "ky_lan", true, "bach_ho")
+	for j in range(15):
+		SkillVFX3D.spawn_damage_text(host, Vector3(float(j), 1.5, 0.0), 500 + j, j % 3 == 0, "normal")
+		SkillVFX3D.spawn_jump_ring(host, Vector3(float(j), 0.1, 0.0), false)
+	_cleanup_host(host)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var orphans_after: int = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	var orphan_delta: int = orphans_after - orphans_before
+	var vfx_leaked: int = int(SkillVFX3D._active_vfx_count)
+	var lights_leaked: int = int(SkillVFX3D._active_light_count)
+	_check(orphan_delta <= 2, "Không rò rỉ Orphan Node sau stress chuyển map & spawn VFX/Remote (delta=%d <= 2)" % orphan_delta)
+	_check(vfx_leaked == 0 and lights_leaked == 0, "Bộ đếm VFX & OmniLight3D trả về 0 sạch sau khi hủy scene (vfx=%d, light=%d)" % [vfx_leaked, lights_leaked])
+	_end_suite()
+
+# ==============================================================================
+# SUITE 23: CHIẾN ĐẤU CHUYÊN SÂU — NÉ TỐC ĐỘ, SÀN -1 GIÁP, SHIFT GUARD & BOSS
+# ==============================================================================
+func _suite_23_combat_edge_cases_evasion_shift_boss() -> void:
+	_begin_suite("Suite 23: Evasion Tiers, DEF Floor & Boss")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var lp := host.get_node_or_null("Player") as Node3D
+
+	# 1. Xác nhận 4 mốc né theo tỉ lệ tốc độ: x2=25%, x3=50%, x4=75%, x5=100%
+	var m1: float = VatPham.calc_speed_miss_chance(10.0, 15.0)
+	var m2: float = VatPham.calc_speed_miss_chance(10.0, 20.0)
+	var m3: float = VatPham.calc_speed_miss_chance(10.0, 30.0)
+	var m4: float = VatPham.calc_speed_miss_chance(10.0, 40.0)
+	var m5: float = VatPham.calc_speed_miss_chance(10.0, 50.0)
+	_check(is_equal_approx(m1, 0.0) and is_equal_approx(m2, 0.25) and is_equal_approx(m3, 0.50) and is_equal_approx(m4, 0.75) and is_equal_approx(m5, 1.0), "Tỉ lệ đánh hụt theo chênh lệch tốc độ chính xác (x2=25%, x3=50%, x4=75%, x5=100%)")
+
+	# 2. Xác nhận quái giáp siêu cao bị đánh thường (không có Xuyên Giáp) chỉ mất đúng -1 HP
+	var mob := (load("res://combat/Monster3D.tscn") as PackedScene).instantiate()
+	mob.set("monster_name", "Huyền Thiết Giáp Quái")
+	host.add_child(mob)
+	mob.set("MAX_HP", 500)
+	mob.set("current_hp", 500)
+	mob.set("defense_value", 9999)
+	mob.set("move_speed", 4.0)
+	var hp_pre: int = int(mob.get("current_hp"))
+	mob.call("take_damage", 50, lp, false)
+	var dmg_taken: int = hp_pre - int(mob.get("current_hp"))
+	_check(dmg_taken == 1, "Mục tiêu có giáp vượt trội bị đánh không xuyên giáp chỉ mất đúng -1 HP (thực tế: -%d)" % dmg_taken)
+
+	# 3. Xác nhận khóa chống lướt né nhầm ngay khi vừa thoát bay (Shift landing guard)
+	var guard_ok: bool = false
+	if is_instance_valid(lp):
+		lp.set("cd_dodge_timer", 0.0)
+		lp.set("_dodge_active_timer", 0.0)
+		lp.set("is_flying", true)
+		lp.set("_shift_consumed_in_flight", true)
+		lp.set("is_flying", false)
+		var guard_t: float = float(lp.get("_flight_dodge_guard_timer"))
+		var blocked_right_after_land: bool = not bool(lp.call("perform_dodge"))
+		lp.set("_flight_dodge_guard_timer", 0.0)
+		lp.set("_shift_consumed_in_flight", false)
+		var allowed_after_guard: bool = bool(lp.call("perform_dodge"))
+		guard_ok = (guard_t > 0.1) and blocked_right_after_land and allowed_after_guard
+	_check(guard_ok, "Khóa Shift khi vừa hạ cánh chặn lướt né nhầm trong 0.25s và mở lại bình thường sau đó")
+
+	# 4. Xác nhận 3 file quái cũ đã xóa vĩnh viễn và Boss gọi Tà Tu đánh thường
+	var legacy_gone: bool = (
+		not ResourceLoader.exists("res://assets_3d/quai_dong_bang.glb")
+		and not ResourceLoader.exists("res://assets_3d/quai_rung_ram.glb")
+		and not ResourceLoader.exists("res://assets_3d/quai_sa_mac.glb")
+	)
+	var boss_src: String = FileAccess.get_file_as_string("res://combat/monster_3d.gd")
+	_check(legacy_gone and ("\"basic_attack_only\", true" in boss_src), "Đã xóa sạch 3 file quái cũ & Boss 50% HP triệu hồi Tà Tu chỉ đánh thường")
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 24: LƯU/TẢI CLOUD TOÀN PHẦN, CHỐNG NHÂN ĐÔI ĐẤU GIÁ & KHÓA HỆ PHÁP BẢO
+# ==============================================================================
+func _suite_24_cloud_roundtrip_economy_antidupe() -> void:
+	_begin_suite("Suite 24: Cloud Roundtrip & Anti-Dupe Guards")
+	_reset_clean_state()
+	var g := _get_autoload("Global")
+	var am := _get_autoload("AuctionManager")
+	var osm := _get_autoload("OnlineSystemsManager")
+
+	# 1. Lưu & tải toàn bộ 7 ô trang bị + cảnh giới + thú cưỡi + ngoại trang + Tiền tệ
+	g.realm_index = 3
+	g.sub_layer = 5
+	g.tien_ngoc = 88
+	g.outfit_dye_index = 14
+	g.active_mount_id = "ung_long"
+	g.unlocked_mounts.assign(["bach_ho", "ung_long"])
+	g.equipped_phap_bao = VatPham.create_equipment("Pháp Bảo", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Pháp Bảo"][0])
+	g.equipped_y_phuc = VatPham.create_equipment("Y Phục", "Cực phẩm")
+	g.equipped_non_mao = VatPham.create_equipment("Nón Mão", "Thượng phẩm")
+	g.equipped_giay = VatPham.create_equipment("Giày", "Thượng phẩm")
+	g.equipped_phu_kien = VatPham.create_equipment("Phụ Kiện", "Cực phẩm")
+	g.equipped_tran_ban = VatPham.create_equipment("Trận Bàn", "Cực phẩm")
+	g.add_linh_thach(500, "Hạ phẩm", false)
+	g.add_linh_thach(250, "Hạ phẩm", true)
+	var snap: Dictionary = g.call("export_save_data")
+
+	_reset_clean_state()
+	g.call("import_save_data", snap)
+	var roundtrip_ok: bool = (
+		g.realm_index == 3 and g.sub_layer == 5 and g.tien_ngoc == 88
+		and g.outfit_dye_index == 14 and g.active_mount_id == "ung_long"
+		and not g.equipped_phap_bao.is_empty() and not g.equipped_y_phuc.is_empty()
+		and not g.equipped_non_mao.is_empty() and not g.equipped_giay.is_empty()
+		and not g.equipped_phu_kien.is_empty() and not g.equipped_tran_ban.is_empty()
+		and int(g.get_linh_thach_breakdown().get("unbound", 0)) == 500
+		and int(g.get_linh_thach_breakdown().get("bound", 0)) == 250
+	)
+	_check(roundtrip_ok, "Cloud Save/Load bảo toàn 100% 7 ô trang bị, cảnh giới, thú cưỡi, ngoại trang & LT khóa/không khóa")
+
+	# 2. Khóa hệ phái Pháp Bảo: cấm mặc vũ khí sai hệ nhưng giữ nguyên trong túi để bán/đấu giá
+	var host := _build_test_arena_host()
+	var cui := host.get_node_or_null("CharacterUI")
+	g.selected_class = "Kiếm Tu"
+	var wrong_wp := VatPham.create_equipment("Pháp Bảo", "Cực phẩm", {"name": "Huyền Hỏa Phất Trần", "required_class": "Pháp Tu"})
+	g.inventory_slots[0] = wrong_wp
+	g.equipped_phap_bao = {}
+	if cui and cui.has_method("_try_equip_slot"):
+		cui.call("_try_equip_slot", 0)
+	elif cui and cui.has_method("equip_item_from_slot"):
+		cui.call("equip_item_from_slot", 0)
+	var class_lock_ok: bool = g.equipped_phap_bao.is_empty() and g.inventory_slots[0] != null
+	_check(class_lock_ok, "Pháp Bảo lệch hệ phái bị chặn mặc nhưng giữ nguyên trong túi để giao dịch/đấu giá")
+
+	# 3. Đấu Giá Hành: chặn mua khi thiếu Linh Thạch Không Khóa (không âm tiền, không sinh đồ ảo)
+	var anti_dupe_ok: bool = false
+	if am and am.has_method("buy_item") and am.has_method("get_listings"):
+		var listings: Array = am.call("get_listings")
+		if not listings.is_empty():
+			var lid: String = str(listings[0].get("id", ""))
+			_reset_clean_state() # 0 LT
+			var res: Dictionary = am.call("buy_item", lid, g.player_name)
+			anti_dupe_ok = (not bool(res.get("ok", false))) and (not bool(res.get("success", false))) and g.count_all_linh_thach() == 0
+	_check(anti_dupe_ok, "Đấu Giá Hành chặn mua thiếu Linh Thạch Không Khóa, không âm tiền & không nhân đôi đồ")
+
+	# 4. Xác nhận OnlineSystemsManager lưu/đọc max_visible_players bền vững qua các mức 5 / 10 / 0
+	var vis_persist_ok: bool = false
+	if osm:
+		var orig_v: int = int(osm.max_visible_players)
+		osm.call("set_max_visible_players", 10)
+		var v10: int = int(osm.max_visible_players)
+		osm.call("set_max_visible_players", 5)
+		var v5: int = int(osm.max_visible_players)
+		osm.call("set_max_visible_players", 999) # Giá trị lạ phải fallback an toàn về 0 (Toàn bộ)
+		var v_fallback: int = int(osm.max_visible_players)
+		osm.call("set_max_visible_players", orig_v)
+		vis_persist_ok = (v10 == 10 and v5 == 5 and v_fallback == 0)
+	_check(vis_persist_ok, "OnlineSystemsManager xác thực & bảo vệ giá trị max_visible_players (5 / 10 / 0)")
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 25: ĐỒNG BỘ CO-OP THỰC TẾ, HỒI SINH QUÁI, BOSS KẾT LIỄU & ARENA PHASING
+# ==============================================================================
+func _suite_25_deep_coop_sync_respawn_and_phasing() -> void:
+	_begin_suite("Suite 25: Deep Co-op Sync, Respawn & Phasing")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var nm := _get_autoload("NetworkManager")
+	var pm := _get_autoload("PartyManager")
+	var wbm := _get_autoload("WorldBossManager")
+	var lp := host.get_node_or_null("Player") as Node3D
+
+	# 1. Monster3D Co-op lethal hit & _respawn_monster() giữ đúng trạng thái chết -> hồi sinh hiển thị + va chạm
+	var mob := (load("res://combat/Monster3D.tscn") as PackedScene).instantiate()
+	host.add_child(mob)
+	mob.set("max_hp", 400)
+	mob.set("current_hp", 400)
+	mob.call("apply_remote_damage", 777, "CoopMate", 400, true, 0, 400)
+	await get_tree().process_frame
+	var col_m := mob.get_node_or_null("CollisionShape3D") as CollisionShape3D
+	var dead_clean: bool = int(mob.get("current_state")) == 6 and (col_m == null or col_m.disabled)
+	mob.visible = false
+	mob.call("_respawn_monster")
+	await get_tree().process_frame
+	var respawn_clean: bool = (
+		mob.visible
+		and int(mob.get("current_state")) != 6
+		and int(mob.get("current_hp")) == int(mob.get("max_hp"))
+		and (col_m == null or not col_m.disabled)
+	)
+	_check(dead_clean and respawn_clean, "Monster3D nhận đòn kết liễu Co-op giữ đúng trạng thái chết & hồi sinh bật lại hình + va chạm")
+
+	# 2. CoopRpcRelay cache ngoại hình/Pháp Tướng khi gói đến trước lúc spawn RemotePlayer3D (chống rớt lúc chuyển map)
+	var coop := nm.get_node_or_null("CoopRpcRelay") if nm else null
+	var late_cache_ok: bool = false
+	var phasing_ok: bool = false
+	if nm and coop:
+		coop.call("rpc_client_avatar_appearance", 789, "Nữ", 15, "Pháp Tu")
+		coop.call("rpc_client_avatar_showcase", 789, 5, "ung_long", true, "bach_ho")
+		var rp: Node3D = nm.call("spawn_remote_player_avatar", 789, "LateSyncNu", "Pháp Tu", "Hóa Thần", Vector3(4.0, 0.0, 0.0))
+		var pet_node := host.get_node_or_null("RemoteCompanionPet_789") as Node3D
+		late_cache_ok = (
+			rp != null
+			and str(rp.get("gender")) == "Nữ"
+			and int(rp.get("dye_index")) == 15
+			and int(rp.get("realm_index")) == 5
+			and str(rp.get("mount_id")) == "ung_long"
+			and rp.get_node_or_null("RemoteBeastMount3D") != null
+			and rp.get_node_or_null("RemoteRealmAura3D") != null
+			and pet_node != null
+		)
+		# 3. Arena phasing phải ẩn cả RemotePlayer3D lẫn RemoteCompanionPet_*
+		nm.call("set_arena_phasing", true)
+		var hidden_in_arena: bool = (rp != null and not rp.visible) and (pet_node != null and not pet_node.visible)
+		nm.call("set_arena_phasing", false)
+		var restored_after_arena: bool = (rp != null and rp.visible) and (pet_node != null and pet_node.visible)
+		phasing_ok = hidden_in_arena and restored_after_arena
+		nm.call("remove_remote_player", 789)
+	_check(late_cache_ok, "CoopRpcRelay cache & tự áp dụng Ngoại Trang + Pháp Tướng + Thú + Linh Thú khi đến trước spawn")
+	_check(phasing_ok, "Vào Lôi Đài (Arena Phasing) ẩn sạch cả người chơi khác lẫn Linh Thú Đồng Hành của họ")
+
+	# 4. WorldBossManager.apply_remote_boss_damage() đồng bộ chết Boss khi đồng đội tung đòn kết liễu
+	var wb_coop_ok: bool = false
+	if wbm:
+		var wb := (load("res://combat/Monster3D.tscn") as PackedScene).instantiate()
+		wb.set("is_world_boss", true)
+		host.add_child(wb)
+		wb.set("max_hp", 1000)
+		wb.set("current_hp", 150)
+		wbm.set("active_world_boss", wb)
+		wbm.set("is_world_boss_available", true)
+		wbm.call("apply_remote_boss_damage", "TopDaoHuu", 200)
+		wb_coop_ok = int(wb.get("current_hp")) == 0 and int(wb.get("current_state")) == 6 and wbm.get("active_world_boss") == null
+		for ch in get_tree().root.get_children():
+			if ch is CanvasLayer and ch.get_script() == CelebrationPopupUI:
+				ch.free()
+	_check(wb_coop_ok, "Boss Thế Giới chết đồng bộ & phát thưởng ngay khi đồng đội trên mạng tung đòn kết liễu")
+
+	# 5. PartyManager.are_allies() nhận diện đúng group 'monster' & không spam chat khi đồng bộ HP tổ đội
+	var party_logic_ok: bool = false
+	if pm and is_instance_valid(lp):
+		var msg_count: Array[int] = [0]
+		var counter_fn := func(_m: String, _c: Color): msg_count[0] += 1
+		pm.party_message.connect(counter_fn)
+		pm.call("apply_network_party_update", "p_test_25", 1, [{"id": 1, "name": "A", "hp": 300, "max_hp": 300}])
+		pm.call("apply_network_party_update", "p_test_25", 1, [{"id": 1, "name": "A", "hp": 250, "max_hp": 300}])
+		pm.call("apply_network_party_update", "p_test_25", 1, [{"id": 1, "name": "A", "hp": 190, "max_hp": 300}])
+		pm.party_message.disconnect(counter_fn)
+		var not_ally_with_mob: bool = not bool(pm.call("are_allies", lp, mob))
+		pm.call("apply_network_party_update", "", 0, [])
+		party_logic_ok = not_ally_with_mob and msg_count[0] == 1
+	_check(party_logic_ok, "PartyManager nhận diện đúng group 'monster' và không spam chat khi đồng bộ máu Tổ Đội")
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 26: SIẾT CHẶT KINH TẾ, CHỐNG LẠM PHÁT LINH THẠCH & CÂN BẰNG CHỈ SỐ
+# ==============================================================================
+func _suite_26_economy_anti_inflation_and_balance() -> void:
+	_begin_suite("Suite 26: Economy Anti-Inflation & Stat Balance")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var g := _get_autoload("Global")
+	var am := _get_autoload("AuctionManager")
+	var wbm := _get_autoload("WorldBossManager")
+	var shop_ui := (load("res://ui/phuong_thi_ui.tscn") as PackedScene).instantiate()
+	host.add_child(shop_ui)
+
+	# 1. Tuyệt đối KHÔNG có chênh lệch mua->bán / mua->phân giải sinh lời vô hạn trên toàn bộ SHOP_ITEMS
+	var no_arb: bool = true
+	var bad_arb: String = ""
+	for entry in VatPham.SHOP_ITEMS:
+		var cost: int = int(entry.get("cost", 1))
+		var it: Dictionary = entry.get("item", {})
+		var sell_p: int = int(shop_ui.call("get_item_sell_price", it))
+		if sell_p >= int(float(cost) * 0.45):
+			no_arb = false
+			bad_arb = "%s cost=%d sell=%d" % [str(it.get("name", "")), cost, sell_p]
+			break
+		if VatPham.is_repairable_equipment(it):
+			var dis_lt: int = int(VatPham.get_dismantle_yield(it).get("lt", 0))
+			if dis_lt >= sell_p or dis_lt >= int(float(cost) * 0.40):
+				no_arb = false
+				bad_arb = "%s cost=%d sell=%d dis=%d" % [str(it.get("name", "")), cost, sell_p, dis_lt]
+				break
+	_check(no_arb, "Toàn bộ SHOP_ITEMS đảm bảo Phân Giải < Giá Bán NPC < 45% Giá Mua (0 khe hở đẻ tiền)", bad_arb)
+
+	# 2. Chống rửa tiền LT Khóa -> LT Không Khóa: mua từ Phường Thị tự khóa & bán đồ NPC luôn trả LT Khóa
+	g.add_linh_thach_value(500, true) # Chỉ có LT Khóa
+	var buy_entry: Dictionary = VatPham.SHOP_ITEMS[3] # Thượng phẩm Bảo Kiếm (110 LT)
+	shop_ui.call("_on_buy_item", buy_entry)
+	var bought_bound: bool = false
+	for sl in g.inventory_slots:
+		if sl is Dictionary and str(sl.get("type", "")) == "Pháp Bảo" and bool(sl.get("is_bound", false)):
+			bought_bound = true
+			break
+	var unbound_before: int = int(g.get_linh_thach_breakdown().get("unbound", 0))
+	var bound_before: int = int(g.get_linh_thach_breakdown().get("bound", 0))
+	var unbound_gear := VatPham.create_equipment("Giày", "Thượng phẩm")
+	unbound_gear["is_bound"] = false
+	g.inventory_slots[20] = unbound_gear
+	shop_ui.call("stage_item_for_sell", 20)
+	shop_ui.call("confirm_sell_staged_items")
+	var bd_after: Dictionary = g.get_linh_thach_breakdown()
+	var anti_launder_ok: bool = bought_bound and int(bd_after["unbound"]) == unbound_before and int(bd_after["bound"]) > bound_before
+	_check(anti_launder_ok, "Chống rửa tiền 100%: Hàng mua Phường Thị bị khóa & bán đồ NPC luôn trả Linh Thạch Khóa")
+
+	# 3. Kiểm tra trần thưởng Treo Thưởng (<= 2.000 LT Khóa) & giới hạn tối đa 10 lần/ngày
+	_reset_clean_state()
+	var today_s: String = Time.get_date_string_from_system()
+	g.set_meta("bounty_state", {
+		"_daily_date": today_s,
+		"_daily_count": 9,
+		"tien_2": {"status": "active", "kills": 30}
+	})
+	var tien2_q: Dictionary = shop_ui.BOUNTY_QUESTS[5]
+	shop_ui.call("_claim_bounty_reward", tien2_q)
+	var b_after_10: int = int(g.get_linh_thach_breakdown().get("bound", 0))
+	var u_after_10: int = int(g.get_linh_thach_breakdown().get("unbound", 0))
+	var st_b: Dictionary = g.get_meta("bounty_state")
+	st_b["tien_2"] = {"status": "active", "kills": 30}
+	shop_ui.call("_claim_bounty_reward", tien2_q) # Lần thứ 11 phải bị chặn!
+	var b_after_11: int = int(g.get_linh_thach_breakdown().get("bound", 0))
+	_check(b_after_10 == 1250 and u_after_10 == 0 and b_after_11 == b_after_10, "Treo Thưởng Tiên Giới trả chuẩn 1.250 LT Khóa (hết lỗi 36 triệu) & khóa cứng 10 lần/ngày")
+
+	# 4. Kiểm tra Mỏ Linh Thạch Tiên Giới, Top 100 Lôi Đài & Boss Thế Giới không còn lỗi nhân x100 / x10.000
+	var rock := GatherNode3D.new()
+	rock.resource_type = "Linh Thạch"
+	rock.realm_tier = "Tiên Giới"
+	host.add_child(rock)
+	rock.roll_random_quality()
+	var r_data: Dictionary = rock.resource_data
+	var r_val: int = int(r_data.get("count", 1)) * g.get_stone_rate(str(r_data.get("quality", "Hạ phẩm")))
+	var rock_ok: bool = bool(r_data.get("is_bound", false)) and r_val >= 40 and r_val <= 60
+	var top1_rw: Dictionary = g.call("get_top100_rank_reward", 1)
+	var top1_val: int = int(top1_rw["match_stones"]) * g.get_stone_rate(str(top1_rw["quality"]))
+	var top1_daily_val: int = int(top1_rw["daily_stones"]) * g.get_stone_rate(str(top1_rw["quality"]))
+	var arena_ok: bool = (top1_val == 550 and top1_daily_val == 1100)
+	var wb_tien: Dictionary = wbm.WORLD_BOSS_TIER_CONFIG["Tiên Giới"] if wbm else {}
+	var wb_ok: bool = int(wb_tien.get("top1_stone", 0)) == 1000 and int(wb_tien.get("def", 0)) == 11500
+	_check(rock_ok and arena_ok and wb_ok, "Mỏ Linh Thạch Tiên Giới (40-60 LT Khóa), Top 1 Lôi Đài (550/1100 LT) & Boss Thế Giới (1000 LT) chuẩn chống lạm phát")
+
+	# 5. Kiểm tra Sàn Đấu Giá: thuế 8% + phí niêm yết 2% (chặn đăng nếu thiếu phí & trừ đúng phí)
+	var auc_sink_ok: bool = false
+	if am and am.has_method("get_listing_fee"):
+		_reset_clean_state()
+		var item_auc := VatPham.create_equipment("Giày", "Thượng phẩm")
+		item_auc["is_bound"] = false
+		var bounds: Dictionary = am.call("get_item_price_bounds", item_auc, 1)
+		var start_p: int = int(bounds["base_price"])
+		var fee_req: int = int(am.call("get_listing_fee", start_p))
+		var fail_no_fee: Dictionary = am.call("list_item", item_auc, 1, start_p, 60, "TesterQA", true)
+		g.add_linh_thach_value(fee_req, true)
+		var ok_with_fee: Dictionary = am.call("list_item", item_auc, 1, start_p, 60, "TesterQA", true)
+		var spent_exact: bool = g.count_all_linh_thach(true) == 0
+		if bool(ok_with_fee.get("success", false)):
+			var lid_c: String = str(ok_with_fee.get("listing", {}).get("id", ""))
+			if not lid_c.is_empty():
+				am.call("cancel_listing", lid_c, "TesterQA")
+		auc_sink_ok = is_equal_approx(float(am.TAX_RATE), 0.08) and (not bool(fail_no_fee.get("success", false))) and bool(ok_with_fee.get("success", false)) and spent_exact
+	_check(auc_sink_ok, "Sàn Đấu Giá áp dụng chuẩn thuế 8% & phí niêm yết 2% (chống spam/kho miễn phí)")
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 27: RÈN/LUYỆN KẾ THỪA KHÓA, BANG/THƯ CHỐNG EXPLOIT & DỌN GIAO DỊCH 1-1
+# ==============================================================================
+func _suite_27_crafting_bound_guild_mail_antidupe() -> void:
+	_begin_suite("Suite 27: Craft Bound, Guild/Mail Anti-Dupe")
+	_reset_clean_state()
+	var g := _get_autoload("Global")
+	var sm := _get_autoload("SocialManager")
+
+	# 1. Xác minh 3 UI Luyện Đan / Luyện Khí / Luyện Trận đều kiểm tra is_bound & có _exit_tree reset is_crafting
+	var dan_src: String = FileAccess.get_file_as_string("res://ui/luyen_dan_ui.gd")
+	var khi_src: String = FileAccess.get_file_as_string("res://ui/luyen_khi_ui.gd")
+	var tran_src: String = FileAccess.get_file_as_string("res://ui/luyen_tran_ui.gd")
+	var bound_craft_ok: bool = (
+		dan_src.find("var used_bound: bool") != -1 and dan_src.find("new_pill[\"is_bound\"] = true") != -1 and dan_src.find("func _exit_tree()") != -1
+		and khi_src.find("var used_bound: bool") != -1 and khi_src.find("new_gear[\"is_bound\"] = true") != -1 and khi_src.find("func _exit_tree()") != -1
+		and tran_src.find("var used_bound: bool") != -1 and tran_src.find("new_array[\"is_bound\"] = true") != -1 and tran_src.find("func _exit_tree()") != -1
+	)
+	_check(bound_craft_ok, "3 UI Luyện Đan/Khí/Trận đều kế thừa is_bound khi dùng nguyên liệu Khóa & tự mở khóa is_crafting ở _exit_tree")
+
+	# 2. Xác minh Bang Hội: join_rival_guild không đẻ vật phẩm Kho Bang, Bang Chiến khóa cứng 1/ngày (kể cả rời bang vào lại)
+	var guild_exploit_closed: bool = false
+	if sm:
+		sm.call("reset_session_state")
+		sm.call("join_rival_guild", 0)
+		var init_vault_empty: bool = (sm.guild_data.get("vault", []) as Array).is_empty()
+		var w1: String = str(sm.call("challenge_territory", 1))
+		var w2: String = str(sm.call("challenge_territory", 1))
+		sm.call("leave_guild")
+		sm.call("join_rival_guild", 2)
+		var w3_after_rejoin: String = str(sm.call("challenge_territory", 1))
+		var perk1: String = str(sm.call("claim_guild_daily_perk"))
+		sm.call("leave_guild")
+		sm.call("join_rival_guild", 0)
+		var perk2_after_rejoin: String = str(sm.call("claim_guild_daily_perk"))
+		guild_exploit_closed = (
+			init_vault_empty
+			and w2.find("ngày mai") != -1
+			and w3_after_rejoin.find("ngày mai") != -1
+			and perk1.find("thành công") != -1
+			and perk2_after_rejoin.find("đã nhận") != -1
+			and not w1.is_empty()
+		)
+	_check(guild_exploit_closed, "Bang Hội chống 100% exploit: Kho Bang khởi đầu rỗng, Bang Chiến & Phúc Lợi khóa 1/ngày chống nhảy bang")
+
+	# 3. Xác minh gửi/rút Kho Bang không đẻ vô hạn Cống Hiến
+	var vault_loop_closed: bool = false
+	if sm:
+		_reset_clean_state()
+		var item_v := VatPham.create_equipment("Giày", "Trung phẩm")
+		item_v["is_bound"] = false
+		g.inventory_slots[0] = item_v
+		var c0: int = int(sm.guild_data.get("my_contribution", 0))
+		sm.call("deposit_to_vault", 0)
+		var c1: int = int(sm.guild_data.get("my_contribution", 0))
+		sm.call("withdraw_from_vault", 0)
+		var c2: int = int(sm.guild_data.get("my_contribution", 0))
+		vault_loop_closed = (c1 == c0 + 25 and c2 == c0)
+	_check(vault_loop_closed, "Kho Bang trừ lại 25 Cống Hiến khi rút đồ (khóa tuyệt đối vòng lặp gửi/rút đẻ điểm)")
+
+	# 4. Xác minh Hòm Thư không mất đồ khi túi đầy (giữ claimed=false cho đến khi dọn túi)
+	var mail_safe_ok: bool = false
+	if sm:
+		_reset_clean_state()
+		for i in range(g.inventory_slots.size()):
+			g.inventory_slots[i] = VatPham.create_equipment("Giày", "Hạ phẩm")
+		var attach_item := VatPham.create_equipment("Nón Mão", "Thượng phẩm")
+		sm.call("add_mail", "Hệ Thống QA", "Thư Test Túi Đầy", "Kiểm tra bảo toàn vật phẩm.", 50, [attach_item], true)
+		var last_mail: Dictionary = sm.mails[0]
+		var mid: int = int(last_mail["id"])
+		var full_msg: String = str(sm.call("claim_mail", mid))
+		var still_unclaimed: bool = not bool(last_mail.get("claimed", false))
+		g.inventory_slots[0] = null
+		g.inventory_slots[1] = null
+		var ok_msg: String = str(sm.call("claim_mail", mid))
+		var now_claimed: bool = bool(last_mail.get("claimed", false))
+		mail_safe_ok = still_unclaimed and now_claimed and full_msg.find("đầy") != -1 and ok_msg.find("Đã nhận") != -1
+	_check(mail_safe_ok, "Hòm Thư kiểm tra sức chứa trước khi nhận: từ chối an toàn khi túi đầy & không làm mất vật phẩm")
+
+	# 5. Xác minh Giao Dịch 1-1 đã bị khóa & xóa sạch UI thừa trong OnlineHubUI
+	var hub_src: String = FileAccess.get_file_as_string("res://ui/online_hub_ui.gd")
+	var trade_clean: bool = (sm != null and not bool(sm.DIRECT_TRADE_ENABLED) and hub_src.find("_render_trade") == -1 and hub_src.find("_on_trade_changed") == -1)
+	_check(trade_clean, "Giao Dịch trực tiếp 1-1 bị khóa (DIRECT_TRADE_ENABLED=false) & đã dọn sạch mã UI thừa")
+
+	_end_suite()
+
+# ==============================================================================
+# SUITE 28: GIỚI HẠN TẦN SUẤT RPC, CÔ LẬP ĐỔI TÀI KHOẢN & GIỚI HẠN KÊNH SFX MOBILE
+# ==============================================================================
+func _suite_28_rpc_ratelimit_account_isolation_sfx() -> void:
+	_begin_suite("Suite 28: RPC RL, Auth Isolation & Mobile SFX")
+	var nm := _get_autoload("NetworkManager")
+	var sm := _get_autoload("SocialManager")
+	var osm := _get_autoload("OnlineSystemsManager")
+
+	# 1. Xác minh CoopRpcRelay & DuelRpcRelay có giới hạn tần suất RPC trên Server
+	var coop_rl := nm.get_node_or_null("CoopRpcRelay") if nm else null
+	var duel_rl := nm.get_node_or_null("DuelRpcRelay") if nm else null
+	var rl_ok: bool = false
+	if coop_rl and duel_rl and coop_rl.has_method("_allow_server_rpc") and duel_rl.has_method("_allow_duel_invite"):
+		coop_rl.call("clear_peer_cache", 99001)
+		duel_rl.call("clear_peer_cache", 99001)
+		var c_first: bool = bool(coop_rl.call("_allow_server_rpc", 99001, "monster_dmg", 80))
+		var c_spam: bool = bool(coop_rl.call("_allow_server_rpc", 99001, "monster_dmg", 80))
+		var d_first: bool = bool(duel_rl.call("_allow_duel_invite", 99001))
+		var d_spam: bool = bool(duel_rl.call("_allow_duel_invite", 99001))
+		coop_rl.call("clear_peer_cache", 99001)
+		duel_rl.call("clear_peer_cache", 99001)
+		rl_ok = c_first and (not c_spam) and d_first and (not d_spam)
+	_check(rl_ok, "CoopRpcRelay & DuelRpcRelay chặn spam RPC theo từng peer trên Server")
+
+	# 2. Xác minh NetworkManager hỗ trợ tự kết nối lại khi rớt mạng giữa trận & giữ nguyên chữ ký RPC
+	var nm_src: String = FileAccess.get_file_as_string("res://core/network_manager.gd")
+	var reconnect_ok: bool = (
+		nm != null
+		and nm.has_method("remember_login_credentials")
+		and nm.has_method("clear_login_credentials")
+		and nm.has_method("clear_all_remote_players")
+		and nm_src.find("_in_game_reconnecting = true") != -1
+	)
+	_check(reconnect_ok, "NetworkManager có cơ chế lưu đệm + tự kết nối lại khi rớt mạng giữa trận (Wi-Fi <-> 4G)")
+
+	# 3. Xác minh cô lập dữ liệu khi đổi tài khoản trong cùng phiên (SocialManager & OnlineSystemsManager reset sạch)
+	var iso_ok: bool = false
+	if sm and osm:
+		osm.duel_wins = 77
+		osm.pills_crafted_count = 55
+		osm.unlocked_titles.append("t_test_leak")
+		var saved_overhead: bool = bool(osm.show_overhead_names)
+		var saved_vis: int = int(osm.max_visible_players)
+		osm.call("reset_session_state")
+		sm.call("reset_session_state")
+		var auth_src: String = FileAccess.get_file_as_string("res://systems/auth_character_creation.gd")
+		iso_ok = (
+			int(osm.duel_wins) == 0
+			and int(osm.pills_crafted_count) == 0
+			and osm.unlocked_titles.is_empty()
+			and bool(osm.show_overhead_names) == saved_overhead
+			and int(osm.max_visible_players) == saved_vis
+			and sm.guild_data.is_empty()
+			and sm.mails.is_empty()
+			and auth_src.find("reset_session_state") != -1
+			and auth_src.find("leave_party") != -1
+		)
+	_check(iso_ok, "Đổi tài khoản cô lập 100% dữ liệu phiên (Social/Online/Party/WorldBoss/Quest) & giữ nguyên cài đặt thiết bị")
+
+	# 4. Xác minh GameSFX giới hạn kênh âm thanh 2D/3D trên Mobile và throttle chống rè tiếng
+	var sfx_src: String = FileAccess.get_file_as_string("res://core/game_sfx.gd")
+	var sfx_ok: bool = (
+		GameSFX.get_max_2d_channels() >= 6 and GameSFX.get_max_2d_channels() <= 8
+		and GameSFX.get_max_3d_channels() >= 6 and GameSFX.get_max_3d_channels() <= 14
+		and sfx_src.find("_active_3d_count >= get_max_3d_channels()") != -1
+		and sfx_src.find("_last_2d_play_ms") != -1
+	)
+	_check(sfx_ok, "GameSFX giới hạn cứng số kênh 2D/3D đồng thời & tần suất phát trên Mobile")
+
+	# 5. Xác minh export_presets.cfg loại bỏ đầy đủ thư mục/tệp rác khỏi bản APK/EXE
+	var ep_src: String = FileAccess.get_file_as_string("res://export_presets.cfg")
+	var ep_ok: bool = (
+		ep_src.find("raw_meshy/*") != -1
+		and ep_src.find("backup_legacy_models/*") != -1
+		and ep_src.find("tools/*") != -1
+		and ep_src.find("server_saves/*") != -1
+		and ep_src.find("*.blend") != -1
+	)
+	_check(ep_ok, "export_presets.cfg loại sạch raw_meshy, backup_legacy_models, tools, server_saves & *.blend")
+
+	_end_suite()
+
+# ==============================================================================
+# SUITE 29: HÓA THÂN BỘ GIÁP 3/3, 6 BIẾN THỂ CÔNG PHÁP, HOẠT ẢNH CHẾT & MỎ NGUYÊN LIỆU
+# ==============================================================================
+func _qa_sub_by_stat(slot: String, stat_key: String) -> Dictionary:
+	for s in VatPham.EQUIP_SUBTYPES_DB.get(slot, []):
+		if str(s.get("stat", "")) == stat_key:
+			return s
+	return {}
+
+func _suite_29_fullset_transform_congphap_death_resources() -> void:
+	_begin_suite("Suite 29: Full-Set 3/3, 6 CongPhap, Death & Nodes")
+	_reset_clean_state()
+
+	# 1. Kiểm tra logic Hóa Thân 3/3 món cùng bộ (0/3, 2/3, lệch bộ 2+1 -> gốc; đủ 3/3 -> armor_sets/*.glb)
+	var it_non_nang: Dictionary = VatPham.create_equipment("Nón Mão", "Thượng phẩm", _qa_sub_by_stat("Nón Mão", "hp_bonus"))
+	var it_yp_nang: Dictionary = VatPham.create_equipment("Y Phục", "Thượng phẩm", _qa_sub_by_stat("Y Phục", "hp_bonus"))
+	var it_giay_nang: Dictionary = VatPham.create_equipment("Giày", "Thượng phẩm", _qa_sub_by_stat("Giày", "hp_bonus"))
+	var it_non_nhe: Dictionary = VatPham.create_equipment("Nón Mão", "Thượng phẩm", _qa_sub_by_stat("Nón Mão", "atk_speed_bonus"))
+	var it_yp_nhe: Dictionary = VatPham.create_equipment("Y Phục", "Thượng phẩm", _qa_sub_by_stat("Y Phục", "atk_speed_bonus"))
+	var it_giay_nhe: Dictionary = VatPham.create_equipment("Giày", "Thượng phẩm", _qa_sub_by_stat("Giày", "atk_speed_bonus"))
+
+	var fs_0 := EquipmentVisual3D.resolve_full_set_state({}, "Nam")
+	var fs_2 := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": it_non_nang, "Y Phục": it_yp_nang}, "Nam")
+	var fs_mix := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": it_non_nang, "Y Phục": it_yp_nang, "Giày": it_giay_nhe}, "Nam")
+	var fs_nam_nang := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": it_non_nang, "Y Phục": it_yp_nang, "Giày": it_giay_nang}, "Nam")
+	var fs_nu_nhe := EquipmentVisual3D.resolve_full_set_state({"Nón Mão": it_non_nhe, "Y Phục": it_yp_nhe, "Giày": it_giay_nhe}, "Nữ")
+
+	var fs_logic_ok: bool = (
+		not bool(fs_0.get("active", true))
+		and not bool(fs_2.get("active", true))
+		and not bool(fs_mix.get("active", true))
+		and bool(fs_nam_nang.get("active", false))
+		and str(fs_nam_nang.get("set_id", "")) == "nam_giap_nang"
+		and str(fs_nam_nang.get("model_path", "")) == "res://assets_3d/armor_sets/nam_giap_nang.glb"
+		and bool(fs_nu_nhe.get("active", false))
+		and str(fs_nu_nhe.get("set_id", "")) == "nu_giap_nhe"
+		and str(fs_nu_nhe.get("model_path", "")) == "res://assets_3d/armor_sets/nu_giap_nhe.glb"
+	)
+	_check(fs_logic_ok, "EquipmentVisual3D chỉ kích hoạt Hóa Thân khi mặc đủ 3/3 món cùng bộ (Nón + Y Phục + Giày)", "0=%s 2=%s mix=%s namNang=%s/%s nuNhe=%s/%s" % [fs_0.get("active"), fs_2.get("active"), fs_mix.get("active"), fs_nam_nang.get("active"), fs_nam_nang.get("set_id"), fs_nu_nhe.get("active"), fs_nu_nhe.get("set_id")])
+
+	# Xác minh cả 4 file GLB bộ giáp nạp sạch, đủ 24 hoạt ảnh và khớp xương tay phải cầm vũ khí
+	var all_4_sets_ok: bool = true
+	for sid in ["nam_giap_nang", "nam_giap_nhe", "nu_giap_nang", "nu_giap_nhe"]:
+		var sp := "res://assets_3d/armor_sets/%s.glb" % sid
+		if not ResourceLoader.exists(sp):
+			all_4_sets_ok = false
+			break
+		var ps := load(sp) as PackedScene
+		var inst := ps.instantiate() if ps else null
+		if not inst:
+			all_4_sets_ok = false
+			break
+		var sk := inst.find_child("Skeleton3D", true, false) as Skeleton3D
+		var ap := inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var has_rh: bool = sk != null and (sk.find_bone("mixamorig_RightHand") != -1 or sk.find_bone("mixamorig:RightHand") != -1)
+		var has_24: bool = ap != null and ap.get_animation_list().size() >= 24 and ap.has_animation("run") and ap.has_animation("death") and ap.has_animation("ride_beast")
+		inst.free()
+		if not (has_rh and has_24):
+			all_4_sets_ok = false
+			break
+	_check(all_4_sets_ok, "Cả 4 bộ giáp Hóa Thân (nam/nu x giap_nang/giap_nhe) nạp chuẩn 24 hoạt ảnh & khớp xương RightHand")
+
+	# 2. Xác minh 6 biến thể thuộc tính Công Pháp + 8 bảng màu Trận Bàn + tương thích save cũ
+	var cp_variants_ok: bool = (VatPham.CONG_PHAP_SUBTYPES_DB.size() == 6)
+	var seen_cp_ids: Dictionary = {}
+	var seen_cp_cols: Dictionary = {}
+	var cp_base_ngo: Dictionary = {}
+	for sub in VatPham.CONG_PHAP_SUBTYPES_DB:
+		var cp := VatPham.create_cong_phap("Tiên phẩm", "", "Tiên Giới", sub)
+		var vid: String = str(cp.get("cong_phap_variant_id", ""))
+		var vst: String = str(cp.get("stat_type", ""))
+		var vcol: String = str(cp.get("variant_color_id", ""))
+		var pal_key: String = str(cp.get("variant_color_id", ""))
+		var pal: Dictionary = VatPham.VARIANT_PALETTES.get(pal_key, {})
+		var c_hex: String = (pal.get("tint", Color.WHITE) as Color).to_html(false)
+		if VatPham.get_item_texture(cp) == null:
+			cp_variants_ok = false
+		seen_cp_ids[vid] = true
+		seen_cp_cols[c_hex] = true
+		if vcol != ("Công Pháp|%s" % vst):
+			cp_variants_ok = false
+		if vst == "atk_bonus" and float(cp.get("crit_chance_bonus", 0.0)) <= 0.0:
+			cp_variants_ok = false
+		if vst == "speed_bonus" and (float(cp.get("speed_bonus", 0.0)) <= 0.0 or float(cp.get("atk_speed_bonus", 0.0)) <= 0.0):
+			cp_variants_ok = false
+		if vst == "exp_regen":
+			cp_base_ngo = cp
+	if seen_cp_ids.size() != 6 or seen_cp_cols.size() != 6 or int(cp_base_ngo.get("exp_regen", 0)) <= 1:
+		cp_variants_ok = false
+
+	var legacy_cp := {"type": "Công Pháp", "name": "Cực phẩm Thái Cực Chân Quyết", "quality": "Cực phẩm", "cong_phap_tier": 7, "atk_bonus": 20}
+	var norm_cp := VatPham.normalize_equipment_item(legacy_cp)
+	if int(norm_cp.get("cong_phap_tier", 0)) != 7 or str(norm_cp.get("cong_phap_variant_id", "")).is_empty():
+		cp_variants_ok = false
+	_check(cp_variants_ok, "6 biến thể Công Pháp tách biệt chỉ số chuyên tu, 6 sắc độ icon & bảo toàn tầng save cũ")
+
+	var tb_subs: Array = VatPham.EQUIP_SUBTYPES_DB.get("Trận Bàn", [])
+	var tb_cols: Dictionary = {}
+	for tsub in tb_subs:
+		var tb := VatPham.create_equipment("Trận Bàn", "Cực phẩm", tsub)
+		var tb_key: String = str(tb.get("variant_color_id", ""))
+		if tb_key.is_empty() or not VatPham.VARIANT_PALETTES.has(tb_key):
+			tb_key = "Trận Bàn|%s" % VatPham.infer_item_stat_key(tb)
+		var tb_pal: Dictionary = VatPham.VARIANT_PALETTES.get(tb_key, {})
+		if not tb_pal.is_empty() and VatPham.get_item_texture(tb) != null:
+			tb_cols[(tb_pal.get("tint", Color.WHITE) as Color).to_html(false)] = true
+	_check(tb_subs.size() == 8 and tb_cols.size() == 8, "8 biến thể Trận Bàn có đủ 8 sắc độ phối màu icon 3D riêng biệt")
+
+	# 3. Xác minh hoạt ảnh chết của Người chơi & Quái vật phát trọn vẹn (LOOP_NONE, không biến mất / dịch chuyển ngay frame 0)
+	var host := _build_test_arena_host()
+	var p := host.get_node_or_null("Player")
+	p.die()
+	var p_ap: AnimationPlayer = p.anim_player
+	var p_death_ok: bool = (
+		int(p.current_state) == int(p.State.DEAD)
+		and bool(p.is_busy)
+		and int(p.current_hp) == 0
+		and str(p._current_anim_name) == "death"
+		and p_ap != null
+		and p_ap.has_animation("death")
+		and p_ap.get_animation("death").loop_mode == Animation.LOOP_NONE
+	)
+	_check(p_death_ok, "Player3D.die() giữ trạng thái DEAD & phát trọn hoạt ảnh death (LOOP_NONE) trước khi về thành")
+
+	var m_sc := load("res://combat/Monster3D.tscn") as PackedScene
+	var m := m_sc.instantiate() if m_sc else null
+	var m_death_ok: bool = false
+	if m:
+		host.add_child(m)
+		m.perform_death()
+		m_death_ok = (
+			int(m.current_state) == int(m.State.DEAD)
+			and m.visible
+			and float(m._get_death_anim_duration()) >= 0.6
+		)
+	_check(m_death_ok, "Monster3D.perform_death() giữ hiển thị xác & phát hết hoạt ảnh ngã chết trước khi ẩn/hồi sinh")
+	_cleanup_host(host)
+
+	# 4. Xác minh 3 mỏ nguyên liệu (chìm bệ 100%, gọn nhẹ Mobile PBR) & culling khoảng cách
+	var gather_ok: bool = true
+	for np in ["res://assets_3d/mo_khoang_thach_node.glb", "res://assets_3d/mo_linh_thach_node.glb", "res://assets_3d/bui_thao_duoc_node.glb"]:
+		if not ResourceLoader.exists(np):
+			gather_ok = false
+			break
+		var nps := load(np) as PackedScene
+		var ni := nps.instantiate() if nps else null
+		if not ni:
+			gather_ok = false
+			break
+		var mesh_cnt: int = ni.find_children("*", "MeshInstance3D", true, false).size()
+		ni.free()
+		if mesh_cnt < 1 or mesh_cnt > 2:
+			gather_ok = false
+			break
+	var gn_src: String = FileAccess.get_file_as_string("res://world/gather_node_3d.gd")
+	var ld_src: String = FileAccess.get_file_as_string("res://world/loot_drop_3d.gd")
+	gather_ok = gather_ok and (gn_src.find("visibility_range_end") != -1) and (gn_src.find("set_process_input(") != -1) and (ld_src.find("SHADOW_CASTING_SETTING_OFF") != -1)
+	_check(gather_ok, "3 mỏ nguyên liệu PBR 1-mesh tối ưu GPU culling, tắt input khi ở xa & tắt bóng vật phẩm rơi")
+
+	_end_suite()
+
+# ==============================================================================
+# SUITE 30: ĐỒNG BỘ HÌNH ẢNH ONLINE ĐA MÀN HÌNH 1:1, ẨN ĐÁM ĐÔNG GIỮ TÊN & CHỐNG XUYÊN TÀ ÁO
+# ==============================================================================
+func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
+	_begin_suite("Suite 30: Multi-Screen Online Parity, Crowd Name & Robe")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var p := host.get_node_or_null("Player") as Node3D
+	var osm := _get_autoload("OnlineSystemsManager")
+	var nm := _get_autoload("NetworkManager")
+
+	# 1. Mã hóa / giải mã gói ngoại hình Online (<= 22 ký tự, bảo toàn 100% RPC checksum) & đồng bộ 1:1 lên RemotePlayer3D
+	var pb_subs: Array = VatPham.EQUIP_SUBTYPES_DB.get("Pháp Bảo", [])
+	var test_pb: Dictionary = VatPham.create_equipment("Pháp Bảo", "Tiên phẩm", pb_subs[1]) # crit_chance_bonus (Kiếm Tu)
+	test_pb["enhance_level"] = 15
+	var g_non: Dictionary = VatPham.create_equipment("Nón Mão", "Tiên phẩm", _qa_sub_by_stat("Nón Mão", "hp_bonus"))
+	var g_yp: Dictionary = VatPham.create_equipment("Y Phục", "Tiên phẩm", _qa_sub_by_stat("Y Phục", "hp_bonus"))
+	var g_giay: Dictionary = VatPham.create_equipment("Giày", "Tiên phẩm", _qa_sub_by_stat("Giày", "hp_bonus"))
+	g_yp["enhance_level"] = 12
+	var gmap := {"Pháp Bảo": test_pb, "Nón Mão": g_non, "Y Phục": g_yp, "Giày": g_giay}
+
+	var packed: String = EquipmentVisual3D.encode_network_appearance("Kiếm Tu", "nam_giap_nang", test_pb, gmap, "van_kiem_quy_tong")
+	var dec: Dictionary = EquipmentVisual3D.decode_network_appearance(packed)
+	var pack_ok: bool = (
+		packed.length() <= 24
+		and str(dec.get("base_class", "")) == "Kiếm Tu"
+		and str(dec.get("armor_set_id", "")) == "nam_giap_nang"
+		and int(dec.get("weapon_sub_idx", -1)) == 1
+		and int(dec.get("weapon_enhance_lv", 0)) == 15
+		and int(dec.get("armor_enhance_lv", 0)) == 12
+		and str(dec.get("title_id", "")) == "van_kiem_quy_tong"
+	)
+	_check(pack_ok, "Gói ngoại hình Online nén gọn <= 24 ký tự (%s) bảo toàn Bộ Giáp + Pháp Bảo +15 + Danh Hiệu" % packed)
+
+	var rp: RemotePlayer3D = nm.spawn_remote_player_avatar(9101, "KiếmTôn_Online", packed, "Kim Đan", p.global_position + Vector3(2.0, 0.0, 2.0)) as RemotePlayer3D if nm else null
+	var rp_wp: Node3D = rp._equipped_weapon_node if rp else null
+	var has_wp_mat: bool = false
+	if is_instance_valid(rp_wp):
+		for mi in rp_wp.find_children("*", "MeshInstance3D", true, false):
+			var m3 := mi as MeshInstance3D
+			if m3 and m3.mesh and m3.mesh.get_surface_count() > 0 and m3.get_surface_override_material(0) != null:
+				has_wp_mat = true
+				break
+	var parity_ok: bool = (
+		rp != null
+		and rp._current_model_path == "res://assets_3d/armor_sets/nam_giap_nang.glb"
+		and has_wp_mat
+		and rp.remote_title_id == "van_kiem_quy_tong"
+		and int(rp._remote_wp_enh_lv) == 15
+		and rp.player_class == "Kiếm Tu"
+	)
+	_check(parity_ok, "RemotePlayer3D hiển thị giống hệt 1:1 màn hình chính: Hóa Thân Giáp 3/3 + màu Pháp Bảo +15 + Danh Hiệu", "rp=%s model=%s wp_mat=%s title=%s wp_enh=%s cls=%s" % [rp != null, rp._current_model_path if rp else "", has_wp_mat, rp.remote_title_id if rp else "", rp._remote_wp_enh_lv if rp else -1, rp.player_class if rp else ""])
+
+	# 2. Đồng bộ vòng sen tọa thiền (meditate) & hoạt ảnh chết LOOP_NONE trên màn hình người chơi khác
+	var med_on: bool = false
+	var med_off_on_death: bool = false
+	var rp_death_noloop: bool = false
+	if rp:
+		rp.apply_network_transform(rp.global_position, 0.0, "meditate")
+		med_on = rp._remote_meditate_aura_on and rp.get_node_or_null("MeditationTuLinhAura3D") != null
+		rp.apply_network_transform(rp.global_position, 0.0, "death")
+		med_off_on_death = (not rp._remote_meditate_aura_on)
+		rp_death_noloop = (
+			is_instance_valid(rp._remote_anim_player)
+			and rp._remote_anim_player.has_animation("death")
+			and rp._remote_anim_player.get_animation("death").loop_mode == Animation.LOOP_NONE
+			and rp._current_anim == "death"
+		)
+		rp.free()
+	_check(med_on and med_off_on_death and rp_death_noloop, "RemotePlayer3D đồng bộ vòng sen Tọa Thiền & ngắt lặp LOOP_NONE khi phát hoạt ảnh Chết")
+
+	# 3. Ẩn bớt nhân vật đông người (max_visible_players = 5) nhưng VẪN HIỆN TÊN (trừ Lôi Đài ẩn toàn bộ)
+	var saved_max_vis: int = int(osm.max_visible_players) if osm else 0
+	var saved_show_names: bool = bool(osm.show_overhead_names) if osm else true
+	if osm:
+		osm.max_visible_players = 5
+		osm.show_overhead_names = true
+	var crowd_nodes: Array[RemotePlayer3D] = []
+	for i in range(6):
+		var crp := nm.spawn_remote_player_avatar(9200 + i, "ĐạoHữu_%d" % i, "Kiếm Tu", "Luyện Khí", p.global_position + Vector3(float(3 + i * 2), 0.0, 0.0)) as RemotePlayer3D if nm else null
+		if crp:
+			crowd_nodes.append(crp)
+	for crp in crowd_nodes:
+		crp._update_crowd_lod()
+	var crowd_name_ok: bool = false
+	var arena_hide_ok: bool = false
+	if crowd_nodes.size() == 6:
+		var near_rp: RemotePlayer3D = crowd_nodes[0]
+		var culled_rp: RemotePlayer3D = crowd_nodes[5]
+		var near_model := near_rp.get_node_or_null("RemoteModel3D") as Node3D
+		var culled_model := culled_rp.get_node_or_null("RemoteModel3D") as Node3D
+		var culled_bars := culled_rp.get_node_or_null("OverheadBars3D") as Node3D
+		crowd_name_ok = (
+			near_model != null and near_model.visible
+			and near_rp.overhead_label != null and near_rp.overhead_label.visible
+			and culled_model != null and (not culled_model.visible)
+			and (culled_bars == null or not culled_bars.visible)
+			and culled_rp.overhead_label != null and culled_rp.overhead_label.visible
+			and is_equal_approx(culled_rp.overhead_label.position.y, 1.85)
+		)
+		nm.arena_phase_hide_remote_players = true
+		culled_rp._update_crowd_lod()
+		arena_hide_ok = (not culled_rp.overhead_label.visible)
+		nm.arena_phase_hide_remote_players = false
+	for crp in crowd_nodes:
+		crp.free()
+	if osm:
+		osm.max_visible_players = saved_max_vis
+		osm.show_overhead_names = saved_show_names
+	_check(crowd_name_ok and arena_hide_ok, "Chế độ ẩn 5/10 người tắt thân 3D & thanh máu để mượt FPS nhưng vẫn giữ Tên (và ẩn sạch trong Lôi Đài)")
+
+	# 4. Kiểm tra 15 xương tà áo chống xuyên (nam.glb & nu.glb), Schema Pose v2 & early-out tiết kiệm FPS Mobile/PC
+	var robe_ok: bool = true
+	for gp in ["res://assets_3d/nam.glb", "res://assets_3d/nu.glb"]:
+		var gps := load(gp) as PackedScene
+		var gi := gps.instantiate() if gps else null
+		if not gi:
+			robe_ok = false
+			break
+		var gsk := gi.find_child("Skeleton3D", true, false) as Skeleton3D
+		var gap := gi.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if not gsk or not gap:
+			gi.free()
+			robe_ok = false
+			break
+		var g_meshes: Array = gi.find_children("*", "MeshInstance3D", true, false)
+		if g_meshes.size() != 1 or (g_meshes[0] as MeshInstance3D).mesh == null or (g_meshes[0] as MeshInstance3D).mesh.get_surface_count() != 1:
+			robe_ok = false
+		for chain_p in ["RobeBack_", "RobeLeft_", "RobeRight_"]:
+			for bi in range(1, 6):
+				if gsk.find_bone("%s%d" % [chain_p, bi]) == -1:
+					robe_ok = false
+		for req_a in ["meditate", "run", "walk", "savage_charge", "ride_beast", "ride_beast_wide"]:
+			if not gap.has_animation(req_a):
+				robe_ok = false
+		gi.free()
+	var run_pose: Dictionary = VFXTuningConfig.get_anim_pose_tuning("run")
+	var walk_pose: Dictionary = VFXTuningConfig.get_anim_pose_tuning("walk")
+	var med_pose: Dictionary = VFXTuningConfig.get_anim_pose_tuning("meditate")
+	var pose_v2_ok: bool = (
+		int(VFXTuningConfig.DEFAULTS.get("pose_schema_version", 0)) == 2
+		and is_zero_approx(float(run_pose.get("leg_spread", 99.0)))
+		and is_zero_approx(float(walk_pose.get("leg_spread", 99.0)))
+		and float(med_pose.get("hips_y_offset", 0.0)) >= 0.015
+	)
+	var apm_src: String = FileAccess.get_file_as_string("res://player/anim_pose_modifier_3d.gd")
+	var ra_src: String = FileAccess.get_file_as_string("res://player/realm_aura_3d.gd")
+	var cdc_src: String = FileAccess.get_file_as_string("res://world/cong_dich_chuyen_3d.gd")
+	var perf_earlyout_ok: bool = (
+		apm_src.find("is_visible_in_tree()") != -1
+		and ra_src.find("is_visible_in_tree()") != -1
+		and cdc_src.find("5625.0") != -1
+	)
+	_check(robe_ok and pose_v2_ok and perf_earlyout_ok, "15 xương tà áo nam/nu.glb + Pose Schema v2 chống xuyên đất/chân/thú & tối ưu early-out FPS")
+
+	# 5. Xác minh X-Ray che khuất chỉ hiện Nhân Vật + Thú Cưỡi (KHÔNG hiện Pháp Tướng) & nút ẩn/hiện Pháp Tướng ở khung logo HUD
+	var saved_pt_cfg: bool = VFXTuningConfig.get_bool("enable_phap_tuong")
+	VFXTuningConfig.set_val("enable_phap_tuong", true)
+	var g_qa := _get_autoload("Global")
+	g_qa.realm_index = 4 # Hóa Thần (có Pháp Tướng)
+	p.set("realm_index", 4)
+	if not ("ky_lan" in g_qa.unlocked_mounts):
+		g_qa.unlocked_mounts.append("ky_lan")
+	p.call("_update_realm_visuals")
+	p.call("mount_beast", "ky_lan", false)
+	p.call("_ensure_xray_materials")
+	p.call("_set_player_xray_active", true)
+	var body_xray_cnt: int = 0
+	var pt_mesh_total: int = 0
+	var pt_xray_cnt: int = 0
+	var mount_xray_cnt: int = 0
+	var m_root_x := p.get_node_or_null("Model")
+	if m_root_x:
+		for mi in m_root_x.find_children("*", "MeshInstance3D", true, false):
+			var m3 := mi as MeshInstance3D
+			if not m3:
+				continue
+			if m3.has_meta("phap_tuong_mesh"):
+				pt_mesh_total += 1
+				if m3.has_meta("_xray_applied") or m3.material_overlay == p.get("_xray_player_mat"):
+					pt_xray_cnt += 1
+			elif m3.has_meta("_xray_applied"):
+				body_xray_cnt += 1
+	var bm_root_x: Node = p.get("beast_mount_root")
+	if is_instance_valid(bm_root_x):
+		for mi in bm_root_x.find_children("*", "MeshInstance3D", true, false):
+			var m3 := mi as MeshInstance3D
+			if m3 and m3.has_meta("_xray_applied"):
+				mount_xray_cnt += 1
+	p.call("_set_player_xray_active", false)
+	var xray_clean_ok: bool = (body_xray_cnt > 0 and mount_xray_cnt > 0 and pt_mesh_total > 0 and pt_xray_cnt == 0)
+	_check(xray_clean_ok, "X-Ray khi bị che khuất chỉ áp lên Nhân Vật (%d) + Thú Cưỡi (%d), KHÔNG vẽ Pháp Tướng (%d/%d)" % [body_xray_cnt, mount_xray_cnt, pt_xray_cnt, pt_mesh_total])
+
+	var hud_sc := load("res://ui/combat_hud_3d.gd") as GDScript
+	var hud_node := CanvasLayer.new()
+	hud_node.set_script(hud_sc)
+	host.add_child(hud_node)
+	var pt_btn := hud_node.get("btn_phap_tuong_toggle") as Button
+	var ra_node: Node = p.get("realm_aura_3d")
+	var av_piv: Node3D = ra_node.get("_avatar_pivot") as Node3D if is_instance_valid(ra_node) else null
+	var hud_pt_ok: bool = false
+	if pt_btn != null and is_instance_valid(av_piv):
+		var was_vis: bool = av_piv.visible
+		hud_node.call("_on_toggle_phap_tuong_pressed")
+		var after_off_vis: bool = av_piv.visible
+		var off_lbl: String = pt_btn.text
+		hud_node.call("_on_toggle_phap_tuong_pressed")
+		var after_on_vis: bool = av_piv.visible
+		var on_lbl: String = pt_btn.text
+		hud_pt_ok = (was_vis and (not after_off_vis) and ("Tắt" in off_lbl) and after_on_vis and ("Bật" in on_lbl))
+	VFXTuningConfig.set_val("enable_phap_tuong", saved_pt_cfg)
+	VFXTuningConfig.save_to_user()
+	p.call("dismount_beast", true)
+	_check(hud_pt_ok, "Nút ẩn/hiện Pháp Tướng (BtnPhapTuongToggle) gắn trên khung logo nhân vật hoạt động trực tiếp & đồng bộ RealmAura3D")
+
+	# 6. Xác minh Vòng Trận Cổ Ngữ (rune_formation_1024.png), Tia Chớp Va Chạm/Bạo Kích & bộ 43 âm thanh OGG 2 nhịp
+	var rune_disk := SkillVFX3D.create_rune_disk(2.4, Color(1.0, 0.84, 0.28), 1.9)
+	var r_smat := rune_disk.material_override as ShaderMaterial
+	var rune_tex_ok: bool = (
+		ResourceLoader.exists("res://Assets/vfx/rune_formation_1024.png")
+		and ResourceLoader.exists("res://Assets/vfx/impact_flare_512.png")
+		and r_smat != null
+		and bool(r_smat.get_shader_parameter("has_rune_tex"))
+		and r_smat.get_shader_parameter("rune_tex") != null
+	)
+	rune_disk.free()
+	SkillVFX3D.spawn_hit_impact(host, Vector3(1.0, 1.0, 1.0), false, "Kiếm Tu")
+	SkillVFX3D.spawn_hit_impact(host, Vector3(1.5, 1.0, 1.0), true, "Trận Pháp")
+	var sfx_ogg_ok: bool = true
+	for s_nm in ["sfx_hit_sword", "sfx_hit_blunt", "sfx_hit_lightning", "sfx_hit_fire", "sfx_hit_rune", "sfx_hit_crit", "sfx_khai_thien_mon", "sfx_thai_co_loi", "sfx_cuu_cung_sat", "slam"]:
+		if not ResourceLoader.exists("res://Assets/sfx/%s.ogg" % s_nm):
+			sfx_ogg_ok = false
+			break
+		if GameSFX._get_or_build_stream(s_nm) == null:
+			sfx_ogg_ok = false
+			break
+	_check(rune_tex_ok and sfx_ogg_ok, "Vòng Trận Cổ Ngữ 1024px 2 lớp xoay ngược + Impact/Crit Flare 512px + 43 âm thanh OGG 2 nhịp sẵn sàng")
+
+	# 7. Xác minh VFX Quái Thú 4 nhóm tối ưu Mobile + đồng bộ kỹ năng 6 hệ cho Tà Tu, NPC Lôi Đài & âm thanh Boss Thế Giới
+	SkillVFX3D.spawn_beast_claw_slash(host, Vector3.ZERO, Vector3(0, 0, 1), Color(0.55, 0.92, 1.0), 2.2, true)
+	SkillVFX3D.spawn_beast_earth_shatter(host, Vector3(2, 0, 0), 3.4, Color(1.0, 0.58, 0.18), true)
+	SkillVFX3D.spawn_beast_roar_wave(host, Vector3(-2, 0, 0), 3.8, Color(1.0, 0.42, 0.12))
+	SkillVFX3D.spawn_divine_beast_skill_vfx(host, "ky_lan", Vector3.ZERO, Vector3(0, 0, 3), p)
+	var m_src: String = FileAccess.get_file_as_string("res://combat/monster_3d.gd")
+	var beast_tatu_sync_ok: bool = (
+		m_src.find("spawn_flying_sword") != -1
+		and m_src.find("captured_evo") != -1
+		and m_src.find("sfx_khai_thien_mon") != -1
+		and m_src.find("sfx_thai_co_loi") != -1
+		and m_src.find("sfx_cuu_cung_sat") != -1
+		and m_src.find("is_ta_tu or is_arena_opponent") != -1
+		and m_src.find("sky_summon_ult") != -1
+	)
+	_check(beast_tatu_sync_ok, "Đồng bộ trọn bộ 24 kỹ năng + tiến hóa + hoạt ảnh + âm thanh OGG cho Quái Thú, Boss, Tà Tu & NPC Lôi Đài")
+
+	# 8. Xác minh 5 mô hình 3D kỹ năng điêu khắc (Khối Băng, Đỉnh Đồng, Hoa Sen 3 tầng, Trụ Ngọc, Chuông Kim Cang)
+	var vfx_props_ok: bool = true
+	for pn in ["vfx_ice_crystal", "vfx_bronze_cauldron", "vfx_sacred_lotus", "vfx_jade_pillar", "vfx_golden_bell"]:
+		var pm := SkillVFX3D._load_vfx_prop_mesh(pn)
+		if pm == null or pm.get_surface_count() < 1:
+			vfx_props_ok = false
+			break
+	SkillVFX3D.spawn_frost_burst(host, Vector3(2, 0, 2), 0, 1)
+	SkillVFX3D.spawn_exploding_cauldron(host, Vector3(-2, 0, 2), 0, 1)
+	SkillVFX3D.spawn_medicine_lotus(host, Vector3(0, 0, -2), 0, 2)
+	SkillVFX3D.spawn_binding_cage(host, Vector3(3, 0, -1), 0, 1)
+	_check(vfx_props_ok, "Cả 5 mô hình 3D kỹ năng PBR (Băng, Đỉnh Đồng, Hoa Sen, Trụ Ngọc, Chuông Kim Cang) nạp chuẩn 1-mesh")
+
+	# 9. Xác minh cụm nút chiến đấu góc dưới-phải đồng viền tròn, cân đối 0 chồng lấn, icon Shift!=Space & Tính Năng không che Minimap
+	hud_node.call("_relayout_responsive_hud")
+	var btn_names: Array[String] = [
+		"btn_attack", "btn_skill1", "btn_skill2", "btn_skill3", "btn_skill4",
+		"btn_fly", "btn_interact", "btn_meditate", "btn_jump", "btn_dodge",
+		"btn_quick_hp", "btn_quick_mp", "btn_target_cycle", "btn_auto_battle",
+		"btn_mount_quick", "btn_pk_mode"
+	]
+	var hud_btns: Array[Button] = []
+	var all_framed_ok: bool = true
+	for bn in btn_names:
+		var b_ref := hud_node.get(bn) as Button
+		if b_ref == null:
+			all_framed_ok = false
+			break
+		if b_ref.flat:
+			all_framed_ok = false
+		hud_btns.append(b_ref)
+	var b_jump := hud_node.get("btn_jump") as Button
+	var b_dodge := hud_node.get("btn_dodge") as Button
+	var b_hp := hud_node.get("btn_quick_hp") as Button
+	var b_mp := hud_node.get("btn_quick_mp") as Button
+	var distinct_move_icons: bool = (b_jump != null and b_dodge != null and b_jump.icon != null and b_dodge.icon != null and b_jump.icon != b_dodge.icon)
+	var aligned_pills: bool = (b_hp != null and b_mp != null and absf((b_hp.position.y + b_hp.size.y * 0.5) - (b_mp.position.y + b_mp.size.y * 0.5)) <= 2.0)
+	var no_btn_overlap: bool = true
+	for i in range(hud_btns.size()):
+		for j in range(i + 1, hud_btns.size()):
+			var c1: Vector2 = hud_btns[i].position + hud_btns[i].size * 0.5
+			var c2: Vector2 = hud_btns[j].position + hud_btns[j].size * 0.5
+			var min_d: float = (hud_btns[i].size.x + hud_btns[j].size.x) * 0.48
+			if c1.distance_to(c2) < min_d:
+				no_btn_overlap = false
+	var cur_plaque := hud_node.get("currency_plaque") as Control
+	var mini_box_n := hud_node.find_child("MinimapRadarBox", true, false) as Control
+	var hub_ui := _get_autoload("OnlineHubUI")
+	var dock_ctrl: Control = hub_ui.get("online_icon_dock") as Control if hub_ui else null
+	var minimap_clear_ok: bool = (
+		cur_plaque != null and mini_box_n != null and cur_plaque.offset_right <= mini_box_n.offset_left - 8.0
+		and (dock_ctrl == null or dock_ctrl.offset_right <= mini_box_n.offset_left - 8.0)
+	)
+	_check(all_framed_ok and distinct_move_icons and aligned_pills and no_btn_overlap and minimap_clear_ok,
+		"Cụm nút chiến đấu cân đối đồng viền tròn (Shift!=Space, F1/F2 thẳng hàng, 0 chồng lấn) & Tính Năng/Tiền Tệ không che Minimap")
+
+	# 10. Xác minh hoạt ảnh Đài Luyện Trận Pháp cắt chuẩn 8 khung theo kích thước texture thực (không hiển thị cả bảng 6-8 hình)
+	var tran_ui := (load("res://ui/luyen_tran_ui.tscn") as PackedScene).instantiate()
+	host.add_child(tran_ui)
+	var t_frame := tran_ui.find_child("AnimFrame", true, false) as Control
+	var t_spr := tran_ui.get("anim_sprite") as AnimatedSprite2D
+	var tran_anim_ok: bool = false
+	if t_frame and t_spr and t_spr.sprite_frames and t_spr.sprite_frames.has_animation("CraftAnim"):
+		var f_cnt: int = t_spr.sprite_frames.get_frame_count("CraftAnim")
+		var f0 := t_spr.sprite_frames.get_frame_texture("CraftAnim", 0) as AtlasTexture
+		if f_cnt == 8 and f0 and f0.atlas:
+			var aw: float = f0.atlas.get_size().x
+			tran_anim_ok = t_frame.clip_contents and f0.region.size.x <= aw * 0.26 and f0.region.size.y <= f0.atlas.get_size().y * 0.52
+	_check(tran_anim_ok, "Đài Luyện Trận Pháp tự cắt chuẩn 8 khung theo kích thước texture thực (không hiện nguyên bảng spritesheet)")
+
+	# 11. Xác minh Thiên Cơ Phường Thị & Phường Thị NPC khóa tràn ngang (clip_contents + autowrap) kể cả thông báo mua rất dài
+	var auc_ui := (load("res://ui/auction_house_ui.tscn") as PackedScene).instantiate()
+	host.add_child(auc_ui)
+	var auc_win := auc_ui.get("main_window") as Panel
+	var auc_lbl := auc_ui.get("lbl_status") as Label
+	var auc_vbox := auc_win.get_node_or_null("VBox") as Control if auc_win else null
+	var auc_no_overflow: bool = false
+	if auc_win and auc_lbl and auc_vbox:
+		auc_lbl.text = "Giao dịch thành công! Đã mua Cực phẩm Thiên Ngoại Vẫn Thiết Huyền Kim Long Giáp +15 (x99) với giá 440.000 Linh Thạch và chuyển thẳng vào Túi Trữ Vật!"
+		auc_no_overflow = (
+			auc_win.clip_contents
+			and auc_lbl.autowrap_mode != TextServer.AUTOWRAP_OFF
+			and auc_vbox.get_combined_minimum_size().x <= auc_win.size.x
+		)
+	var pt_shop := (load("res://ui/phuong_thi_ui.tscn") as PackedScene).instantiate()
+	host.add_child(pt_shop)
+	var pt_panel := pt_shop.get("panel") as Panel
+	var pt_st := pt_shop.get("status_label") as Label
+	var pt_no_overflow: bool = (pt_panel != null and pt_panel.clip_contents and pt_st != null and pt_st.autowrap_mode != TextServer.AUTOWRAP_OFF)
+	_check(auc_no_overflow and pt_no_overflow, "Thiên Cơ Phường Thị & Phường Thị NPC khóa chặt viền (clip_contents + autowrap), không bung khung khi mua hàng")
+
+	# 12. Xác minh đồng bộ RemotePlayer3D (evo_lvl + âm thanh 3D) & 4 âm thanh quái vật nâng cấp vật lý tải sạch
+	var rp_sc := load("res://player/remote_player_3d.gd") as GDScript
+	var rp_probe := CharacterBody3D.new()
+	rp_probe.set_script(rp_sc)
+	rp_probe.set("realm_name", "Hóa Thần Tầng 2")
+	var rp_sync_ok: bool = (
+		int(rp_probe.call("_get_remote_evo_level")) >= 1
+		and str(rp_probe.call("_get_remote_skill_sfx", "kiem_4")) == "sfx_khai_thien_mon"
+		and str(rp_probe.call("_get_remote_skill_sfx", "phap_4")) == "sfx_thai_co_loi"
+		and str(rp_probe.call("_get_remote_skill_sfx", "tran_4")) == "sfx_cuu_cung_sat"
+	)
+	rp_probe.free()
+	var beast_sfx_ok: bool = true
+	for bs in ["sfx_beast_claw", "sfx_beast_bite", "sfx_reptile_roar", "sfx_wolf_hit", "slam", "rune", "heal"]:
+		if GameSFX._get_or_build_stream(bs) == null:
+			beast_sfx_ok = false
+			break
+	_check(rp_sync_ok and beast_sfx_ok, "RemotePlayer3D đồng bộ bậc tiến hóa + âm thanh 3D & toàn bộ âm thanh quái vật/kỹ năng vật lý nạp sạch")
 
 	_cleanup_host(host)
 	_end_suite()

@@ -22,6 +22,12 @@ class MinimapCanvas extends Control:
 	var _cam_fwd_xz: Vector3 = Vector3(0.0, 0.0, 1.0)
 	var _render_accum: float = 1.0
 	var _pulse_t: float = 0.0
+	var _cached_sc_id: int = 0
+	var _cached_portal: Node3D = null
+	var _cached_trib: Node3D = null
+	var _cached_gather_grps: Array[Node] = []
+	var _last_vp_ortho: float = -1.0
+	var _last_vp_center: Vector3 = Vector3(99999.0, 0.0, 99999.0)
 
 	func _ready() -> void:
 		clip_contents = true
@@ -72,6 +78,8 @@ class MinimapCanvas extends Control:
 		_sub_vp.handle_input_locally = false
 		_sub_vp.gui_disable_input = true
 		_sub_vp.positional_shadow_atlas_size = 0
+		_sub_vp.msaa_3d = Viewport.MSAA_DISABLED
+		_sub_vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(_sub_vp)
 
@@ -158,17 +166,38 @@ class MinimapCanvas extends Control:
 	func _world_to_canvas(wpos: Vector3, p_pos: Vector3, center: Vector2, radius: float) -> Vector2:
 		return _world_to_canvas_ex(wpos, p_pos, center, radius, true)["pt"]
 
+	func _sync_scene_caches(sc: Node) -> void:
+		if not is_instance_valid(sc):
+			return
+		var sid: int = sc.get_instance_id()
+		if sid == _cached_sc_id:
+			return
+		_cached_sc_id = sid
+		_cached_portal = sc.find_child("CongDichChuyen3D", true, false) as Node3D
+		_cached_trib = sc.find_child("LoiKiepDai3D", true, false) as Node3D
+		_cached_gather_grps.clear()
+		for grp_name in ["=== MO_KHAI_THAC_TAI_NGUYEN_3D ===", "=== MO_KHAI_THAC_5_VUNG ==="]:
+			var gg := sc.find_child(grp_name, true, false)
+			if gg:
+				_cached_gather_grps.append(gg)
+		_last_vp_ortho = -1.0
+
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
 		_pulse_t += delta * 4.0
 		_render_accum += delta
-		if _render_accum < 0.16:
+		var iv: float = 0.28 if UITheme.is_mobile() else 0.16
+		if _render_accum < iv:
 			return
 		_render_accum = 0.0
 		_sync_camera_and_basis()
-		if is_instance_valid(_sub_vp):
-			_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		if is_instance_valid(_sub_vp) and is_instance_valid(_top_cam):
+			var cam_pos_now := _top_cam.global_position
+			if absf(full_map_ortho_h - _last_vp_ortho) > 0.5 or cam_pos_now.distance_squared_to(_last_vp_center) > 4.0:
+				_last_vp_ortho = full_map_ortho_h
+				_last_vp_center = cam_pos_now
+				_sub_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		queue_redraw()
 
 	func _draw() -> void:
@@ -262,27 +291,25 @@ class MinimapCanvas extends Control:
 							draw_string_outline(fnt, mpt, String(mk[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 3, Color(0.02, 0.04, 0.08, 0.92))
 							draw_string(fnt, mpt, String(mk[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, mk[2])
 
-		# 1. Mỏ tài nguyên (Xanh lá — đọc cả group gather_nodes & MO_KHAI_THAC_5_VUNG)
+		# 1. Mỏ tài nguyên (Xanh lá — dùng cache scene thay vì find_child mỗi lần vẽ!)
+		_sync_scene_caches(sc)
 		var g_seen: Dictionary = {}
 		var g_dot: float = 2.4 if (is_full_map and current_island_id == "great_island") else (3.4 if is_full_map else 2.5)
 		for g in tree.get_nodes_in_group("gather_nodes"):
 			if is_instance_valid(g) and g is Node3D and not bool(g.get("is_depleted")):
 				g_seen[g.get_instance_id()] = true
 				draw_marker.call((g as Node3D).global_position, Color(0.30, 0.96, 0.50, 0.85), g_dot, false, false)
-		for grp_name in ["=== MO_KHAI_THAC_TAI_NGUYEN_3D ===", "=== MO_KHAI_THAC_5_VUNG ==="]:
-			var gather_grp := sc.find_child(grp_name, true, false)
-			if gather_grp:
+		for gather_grp in _cached_gather_grps:
+			if is_instance_valid(gather_grp):
 				for g in gather_grp.get_children():
 					if g is Node3D and not g_seen.has(g.get_instance_id()) and not bool(g.get("is_depleted")):
 						draw_marker.call((g as Node3D).global_position, Color(0.30, 0.96, 0.50, 0.85), g_dot, false, false)
 
 		# 2. Cổng Truyền Tống (Thoi Xanh Ngọc — luôn giữ trên viền khi zoom) & Lôi Kiếp Đài
-		var portal := sc.find_child("CongDichChuyen3D", true, false)
-		if portal is Node3D:
-			draw_marker.call((portal as Node3D).global_position, Color(0.22, 0.95, 1.0), 7.2 if is_full_map else 4.2, true, true)
-		var trib := sc.find_child("LoiKiepDai3D", true, false)
-		if trib is Node3D:
-			var tp := _world_to_canvas_ex((trib as Node3D).global_position, p_pos, center, radius, false)
+		if is_instance_valid(_cached_portal):
+			draw_marker.call(_cached_portal.global_position, Color(0.22, 0.95, 1.0), 7.2 if is_full_map else 4.2, true, true)
+		if is_instance_valid(_cached_trib):
+			var tp := _world_to_canvas_ex(_cached_trib.global_position, p_pos, center, radius, false)
 			if bool(tp["inside"]):
 				var t_pt: Vector2 = tp["pt"]
 				draw_circle(t_pt, 6.2, Color(0.76, 0.38, 1.0, 0.96))
@@ -371,42 +398,6 @@ var active_subtab: String = ""
 var current_inspect_profile: Dictionary = {}
 var online_icon_dock: PanelContainer = null
 
-const HUD_LAYOUT_FILE: String = "user://hud_layout.json"
-var hud_edit_active: bool = false
-var hud_edit_layer: CanvasLayer = null
-var _hud_defaults: Dictionary = {}
-var _custom_hud_layout: Dictionary = {}
-
-class _HudDragProxy extends Panel:
-	var target_id: String = ""
-	var target_ctrl: Control = null
-	var owner_hub: Node = null
-	var _dragging: bool = false
-	var _drag_offset: Vector2 = Vector2.ZERO
-
-	func _gui_input(event: InputEvent) -> void:
-		if not is_instance_valid(target_ctrl):
-			return
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				_dragging = true
-				_drag_offset = event.position
-				accept_event()
-			elif _dragging:
-				_dragging = false
-				if owner_hub and owner_hub.has_method("_on_hud_proxy_dropped"):
-					owner_hub.call("_on_hud_proxy_dropped", target_id, global_position)
-				accept_event()
-		elif event is InputEventMouseMotion and _dragging:
-			var vp_sz: Vector2 = get_viewport().get_visible_rect().size
-			var next_pos: Vector2 = global_position + (event.position - _drag_offset)
-			next_pos.x = clampf(next_pos.x, 4.0, maxf(4.0, vp_sz.x - size.x - 4.0))
-			next_pos.y = clampf(next_pos.y, 4.0, maxf(4.0, vp_sz.y - size.y - 4.0))
-			global_position = next_pos
-			if owner_hub and owner_hub.has_method("_move_hud_control_to"):
-				owner_hub.call("_move_hud_control_to", target_ctrl, next_pos)
-			accept_event()
-
 func _ready() -> void:
 	layer = 50
 	_build_hud_chrome()
@@ -426,9 +417,7 @@ func _ready() -> void:
 		osm.title_changed.connect(func(_t): _on_data_changed())
 		osm.duel_state_changed.connect(_on_duel_state_changed)
 
-	_load_hud_layout_file()
 	_refresh_dock_badges()
-	apply_saved_hud_layout.call_deferred()
 	var vp := get_viewport()
 	if vp and not vp.size_changed.is_connected(_relayout_modal_shell):
 		vp.size_changed.connect(_relayout_modal_shell)
@@ -465,10 +454,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			if hud_edit_active:
-				toggle_hud_edit_mode(false)
-				get_viewport().set_input_as_handled()
-			elif modal_overlay and modal_overlay.visible:
+			if modal_overlay and modal_overlay.visible:
 				close_modal()
 				get_viewport().set_input_as_handled()
 			elif _close_other_open_autoload_window():
@@ -496,9 +482,6 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_U:
 			_toggle_modal("titles")
-			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_F8:
-			toggle_hud_edit_mode()
 			get_viewport().set_input_as_handled()
 
 # ==============================================================================
@@ -565,9 +548,10 @@ func _apply_drawer_state() -> void:
 		_drawer_toggle_btn.text = "✕ Thu Gọn" if _drawer_expanded else "☰ Tính Năng"
 	if is_instance_valid(online_icon_dock):
 		online_icon_dock.reset_size()
-		var w: float = maxf(online_icon_dock.get_combined_minimum_size().x, 122.0)
-		online_icon_dock.offset_right = -168.0
-		online_icon_dock.offset_left = -168.0 - w
+		var w: float = maxf(online_icon_dock.get_combined_minimum_size().x, 126.0)
+		# Giữ khoảng cách an toàn 10px bên trái Minimap (Minimap bắt đầu tại -196.0)
+		online_icon_dock.offset_right = -206.0
+		online_icon_dock.offset_left = -206.0 - w
 
 func _build_hud_chrome() -> void:
 	root_ctrl = Control.new()
@@ -578,7 +562,7 @@ func _build_hud_chrome() -> void:
 	var is_mob_dock: bool = UITheme.is_mobile()
 	_drawer_expanded = not is_mob_dock
 
-	# 1. Ngăn Kéo Menu Tính Năng Mở/Gọn (Góc trên-phải, ngay bên trái Minimap & dưới thanh Tiền Tệ)
+	# 1. Ngăn Kéo Menu Tính Năng Mở/Gọn (Góc trên-phải, căn sát mép phải thanh Tiền Tệ & cách Minimap 10px)
 	var dock_panel := PanelContainer.new()
 	dock_panel.name = "OnlineIconDock"
 	online_icon_dock = dock_panel
@@ -586,7 +570,7 @@ func _build_hud_chrome() -> void:
 	dock_panel.anchor_right = 1.0
 	dock_panel.anchor_top = 0.0
 	dock_panel.anchor_bottom = 0.0
-	dock_panel.offset_right = -168.0
+	dock_panel.offset_right = -206.0
 	dock_panel.offset_top = 48.0
 	dock_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_GLASS_INK, 2, 9, 8))
 	UITheme.decorate_xianxia_panel(dock_panel, UITheme.GOLD_BRIGHT, 10.0, false)
@@ -759,6 +743,8 @@ func _build_modal_shell() -> void:
 
 	modal_title = Label.new()
 	modal_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	modal_title.clip_text = true
+	modal_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	modal_title.add_theme_font_size_override("font_size", 17)
 	modal_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 	hdr.add_child(modal_title)
@@ -773,6 +759,7 @@ func _build_modal_shell() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	main_vb.add_child(scroll)
 
 	modal_body = VBoxContainer.new()
@@ -782,6 +769,8 @@ func _build_modal_shell() -> void:
 
 	modal_feedback = Label.new()
 	modal_feedback.text = ""
+	modal_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	modal_feedback.custom_minimum_size = Vector2(0, 18)
 	modal_feedback.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	modal_feedback.add_theme_font_size_override("font_size", 12)
 	modal_feedback.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60))
@@ -826,16 +815,6 @@ func _on_data_changed() -> void:
 	_refresh_dock_badges()
 	if modal_overlay and modal_overlay.visible and not active_modal.is_empty():
 		_render_modal()
-
-func _on_trade_changed() -> void:
-	var sm := get_node_or_null("/root/SocialManager")
-	if sm and not (sm.get("active_trade") as Dictionary).is_empty():
-		active_modal = "trade"
-		modal_overlay.visible = true
-		Global.bring_ui_to_front(self)
-		_render_modal()
-	elif active_modal == "trade":
-		close_modal()
 
 func _on_inspect_requested(profile: Dictionary) -> void:
 	current_inspect_profile = profile
@@ -1195,72 +1174,7 @@ func _render_mail() -> void:
 		)
 		vb.add_child(b_send)
 
-# --- 4. GIAO DỊCH TRỰC TIẾP 1-1 (TRADE) ---
-func _render_trade() -> void:
-	var sm := get_node_or_null("/root/SocialManager")
-	if not sm or sm.active_trade.is_empty():
-		close_modal()
-		return
-	var trade: Dictionary = sm.active_trade
-	modal_title.text = "🤝 GIAO DỊCH TRỰC TIẾP VỚI " + str(trade["partner_name"]).to_upper()
-
-	var st_lbl := Label.new(); st_lbl.text = str(trade["status"]); st_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.40)); modal_body.add_child(st_lbl)
-
-	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", 10); modal_body.add_child(cols)
-
-	# Cột của mình
-	var my_c := _make_card(); my_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cols.add_child(my_c)
-	var mvb := VBoxContainer.new(); mvb.add_theme_constant_override("separation", 5); my_c.add_child(mvb)
-	var mh := Label.new(); mh.text = "BÊN BẠN (%s)" % ("🔒 ĐÃ KHÓA" if bool(trade["my_locked"]) else "Đang chọn"); mh.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0)); mvb.add_child(mh)
-	var mlt := Label.new(); mlt.text = "Linh Thạch đặt: %d LT" % int(trade["my_lt"]); mvb.add_child(mlt)
-	if not bool(trade["my_locked"]):
-		var lhb := HBoxContainer.new(); mvb.add_child(lhb)
-		var le_lt := LineEdit.new(); le_lt.placeholder_text = "Nhập số LT..."; le_lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lhb.add_child(le_lt)
-		var b_set := Button.new(); b_set.text = "Đặt LT"; UITheme.apply_gold_button(b_set, false)
-		b_set.pressed.connect(func(): sm.trade_set_lt(int(le_lt.text)))
-		lhb.add_child(b_set)
-	for s in trade["my_slots"]:
-		var il := Label.new(); il.text = "• %s x%d" % [str(s["item"].get("name", "")), int(s["item"].get("count", 1))]; mvb.add_child(il)
-
-	# Cột đối phương
-	var p_c := _make_card(); p_c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cols.add_child(p_c)
-	var pvb := VBoxContainer.new(); pvb.add_theme_constant_override("separation", 5); p_c.add_child(pvb)
-	var ph := Label.new(); ph.text = "ĐỐI PHƯƠNG: %s (%s)" % [str(trade["partner_name"]), ("🔒 ĐÃ KHÓA" if bool(trade["partner_locked"]) else "Sẵn sàng")]; ph.add_theme_color_override("font_color", Color(1.0, 0.80, 0.40)); pvb.add_child(ph)
-	var plt := Label.new(); plt.text = "Linh Thạch nhận: %d LT" % int(trade["partner_lt"]); pvb.add_child(plt)
-	for pit in trade["partner_items"]:
-		var il := Label.new(); il.text = "• %s x%d" % [str(pit.get("name", "")), int(pit.get("count", 1))]; pvb.add_child(il)
-
-	# Chọn nhanh đồ từ túi
-	if not bool(trade["my_locked"]):
-		var pick_lbl := Label.new(); pick_lbl.text = "Chọn nhanh vật phẩm không khóa từ túi đồ:"; modal_body.add_child(pick_lbl)
-		var grid := HFlowContainer.new(); grid.add_theme_constant_override("h_separation", 6); grid.add_theme_constant_override("v_separation", 6); modal_body.add_child(grid)
-		var cnt := 0
-		for i in range(Global.inventory_slots.size()):
-			var it = Global.inventory_slots[i]
-			if it != null and it is Dictionary and not bool(it.get("is_bound", false)) and str(it.get("type", "")) != "Linh Thạch":
-				cnt += 1
-				if cnt > 10: break
-				var idx := i
-				var b := Button.new(); b.text = "+ %s" % str(it.get("name", ""))
-				UITheme.apply_gold_button(b, false)
-				b.pressed.connect(func(): _set_feedback(sm.trade_add_item(idx)))
-				grid.add_child(b)
-
-	# Nút hành động 2 bước chống lừa đảo
-	var act := HBoxContainer.new(); act.add_theme_constant_override("separation", 8); modal_body.add_child(act)
-	var b_lock := Button.new(); b_lock.text = "🔒 Bước 1: Khóa Giao Dịch"; b_lock.disabled = bool(trade["my_locked"]); UITheme.apply_gold_button(b_lock, not bool(trade["my_locked"]))
-	b_lock.pressed.connect(func(): sm.trade_lock())
-	act.add_child(b_lock)
-
-	var b_ok := Button.new(); b_ok.text = "✓ Bước 2: Xác Nhận Trao Đổi"; b_ok.disabled = not bool(trade["my_locked"]); UITheme.apply_gold_button(b_ok, bool(trade["my_locked"]))
-	b_ok.pressed.connect(func(): _set_feedback(sm.trade_confirm()))
-	act.add_child(b_ok)
-
-	var b_cancel := Button.new(); b_cancel.text = "Hủy"; UITheme.apply_gold_button(b_cancel, false)
-	b_cancel.pressed.connect(func(): sm.trade_cancel())
-	act.add_child(b_cancel)
-
-# --- 5. XEM THÔNG TIN NGƯỜI CHƠI (INSPECT) ---
+# --- 4. XEM THÔNG TIN NGƯỜI CHƠI (INSPECT) ---
 func _render_inspect() -> void:
 	var p := current_inspect_profile
 	var pname: String = str(p.get("name", "Đạo Hữu"))
@@ -1611,6 +1525,42 @@ func _render_settings() -> void:
 	cb_nm.toggled.connect(func(v): osm.show_overhead_names = v; osm.apply_settings(); osm.save_data())
 	vb.add_child(cb_nm)
 
+	# Giới hạn hiển thị người chơi khác (5 / 10 / Toàn bộ) — tối ưu FPS khi đông người
+	var vis_hb := HBoxContainer.new()
+	vis_hb.add_theme_constant_override("separation", 8)
+	vb.add_child(vis_hb)
+	var vis_lbl := Label.new()
+	vis_lbl.text = "👥 Hiển thị số lượng người chơi khác:"
+	vis_lbl.custom_minimum_size = Vector2(260, 0)
+	vis_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
+	vis_hb.add_child(vis_lbl)
+
+	var vis_btns: Dictionary = {}
+	var vis_options := [
+		[5, "5 Người", "Chỉ hiển thị tối đa 5 người chơi gần nhất (siêu mượt trên Mobile)"],
+		[10, "10 Người", "Chỉ hiển thị tối đa 10 người chơi gần nhất"],
+		[0, "Toàn Bộ", "Hiển thị toàn bộ người chơi xung quanh trong tầm nhìn"]
+	]
+	for opt in vis_options:
+		var lim: int = int(opt[0])
+		var b_vis := Button.new()
+		b_vis.text = str(opt[1])
+		b_vis.tooltip_text = str(opt[2])
+		b_vis.custom_minimum_size = Vector2(96, 32)
+		b_vis.focus_mode = Control.FOCUS_NONE
+		UITheme.apply_gold_button(b_vis, int(osm.max_visible_players) == lim)
+		vis_btns[lim] = b_vis
+		b_vis.pressed.connect(func():
+			osm.set_max_visible_players(lim)
+			for k in vis_btns.keys():
+				var tb := vis_btns[k] as Button
+				if is_instance_valid(tb):
+					UITheme.apply_gold_button(tb, int(k) == lim)
+			var desc_txt: String = "Toàn bộ người chơi" if lim == 0 else ("tối đa %d thân 3D gần nhất (các đạo hữu khác ẩn thân nhưng vẫn hiện tên)" % lim)
+			_set_feedback("👥 Đã chuyển chế độ hiển thị: %s." % desc_txt)
+		)
+		vis_hb.add_child(b_vis)
+
 	var ahb := HBoxContainer.new(); ahb.add_theme_constant_override("separation", 10); modal_body.add_child(ahb)
 	var b_save := Button.new(); b_save.text = "💾 Lưu & Thoát Game"; UITheme.apply_gold_button(b_save, true)
 	b_save.pressed.connect(func():
@@ -1635,13 +1585,6 @@ func _render_settings() -> void:
 	)
 	ahb.add_child(b_preview)
 
-	var b_layout := Button.new(); b_layout.text = "📐 Sắp Xếp Giao Diện Thủ Công [F8]"; UITheme.apply_gold_button(b_layout, false)
-	b_layout.pressed.connect(func():
-		close_modal()
-		toggle_hud_edit_mode(true)
-	)
-	ahb.add_child(b_layout)
-
 	var b_char := Button.new(); b_char.text = "🔄 Đổi Đạo Hiệu / Chọn Nhân Vật"; UITheme.apply_gold_button(b_char, false)
 	b_char.pressed.connect(func():
 		close_modal()
@@ -1652,209 +1595,3 @@ func _render_settings() -> void:
 			auth.visible = true
 	)
 	ahb.add_child(b_char)
-
-# ==============================================================================
-# CHẾ ĐỘ SẮP XẾP GIAO DIỆN THỦ CÔNG [F8] (KÉO THẢ & LƯU VỊ TRÍ HUD)
-# ==============================================================================
-func _load_hud_layout_file() -> void:
-	_custom_hud_layout.clear()
-	if not FileAccess.file_exists(HUD_LAYOUT_FILE):
-		return
-	var f := FileAccess.open(HUD_LAYOUT_FILE, FileAccess.READ)
-	if not f:
-		return
-	var parsed = JSON.parse_string(f.get_as_text())
-	if parsed is Dictionary:
-		_custom_hud_layout = parsed
-
-func _save_hud_layout_file() -> void:
-	var f := FileAccess.open(HUD_LAYOUT_FILE, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(_custom_hud_layout, "\t"))
-
-func _collect_hud_targets() -> Array[Dictionary]:
-	var list: Array[Dictionary] = []
-	var candidates: Array[Array] = [
-		["OnlineIconDock", "Tiện Ích Online", online_icon_dock]
-	]
-	var cs := get_node_or_null("/root/ChatSystem")
-	if cs:
-		candidates.append(["ChatPanel", "Khung Chat", cs.get("chat_panel")])
-	var ph := get_node_or_null("/root/PartyHUB")
-	if ph:
-		candidates.append(["PartyToggle", "Tổ Đội [F5]", ph.get("toggle_btn")])
-	var sc := get_tree().current_scene
-	if sc:
-		candidates.append(["TopStatusPanel", "Khung Chân Dung & HP/MP", sc.find_child("TopStatusPanel", true, false)])
-		candidates.append(["BtnSectQuick", "Tông Môn", sc.find_child("BtnSectQuick", true, false)])
-		candidates.append(["CurrencyPlaque", "Thanh Tiền Tệ", sc.find_child("CurrencyPlaque", true, false)])
-		candidates.append(["QuestTrackerHUD", "Bảng Nhiệm Vụ", sc.find_child("QuestTrackerHUD", true, false)])
-		candidates.append(["MinimapRadarBox", "La Bàn Bản Đồ", sc.find_child("MinimapRadarBox", true, false)])
-
-	for item in candidates:
-		var cid: String = item[0]
-		var clabel: String = item[1]
-		var node = item[2]
-		if is_instance_valid(node) and node is Control:
-			var ctrl := node as Control
-			if not _hud_defaults.has(cid):
-				_hud_defaults[cid] = {
-					"al": ctrl.anchor_left, "at": ctrl.anchor_top,
-					"ar": ctrl.anchor_right, "ab": ctrl.anchor_bottom,
-					"ol": ctrl.offset_left, "ot": ctrl.offset_top,
-					"or": ctrl.offset_right, "ob": ctrl.offset_bottom
-				}
-			list.append({"id": cid, "label": clabel, "ctrl": ctrl})
-	return list
-
-func _move_hud_control_to(ctrl: Control, global_pos: Vector2) -> void:
-	if not is_instance_valid(ctrl):
-		return
-	var cur_size: Vector2 = ctrl.size
-	ctrl.anchor_left = 0.0
-	ctrl.anchor_top = 0.0
-	ctrl.anchor_right = 0.0
-	ctrl.anchor_bottom = 0.0
-	ctrl.global_position = global_pos
-	if cur_size.x > 1.0 and cur_size.y > 1.0:
-		ctrl.size = cur_size
-
-func _on_hud_proxy_dropped(target_id: String, pos: Vector2) -> void:
-	_custom_hud_layout[target_id] = [snappedf(pos.x, 1.0), snappedf(pos.y, 1.0)]
-	_save_hud_layout_file()
-
-func apply_saved_hud_layout() -> void:
-	if _custom_hud_layout.is_empty():
-		return
-	for entry in _collect_hud_targets():
-		var tid: String = entry["id"]
-		if _custom_hud_layout.has(tid):
-			var arr = _custom_hud_layout[tid]
-			if arr is Array and arr.size() >= 2:
-				_move_hud_control_to(entry["ctrl"], Vector2(float(arr[0]), float(arr[1])))
-
-func reset_hud_layout_defaults() -> void:
-	_custom_hud_layout.clear()
-	if FileAccess.file_exists(HUD_LAYOUT_FILE):
-		DirAccess.remove_absolute(HUD_LAYOUT_FILE)
-	for entry in _collect_hud_targets():
-		var tid: String = entry["id"]
-		var ctrl: Control = entry["ctrl"]
-		if _hud_defaults.has(tid):
-			var d: Dictionary = _hud_defaults[tid]
-			ctrl.anchor_left = float(d["al"])
-			ctrl.anchor_top = float(d["at"])
-			ctrl.anchor_right = float(d["ar"])
-			ctrl.anchor_bottom = float(d["ab"])
-			ctrl.offset_left = float(d["ol"])
-			ctrl.offset_top = float(d["ot"])
-			ctrl.offset_right = float(d["or"])
-			ctrl.offset_bottom = float(d["ob"])
-	if hud_edit_active:
-		_rebuild_hud_edit_proxies()
-
-func toggle_hud_edit_mode(force_state: Variant = null) -> void:
-	var next_state: bool = (not hud_edit_active) if force_state == null else bool(force_state)
-	hud_edit_active = next_state
-	if hud_edit_active:
-		_ensure_hud_edit_layer()
-		hud_edit_layer.visible = true
-		Global.bring_ui_to_front(hud_edit_layer)
-		_rebuild_hud_edit_proxies()
-	elif is_instance_valid(hud_edit_layer):
-		hud_edit_layer.visible = false
-
-func _ensure_hud_edit_layer() -> void:
-	if is_instance_valid(hud_edit_layer):
-		return
-	hud_edit_layer = CanvasLayer.new()
-	hud_edit_layer.name = "HUDEditLayer"
-	hud_edit_layer.layer = 85
-	add_child(hud_edit_layer)
-
-	var root_edit := Control.new()
-	root_edit.name = "EditRoot"
-	root_edit.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_edit.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_edit_layer.add_child(root_edit)
-
-	var bar := PanelContainer.new()
-	bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	bar.offset_left = -335.0
-	bar.offset_right = 335.0
-	bar.offset_top = -54.0
-	bar.offset_bottom = -12.0
-	bar.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 8, 8))
-	root_edit.add_child(bar)
-
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
-	bar.add_child(hb)
-
-	var info := Label.new()
-	info.text = "✦ KÉO THẢ KHUNG VÀNG ĐỂ XẾP GIAO DIỆN [F8]"
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_font_size_override("font_size", 12)
-	info.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
-	hb.add_child(info)
-
-	var btn_reset := Button.new()
-	btn_reset.text = "↺ Mặc Định"
-	btn_reset.custom_minimum_size = Vector2(96, 26)
-	btn_reset.focus_mode = Control.FOCUS_NONE
-	UITheme.apply_gold_button(btn_reset, false)
-	btn_reset.pressed.connect(reset_hud_layout_defaults)
-	hb.add_child(btn_reset)
-
-	var btn_done := Button.new()
-	btn_done.text = "💾 Lưu & Xong"
-	btn_done.custom_minimum_size = Vector2(106, 26)
-	btn_done.focus_mode = Control.FOCUS_NONE
-	UITheme.apply_gold_button(btn_done, true)
-	btn_done.pressed.connect(func():
-		_save_hud_layout_file()
-		toggle_hud_edit_mode(false)
-	)
-	hb.add_child(btn_done)
-
-func _rebuild_hud_edit_proxies() -> void:
-	if not is_instance_valid(hud_edit_layer):
-		return
-	var root_edit := hud_edit_layer.get_node_or_null("EditRoot")
-	if not root_edit:
-		return
-	for ch in root_edit.get_children():
-		if ch is _HudDragProxy:
-			ch.queue_free()
-
-	for entry in _collect_hud_targets():
-		var ctrl: Control = entry["ctrl"]
-		if not ctrl.visible:
-			continue
-		var rect: Rect2 = ctrl.get_global_rect()
-		if rect.size.x < 10.0 or rect.size.y < 10.0:
-			continue
-		var proxy := _HudDragProxy.new()
-		proxy.target_id = entry["id"]
-		proxy.target_ctrl = ctrl
-		proxy.owner_hub = self
-		proxy.position = rect.position
-		proxy.size = rect.size
-		proxy.mouse_default_cursor_shape = Control.CURSOR_DRAG
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1.0, 0.85, 0.25, 0.16)
-		sb.border_color = Color(1.0, 0.88, 0.30, 0.95)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(6)
-		proxy.add_theme_stylebox_override("panel", sb)
-
-		var tag := Label.new()
-		tag.text = "⠿ " + str(entry["label"])
-		tag.position = Vector2(4, 2)
-		tag.add_theme_font_size_override("font_size", 10)
-		tag.add_theme_color_override("font_color", Color(1.0, 0.95, 0.55))
-		tag.add_theme_color_override("font_outline_color", Color.BLACK)
-		tag.add_theme_constant_override("outline_size", 3)
-		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		proxy.add_child(tag)
-		root_edit.add_child(proxy)

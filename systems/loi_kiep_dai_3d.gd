@@ -90,30 +90,36 @@ func _setup_hud_and_timer() -> void:
 	strike_timer.timeout.connect(_on_strike_timer_timeout)
 	add_child(strike_timer)
 
+var _prox_timer: float = 0.0
+var _prompt_refresh_timer: float = 0.0
+
 func _process(delta: float) -> void:
 	if outer_ring:
 		outer_ring.rotate_y(delta * 0.9)
 	if inner_ring:
 		inner_ring.rotate_y(-delta * 1.4)
 
-	var closest: Node3D = null
-	var min_d: float = 999.0
-	for p_node in get_tree().get_nodes_in_group("player"):
-		if p_node is Node3D and is_instance_valid(p_node):
-			var d: float = global_position.distance_to((p_node as Node3D).global_position)
-			if d < min_d:
-				min_d = d
-				closest = p_node as Node3D
+	_prox_timer -= delta
+	if _prox_timer <= 0.0:
+		_prox_timer = 0.14
+		if not is_instance_valid(target_player):
+			var players := get_tree().get_nodes_in_group("player")
+			if players.size() > 0 and players[0] is Node3D:
+				target_player = players[0] as Node3D
+		var is_close: bool = is_instance_valid(target_player) and global_position.distance_squared_to(target_player.global_position) <= 42.25 # 6.5^2
+		if is_close != player_near:
+			player_near = is_close
+			if label_prompt:
+				label_prompt.visible = player_near or is_tribulation_active
+			if player_near or is_tribulation_active:
+				_update_prompt_text()
+				_prompt_refresh_timer = 0.25
 
-	var is_close: bool = (closest != null and min_d <= 6.5)
-	if is_close:
-		target_player = closest
-	if is_close != player_near:
-		player_near = is_close
-		if label_prompt:
-			label_prompt.visible = player_near or is_tribulation_active
 	if player_near or is_tribulation_active:
-		_update_prompt_text()
+		_prompt_refresh_timer -= delta
+		if _prompt_refresh_timer <= 0.0:
+			_prompt_refresh_timer = 0.25
+			_update_prompt_text()
 
 func _build_tribulation_config(r_idx: int) -> Dictionary:
 	var is_ascension: bool = r_idx in ASCENSION_REALMS
@@ -272,6 +278,8 @@ func _on_strike_timer_timeout() -> void:
 func _exit_tree() -> void:
 	if is_tribulation_active:
 		GameSFX.set_tribulation_bgm(false)
+		if is_instance_valid(target_player):
+			target_player.set("is_undergoing_tribulation", false)
 
 func _finish_tribulation(success: bool) -> void:
 	is_tribulation_active = false

@@ -370,36 +370,71 @@ def build_wall_and_collision():
             add_box_uv(bm, g2b(q0[0], WALL_H, q0[1]), g2b(q1[0], WALL_H, q1[1]), g2b(w1[0], WALL_H, w1[1]), g2b(w0[0], WALL_H, w0[1]),
                        g2b(q0[0], WALL_H + 0.68, q0[1]), g2b(q1[0], WALL_H + 0.68, q1[1]), g2b(w1[0], WALL_H + 0.68, w1[1]), g2b(w0[0], WALL_H + 0.68, w0[1]), 0.35, 0)
 
-    # 4 Cardinal Watchtowers (open pass-through at patrol deck level so 360 walk is uninterrupted!)
+    # 4 Cardinal Watchtowers (100% centered on the ACTUAL flat chord midpoint R_MID_FLAT = WALL_R * cos(pi/16)!)
+    # Flat wall span at cardinal midpoints: R_IN_FLAT = 70.32m .. R_OUT_FLAT = 74.83m (width = 4.51m)
+    R_MID_FLAT = WALL_R * math.cos(math.pi / SEG)  # 72.578m
     for deg in [0.0, 90.0, 180.0, 270.0]:
         rad = math.radians(deg)
-        cx, cz = math.cos(rad) * WALL_R, math.sin(rad) * WALL_R
+        cx, cz = math.cos(rad) * R_MID_FLAT, math.sin(rad) * R_MID_FLAT
         tx, tz = -math.sin(rad), math.cos(rad)
         rx, rz = math.cos(rad), math.sin(rad)
-        # 4 crimson pillars framing the patrol walkway (leaving 4.2m wide open walkway!)
-        for st in (-3.6, 3.6):
-            for sr in (-2.05, 2.05):
+        # 4 crimson pillars + stone plinth bases seated 100% solidly inside [70.90..74.26] (0.58m margin from both wall edges!)
+        for st in (-3.35, 3.35):
+            for sr in (-1.62, 1.62):
                 px = cx + tx * st + rx * sr
                 pz = cz + tz * st + rz * sr
-                add_quad_prism(bm, (px - tx * 0.28, pz - tz * 0.28), (px + tx * 0.28, pz + tz * 0.28), 0.56, WALL_H, WALL_H + 4.4, 0.5, 3)
-        # Curved watchtower roof above the pillars (Y = WALL_H + 4.2 .. + 7.6)
-        roof_y0 = WALL_H + 4.2
-        roof_y1 = WALL_H + 6.9
-        eave_t, eave_r = 5.4, 3.4
-        ridge_t, ridge_r = 2.2, 0.45
-        c_pts = [
-            g2b(cx - tx * eave_t - rx * eave_r, roof_y0, cz - tz * eave_t - rz * eave_r),
-            g2b(cx + tx * eave_t - rx * eave_r, roof_y0, cz + tz * eave_t - rz * eave_r),
-            g2b(cx + tx * eave_t + rx * eave_r, roof_y0, cz + tz * eave_t + rz * eave_r),
-            g2b(cx - tx * eave_t + rx * eave_r, roof_y0, cz - tz * eave_t + rz * eave_r),
+                # Solid stone drum base grounded into wall deck
+                add_quad_prism(bm, (px - tx * 0.34, pz - tz * 0.34), (px + tx * 0.34, pz + tz * 0.34), 0.68, WALL_H - 0.08, WALL_H + 0.32, 0.5, 0)
+                # Crimson pillar shaft
+                add_quad_prism(bm, (px - tx * 0.22, pz - tz * 0.22), (px + tx * 0.22, pz + tz * 0.22), 0.44, WALL_H + 0.32, WALL_H + 4.05, 0.5, 3)
+                # Gold top capital collar
+                add_quad_prism(bm, (px - tx * 0.28, pz - tz * 0.28), (px + tx * 0.28, pz + tz * 0.28), 0.56, WALL_H + 3.92, WALL_H + 4.18, 0.5, 2)
+        # Connecting crossbeams framing the watchtower canopy above patrol walkway
+        for sr in (-1.62, 1.62):
+            p0 = (cx - tx * 3.55 + rx * sr, cz - tz * 3.55 + rz * sr)
+            p1 = (cx + tx * 3.55 + rx * sr, cz + tz * 3.55 + rz * sr)
+            add_quad_prism(bm, p0, p1, 0.32, WALL_H + 3.72, WALL_H + 4.12, 0.45, 3)
+        for st in (-3.35, 3.35):
+            p0 = (cx + tx * st - rx * 1.72, cz + tz * st - rz * 1.72)
+            p1 = (cx + tx * st + rx * 1.72, cz + tz * st + rz * 1.72)
+            add_quad_prism(bm, p0, p1, 0.32, WALL_H + 3.72, WALL_H + 4.12, 0.45, 3)
+
+        # Two-stage concave upturned Xianxia Watchtower Roof centered squarely over the 4 pillars!
+        roof_y0 = WALL_H + 4.08
+        roof_ym = WALL_H + 5.18
+        roof_y1 = WALL_H + 6.65
+        eave_t, eave_r = 4.95, 2.75
+        mid_t, mid_r = 3.55, 1.55
+        ridge_t, ridge_r = 2.05, 0.32
+        # Lower sweeping eaves skirt (with corner lift)
+        c_low = [
+            g2b(cx - tx * eave_t - rx * eave_r, roof_y0 + 0.36, cz - tz * eave_t - rz * eave_r),
+            g2b(cx + tx * eave_t - rx * eave_r, roof_y0 + 0.36, cz + tz * eave_t - rz * eave_r),
+            g2b(cx + tx * eave_t + rx * eave_r, roof_y0 + 0.36, cz + tz * eave_t + rz * eave_r),
+            g2b(cx - tx * eave_t + rx * eave_r, roof_y0 + 0.36, cz - tz * eave_t + rz * eave_r),
+            g2b(cx - tx * mid_t - rx * mid_r, roof_ym, cz - tz * mid_t - rz * mid_r),
+            g2b(cx + tx * mid_t - rx * mid_r, roof_ym, cz + tz * mid_t - rz * mid_r),
+            g2b(cx + tx * mid_t + rx * mid_r, roof_ym, cz + tz * mid_t + rz * mid_r),
+            g2b(cx - tx * mid_t + rx * mid_r, roof_ym, cz - tz * mid_t + rz * mid_r),
+        ]
+        add_box_uv(bm, *c_low, uv_scale=0.35, mat_idx=1)
+        # Upper steep hip roof
+        c_hi = [
+            g2b(cx - tx * mid_t - rx * mid_r, roof_ym, cz - tz * mid_t - rz * mid_r),
+            g2b(cx + tx * mid_t - rx * mid_r, roof_ym, cz + tz * mid_t - rz * mid_r),
+            g2b(cx + tx * mid_t + rx * mid_r, roof_ym, cz + tz * mid_t + rz * mid_r),
+            g2b(cx - tx * mid_t + rx * mid_r, roof_ym, cz - tz * mid_t + rz * mid_r),
             g2b(cx - tx * ridge_t - rx * ridge_r, roof_y1, cz - tz * ridge_t - rz * ridge_r),
             g2b(cx + tx * ridge_t - rx * ridge_r, roof_y1, cz + tz * ridge_t - rz * ridge_r),
             g2b(cx + tx * ridge_t + rx * ridge_r, roof_y1, cz + tz * ridge_t + rz * ridge_r),
             g2b(cx - tx * ridge_t + rx * ridge_r, roof_y1, cz - tz * ridge_t + rz * ridge_r),
         ]
-        add_box_uv(bm, *c_pts, uv_scale=0.35, mat_idx=1)
-        # Gold ridge ornament
-        add_quad_prism(bm, (cx - tx * 2.2, cz - tz * 2.2), (cx + tx * 2.2, cz + tz * 2.2), 0.32, roof_y1, roof_y1 + 0.42, 0.5, 2)
+        add_box_uv(bm, *c_hi, uv_scale=0.35, mat_idx=1)
+        # Gold ridge crest & twin corner Chiwen finials
+        add_quad_prism(bm, (cx - tx * 2.15, cz - tz * 2.15), (cx + tx * 2.15, cz + tz * 2.15), 0.30, roof_y1 - 0.04, roof_y1 + 0.38, 0.5, 2)
+        for s_end in (-2.05, 2.05):
+            ex, ez = cx + tx * s_end, cz + tz * s_end
+            add_quad_prism(bm, (ex - tx * 0.16, ez - tz * 0.16), (ex + tx * 0.16, ez + tz * 0.16), 0.28, roof_y1 + 0.25, roof_y1 + 0.78, 0.5, 2)
 
     # 4 Grand Walkable Staircases (Radial inward from inner wall edge R_IN = 71.7 -> R = 56.7, width = 4.6 m, gentle 19.1 deg slope!)
     # Radial inward staircases are 100% straight, zero tangential twist, connect directly to the diagonal stone roads at R=64!
@@ -839,7 +874,8 @@ def build_scenic_pavilion():
         fb = bm.faces.new(list(reversed(b_ring)))
         fb.material_index = mat_idx
 
-    # Stepped hexagonal stone pedestal
+    # Deeply grounded hexagonal stone pedestal (extends down to -0.95m so zero floating on slopes!)
+    add_hex_frustum(3.65, 3.45, -0.95, 0.02, 0)
     add_hex_frustum(3.45, 3.35, 0.0, 0.35, 0)
     add_hex_frustum(3.05, 2.98, 0.35, 0.72, 0)
     # 6 Crimson Pillars + Low Railings

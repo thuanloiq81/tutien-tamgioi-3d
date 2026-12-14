@@ -117,6 +117,8 @@ func get_active_anim_key() -> String:
 
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(skeleton) or not skeleton.is_visible_in_tree():
+		return
 	apply_now(delta)
 
 
@@ -156,6 +158,19 @@ func apply_now(delta: float = 0.016) -> void:
 	var elbow_out: float = float(_cur_vals.get("elbow_out", 0.0))
 	var spine_pitch: float = float(_cur_vals.get("spine_pitch", 0.0))
 	var hips_y: float = float(_cur_vals.get("hips_y_offset", 0.0))
+
+	# Early-out FPS Mobile/PC: nếu tất cả 13 thanh trượt của animation hiện tại đều ~0 (ví dụ walk/run mới),
+	# bỏ qua toàn bộ 20 phép nhân Quaternion & ghi pose xương mỗi frame!
+	if (
+		absf(leg_spread) < 0.01 and absf(leg_pitch) < 0.01 and absf(leg_twist) < 0.01
+		and absf(knee_spread) < 0.01 and absf(knee_bend) < 0.01 and absf(shoulder_lift) < 0.01
+		and absf(arm_spread) < 0.01 and absf(arm_pitch) < 0.01 and absf(arm_twist) < 0.01
+		and absf(elbow_bend) < 0.01 and absf(elbow_out) < 0.01 and absf(spine_pitch) < 0.01
+		and absf(hips_y) < 0.0005
+	):
+		if not _last_written_rot.is_empty() or _has_hips_cache:
+			reset_pose_cache()
+		return
 
 	# 1. Hông (trọng tâm Y)
 	if _b_hips >= 0:

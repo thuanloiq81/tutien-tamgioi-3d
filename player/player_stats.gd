@@ -142,8 +142,9 @@ func get_total_crit_chance() -> float:
 	var weapon_crit: float = float(_get_suppressed_gear_stat(p.equipped_phap_bao, "crit_chance_bonus", 0.0)) * gear_mult
 	var array_crit: float = float(_get_suppressed_gear_stat(p.equipped_tran_ban, "crit_chance_bonus", 0.0)) * tb_mult
 	var accessory_crit: float = float(_get_suppressed_gear_stat(p.equipped_phu_kien, "crit_chance_bonus", 0.0)) * gear_mult
+	var cp_crit: float = float(_get_suppressed_gear_stat(p.active_cong_phap, "crit_chance_bonus", 0.0))
 
-	var permanent_sum: float = maxf(0.0, weapon_crit) + maxf(0.0, array_crit) + maxf(0.0, accessory_crit) + realm_crit
+	var permanent_sum: float = maxf(0.0, weapon_crit) + maxf(0.0, array_crit) + maxf(0.0, accessory_crit) + maxf(0.0, cp_crit) + realm_crit
 	var permanent_capped: float = minf(permanent_sum, p.MAX_PERMANENT_CRIT_CHANCE)
 
 	var pill_bonus: float = p.temp_pill_crit_chance if p.temp_pill_crit_timer > 0.0 else 0.0
@@ -168,9 +169,10 @@ func get_total_crit_multiplier() -> float:
 	var weapon_dmg: float = float(_get_suppressed_gear_stat(p.equipped_phap_bao, "crit_dmg_bonus", 0.0)) * gear_mult
 	var array_dmg: float = float(_get_suppressed_gear_stat(p.equipped_tran_ban, "crit_dmg_bonus", 0.0)) * tb_mult
 	var accessory_dmg: float = float(_get_suppressed_gear_stat(p.equipped_phu_kien, "crit_dmg_bonus", 0.0)) * gear_mult
+	var cp_dmg: float = float(_get_suppressed_gear_stat(p.active_cong_phap, "crit_dmg_bonus", 0.0))
 	var pill_dmg: float = p.temp_pill_crit_dmg_bonus if p.temp_pill_crit_timer > 0.0 else 0.0
 
-	var total_mult: float = base_mult + maxf(0.0, weapon_dmg) + maxf(0.0, array_dmg) + maxf(0.0, accessory_dmg) + maxf(0.0, pill_dmg)
+	var total_mult: float = base_mult + maxf(0.0, weapon_dmg) + maxf(0.0, array_dmg) + maxf(0.0, accessory_dmg) + maxf(0.0, cp_dmg) + maxf(0.0, pill_dmg)
 	if p.crit_weakened_timer > 0.0:
 		total_mult = maxf(1.2, total_mult - 0.35)
 	return clampf(total_mult, 1.0, p.MAX_CRIT_DAMAGE_MULT)

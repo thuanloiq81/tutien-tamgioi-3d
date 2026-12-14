@@ -53,6 +53,8 @@ func _build_ui() -> void:
 		top_bar.add_child(title)
 	title.text = "✦ LÔI ĐÀI LUẬN KIẾM ✦"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 
@@ -106,6 +108,7 @@ func _build_ui() -> void:
 		header_info_label = Label.new()
 		header_info_label.name = "HeaderInfoLabel"
 		root_vbox.add_child(header_info_label)
+	header_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header_info_label.add_theme_font_size_override("font_size", 12)
 	header_info_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 

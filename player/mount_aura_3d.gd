@@ -63,7 +63,7 @@ void fragment() {
 }
 """
 
-static func attach_to_mount(mount_root: Node3D, mount_id: String, cfg: Dictionary) -> Node3D:
+static func attach_to_mount(mount_root: Node3D, mount_id: String, cfg: Dictionary, remote_lite: bool = false) -> Node3D:
 	if not is_instance_valid(mount_root):
 		return null
 	var existing := mount_root.get_node_or_null("MountAura3D")
@@ -73,10 +73,10 @@ static func attach_to_mount(mount_root: Node3D, mount_id: String, cfg: Dictionar
 	var aura := new()
 	aura.name = "MountAura3D"
 	mount_root.add_child(aura)
-	aura.setup(mount_id, cfg)
+	aura.setup(mount_id, cfg, remote_lite)
 	return aura
 
-func setup(mount_id: String, cfg: Dictionary) -> void:
+func setup(mount_id: String, cfg: Dictionary, remote_lite: bool = false) -> void:
 	_ensure_shader()
 	for ch in get_children():
 		remove_child(ch)
@@ -108,10 +108,11 @@ func setup(mount_id: String, cfg: Dictionary) -> void:
 	var body_center_y: float = float(cfg.get("back_top_y", 1.25)) * 0.58 + aura_y
 	_ground_base_y = 0.06 + aura_y
 
+	var is_mob_ma: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	var show_ground: bool = bool(mt.get("show_ground_ring", true))
 	var show_orbits: bool = bool(mt.get("show_orbit_rings", true))
-	var show_motes: bool = bool(mt.get("show_motes", true))
-	var show_light: bool = bool(mt.get("show_light", true))
+	var show_motes: bool = bool(mt.get("show_motes", true)) and not (remote_lite and is_mob_ma)
+	var show_light: bool = bool(mt.get("show_light", true)) and (not remote_lite) and SkillVFX3D.vfx_quality_level > 0
 
 	# 1. Vòng pháp trận linh khí dưới chân thú cưỡi
 	if show_ground:
@@ -212,6 +213,8 @@ func set_flight_boost(flying: bool) -> void:
 	_is_flying_boost = flying
 
 func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
 	_time += delta
 	var spd_mult: float = 1.85 if _is_flying_boost else 1.0
 	if is_instance_valid(_ground_ring):

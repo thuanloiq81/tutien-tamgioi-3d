@@ -9,6 +9,7 @@ const DAY_DURATION_SEC: float = 1200.0 # 20 phút Ban Ngày (Bình Minh -> Trưa
 const NIGHT_DURATION_SEC: float = 600.0 # 10 phút Ban Đêm (Đêm Trăng Thanh -> Rạng Đông)
 
 const FOLIAGE_WIND_SHADER_PATH: String = "res://world/shaders/foliage_wind_pbr.gdshader"
+const FOLIAGE_CUTOUT_WIND_SHADER_PATH: String = "res://world/shaders/foliage_leaf_cutout_wind.gdshader"
 
 # --- Trạng thái Gió Toàn Cục ---
 var wind_angle: float = 0.52 # rad (~30° ban đầu)
@@ -35,28 +36,43 @@ var _cached_env_node: WorldEnvironment = null
 var _cached_sky: ProceduralSkyMaterial = null
 var _cached_realm_tier: String = "Hạ Giới"
 var _env_update_accum: float = 0.0
+var _mobile_perf: bool = false
 
 static var _foliage_shader_cache: Shader = null
+static var _foliage_cutout_shader_cache: Shader = null
+
+func _exit_tree() -> void:
+	_foliage_shader_cache = null
+	_foliage_cutout_shader_cache = null
+
+static func is_mobile_perf_mode() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_mobile_perf = is_mobile_perf_mode()
+	RenderingServer.global_shader_parameter_set("mobile_perf_mode", 1.0 if _mobile_perf else 0.0)
 	_rng.randomize()
 	wind_angle = _rng.randf_range(0.0, TAU)
 	_target_wind_angle = wind_angle + _rng.randf_range(-0.9, 0.9)
-	wind_strength = _rng.randf_range(0.36, 0.58)
+	wind_strength = 0.0 if _mobile_perf else _rng.randf_range(0.36, 0.58)
 	_target_wind_strength = wind_strength
 	_push_wind_globals()
 	_refresh_cycle_time()
 
 func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.1)
-	_update_global_wind(dt)
+	if not _mobile_perf:
+		_update_global_wind(dt)
 	_refresh_cycle_time()
 	_env_update_accum += dt
-	# Cập nhật ánh sáng / bầu trời mỗi ~0.08s (~12Hz) — mắt người thấy siêu mượt mà gần như 0% CPU
-	if _env_update_accum >= 0.08:
+	# PC: ~12Hz mượt mà; Mobile: 2Hz để tiết kiệm tối đa CPU/GPU
+	var env_step: float = 0.50 if _mobile_perf else 0.08
+	if _env_update_accum >= env_step:
 		_env_update_accum = 0.0
 		_apply_day_night_to_active_world()
+		if _mobile_perf:
+			RenderingServer.global_shader_parameter_set("world_night_factor", night_factor)
 
 func _update_global_wind(dt: float) -> void:
 	_wind_change_timer -= dt
@@ -167,6 +183,19 @@ func _resolve_world_lighting_refs() -> bool:
 			_cached_realm_tier = "Tiên Giới"
 		else:
 			_cached_realm_tier = "Hạ Giới"
+		if _mobile_perf:
+			# Mobile FPS boost: tắt SSAO/Glow, rút shadow 4-split -> 1-split Orthogonal 52m & rút far clip còn 160m!
+			if is_instance_valid(_cached_env_node) and _cached_env_node.environment != null:
+				_cached_env_node.environment.ssao_enabled = false
+				_cached_env_node.environment.glow_enabled = false
+			if is_instance_valid(_cached_sun):
+				_cached_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+				_cached_sun.directional_shadow_max_distance = 52.0
+			var vp := get_viewport()
+			if vp:
+				var cam := vp.get_camera_3d()
+				if cam and cam.far > 180.0:
+					cam.far = 160.0
 	return is_instance_valid(_cached_sun) and is_instance_valid(_cached_env_node) and _cached_env_node.environment != null
 
 func _smooth_keyframe(t: float, a: float, b: float) -> float:
@@ -313,8 +342,13 @@ func _apply_day_night_to_active_world() -> void:
 func apply_tree_wind_to_mesh(base_mesh: Mesh, sway_amp: float = 0.22, trunk_lock_ratio: float = 0.28, flutter_amp: float = 0.045, is_hanging_vine: bool = false) -> Mesh:
 	if base_mesh == null:
 		return null
+	# Mobile ưu tiên FPS tuyệt đối: giữ nguyên StandardMaterial3D tĩnh, bỏ toàn bộ hiệu ứng cây đung đưa theo gió!
+	if _mobile_perf or is_mobile_perf_mode():
+		return base_mesh
 	if _foliage_shader_cache == null and ResourceLoader.exists(FOLIAGE_WIND_SHADER_PATH):
 		_foliage_shader_cache = load(FOLIAGE_WIND_SHADER_PATH) as Shader
+	if _foliage_cutout_shader_cache == null and ResourceLoader.exists(FOLIAGE_CUTOUT_WIND_SHADER_PATH):
+		_foliage_cutout_shader_cache = load(FOLIAGE_CUTOUT_WIND_SHADER_PATH) as Shader
 	if _foliage_shader_cache == null:
 		return base_mesh
 
@@ -332,8 +366,12 @@ func apply_tree_wind_to_mesh(base_mesh: Mesh, sway_amp: float = 0.22, trunk_lock
 		var orig_mat: Material = dup_mesh.surface_get_material(s)
 		if orig_mat is ShaderMaterial:
 			continue
+		var is_cutout: bool = false
+		if orig_mat is BaseMaterial3D:
+			var bm_chk := orig_mat as BaseMaterial3D
+			is_cutout = (bm_chk.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or bm_chk.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH)
 		var sm := ShaderMaterial.new()
-		sm.shader = _foliage_shader_cache
+		sm.shader = _foliage_cutout_shader_cache if (is_cutout and _foliage_cutout_shader_cache != null) else _foliage_shader_cache
 		sm.set_shader_parameter("trunk_lock_y", lock_y)
 		sm.set_shader_parameter("canopy_top_y", max_y)
 		sm.set_shader_parameter("sway_amplitude", sway_amp)
@@ -345,11 +383,14 @@ func apply_tree_wind_to_mesh(base_mesh: Mesh, sway_amp: float = 0.22, trunk_lock
 			sm.set_shader_parameter("albedo_color", bm.albedo_color)
 			sm.set_shader_parameter("use_vertex_color", bm.vertex_color_use_as_albedo)
 			sm.set_shader_parameter("roughness_val", clampf(bm.roughness, 0.45, 0.98))
-			sm.set_shader_parameter("metallic_val", clampf(bm.metallic, 0.0, 0.35))
+			if not is_cutout:
+				sm.set_shader_parameter("metallic_val", clampf(bm.metallic, 0.0, 0.35))
+			else:
+				sm.set_shader_parameter("alpha_scissor", clampf(bm.alpha_scissor_threshold, 0.25, 0.75))
 			if bm.albedo_texture != null:
 				sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
 				sm.set_shader_parameter("has_albedo_tex", true)
-			if bm.normal_enabled and bm.normal_texture != null:
+			if not is_cutout and bm.normal_enabled and bm.normal_texture != null:
 				sm.set_shader_parameter("normal_tex", bm.normal_texture)
 				sm.set_shader_parameter("has_normal_tex", true)
 				sm.set_shader_parameter("normal_scale", clampf(bm.normal_scale, 0.2, 1.5))

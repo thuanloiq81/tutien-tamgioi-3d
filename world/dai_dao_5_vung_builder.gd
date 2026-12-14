@@ -73,6 +73,7 @@ var _spawned_monster_count: int = 0
 var _spawned_gather_count: int = 0
 var _prop_instance_counts: Dictionary = {}
 var _barrier_mat: ShaderMaterial = null
+var _last_barrier_push_pos: Vector3 = Vector3(99999.0, 0.0, 99999.0)
 var _player_ref: Node3D = null
 var _barrier_warn_cd: float = 0.0
 
@@ -109,7 +110,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var pos := _player_ref.global_position
-	if _barrier_mat != null:
+	if _barrier_mat != null and pos.distance_squared_to(_last_barrier_push_pos) > 0.12:
+		_last_barrier_push_pos = pos
 		_barrier_mat.set_shader_parameter("player_world_pos", pos)
 
 	# Ngăn tuyệt đối người chơi chạy/cưỡi thú/ngự kiếm bay vượt ra ngoài Vòm Kết Giới Đại Đảo!
@@ -264,10 +266,14 @@ func _find_mesh_recursive(n: Node) -> Mesh:
 	return null
 
 
+func _is_mobile_client() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+
 func _make_grass_shader_mat(base_col: Color, tip_col: Color, with_flowers: bool = false) -> ShaderMaterial:
 	var sh: Shader = load(GRASS_SHADER)
 	if sh == null:
 		return null
+	var is_mob: bool = _is_mobile_client()
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	var root_col := Color(base_col.r * 0.66, base_col.g * 0.66, base_col.b * 0.66)
@@ -278,8 +284,8 @@ func _make_grass_shader_mat(base_col: Color, tip_col: Color, with_flowers: bool 
 	sm.set_shader_parameter("warm_tip_color", warm_col)
 	sm.set_shader_parameter("enable_flowers", with_flowers)
 	sm.set_shader_parameter("roughness_val", 0.93)
-	sm.set_shader_parameter("fade_start", 26.0)
-	sm.set_shader_parameter("fade_end", 40.0)
+	sm.set_shader_parameter("fade_start", 13.0 if is_mob else 26.0)
+	sm.set_shader_parameter("fade_end", 21.0 if is_mob else 40.0)
 	return sm
 
 
@@ -312,6 +318,7 @@ func _build_layer1_terrain() -> void:
 			sm.set_shader_parameter("grass_normal_tex", load(TEX_GRASS_NRM))
 			sm.set_shader_parameter("grass_rough_tex", load(TEX_GRASS_RGH))
 			sm.set_shader_parameter("use_seamless_grass", true)
+		sm.set_shader_parameter("mobile_lite_mode", _is_mobile_client())
 		sm.set_shader_parameter("water_level_y", _water_y)
 		var tint := Vector3(1.0, 1.0, 1.0)
 		if default_realm_tier == "Thượng Giới":
@@ -350,13 +357,21 @@ func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transf
 	var mesh := _get_mesh(glb_path)
 	if mesh == null or xforms.is_empty():
 		return
-	if wind_sway > 0.001 and mat_override == null:
+	var is_mob: bool = _is_mobile_client()
+	if wind_sway > 0.001 and mat_override == null and not is_mob:
 		mesh = WorldAtmosphere.apply_tree_wind_to_mesh(mesh, wind_sway, 0.28, wind_sway * 0.22, wind_hang)
-	_prop_instance_counts[tag] = xforms.size()
+	var render_xforms: Array[Transform3D] = xforms
+	if is_mob and is_fine and xforms.size() > 12:
+		# Mobile FPS boost: giảm ~67% mật độ cụm cỏ/hoa/dương xỉ/sậy/bụi khô (vẫn giữ 100% va chạm cây & đá tảng!)
+		render_xforms = []
+		for idx in range(0, xforms.size(), 3):
+			render_xforms.append(xforms[idx])
+	var eff_cast_shadows: bool = cast_shadows and not is_mob
+	_prop_instance_counts[tag] = render_xforms.size()
 
-	# Bucket transforms into 40m x 40m spatial chunks for smooth ZoneStreamManager culling
+	# Bucket transforms into spatial chunks for smooth ZoneStreamManager culling
 	var buckets: Dictionary = {}
-	for xf in xforms:
+	for xf in render_xforms:
 		var cx: int = int(floor(xf.origin.x / CHUNK_SIZE))
 		var cz: int = int(floor(xf.origin.z / CHUNK_SIZE))
 		var key := Vector2i(cx, cz)
@@ -379,7 +394,7 @@ func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transf
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "%s_%d_%d" % [tag, key.x, key.y]
 		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if eff_cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mat_override != null:
 			mmi.material_override = mat_override
 		parent.add_child(mmi)
@@ -414,13 +429,43 @@ func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transf
 		parent.add_child(sb)
 
 
-func _is_clear_of_boss_and_roads(x: float, z: float, min_boss_r: float = 36.0, min_road_d: float = 5.5) -> bool:
+const GREAT_ISLAND_ROADS: Array = [
+	[Vector2(0.0, 0.0), Vector2(-80.0, 80.0), Vector2(-195.0, 190.0), Vector2(-315.0, 295.0)],
+	[Vector2(0.0, 0.0), Vector2(-80.0, -80.0), Vector2(-200.0, -195.0), Vector2(-315.0, -295.0)],
+	[Vector2(0.0, 0.0), Vector2(80.0, -80.0), Vector2(200.0, -195.0), Vector2(315.0, -295.0)],
+	[Vector2(0.0, 0.0), Vector2(80.0, 80.0), Vector2(200.0, 195.0), Vector2(315.0, 295.0)],
+	[Vector2(-195.0, 190.0), Vector2(-215.0, 0.0), Vector2(-200.0, -195.0)],
+	[Vector2(-200.0, -195.0), Vector2(0.0, -215.0), Vector2(200.0, -195.0)],
+	[Vector2(200.0, -195.0), Vector2(215.0, 0.0), Vector2(200.0, 195.0)],
+	[Vector2(200.0, 195.0), Vector2(0.0, 215.0), Vector2(-195.0, 190.0)],
+	[Vector2(-315.0, 295.0), Vector2(-355.0, 0.0), Vector2(-315.0, -295.0)],
+	[Vector2(-315.0, -295.0), Vector2(0.0, -355.0), Vector2(315.0, -295.0)],
+	[Vector2(315.0, -295.0), Vector2(355.0, 0.0), Vector2(315.0, 295.0)],
+	[Vector2(315.0, 295.0), Vector2(0.0, 355.0), Vector2(-315.0, 295.0)],
+]
+
+
+func _dist_sq_to_seg_2d(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab: Vector2 = b - a
+	var l2: float = ab.length_squared()
+	if l2 < 0.0001:
+		return p.distance_squared_to(a)
+	var t: float = clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+	return p.distance_squared_to(a + ab * t)
+
+
+func _is_clear_of_boss_and_roads(x: float, z: float, min_boss_r: float = 36.0, min_road_d: float = 6.2) -> bool:
 	var r: float = sqrt(x * x + z * z)
 	if r < min_boss_r or r > 416.0:
 		return false
-	# Keep diagonal causeways from Boss Arena & both ring trails clean
-	if absf(absf(x) - absf(z)) < min_road_d and r < 340.0:
-		return false
+	# Loại trừ toàn bộ 4 đại lộ chéo + cả 2 vòng đường đất nội khu & vành ngoài trên Đại Đảo 1.000m x 1.000m!
+	var p2 := Vector2(x, z)
+	var min_d_sq: float = min_road_d * min_road_d
+	for poly in GREAT_ISLAND_ROADS:
+		var pts: Array = poly
+		for i in range(pts.size() - 1):
+			if _dist_sq_to_seg_2d(p2, pts[i], pts[i + 1]) < min_d_sq:
+				return false
 	# Giữ quang đãng quanh Truyền Tống Trận (-184, 184) và điểm hồi sinh người chơi (-195, 190)
 	var dx_p: float = x + 184.0
 	var dz_p: float = z - 184.0
@@ -931,12 +976,18 @@ func _spawn_preserved_gameplay_entities() -> void:
 				var y: float = sample_height(x, z)
 				if y < _water_y + 0.25:
 					continue
+				# Tránh đặt mỏ tài nguyên trên vách núi quá dốc để đế đá bám chắc mặt đất, không hở mép lơ lửng
+				var h_dx: float = absf(sample_height(x + 1.2, z) - y)
+				var h_dz: float = absf(sample_height(x, z + 1.2) - y)
+				if h_dx > 0.65 or h_dz > 0.65:
+					continue
 				var gn := StaticBody3D.new()
 				gn.set_script(gather_scr)
 				gn.name = "Gather_%s_%02d" % [bid, g_spawned + 1]
 				gn.set("resource_type", res_types[g_spawned % 3])
 				gn.set("realm_tier", default_realm_tier)
 				gn.position = Vector3(x, y, z)
+				gn.rotation.y = rng.randf() * TAU
 				g_root.add_child(gn)
 				g_spawned += 1
 				_spawned_gather_count += 1
