@@ -2,7 +2,7 @@ extends CanvasLayer
 
 @export var open_hotkey: Key = KEY_NONE
 
-@onready var panel: Panel = $Panel
+@onready var panel: PanelContainer = $Panel
 @onready var title_label: Label = $Panel/VBoxContainer/Header/TitleLabel
 @onready var btn_close: Button = $Panel/VBoxContainer/Header/BtnClose
 @onready var header_info_label: Label = $Panel/VBoxContainer/InfoLabel
@@ -283,6 +283,8 @@ func refresh_ui() -> void:
 		_build_tien_ngoc_exchange_ui()
 	else:
 		_build_bounty_rows()
+	if is_instance_valid(panel):
+		UITheme.fit_centered_window(panel, Vector2(740, 500), 0.92, 0.88)
 
 func _build_tien_ngoc_exchange_ui() -> void:
 	var intro := Label.new()
@@ -422,12 +424,16 @@ func _render_shop_entry(entry: Dictionary, player_realm: int) -> void:
 
 	var lbl_name := Label.new()
 	lbl_name.text = "[%s] %s — Giá: %s" % [item_dict["type"], item_dict["name"], VatPham.format_linh_thach_price(cost)]
+	lbl_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_name.custom_minimum_size = Vector2(140, 0)
 	lbl_name.add_theme_font_size_override("font_size", 13)
 	lbl_name.modulate = q_color if unlocked else Color(1.0, 0.45, 0.45)
 	info_vb.add_child(lbl_name)
 
 	var lbl_desc := Label.new()
 	lbl_desc.text = "%s (Yêu cầu: %s)" % [entry["desc"], req_name]
+	lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_desc.custom_minimum_size = Vector2(140, 0)
 	lbl_desc.add_theme_font_size_override("font_size", 11)
 	lbl_desc.modulate = Color(0.82, 0.88, 0.96)
 	info_vb.add_child(lbl_desc)
@@ -436,6 +442,8 @@ func _render_shop_entry(entry: Dictionary, player_realm: int) -> void:
 	if not req_txt.is_empty():
 		var lbl_req := Label.new()
 		lbl_req.text = req_txt
+		lbl_req.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_req.custom_minimum_size = Vector2(140, 0)
 		lbl_req.add_theme_font_size_override("font_size", 10)
 		var chk := VatPham.can_class_equip(item_dict, Global.selected_class)
 		lbl_req.modulate = Color(0.55, 0.95, 0.85) if bool(chk.get("ok", true)) else Color(1.0, 0.62, 0.38)
@@ -481,12 +489,16 @@ func _build_bounty_rows() -> void:
 
 		var lbl_title := Label.new()
 		lbl_title.text = "%s (Tiến độ: %d/%d)" % [q["title"], min(cur_kills, target_kills), target_kills]
+		lbl_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_title.custom_minimum_size = Vector2(140, 0)
 		lbl_title.add_theme_font_size_override("font_size", 13)
 		lbl_title.modulate = Color(1.0, 0.88, 0.42) if unlocked else Color(0.75, 0.75, 0.78)
 		info_vb.add_child(lbl_title)
 
 		var lbl_desc := Label.new()
 		lbl_desc.text = "%s | Thưởng: +%d %s Linh Thạch & +%d Tu Vi" % [q["desc"], q["reward_stones"], q["reward_stone_qual"], q["reward_exp"]]
+		lbl_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_desc.custom_minimum_size = Vector2(140, 0)
 		lbl_desc.add_theme_font_size_override("font_size", 11)
 		lbl_desc.modulate = Color(0.82, 0.88, 0.96)
 		info_vb.add_child(lbl_desc)

@@ -18,12 +18,14 @@ var ambient_timer: float = 18.0
 
 var chat_panel: PanelContainer
 var header_title: Label
+var latest_preview_lbl: Label
 var btn_toggle_chat: Button
 var chat_log: RichTextLabel
 var input_hbox: HBoxContainer
 var btn_channel: Button
 var input_line: LineEdit
 var btn_send: Button
+var _last_preview_plain: String = "[Hệ Thống] Chào mừng đạo hữu bước vào tiên đồ!"
 
 const WORLD_RUMORS: Array[String] = [
 	"Nghe nói tại Bí Cảnh Khoáng Thạch vừa xuất hiện mạch Linh Thạch cực phẩm!",
@@ -35,8 +37,13 @@ const WORLD_RUMORS: Array[String] = [
 func _ready() -> void:
 	layer = 40
 	_build_chat_ui()
+	if get_viewport() and not get_viewport().size_changed.is_connected(_on_vp_resized):
+		get_viewport().size_changed.connect(_on_vp_resized)
 	Global.register_focusable_ui(self, chat_panel)
 	add_system_message("Chào mừng đạo hữu bước vào tiên đồ!")
+
+func _on_vp_resized() -> void:
+	_position_chat_panel(not is_chat_hidden)
 
 func _process(delta: float) -> void:
 	if world_cd_timer > 0.0:
@@ -57,32 +64,40 @@ func _apply_input_style(line_edit: LineEdit) -> void:
 func _position_chat_panel(expanded: bool) -> void:
 	if not is_instance_valid(chat_panel):
 		return
-	var is_mob: bool = UITheme.is_mobile()
-	chat_panel.anchor_left = 0.0
-	chat_panel.anchor_right = 0.0
+	var vp := get_viewport()
+	var vp_w: float = vp.get_visible_rect().size.x if vp else 1600.0
+	var vp_h: float = vp.get_visible_rect().size.y if vp else 720.0
+	# Vị trí số 3: căn giữa-dưới ngay sát phía trên thanh EXP (rộng thoáng giữa Joystick trái và Cụm Kỹ Năng phải!)
+	var center_shift_x: float = -75.0 if vp_w >= 1360.0 else -50.0
+	var base_bottom: float = -26.0
+	chat_panel.anchor_left = 0.5
+	chat_panel.anchor_right = 0.5
 	chat_panel.anchor_top = 1.0
 	chat_panel.anchor_bottom = 1.0
-	var base_bottom: float = -212.0 if is_mob else -198.0
+	chat_panel.clip_contents = true
 	if not expanded:
-		chat_panel.offset_left = 12.0
-		chat_panel.offset_right = 152.0
-		chat_panel.offset_top = base_bottom - 38.0
+		var bar_w: float = clampf(vp_w * 0.28, 300.0, 420.0)
+		var bar_h: float = 36.0
+		chat_panel.custom_minimum_size = Vector2(bar_w, bar_h)
+		chat_panel.offset_left = center_shift_x - bar_w * 0.5
+		chat_panel.offset_right = center_shift_x + bar_w * 0.5
+		chat_panel.offset_top = base_bottom - bar_h
 		chat_panel.offset_bottom = base_bottom
-		chat_panel.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 0.0), 0, 0, 0, 0))
+		chat_panel.size = Vector2(bar_w, bar_h)
+		chat_panel.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.05, 0.08, 0.14, 0.78), Color(0.88, 0.74, 0.34, 0.65), 1, 7, 8, 4))
 		var ov := chat_panel.get_node_or_null("XianxiaOrnamentOverlay") as Control
 		if ov:
 			ov.visible = false
 	else:
-		var vp := get_viewport()
-		var max_h: float = 220.0
-		if vp:
-			max_h = clampf(vp.get_visible_rect().size.y * 0.34, 170.0, 236.0)
-		var panel_w: float = 360.0 if is_mob else 390.0
-		chat_panel.offset_left = 12.0
-		chat_panel.offset_right = 12.0 + panel_w
-		chat_panel.offset_top = base_bottom - max_h
+		var panel_w: float = clampf(vp_w * 0.34, 380.0, 500.0)
+		var panel_h: float = clampf(vp_h * 0.27, 168.0, 206.0)
+		chat_panel.custom_minimum_size = Vector2(panel_w, panel_h)
+		chat_panel.offset_left = center_shift_x - panel_w * 0.5
+		chat_panel.offset_right = center_shift_x + panel_w * 0.5
+		chat_panel.offset_top = base_bottom - panel_h
 		chat_panel.offset_bottom = base_bottom
-		chat_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 2, 9, 10))
+		chat_panel.size = Vector2(panel_w, panel_h)
+		chat_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, Color(0.05, 0.08, 0.14, 0.88), 2, 9, 8))
 		UITheme.decorate_xianxia_panel(chat_panel, UITheme.GOLD_BRIGHT, 10.0, false)
 		var ov := chat_panel.get_node_or_null("XianxiaOrnamentOverlay") as Control
 		if ov:
@@ -104,21 +119,39 @@ func _build_chat_ui() -> void:
 	chat_panel.add_child(vbox)
 
 	var header_hbox := HBoxContainer.new()
+	header_hbox.add_theme_constant_override("separation", 6)
 	vbox.add_child(header_hbox)
 
 	header_title = Label.new()
 	header_title.text = "✦ TRUYỀN ÂM NGỌC GIẢN"
 	header_title.visible = false
 	header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header_title.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+	header_title.clip_text = true
+	header_title.add_theme_font_size_override("font_size", 13)
 	header_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 	header_hbox.add_child(header_title)
 
+	# Dòng xem nhanh tin nhắn mới nhất khi thu gọn sát thanh EXP (nhấp vào để mở rộng ngay!)
+	latest_preview_lbl = Label.new()
+	latest_preview_lbl.text = "💬 " + _last_preview_plain
+	latest_preview_lbl.visible = true
+	latest_preview_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	latest_preview_lbl.clip_text = true
+	latest_preview_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	latest_preview_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
+	latest_preview_lbl.add_theme_font_size_override("font_size", 12)
+	latest_preview_lbl.add_theme_color_override("font_color", Color(0.86, 0.94, 1.0))
+	latest_preview_lbl.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and is_chat_hidden:
+			_toggle_chat_visibility()
+	)
+	header_hbox.add_child(latest_preview_lbl)
+
 	btn_toggle_chat = Button.new()
-	btn_toggle_chat.text = "✦ Truyền Âm"
-	btn_toggle_chat.custom_minimum_size = Vector2(132, 36)
+	btn_toggle_chat.text = "▲ Hiện"
+	btn_toggle_chat.custom_minimum_size = Vector2(86, 28)
 	btn_toggle_chat.focus_mode = Control.FOCUS_NONE
-	btn_toggle_chat.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+	btn_toggle_chat.add_theme_font_size_override("font_size", 12)
 	btn_toggle_chat.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 	_apply_gold_button_style(btn_toggle_chat, false)
 	btn_toggle_chat.pressed.connect(_toggle_chat_visibility)
@@ -193,8 +226,11 @@ func _toggle_chat_visibility() -> void:
 		if log_frame: log_frame.visible = false
 		input_hbox.visible = false
 		header_title.visible = false
-		btn_toggle_chat.custom_minimum_size = Vector2(132, 36)
-		btn_toggle_chat.text = "✦ Truyền Âm" if unread_count <= 0 else ("✦ Chat (%d)" % unread_count)
+		if is_instance_valid(latest_preview_lbl):
+			latest_preview_lbl.visible = true
+			latest_preview_lbl.text = "💬 " + _last_preview_plain
+		btn_toggle_chat.custom_minimum_size = Vector2(86, 28)
+		btn_toggle_chat.text = "▲ Hiện" if unread_count <= 0 else ("▲ (%d)" % unread_count)
 		btn_toggle_chat.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 		_position_chat_panel(false)
 	else:
@@ -203,8 +239,10 @@ func _toggle_chat_visibility() -> void:
 		if log_frame: log_frame.visible = true
 		input_hbox.visible = true
 		header_title.visible = true
-		btn_toggle_chat.custom_minimum_size = Vector2(68, 30)
-		btn_toggle_chat.text = "— Ẩn"
+		if is_instance_valid(latest_preview_lbl):
+			latest_preview_lbl.visible = false
+		btn_toggle_chat.custom_minimum_size = Vector2(74, 28)
+		btn_toggle_chat.text = "▼ Ẩn"
 		btn_toggle_chat.add_theme_color_override("font_color", Color.WHITE)
 		_position_chat_panel(true)
 
@@ -551,9 +589,15 @@ func _append_formatted_line(bbcode_line: String) -> void:
 	if chat_log.get_paragraph_count() > MAX_MESSAGES:
 		chat_log.remove_paragraph(0)
 
+	var rx := RegEx.new()
+	rx.compile("\\[/?[^\\]]+\\]")
+	_last_preview_plain = rx.sub(bbcode_line, "", true).strip_edges()
+	if is_instance_valid(latest_preview_lbl):
+		latest_preview_lbl.text = "💬 " + _last_preview_plain
+
 	if is_chat_hidden and is_instance_valid(btn_toggle_chat):
 		unread_count += 1
-		btn_toggle_chat.text = "✦ Chat (%d)" % unread_count
+		btn_toggle_chat.text = "▲ (%d)" % unread_count
 		btn_toggle_chat.modulate = Color(1.0, 0.88, 0.38)
 
 func spawn_overhead_bubble(target_node: Node, text: String) -> void:

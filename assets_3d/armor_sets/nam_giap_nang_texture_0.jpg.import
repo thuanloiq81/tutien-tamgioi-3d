@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2vmm14ny7k1p"
-path.s3tc="res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.s3tc.ctex"
-path.etc2="res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.etc2.ctex"
+path.bptc="res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.bptc.ctex"
+path.astc="res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -16,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/armor_sets/nam_giap_nang_texture_0.jpg"
-dest_files=["res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.s3tc.ctex", "res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.etc2.ctex"]
+dest_files=["res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.bptc.ctex", "res://.godot/imported/nam_giap_nang_texture_0.jpg-70c8af87863e25623423c8c7ce36a38f.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

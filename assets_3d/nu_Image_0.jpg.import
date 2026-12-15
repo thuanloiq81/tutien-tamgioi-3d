@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bcs8oo4ojc5u"
-path.s3tc="res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.s3tc.ctex"
-path.etc2="res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.etc2.ctex"
+path.bptc="res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.bptc.ctex"
+path.astc="res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -16,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/nu_Image_0.jpg"
-dest_files=["res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.s3tc.ctex", "res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.etc2.ctex"]
+dest_files=["res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.bptc.ctex", "res://.godot/imported/nu_Image_0.jpg-6ee799178c7273378487290b20d42796.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

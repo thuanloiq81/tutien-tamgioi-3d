@@ -4,7 +4,7 @@ extends CanvasLayer
 # Nơi giao dịch tập trung của toàn bộ tu sĩ - Thu phí 5%
 # Đấu giá thời gian: 30, 60, 90, 120 phút - Ai trả giá cao nhất khi hết giờ sẽ nhận vật phẩm!
 
-@onready var main_window: Panel = $MainWindow
+@onready var main_window: PanelContainer = $MainWindow
 @onready var dark_overlay: ColorRect = $DarkOverlay
 @onready var btn_close: Button = $MainWindow/VBox/HeaderBar/BtnClose
 @onready var player_lt_counter: Label = $MainWindow/VBox/HeaderBar/PlayerLTCounter
@@ -82,12 +82,15 @@ static func matches_market_type_filter(item_type: String, item_category: String,
 
 func _ready() -> void:
 	layer = 58
-	visible = false
-	Global.register_focusable_ui(self, main_window)
-	if is_instance_valid(dark_overlay):
-		dark_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = true
 	if is_instance_valid(main_window):
-		UITheme.apply_ancient_window(main_window, Vector2(880, 540))
+		main_window.visible = false
+	if is_instance_valid(dark_overlay):
+		dark_overlay.visible = false
+		dark_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	Global.register_focusable_ui(self, main_window)
+	if is_instance_valid(main_window):
+		UITheme.apply_ancient_window(main_window, Vector2(820, 520))
 		main_window.clip_contents = true
 	if is_instance_valid(lbl_status):
 		lbl_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -143,7 +146,7 @@ func _ready() -> void:
 		AuctionManager.revenue_claimed.connect(func(_a): _on_auction_data_changed())
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not is_instance_valid(main_window) or not main_window.visible:
 		return
 	ticker_timer += delta
 	# Cập nhật đồng hồ đếm ngược mỗi giây
@@ -154,15 +157,18 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if Global.is_hotkey_blocked():
 		return
-	if visible and event is InputEventKey and event.pressed and not event.echo:
+	if is_instance_valid(main_window) and main_window.visible and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			close_ui()
 			get_viewport().set_input_as_handled()
 
 func open_ui() -> void:
 	visible = true
+	if is_instance_valid(dark_overlay):
+		dark_overlay.visible = true
 	if is_instance_valid(main_window):
-		UITheme.fit_centered_window(main_window, Vector2(880, 540), 0.92, 0.88)
+		main_window.visible = true
+		UITheme.fit_centered_window(main_window, Vector2(820, 520), 0.92, 0.88)
 	Global.bring_ui_to_front(self)
 	if not is_inside_tree() or not is_node_ready():
 		return
@@ -171,7 +177,10 @@ func open_ui() -> void:
 	GameSFX.play("equip", -6.0)
 
 func close_ui() -> void:
-	visible = false
+	if is_instance_valid(main_window):
+		main_window.visible = false
+	if is_instance_valid(dark_overlay):
+		dark_overlay.visible = false
 	selected_inv_slot_index = -1
 	selected_item_data = {}
 
@@ -244,7 +253,7 @@ func _style_tab_btn(btn: Button, active: bool) -> void:
 	btn.add_theme_stylebox_override("normal", sb)
 
 func _on_auction_data_changed() -> void:
-	if not visible: return
+	if not is_instance_valid(main_window) or not main_window.visible: return
 	_update_player_lt_counter()
 	match current_tab:
 		"market": _refresh_market_list()
@@ -270,6 +279,10 @@ func _refresh_market_list() -> void:
 
 	if not get_node_or_null("/root/AuctionManager"):
 		return
+	if AuctionManager.has_method("settle_expired_auctions"):
+		AuctionManager.settle_expired_auctions()
+	if AuctionManager.has_method("ensure_npc_market_stock"):
+		AuctionManager.ensure_npc_market_stock()
 
 	var all_listings: Array[Dictionary] = AuctionManager.get_listings()
 	var kw = search_input.text.strip_edges().to_lower()

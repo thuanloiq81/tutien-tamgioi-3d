@@ -25,6 +25,14 @@ var flash_rect: ColorRect = null
 var strike_timer: Timer = null
 var saved_bg_color: Color = Color(0.42, 0.63, 0.86)
 
+var heal_prompt_panel: PanelContainer = null
+var heal_prompt_title: Label = null
+var heal_prompt_body: Label = null
+var btn_heal_yes: Button = null
+var btn_heal_no: Button = null
+var _awaiting_heal_choice: bool = false
+var _skip_prompt_for_strike: int = -1
+
 func _ready() -> void:
 	_build_3d_altar_visuals()
 	_setup_hud_and_timer()
@@ -89,6 +97,66 @@ func _setup_hud_and_timer() -> void:
 	strike_timer.one_shot = true
 	strike_timer.timeout.connect(_on_strike_timer_timeout)
 	add_child(strike_timer)
+
+	_build_lethal_heal_prompt_ui()
+
+func _build_lethal_heal_prompt_ui() -> void:
+	heal_prompt_panel = PanelContainer.new()
+	heal_prompt_panel.name = "TribulationHealPrompt"
+	heal_prompt_panel.anchor_left = 0.5
+	heal_prompt_panel.anchor_right = 0.5
+	heal_prompt_panel.anchor_top = 0.5
+	heal_prompt_panel.anchor_bottom = 0.5
+	heal_prompt_panel.offset_left = -245.0
+	heal_prompt_panel.offset_right = 245.0
+	heal_prompt_panel.offset_top = -125.0
+	heal_prompt_panel.offset_bottom = 125.0
+	heal_prompt_panel.visible = false
+	heal_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(1.0, 0.35, 0.28), Color(0.08, 0.05, 0.11, 0.96), 3, 12, 14))
+	UITheme.decorate_xianxia_panel(heal_prompt_panel, Color(1.0, 0.45, 0.30), 14.0, true)
+	hud_layer.add_child(heal_prompt_panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	heal_prompt_panel.add_child(vb)
+
+	heal_prompt_title = Label.new()
+	heal_prompt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heal_prompt_title.add_theme_font_size_override("font_size", 16)
+	heal_prompt_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32))
+	vb.add_child(heal_prompt_title)
+
+	heal_prompt_body = Label.new()
+	heal_prompt_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heal_prompt_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heal_prompt_body.add_theme_font_size_override("font_size", 13)
+	heal_prompt_body.add_theme_color_override("font_color", Color(0.95, 0.94, 0.98))
+	vb.add_child(heal_prompt_body)
+
+	var btn_hb := HBoxContainer.new()
+	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_hb.add_theme_constant_override("separation", 14)
+	vb.add_child(btn_hb)
+
+	btn_heal_yes = Button.new()
+	btn_heal_yes.name = "BtnTribHealYes"
+	btn_heal_yes.text = "💊 Dùng Đan Hồi Máu"
+	btn_heal_yes.custom_minimum_size = Vector2(215, 42)
+	btn_heal_yes.focus_mode = Control.FOCUS_NONE
+	btn_heal_yes.add_theme_font_size_override("font_size", 13)
+	UITheme.apply_gold_button(btn_heal_yes, true, Color(0.35, 0.96, 0.58))
+	btn_heal_yes.pressed.connect(use_hp_pill_during_tribulation)
+	btn_hb.add_child(btn_heal_yes)
+
+	btn_heal_no = Button.new()
+	btn_heal_no.name = "BtnTribHealNo"
+	btn_heal_no.text = "💀 Không (Chịu Kiếp)"
+	btn_heal_no.custom_minimum_size = Vector2(185, 42)
+	btn_heal_no.focus_mode = Control.FOCUS_NONE
+	btn_heal_no.add_theme_font_size_override("font_size", 13)
+	UITheme.apply_gold_button(btn_heal_no, false, Color(1.0, 0.36, 0.32))
+	btn_heal_no.pressed.connect(decline_heal_during_tribulation)
+	btn_hb.add_child(btn_heal_no)
 
 var _prox_timer: float = 0.0
 var _prompt_refresh_timer: float = 0.0
@@ -218,6 +286,10 @@ func try_start_tribulation() -> void:
 		target_player.call("toggle_flight")
 
 	is_tribulation_active = true
+	_awaiting_heal_choice = false
+	_skip_prompt_for_strike = -1
+	if is_instance_valid(heal_prompt_panel):
+		heal_prompt_panel.visible = false
 	target_player.set("is_undergoing_tribulation", true)
 	current_cfg = cfg
 	current_strike = 0
@@ -249,7 +321,148 @@ func _set_tribulation_sky(dark_storm: bool) -> void:
 		var tw := create_tween()
 		tw.tween_property(we.environment, "background_color", saved_bg_color, 1.2)
 
+func _calc_net_lightning_damage_for_strike(p: Node3D, strike_num: int) -> int:
+	var raw_dmg: float = float(current_cfg.get("base_damage", 100.0)) * pow(float(current_cfg.get("damage_scale", 1.2)), maxi(0, strike_num - 1))
+	var reduced_dmg: int = int(round(raw_dmg * (1.0 - _get_total_damage_reduction())))
+	var p_def: int = p.call("get_total_def") if p.has_method("get_total_def") else 10
+	var min_pierce: int = maxi(18, int(round(float(reduced_dmg) * 0.35)))
+	return maxi(min_pierce, reduced_dmg - int(p_def * 0.45))
+
+func _predict_next_strike_lethal(p: Node3D, next_strike: int) -> Dictionary:
+	var net_dmg: int = _calc_net_lightning_damage_for_strike(p, next_strike)
+	var cur_hp: int = int(p.get("current_hp"))
+	var cur_shield: int = int(p.get("shield_hp"))
+	var eff_hp: int = cur_hp + cur_shield
+	return {
+		"will_die": eff_hp <= net_dmg,
+		"net_dmg": net_dmg,
+		"cur_hp": cur_hp,
+		"cur_shield": cur_shield,
+		"next_strike": next_strike
+	}
+
+func _find_best_hp_pill_in_bag() -> Dictionary:
+	var inv: Array = Global._get_live_inventory_slots() if Global.has_method("_get_live_inventory_slots") else Global.inventory_slots
+	var best_idx: int = -1
+	var best_heal: int = 0
+	var best_name: String = ""
+	var total_pills: int = 0
+	var pill_mult: float = 1.30 if Global.selected_class == "Luyện Đan" else 1.0
+	for i in range(inv.size()):
+		var it = inv[i]
+		if it is Dictionary and str(it.get("type", "")) == "Đan Dược":
+			var raw_h: int = int(it.get("hp_restore", 0))
+			if raw_h > 0:
+				var cnt: int = maxi(1, int(it.get("count", 1)))
+				total_pills += cnt
+				var eff_h: int = int(round(float(raw_h) * pill_mult))
+				if eff_h > best_heal:
+					best_heal = eff_h
+					best_idx = i
+					best_name = str(it.get("name", "Đan Hồi Huyết"))
+	return {
+		"slot_idx": best_idx,
+		"heal": best_heal,
+		"name": best_name,
+		"total_count": total_pills
+	}
+
+func _show_lethal_heal_prompt(pred: Dictionary) -> void:
+	_awaiting_heal_choice = true
+	if strike_timer:
+		strike_timer.stop()
+	var next_s: int = int(pred["next_strike"])
+	var total_s: int = int(current_cfg.get("strikes", 3))
+	var cur_hp: int = int(pred["cur_hp"])
+	var max_hp: int = int(target_player.get("MAX_HP")) if is_instance_valid(target_player) else 100
+	var cur_sh: int = int(pred["cur_shield"])
+	var net_dmg: int = int(pred["net_dmg"])
+	var pill_info := _find_best_hp_pill_in_bag()
+
+	if is_instance_valid(heal_prompt_title):
+		heal_prompt_title.text = "⚠ CẢNH BÁO TỬ KIẾP — ĐẠO LÔI THỨ %d/%d ⚠" % [next_s, total_s]
+	if is_instance_valid(heal_prompt_body):
+		var sh_txt: String = (" (Giáp: %d)" % cur_sh) if cur_sh > 0 else ""
+		var pill_txt: String = (
+			"💊 Đan trong túi: %s (+%d HP · Còn %d viên)" % [str(pill_info["name"]), int(pill_info["heal"]), int(pill_info["total_count"])]
+		) if int(pill_info["slot_idx"]) >= 0 else "❌ Túi đồ hiện không còn Đan Hồi Máu nào!"
+		heal_prompt_body.text = "Sinh lực: %d / %d HP%s · Đạo lôi thứ %d gây -%d HP.\nBạn sẽ CHẾT sau đạo lôi thứ %d! Có muốn dùng Đan Hồi Máu không?\n\n%s" % [
+			cur_hp, max_hp, sh_txt, next_s, net_dmg, next_s, pill_txt
+		]
+	if is_instance_valid(btn_heal_yes):
+		var has_pill: bool = int(pill_info["slot_idx"]) >= 0
+		btn_heal_yes.disabled = not has_pill
+		btn_heal_yes.text = ("💊 Dùng Đan (+%d HP)" % int(pill_info["heal"])) if has_pill else "💊 Hết Đan Hồi Máu"
+	if is_instance_valid(heal_prompt_panel):
+		heal_prompt_panel.visible = true
+		heal_prompt_panel.move_to_front()
+	GameSFX.play("slam", -4.0)
+
+func use_hp_pill_during_tribulation() -> bool:
+	if not is_tribulation_active or not _awaiting_heal_choice or not is_instance_valid(target_player):
+		return false
+	var pill_info := _find_best_hp_pill_in_bag()
+	var slot_idx: int = int(pill_info["slot_idx"])
+	if slot_idx < 0:
+		return false
+	var inv: Array = Global._get_live_inventory_slots() if Global.has_method("_get_live_inventory_slots") else Global.inventory_slots
+	var it = inv[slot_idx]
+	if not (it is Dictionary):
+		return false
+	var remain: int = maxi(1, int(it.get("count", 1))) - 1
+	if remain <= 0:
+		inv[slot_idx] = null
+	else:
+		it["count"] = remain
+
+	var max_hp: int = int(target_player.get("MAX_HP"))
+	var heal_amt: int = int(pill_info["heal"])
+	var new_hp: int = mini(max_hp, int(target_player.get("current_hp")) + heal_amt)
+	target_player.set("current_hp", new_hp)
+	GameSFX.play("heal", -2.0)
+	if target_player.has_method("show_floating_text"):
+		target_player.call("show_floating_text", target_player.global_position + Vector3(0, 2.5, 0), "💊 +%d HP (%s)" % [heal_amt, str(pill_info["name"])], Color(0.35, 1.0, 0.55))
+	var sc := get_tree().current_scene
+	if sc:
+		var ui := sc.get_node_or_null("CharacterUI")
+		if ui and ui.has_method("refresh_inventory_ui"):
+			ui.call("refresh_inventory_ui")
+
+	# Kiểm tra lại xem đã đủ HP chịu đạo lôi tiếp theo chưa: đủ thì đóng bảng & giáng lôi; chưa đủ thì cập nhật cho ăn tiếp hoặc chọn Không
+	var next_s: int = current_strike + 1
+	var pred := _predict_next_strike_lethal(target_player, next_s)
+	if not bool(pred["will_die"]):
+		_awaiting_heal_choice = false
+		if is_instance_valid(heal_prompt_panel):
+			heal_prompt_panel.visible = false
+		sub_banner_label.text = "💊 Đã dùng %s (+%d HP)! Chuẩn bị đón đạo lôi thứ %d..." % [str(pill_info["name"]), heal_amt, next_s]
+		strike_timer.start(0.35)
+	else:
+		_show_lethal_heal_prompt(pred)
+	return true
+
+func decline_heal_during_tribulation() -> void:
+	if not is_tribulation_active or not _awaiting_heal_choice:
+		return
+	_awaiting_heal_choice = false
+	_skip_prompt_for_strike = current_strike + 1
+	if is_instance_valid(heal_prompt_panel):
+		heal_prompt_panel.visible = false
+	_execute_next_strike()
+
 func _on_strike_timer_timeout() -> void:
+	if not is_tribulation_active or _awaiting_heal_choice or not is_instance_valid(target_player):
+		return
+	var next_strike: int = current_strike + 1
+	# Nếu đạo lôi tiếp theo sẽ làm nhân vật CHẾT -> tạm dừng hiện bảng hỏi dùng Đan Hồi Máu; nếu đủ trang bị/HP chịu được thì KHÔNG hiện!
+	if _skip_prompt_for_strike != next_strike:
+		var pred := _predict_next_strike_lethal(target_player, next_strike)
+		if bool(pred["will_die"]):
+			_show_lethal_heal_prompt(pred)
+			return
+	_execute_next_strike()
+
+func _execute_next_strike() -> void:
 	if not is_tribulation_active or not is_instance_valid(target_player):
 		return
 
@@ -283,6 +496,10 @@ func _exit_tree() -> void:
 
 func _finish_tribulation(success: bool) -> void:
 	is_tribulation_active = false
+	_awaiting_heal_choice = false
+	_skip_prompt_for_strike = -1
+	if is_instance_valid(heal_prompt_panel):
+		heal_prompt_panel.visible = false
 	GameSFX.set_tribulation_bgm(false)
 	if is_instance_valid(target_player):
 		target_player.set("is_undergoing_tribulation", false)

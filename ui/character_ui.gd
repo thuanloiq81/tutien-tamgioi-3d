@@ -48,9 +48,7 @@ var outfit_jade_label: Label = null
 var outfit_feedback_label: Label = null
 
 const OUTFIT_CATALOG: Array[Dictionary] = [
-	{"id": "default", "name": "Y Phục Môn Phái (Mặc Định)", "cost": 0},
-	{"id": "long_phung_hoang_y", "name": "Long Phụng Hoàng Y", "cost": 500},
-	{"id": "thien_ma_chien_bao", "name": "Thiên Ma Chiến Bào", "cost": 1000}
+	{"id": "default", "name": "Đa Sắc Mặc Định (Theo Hệ Phái / Nguyên Bản)", "cost": 0, "desc": "Dùng bảng màu cơ bản ở trên cho mọi bộ trang phục đang mặc."}
 ]
 
 var discard_popup: PanelContainer = null
@@ -65,6 +63,7 @@ var item_detail_body: Label = null
 var item_detail_btn_use: Button = null
 var item_detail_btn_discard: Button = null
 var item_detail_index: int = -1
+var item_detail_equipped_slot: String = ""
 var _inventory_scroll: ScrollContainer = null
 var _right_col_vbox: VBoxContainer = null
 var char_preview_3d: CharacterPreviewViewport3D = null
@@ -460,7 +459,7 @@ func setup_inventory_header_and_filters() -> void:
 
 	btn_outfit_tab = Button.new()
 	btn_outfit_tab.name = "BtnOutfitTab"
-	btn_outfit_tab.text = "Ngoại Trang"
+	btn_outfit_tab.text = "Đa Sắc"
 	btn_outfit_tab.custom_minimum_size = Vector2(88, tab_h)
 	btn_outfit_tab.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	_apply_gold_slot_style(btn_outfit_tab, false)
@@ -840,9 +839,10 @@ func setup_equipment_section() -> void:
 			btn.clip_text = true
 			btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			_apply_gold_slot_style(btn, true)
-			if not btn.is_connected("pressed", handle_unequip_slot):
+			if not btn.has_meta("_unequip_bound"):
+				btn.set_meta("_unequip_bound", true)
 				var captured = gear_type
-				btn.pressed.connect(func(): handle_unequip_slot(captured))
+				btn.pressed.connect(func(): _open_equipped_detail_popup(captured))
 
 func handle_unequip_slot(type: String) -> void:
 	if not player: find_player()
@@ -859,7 +859,7 @@ func handle_unequip_slot(type: String) -> void:
 		Global.show_announcement("Túi đồ đã đầy (49/49 ô), không thể tháo trang bị!", Color(1.0, 0.42, 0.32))
 		return
 		
-	var unequipped = player.unequip_gear(type)
+	var unequipped = player.unequip_gear(type, true)
 	if not unequipped.is_empty():
 		GameSFX.play("equip", -5.0)
 		_sync_inventory_ref()
@@ -941,28 +941,36 @@ func setup_item_detail_popup() -> void:
 
 	item_detail_btn_use = Button.new()
 	item_detail_btn_use.text = "Sử Dụng"
-	item_detail_btn_use.custom_minimum_size = Vector2(105, 34)
+	item_detail_btn_use.custom_minimum_size = Vector2(118, 34)
 	item_detail_btn_use.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(item_detail_btn_use, true, Color(0.35, 1.0, 0.65))
 	item_detail_btn_use.pressed.connect(func():
 		var idx: int = item_detail_index
+		var eq_slot: String = item_detail_equipped_slot
 		item_detail_popup.visible = false
 		item_detail_index = -1
-		if idx >= 0:
+		item_detail_equipped_slot = ""
+		if not eq_slot.is_empty():
+			handle_unequip_slot(eq_slot)
+		elif idx >= 0:
 			use_item(idx)
 	)
 	act_hb.add_child(item_detail_btn_use)
 
 	item_detail_btn_discard = Button.new()
 	item_detail_btn_discard.text = "Vứt Bỏ"
-	item_detail_btn_discard.custom_minimum_size = Vector2(88, 34)
+	item_detail_btn_discard.custom_minimum_size = Vector2(96, 34)
 	item_detail_btn_discard.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(item_detail_btn_discard, false, Color(1.0, 0.45, 0.45))
 	item_detail_btn_discard.pressed.connect(func():
 		var idx: int = item_detail_index
+		var eq_slot: String = item_detail_equipped_slot
 		item_detail_popup.visible = false
 		item_detail_index = -1
-		if idx >= 0:
+		item_detail_equipped_slot = ""
+		if eq_slot == "Công Pháp":
+			_open_cong_phap_popup()
+		elif idx >= 0:
 			discard_item(idx)
 	)
 	act_hb.add_child(item_detail_btn_discard)
@@ -975,8 +983,81 @@ func setup_item_detail_popup() -> void:
 	btn_close_d.pressed.connect(func():
 		item_detail_popup.visible = false
 		item_detail_index = -1
+		item_detail_equipped_slot = ""
 	)
 	act_hb.add_child(btn_close_d)
+
+func _get_equipped_item_by_slot(slot_type: String) -> Dictionary:
+	if not is_instance_valid(player):
+		find_player()
+	match slot_type:
+		"Pháp Bảo":
+			return player.equipped_phap_bao if (is_instance_valid(player) and "equipped_phap_bao" in player and player.equipped_phap_bao is Dictionary) else Global.equipped_phap_bao
+		"Y Phục":
+			return player.equipped_y_phuc if (is_instance_valid(player) and "equipped_y_phuc" in player and player.equipped_y_phuc is Dictionary) else Global.equipped_y_phuc
+		"Nón Mão":
+			return player.equipped_non_mao if (is_instance_valid(player) and "equipped_non_mao" in player and player.equipped_non_mao is Dictionary) else Global.equipped_non_mao
+		"Phụ Kiện":
+			return player.equipped_phu_kien if (is_instance_valid(player) and "equipped_phu_kien" in player and player.equipped_phu_kien is Dictionary) else Global.equipped_phu_kien
+		"Giày":
+			return player.equipped_giay if (is_instance_valid(player) and "equipped_giay" in player and player.equipped_giay is Dictionary) else Global.equipped_giay
+		"Trận Bàn":
+			return player.equipped_tran_ban if (is_instance_valid(player) and "equipped_tran_ban" in player and player.equipped_tran_ban is Dictionary) else Global.equipped_tran_ban
+		"Công Pháp":
+			return player.active_cong_phap if (is_instance_valid(player) and "active_cong_phap" in player and player.active_cong_phap is Dictionary) else Global.active_cong_phap
+	return {}
+
+func _open_equipped_detail_popup(slot_type: String) -> void:
+	if not is_instance_valid(item_detail_popup):
+		setup_item_detail_popup()
+	var item: Dictionary = _get_equipped_item_by_slot(slot_type)
+	if item.is_empty():
+		GameSFX.play("equip", -9.0)
+		Global.show_announcement("Ô [%s] hiện đang trống — chọn trang bị trong Túi Đồ để mặc!" % slot_type, Color(0.85, 0.90, 1.0))
+		return
+	item_detail_index = -1
+	item_detail_equipped_slot = slot_type
+	var q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
+	var disp_name: String = VatPham.get_display_name(item)
+	item_detail_icon.texture = VatPham.get_item_texture(item)
+	item_detail_title.text = "%s\n[Đang Mặc · %s · %s]" % [disp_name, slot_type, q]
+	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q))
+
+	var lines: Array[String] = []
+	if bool(item.get("is_bound", false)):
+		lines.append("Trạng thái: Đã Khóa (Không thể giao dịch)")
+	var stat_info: String = _format_gear_suppressed_hint(item)
+	if not stat_info.is_empty():
+		lines.append(stat_info)
+	if slot_type == "Công Pháp":
+		var cp_tier: int = VatPham.get_cong_phap_tier(item)
+		var cp_exp: int = VatPham.get_cong_phap_exp(item)
+		var cp_req: int = VatPham.get_cong_phap_req_exp(cp_tier)
+		lines.append("• Tu Luyện: Tầng %d/%d (+%d%% hiệu quả) · Ngộ Tính %d/%d" % [cp_tier, VatPham.MAX_CONG_PHAP_TIER, (cp_tier - 1) * 12, cp_exp, cp_req])
+	var vis_eq := VatPham.resolve_equipment_visual(item, Global.gender)
+	if not vis_eq.is_empty():
+		var pal_nm: String = str(vis_eq.get("palette_name", ""))
+		var br_lbl: String = str(vis_eq.get("branch_label", ""))
+		if not pal_nm.is_empty():
+			lines.append("• Biến thể sắc thái: %s (%s)" % [pal_nm, br_lbl])
+	if lines.is_empty():
+		lines.append("Trang bị đang được nhân vật đeo trên người.")
+	item_detail_body.text = "\n".join(lines)
+
+	item_detail_btn_use.visible = true
+	item_detail_btn_use.text = "🔓 Tháo Ra"
+	UITheme.apply_gold_button(item_detail_btn_use, true, Color(1.0, 0.62, 0.28))
+
+	if slot_type == "Công Pháp":
+		item_detail_btn_discard.visible = true
+		item_detail_btn_discard.text = "📖 Tu Luyện"
+		UITheme.apply_gold_button(item_detail_btn_discard, true, Color(0.42, 0.94, 1.0))
+	else:
+		item_detail_btn_discard.visible = false
+
+	item_detail_popup.visible = true
+	item_detail_popup.move_to_front()
+	GameSFX.play("equip", -8.0)
 
 func _open_item_detail_popup(index: int) -> void:
 	if index < 0 or index >= inventory_slots.size():
@@ -985,6 +1066,10 @@ func _open_item_detail_popup(index: int) -> void:
 	if item == null or not (item is Dictionary):
 		return
 	item_detail_index = index
+	item_detail_equipped_slot = ""
+	item_detail_btn_discard.visible = true
+	item_detail_btn_discard.text = "Vứt Bỏ"
+	UITheme.apply_gold_button(item_detail_btn_discard, false, Color(1.0, 0.45, 0.45))
 	var q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
 	var disp_name: String = VatPham.get_display_name(item)
 	var item_type: String = str(item.get("type", "Vật phẩm"))
@@ -1114,7 +1199,7 @@ func use_item(index: int) -> void:
 			return
 		GameSFX.play("equip", -4.0)
 		_sync_inventory_ref()
-		var old_item = player.equip_gear(item)
+		var old_item = player.equip_gear(item, true)
 		if not old_item.is_empty(): inventory_slots[index] = old_item
 		else: inventory_slots[index] = null
 		if player.has_method("save_data_to_global"):
@@ -1993,20 +2078,28 @@ func setup_outfit_section() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outfit_section.add_child(scroll)
 
+	var scroll_pad := MarginContainer.new()
+	scroll_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll_pad.add_theme_constant_override("margin_top", 4)
+	scroll_pad.add_theme_constant_override("margin_bottom", 6)
+	scroll_pad.add_theme_constant_override("margin_left", 2)
+	scroll_pad.add_theme_constant_override("margin_right", 6)
+	scroll.add_child(scroll_pad)
+
 	var root_vbox := VBoxContainer.new()
 	root_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.add_theme_constant_override("separation", 8)
-	scroll.add_child(root_vbox)
+	scroll_pad.add_child(root_vbox)
 
-	# --- Phần 1: Nhuộm Màu Trang Phục ---
+	# --- Phần 1: Đa Sắc Cơ Bản (Miễn Phí · Áp dụng mọi bộ giáp đang hóa thân) ---
 	var dye_title := Label.new()
-	dye_title.text = "✦ Nhuộm Màu Trang Phục"
+	dye_title.text = "✦ Đa Sắc Cơ Bản (Áp Dụng Mọi Bộ Trang Phục)"
 	dye_title.add_theme_font_size_override("font_size", 13)
 	dye_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 	root_vbox.add_child(dye_title)
 
 	var dye_grid := GridContainer.new()
-	dye_grid.columns = 4
+	dye_grid.columns = 3
 	dye_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dye_grid.add_theme_constant_override("h_separation", 6)
 	dye_grid.add_theme_constant_override("v_separation", 6)
@@ -2021,17 +2114,17 @@ func setup_outfit_section() -> void:
 
 		var d_btn := Button.new()
 		d_btn.text = preset_name
-		d_btn.tooltip_text = preset_name
-		d_btn.custom_minimum_size = Vector2(92, 34)
+		d_btn.tooltip_text = preset_name + " (Áp dụng lên mọi bộ trang phục & bộ giáp Hóa Thân)"
+		d_btn.custom_minimum_size = Vector2(92, 32)
 		d_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		d_btn.clip_text = true
 		d_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		d_btn.add_theme_font_size_override("font_size", 10)
 		_apply_gold_slot_style(d_btn, false)
 		d_btn.self_modulate = Color(
-			lerpf(0.72, col_main.r, 0.55),
-			lerpf(0.72, col_main.g, 0.55),
-			lerpf(0.72, col_main.b, 0.55),
+			lerpf(0.72, col_main.r, 0.52),
+			lerpf(0.72, col_main.g, 0.52),
+			lerpf(0.72, col_main.b, 0.52),
 			1.0
 		)
 		var captured_idx: int = i
@@ -2039,13 +2132,13 @@ func setup_outfit_section() -> void:
 		dye_grid.add_child(d_btn)
 		outfit_dye_buttons.append(d_btn)
 
-	# --- Phần 2: Danh Sách Ngoại Trang ---
+	# --- Phần 2: Gói Đa Sắc Cao Cấp (Kèm Phi Phong Vai · Áp dụng mọi bộ giáp đang hóa thân) ---
 	var outfit_header := HBoxContainer.new()
 	outfit_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_vbox.add_child(outfit_header)
 
 	var outfit_title := Label.new()
-	outfit_title.text = "✦ Danh Sách Ngoại Trang"
+	outfit_title.text = "✦ Gói Đa Sắc Cao Cấp (Mọi Bộ Giáp)"
 	outfit_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outfit_title.add_theme_font_size_override("font_size", 13)
 	outfit_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
@@ -2142,14 +2235,26 @@ func _refresh_outfit_section() -> void:
 			hbox.add_theme_constant_override("separation", 8)
 			row.add_child(hbox)
 
+			# Hiển thị 3 ô swatch phối màu trực quan [Chính | Lót | Viền] cho mỗi Gói Đa Sắc!
+			if entry.has("main"):
+				var sw_vb := VBoxContainer.new()
+				sw_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				sw_vb.add_theme_constant_override("separation", 3)
+				hbox.add_child(sw_vb)
+				for sw_key in ["main", "sub", "trim"]:
+					var sw_box := ColorRect.new()
+					sw_box.custom_minimum_size = Vector2(18, 12)
+					sw_box.color = entry.get(sw_key, Color.WHITE)
+					sw_vb.add_child(sw_box)
+
 			var info_lbl := Label.new()
 			info_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_lbl.add_theme_font_size_override("font_size", 11)
-			var sub_tag := (" · " + otier + " · Phi Phong Vai") if not otier.is_empty() else ""
+			var sub_tag := (" · " + otier) if not otier.is_empty() else ""
 			var desc_line := ("\n" + odesc) if not odesc.is_empty() else ""
 			if is_active:
-				info_lbl.text = "%s%s\n[Đang mặc]%s" % [oname, sub_tag, desc_line]
+				info_lbl.text = "%s%s\n[Đang áp dụng đa sắc]%s" % [oname, sub_tag, desc_line]
 				info_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.72))
 			elif is_owned:
 				info_lbl.text = "%s%s\n[Đã sở hữu]%s" % [oname, sub_tag, desc_line]
@@ -2160,21 +2265,22 @@ func _refresh_outfit_section() -> void:
 			hbox.add_child(info_lbl)
 
 			var act_btn := Button.new()
-			act_btn.custom_minimum_size = Vector2(126, 30)
+			act_btn.custom_minimum_size = Vector2(118, 34)
+			act_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			act_btn.add_theme_font_size_override("font_size", 10)
 			_apply_gold_slot_style(act_btn, is_owned)
 
 			if is_owned:
 				if is_active:
-					act_btn.text = "Đang Mặc"
+					act_btn.text = "Đang Dùng"
 					act_btn.disabled = true
 				else:
-					act_btn.text = "Trang Bị"
+					act_btn.text = "Áp Dụng"
 					var cap_id: String = oid
 					var cap_name: String = oname
 					act_btn.pressed.connect(func(): _on_equip_outfit_pressed(cap_id, cap_name))
 			else:
-				act_btn.text = "Mở Khóa (%d Ngọc)" % ocost
+				act_btn.text = "Mở Khóa (%d)" % ocost
 				var cap_id: String = oid
 				var cap_name: String = oname
 				var cap_cost: int = ocost

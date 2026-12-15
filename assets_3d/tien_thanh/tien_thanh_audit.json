@@ -86,5 +86,13 @@
     "min_y_godot": 0.02,
     "max_y_godot": 0.28,
     "size_kb": 6.2
+  },
+  "wall_visual": {
+    "file": "tien_thanh_wall.glb",
+    "tris": 2858,
+    "flipped_normals": 0,
+    "min_y_godot": -1.2,
+    "max_y_godot": 12.63,
+    "size_kb": 693.5
   }
 }

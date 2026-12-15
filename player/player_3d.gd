@@ -131,7 +131,7 @@ func _get_editor_meditate_cfg() -> Dictionary:
 func _refresh_meditate_preview() -> void:
 	if not anim_player:
 		anim_player = _find_animation_player(self)
-	var skel := _find_skeleton(self)
+	var skel := _find_character_skeleton()
 	if not anim_player or not skel:
 		return
 	const CustomAnims = preload("res://player/custom_animations_3d.gd")
@@ -903,6 +903,7 @@ func _setup_character_model():
 		inst.name = "Model"
 		inst.set_meta("_active_model_path", model_path)
 		add_child(inst)
+		move_child(inst, 0)
 		anim_player = _find_animation_player(inst)
 
 func _setup_animations():
@@ -925,7 +926,7 @@ func _setup_animations():
 			anim_player.get_animation(raw).loop_mode = Animation.LOOP_NONE
 
 	# Nạp 8 hoạt ảnh 3D Tiên Hiệp mới (đẩy chưởng, chỉ kiếm quyết, bổ hai tay, quét ngang, gồng buff, xung kích, triệu hồi đại chiêu, ngự vân)
-	var skel := _find_skeleton(self)
+	var skel := _find_character_skeleton()
 	if skel:
 		const CustomAnims = preload("res://player/custom_animations_3d.gd")
 		CustomAnims.install_custom_animations(anim_player, skel, MESHY_ANIM_NAMES["idle"])
@@ -940,7 +941,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 	return null
 
 func _setup_weapon():
-	var skel: Skeleton3D = _find_skeleton(self)
+	var skel: Skeleton3D = _find_character_skeleton()
 	if not skel: return
 
 	var bone_idx = skel.find_bone("mixamorig_RightHand")
@@ -983,15 +984,16 @@ func _setup_weapon():
 	equipped_weapon_node = null
 	mining_pickaxe_node = null
 
+	var model_root := get_node_or_null("Model")
+	var active_model_path: String = str(model_root.get_meta("_active_model_path", model_root.scene_file_path)) if is_instance_valid(model_root) else ""
+
 	if ResourceLoader.exists(weapon_scene_path):
 		var w_scene = load(weapon_scene_path)
 		if w_scene:
 			var w_inst = w_scene.instantiate()
 			w_inst.name = "EquippedWeapon"
-			w_inst.position = sword_position
-			w_inst.rotation_degrees = sword_rotation_degrees
-			w_inst.scale = sword_scale
 			attach.add_child(w_inst)
+			EquipmentVisual3D.apply_weapon_grip_transform(w_inst, active_model_path, sword_position, sword_rotation_degrees, sword_scale)
 			equipped_weapon_node = w_inst
 			if Engine.is_editor_hint():
 				var ed_root = get_tree().edited_scene_root if get_tree() else self
@@ -1004,27 +1006,22 @@ func _setup_weapon():
 		if p_scene:
 			var p_inst = p_scene.instantiate()
 			p_inst.name = "MiningPickaxe"
-			p_inst.position = sword_position
-			p_inst.rotation_degrees = sword_rotation_degrees
-			p_inst.scale = sword_scale
 			p_inst.visible = (current_state == State.MINE)
 			attach.add_child(p_inst)
+			EquipmentVisual3D.apply_weapon_grip_transform(p_inst, active_model_path, sword_position, sword_rotation_degrees, sword_scale)
 			mining_pickaxe_node = p_inst
 			if equipped_weapon_node:
 				equipped_weapon_node.visible = not p_inst.visible
 
 func _update_weapon_transforms():
+	var model_root := get_node_or_null("Model")
+	var active_model_path: String = str(model_root.get_meta("_active_model_path", model_root.scene_file_path)) if is_instance_valid(model_root) else ""
 	if is_instance_valid(equipped_weapon_node):
-		equipped_weapon_node.position = sword_position
-		equipped_weapon_node.rotation_degrees = sword_rotation_degrees
-		equipped_weapon_node.scale = sword_scale
-		equipped_weapon_node.set_meta("base_weapon_scale_ref", sword_scale)
+		EquipmentVisual3D.apply_weapon_grip_transform(equipped_weapon_node, active_model_path, sword_position, sword_rotation_degrees, sword_scale)
 		_update_weapon_enhance_glow.call_deferred()
 	_update_outfit_enhance_glow.call_deferred()
 	if is_instance_valid(mining_pickaxe_node):
-		mining_pickaxe_node.position = sword_position
-		mining_pickaxe_node.rotation_degrees = sword_rotation_degrees
-		mining_pickaxe_node.scale = sword_scale
+		EquipmentVisual3D.apply_weapon_grip_transform(mining_pickaxe_node, active_model_path, sword_position, sword_rotation_degrees, sword_scale)
 	_sync_worn_equipment_visuals.call_deferred()
 
 func get_equipped_gear_map() -> Dictionary:
@@ -1070,6 +1067,10 @@ func _sync_worn_equipment_visuals() -> void:
 		model_root = get_node_or_null("Model")
 		if is_instance_valid(model_root) and model_root is Node3D:
 			(model_root as Node3D).position = prev_pos
+		if is_instance_valid(realm_aura_3d) and realm_aura_3d.has_method("refresh_avatar_rig"):
+			realm_aura_3d.refresh_avatar_rig(model_root, equipped_weapon_node)
+		if _xray_player_active:
+			_refresh_player_xray_overlay()
 		_play_anim(prev_anim, 0.0)
 		if not new_set_id.is_empty() and new_set_id != prev_set_id:
 			show_floating_text(global_position, "✨ Hóa Thân Bộ Giáp: %s (3/3)!" % str(full_set.get("set_title", new_set_id)), Color(1.0, 0.86, 0.35))
@@ -1078,10 +1079,18 @@ func _sync_worn_equipment_visuals() -> void:
 
 	if not is_instance_valid(model_root):
 		return
+	if not is_instance_valid(equipped_weapon_node):
+		_setup_weapon()
 	EquipmentVisual3D.sync_all_equipment(model_root, g_tag, gear_map, equipped_weapon_node)
 	_update_weapon_enhance_glow()
 	_update_outfit_enhance_glow()
 	_sync_network_appearance()
+
+func _find_character_skeleton() -> Skeleton3D:
+	var model_root := get_node_or_null("Model")
+	if is_instance_valid(model_root):
+		return _find_skeleton(model_root)
+	return null
 
 func _set_mining_tool_active(is_mining: bool):
 	if is_instance_valid(mining_pickaxe_node) and is_instance_valid(equipped_weapon_node):
@@ -1605,11 +1614,12 @@ func _apply_outfit_dye() -> void:
 	var model_root := get_node_or_null("Model")
 	if not is_instance_valid(model_root):
 		return
+	var fallback_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
 	var active_path: String = str(model_root.get_meta("_active_model_path", model_root.scene_file_path))
-	var is_armor_set_model: bool = active_path.begins_with(EquipmentVisual3D.ARMOR_SET_MODEL_DIR)
-	if not is_armor_set_model:
-		var model_path: String = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
-		OutfitDye3D.apply_outfit_dye(model_root, model_path, outfit_dye_index, equipped_weapon_node)
+	if active_path.is_empty():
+		active_path = fallback_path
+	# Áp dụng Gói Đa Sắc (Chroma) chuẩn RGB Mask 1024x1024 lên MỌI bộ trang phục (cả nam/nu.glb lẫn 4 bộ Hóa Thân Giáp 3/3!)
+	OutfitDye3D.apply_outfit_dye(model_root, active_path, outfit_dye_index, equipped_weapon_node)
 	_update_outfit_enhance_glow()
 	if is_instance_valid(realm_aura_3d) and realm_aura_3d.has_method("sync_outfit_accent"):
 		var preset := OutfitDye3D.get_preset(outfit_dye_index)
@@ -2046,7 +2056,7 @@ func toggle_flight() -> void:
 	_sync_network_showcase()
 
 func _input(event: InputEvent):
-	if Engine.is_editor_hint() or current_state == State.DEAD:
+	if Engine.is_editor_hint() or current_state == State.DEAD or Global.is_screen_locked:
 		return
 	if event is InputEventKey and not event.pressed and event.keycode == KEY_SHIFT:
 		_shift_consumed_in_flight = false
@@ -2232,7 +2242,7 @@ func get_total_fly_speed() -> float:
 func _get_suppressed_gear_stat(gear: Dictionary, key: String, default_val: Variant) -> Variant:
 	return stats_node._get_suppressed_gear_stat(gear, key, default_val) if stats_node else default_val
 
-func equip_gear(item_data: Dictionary) -> Dictionary:
+func equip_gear(item_data: Dictionary, skip_save: bool = false) -> Dictionary:
 	var type = item_data.get("type", "")
 	# Kiểm tra giới hạn hệ phái (chỉ áp dụng cho Pháp Bảo; Nón Mão / Y Phục / Phụ Kiện / Giày dùng chung mọi hệ!)
 	var cls_chk := VatPham.can_class_equip(item_data, selected_class)
@@ -2269,10 +2279,11 @@ func equip_gear(item_data: Dictionary) -> Dictionary:
 	if type in VatPham.WORN_EQUIP_SLOTS:
 		_sync_worn_equipment_visuals()
 	_sync_network_appearance()
-	save_data_to_global(true)
+	if not skip_save:
+		save_data_to_global(true)
 	return old_item
 
-func unequip_gear(type: String) -> Dictionary:
+func unequip_gear(type: String, skip_save: bool = false) -> Dictionary:
 	var unequipped_item = {}
 	match type:
 		"Pháp Bảo":
@@ -2295,7 +2306,8 @@ func unequip_gear(type: String) -> Dictionary:
 	if type in VatPham.WORN_EQUIP_SLOTS:
 		_sync_worn_equipment_visuals()
 	_sync_network_appearance()
-	save_data_to_global(true)
+	if not skip_save:
+		save_data_to_global(true)
 	return unequipped_item
 
 var _cached_character_ui: Node = null
@@ -4396,8 +4408,8 @@ func summon_companion_pet(mount_id: String) -> bool:
 				BeastAnimations3D.install_beast_animations(p_anim, p_skel, mount_id)
 			_companion_pet_anim = p_anim
 
-	var lv: int = int(Global.mount_upgrade_levels.get(mount_id, 1))
-	companion_pet_max_hp = maxi(160, int(round(float(MAX_HP) * (0.62 + float(lv - 1) * 0.04))))
+	var lv: int = clampi(int(Global.mount_upgrade_levels.get(mount_id, 1)), 1, Global.MAX_MOUNT_LEVEL)
+	companion_pet_max_hp = maxi(160, int(round(float(MAX_HP) * (0.62 + float(lv - 1) * 0.022))))
 	companion_pet_hp = companion_pet_max_hp
 
 	var pet_lbl := Label3D.new()
@@ -4610,7 +4622,7 @@ func equip_outfit_3d(outfit_id: String) -> bool:
 			if is_instance_valid(realm_aura_3d):
 				realm_aura_3d.refresh_avatar_rig(model_root, equipped_weapon_node)
 			return true
-		outfit_path = CHARACTER_MODELS.get(character_class, "res://assets_3d/nam.glb")
+		outfit_path = _resolve_active_character_model_path()
 	else:
 		outfit_path = str(OUTFIT_MODELS.get(outfit_id, ""))
 

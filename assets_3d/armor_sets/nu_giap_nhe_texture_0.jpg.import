@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjwnfgltenywk"
-path.s3tc="res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.s3tc.ctex"
-path.etc2="res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.etc2.ctex"
+path.bptc="res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.bptc.ctex"
+path.astc="res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -16,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets_3d/armor_sets/nu_giap_nhe_texture_0.jpg"
-dest_files=["res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.s3tc.ctex", "res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.etc2.ctex"]
+dest_files=["res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.bptc.ctex", "res://.godot/imported/nu_giap_nhe_texture_0.jpg-25f742e8cc2a3a99b6f6bf07d0099cf2.astc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

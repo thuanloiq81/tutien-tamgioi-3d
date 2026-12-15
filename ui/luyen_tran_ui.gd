@@ -73,7 +73,7 @@ func setup_recipe_selector_ui() -> void:
 		title = Label.new()
 		title.name = "Title"
 		box.add_child(title)
-	title.text = "Chọn Trận Đồ (Tiên Phẩm+ cần Tiên Thạch + NL Boss):"
+	title.text = "Chọn Trận Đồ (Cần Linh Thạch + Khoáng + Yêu Đan cùng bậc):"
 	title.add_theme_font_size_override("font_size", 11)
 	title.modulate = Color(1.0, 0.88, 0.42)
 	
@@ -250,19 +250,105 @@ func _has_space_after_consume(ui: Node, slots_to_consume: Array[int]) -> bool:
 			return true
 	return false
 
+const TRAN_STONE_BY_TIER: Array[int] = [10, 3, 1, 1, 1, 2, 3, 5]
+const TRAN_ORE_BY_TIER: Array[int] = [1, 2, 3, 4, 5, 6, 8, 10]
+const TRAN_BOSS_BY_TIER: Array[int] = [1, 1, 1, 2, 2, 3, 4, 5]
+
+static func get_required_stone_qty(tier_idx: int) -> int:
+	return TRAN_STONE_BY_TIER[clampi(tier_idx, 0, TRAN_STONE_BY_TIER.size() - 1)]
+
+static func get_required_ore_qty(tier_idx: int) -> int:
+	return TRAN_ORE_BY_TIER[clampi(tier_idx, 0, TRAN_ORE_BY_TIER.size() - 1)]
+
+static func get_required_boss_qty(tier_idx: int) -> int:
+	return TRAN_BOSS_BY_TIER[clampi(tier_idx, 0, TRAN_BOSS_BY_TIER.size() - 1)]
+
+func _consume_material_qty(ui: Node, item_type: String, target_qual: String, req_qty: int) -> bool:
+	var used_bound: bool = false
+	var left: int = req_qty
+	for pass_bound in [true, false]:
+		for i in range(ui.inventory_slots.size()):
+			if left <= 0:
+				break
+			var item = ui.inventory_slots[i]
+			if not (item is Dictionary):
+				continue
+			if str(item.get("type", "")) != item_type:
+				continue
+			if Global.normalize_quality(str(item.get("quality", "Hạ phẩm"))) != target_qual:
+				continue
+			var is_b: bool = bool(item.get("is_bound", false))
+			if is_b != pass_bound:
+				continue
+			var cnt: int = maxi(1, int(item.get("count", 1)))
+			if is_b:
+				used_bound = true
+			if cnt <= left:
+				left -= cnt
+				ui.inventory_slots[i] = null
+			else:
+				item["count"] = cnt - left
+				left = 0
+	return used_bound
+
+func _will_free_slot_for(ui: Node, item_type: String, target_qual: String, req_qty: int) -> bool:
+	if req_qty <= 0:
+		return false
+	var left: int = req_qty
+	for pass_bound in [true, false]:
+		for i in range(ui.inventory_slots.size()):
+			if left <= 0:
+				break
+			var item = ui.inventory_slots[i]
+			if not (item is Dictionary):
+				continue
+			if str(item.get("type", "")) != item_type:
+				continue
+			if Global.normalize_quality(str(item.get("quality", "Hạ phẩm"))) != target_qual:
+				continue
+			if bool(item.get("is_bound", false)) != pass_bound:
+				continue
+			var cnt: int = maxi(1, int(item.get("count", 1)))
+			if cnt <= left:
+				return true
+			left = 0
+	return false
+
+func _has_space_after_consume_tran(ui: Node, stone_qual: String, stone_qty: int, target_qual: String, ore_qty: int, boss_qty: int) -> bool:
+	if not ui:
+		return false
+	for i in range(ui.inventory_slots.size()):
+		if ui.inventory_slots[i] == null:
+			return true
+	if _will_free_slot_for(ui, "Linh Thạch", stone_qual, stone_qty):
+		return true
+	if _will_free_slot_for(ui, "Khoáng Thạch", target_qual, ore_qty):
+		return true
+	if _will_free_slot_for(ui, "Nguyên Liệu Boss", target_qual, boss_qty):
+		return true
+	return false
+
 func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 	var t_idx: int = clampi(target_tier, 0, Global.QUALITY_TIERS.size() - 1)
 	var target_qual: String = Global.QUALITY_TIERS[t_idx]
-	var needs_boss: bool = (t_idx >= Global.IMMORTAL_TIER_INDEX)
-	# Linh Thạch có tối đa bậc Tiên phẩm -> từ Tiên phẩm trở lên dùng Linh Thạch Tiên phẩm + NL Boss đúng bậc chọn!
+	# Linh Thạch có tối đa bậc Tiên phẩm -> từ Tiên phẩm trở lên dùng Tiên phẩm LT + Khoáng & Yêu Đan đúng bậc chọn!
 	var req_stone_qual: String = VatPham.clamp_spirit_stone_quality(target_qual)
+	var req_stone_qty: int = get_required_stone_qty(t_idx)
+	var req_ore_qty: int = get_required_ore_qty(t_idx)
+	var req_boss_qty: int = get_required_boss_qty(t_idx)
 	var res := {
 		"tier_idx": t_idx,
 		"quality": target_qual,
 		"req_stone_qual": req_stone_qual,
-		"needs_boss": needs_boss,
+		"req_stone_qty": req_stone_qty,
+		"ore_req": req_ore_qty,
+		"boss_req": req_boss_qty,
+		"needs_boss": (req_boss_qty > 0),
+		"is_immortal_tier": (t_idx >= Global.IMMORTAL_TIER_INDEX),
 		"stone_idx": -1,
 		"stone_count": 0,
+		"ore_idx": -1,
+		"ore_count": 0,
 		"boss_idx": -1,
 		"boss_count": 0,
 		"can_craft": false,
@@ -283,15 +369,21 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 			res["stone_count"] += qty
 			if res["stone_idx"] == -1:
 				res["stone_idx"] = i
-		elif needs_boss and item_type == "Nguyên Liệu Boss" and norm_q == target_qual:
+		elif item_type == "Khoáng Thạch" and norm_q == target_qual:
+			res["ore_count"] += qty
+			if res["ore_idx"] == -1:
+				res["ore_idx"] = i
+		elif item_type == "Nguyên Liệu Boss" and norm_q == target_qual:
 			res["boss_count"] += qty
 			if res["boss_idx"] == -1:
 				res["boss_idx"] = i
 
-	if res["stone_idx"] == -1:
-		res["missing_reasons"].append("1 Linh Thạch [%s] (hiện có: 0)" % req_stone_qual)
-	if needs_boss and res["boss_idx"] == -1:
-		res["missing_reasons"].append("1 Nguyên Liệu Boss [%s] (hiện có: 0)" % target_qual)
+	if int(res["stone_count"]) < req_stone_qty:
+		res["missing_reasons"].append("%d Linh Thạch [%s] (có: %d)" % [req_stone_qty, req_stone_qual, int(res["stone_count"])])
+	if int(res["ore_count"]) < req_ore_qty:
+		res["missing_reasons"].append("%d Khoáng [%s] (có: %d)" % [req_ore_qty, target_qual, int(res["ore_count"])])
+	if int(res["boss_count"]) < req_boss_qty:
+		res["missing_reasons"].append("%d Yêu Đan [%s] (có: %d)" % [req_boss_qty, target_qual, int(res["boss_count"])])
 	res["can_craft"] = (res["missing_reasons"] as Array).is_empty()
 	return res
 
@@ -316,12 +408,14 @@ func _build_tran_stat_preview_text(target_qual: String, scan: Dictionary) -> Str
 			lines.append("  - %s: %s" % [str(sub["sub_name"]), VatPham.format_stat_piece(st_key, float(sample.get(st_key, 0.0)))])
 	lines.append("──────────────────────────")
 	var req_sq: String = str(scan["req_stone_qual"])
-	if bool(scan["needs_boss"]):
-		lines.append("Cần: 1 Linh Thạch [%s] (Có: %d) + 1 NL Boss [%s] (Có: %d)" % [
-			req_sq, int(scan["stone_count"]), target_qual, int(scan["boss_count"])
-		])
-	else:
-		lines.append("Cần: 1 Linh Thạch [%s] (Hiện có: %d)" % [req_sq, int(scan["stone_count"])])
+	var req_sqty: int = int(scan.get("req_stone_qty", 1))
+	var req_oqty: int = int(scan.get("ore_req", 1))
+	var req_bqty: int = int(scan.get("boss_req", 1))
+	lines.append("Cần: %d LT [%s] (Có %d) + %d Khoáng [%s] (Có %d) + %d Yêu Đan [%s] (Có %d)" % [
+		req_sqty, req_sq, int(scan["stone_count"]),
+		req_oqty, target_qual, int(scan["ore_count"]),
+		req_bqty, target_qual, int(scan["boss_count"])
+	])
 	var missing: Array = scan["missing_reasons"]
 	if missing.is_empty():
 		lines.append("✓ Đủ tài nguyên bậc [%s] — Sẵn sàng khắc trận!" % target_qual)
@@ -380,9 +474,11 @@ func refresh_recipe_ui() -> void:
 		stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(Global.get_quality_color(target_qual) if bool(scan["can_craft"]) else Color(0.95, 0.35, 0.32), 1))
 
 	if bool(scan["can_craft"]):
-		btn_luyen_tran.text = "🌀 Luyện %s [%s] — TL: %d%%\n(Linh Thạch: %d%s)" % [
-			target_name, target_qual, success_pct, int(scan["stone_count"]),
-			(" + NL Boss: %d" % int(scan["boss_count"])) if bool(scan["needs_boss"]) else ""
+		btn_luyen_tran.text = "🌀 Luyện %s [%s] — TL: %d%%\n(LT:%d/%d · Khoáng:%d/%d · YĐ:%d/%d)" % [
+			target_name, target_qual, success_pct,
+			int(scan["stone_count"]), int(scan["req_stone_qty"]),
+			int(scan["ore_count"]), int(scan["ore_req"]),
+			int(scan["boss_count"]), int(scan["boss_req"])
 		]
 		UITheme.apply_gold_button(btn_luyen_tran, true, Global.get_quality_color(target_qual))
 	else:
@@ -424,11 +520,7 @@ func _on_luyen_tran_pressed() -> void:
 		refresh_recipe_ui()
 		return
 
-	var pre_slots: Array[int] = [int(pre_scan["stone_idx"])]
-	if bool(pre_scan["needs_boss"]):
-		pre_slots.append(int(pre_scan["boss_idx"]))
-
-	if not _has_space_after_consume(ui, pre_slots):
+	if not _has_space_after_consume_tran(ui, str(pre_scan["req_stone_qual"]), int(pre_scan.get("req_stone_qty", 1)), str(pre_scan["quality"]), int(pre_scan.get("ore_req", 1)), int(pre_scan.get("boss_req", 1))):
 		GameSFX.play("slam", -6.0)
 		if status_label:
 			status_label.text = "Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện trận!"
@@ -466,13 +558,12 @@ func _on_luyen_tran_pressed() -> void:
 		return
 
 	var scan := _scan_materials_for_tier(ui, selected_tier_idx)
-	var post_slots: Array[int] = []
-	if bool(scan["can_craft"]):
-		post_slots.append(int(scan["stone_idx"]))
-		if bool(scan["needs_boss"]):
-			post_slots.append(int(scan["boss_idx"]))
+	var req_sqty_post: int = int(scan.get("req_stone_qty", 1))
+	var req_oqty_post: int = int(scan.get("ore_req", 1))
+	var req_bqty_post: int = int(scan.get("boss_req", 1))
+	var has_space_post: bool = bool(scan["can_craft"]) and _has_space_after_consume_tran(ui, str(scan["req_stone_qual"]), req_sqty_post, str(scan["quality"]), req_oqty_post, req_bqty_post)
 	
-	if not bool(scan["can_craft"]) or not _has_space_after_consume(ui, post_slots):
+	if not bool(scan["can_craft"]) or not has_space_post:
 		if status_label:
 			if not bool(scan["can_craft"]):
 				status_label.text = "❌ Thiếu tài nguyên bậc [%s]: %s" % [str(scan["quality"]), ", ".join(scan["missing_reasons"])]
@@ -488,22 +579,16 @@ func _on_luyen_tran_pressed() -> void:
 		return
 
 	var tier_idx: int = int(scan["tier_idx"])
-	var use_immortal: bool = bool(scan["needs_boss"])
-	var used_bound: bool = false
-	var stone_slot = ui.inventory_slots[int(scan["stone_idx"])]
-	if stone_slot is Dictionary and bool((stone_slot as Dictionary).get("is_bound", false)):
+	var is_immortal_tier: bool = bool(scan.get("is_immortal_tier", tier_idx >= Global.IMMORTAL_TIER_INDEX))
+	var used_bound: bool = _consume_material_qty(ui, "Linh Thạch", str(scan["req_stone_qual"]), req_sqty_post)
+	if _consume_material_qty(ui, "Khoáng Thạch", str(scan["quality"]), req_oqty_post):
 		used_bound = true
-	if use_immortal:
-		var boss_slot = ui.inventory_slots[int(scan["boss_idx"])]
-		if boss_slot is Dictionary and bool((boss_slot as Dictionary).get("is_bound", false)):
-			used_bound = true
-	_consume_one_from_slot(ui, int(scan["stone_idx"]))
-	if use_immortal:
-		_consume_one_from_slot(ui, int(scan["boss_idx"]))
+	if _consume_material_qty(ui, "Nguyên Liệu Boss", str(scan["quality"]), req_bqty_post):
+		used_bound = true
 	
 	var upgraded := false
 	if Global.selected_class == "Trận Pháp" and randf() < 0.20:
-		var max_allowed_idx: int = (Global.QUALITY_TIERS.size() - 1) if use_immortal else (Global.IMMORTAL_TIER_INDEX - 1)
+		var max_allowed_idx: int = (Global.QUALITY_TIERS.size() - 1) if is_immortal_tier else (Global.IMMORTAL_TIER_INDEX - 1)
 		if tier_idx < max_allowed_idx:
 			tier_idx += 1
 			upgraded = true

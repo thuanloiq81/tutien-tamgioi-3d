@@ -329,11 +329,8 @@ func _sync_weapon_mesh(player_class: String, gender: String, phap_bao: Dictionar
 				if w_inst:
 					w_inst.name = "EquippedWeapon"
 					var xf := _resolve_weapon_transform(player_class, gender)
-					w_inst.position = xf["pos"]
-					w_inst.rotation_degrees = xf["rot"]
-					w_inst.scale = xf["scale"]
-					w_inst.set_meta("base_weapon_scale_ref", xf["scale"])
 					attach.add_child(w_inst)
+					EquipmentVisual3D.apply_weapon_grip_transform(w_inst, _loaded_model_path, xf["pos"], xf["rot"], xf["scale"])
 					_weapon_node = w_inst
 
 ## Đồng bộ toàn bộ trạng thái nhân vật vào khung xem trước 3D
@@ -386,13 +383,13 @@ func sync_from_player(player_node: Node) -> void:
 
 	_sync_weapon_mesh(cls_str, gender, phap_bao)
 
-	# 1. Màu nhuộm / Ngoại trang + Phi Phong Vai (chỉ áp cho model gốc; model Hóa Thân giữ nguyên chất liệu PBR riêng)
+	# 1. Gói Đa Sắc (Chroma) + Phi Phong Vai — áp dụng trên MỌI bộ trang phục đang hóa thân (nam/nu.glb & 4 bộ Giáp 3/3!)
 	var dye_idx: int = int(player_node.get("outfit_dye_index")) if (is_instance_valid(player_node) and player_node.get("outfit_dye_index") != null) else int(Global.outfit_dye_index)
 	if dye_idx < 0:
 		dye_idx = OutfitDye3D.get_class_default_dye(cls_str)
 	var model_path := "res://assets_3d/nu.glb" if gender == "nu" else "res://assets_3d/nam.glb"
-	if not bool(full_set.get("active", false)):
-		OutfitDye3D.apply_outfit_dye(_model_root, model_path, dye_idx, _weapon_node)
+	var active_model_path: String = str(full_set.get("model_path", model_path)) if bool(full_set.get("active", false)) else model_path
+	OutfitDye3D.apply_outfit_dye(_model_root, active_model_path, dye_idx, _weapon_node)
 
 	# 2. Đồng bộ cả 5 slot trang bị hiển thị 3D + phối màu biến thể!
 	EquipmentVisual3D.sync_all_equipment(_model_root, gender, gear_map, _weapon_node)

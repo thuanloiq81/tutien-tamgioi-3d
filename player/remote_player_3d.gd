@@ -608,9 +608,10 @@ func _attach_remote_weapon(skel: Skeleton3D, p_class: String, g: String) -> Node
 		return null
 	w_inst.name = "RemoteEquippedWeapon"
 	var cfg := _get_weapon_offsets_cfg()
-	w_inst.position = cfg.get_value(sec, "pos", Vector3(0.105, -0.035, 0.08))
-	w_inst.rotation_degrees = cfg.get_value(sec, "rot", Vector3(3.43, 130.7, -55.13))
-	w_inst.scale = cfg.get_value(sec, "scale", Vector3(1.12, 1.12, 1.12))
+	var base_pos: Vector3 = cfg.get_value(sec, "pos", Vector3(0.105, -0.035, 0.08))
+	var base_rot: Vector3 = cfg.get_value(sec, "rot", Vector3(3.43, 130.7, -55.13))
+	var base_scl: Vector3 = cfg.get_value(sec, "scale", Vector3(1.12, 1.12, 1.12))
+	EquipmentVisual3D.apply_weapon_grip_transform(w_inst, _current_model_path, base_pos, base_rot, base_scl)
 	attach.add_child(w_inst)
 	if _is_mobile_client():
 		_strip_remote_shadows_recursive(w_inst)
@@ -675,8 +676,8 @@ func apply_avatar_appearance(new_gender: String, new_dye_index: int, new_class: 
 			var r_skel2 := model_inst.find_child("Skeleton3D", true, false) as Skeleton3D
 			if r_skel2:
 				_equipped_weapon_node = _attach_remote_weapon(r_skel2, eff_class, eff_gender)
-		if not glb_path.begins_with(EquipmentVisual3D.ARMOR_SET_MODEL_DIR):
-			OutfitDye3D.apply_outfit_dye(model_inst, glb_path, eff_dye, _equipped_weapon_node)
+		# Đồng bộ Gói Đa Sắc (Chroma) lên MỌI bộ trang phục đang hóa thân (nam/nu.glb & 4 bộ Giáp 3/3)!
+		OutfitDye3D.apply_outfit_dye(model_inst, glb_path, eff_dye, _equipped_weapon_node)
 		# Đồng bộ 100% phối màu biến thể + ánh sáng cường hóa (+5..+15) cho Pháp Bảo cầm tay giữa các màn hình!
 		if is_instance_valid(_equipped_weapon_node):
 			var g_tag_r: String = "nu" if eff_gender == "Nữ" else "nam"
@@ -690,6 +691,8 @@ func apply_avatar_appearance(new_gender: String, new_dye_index: int, new_class: 
 			_shadow_stripped = true
 		if realm_index > 0:
 			_sync_remote_realm_aura()
+			if model_rebuilt and is_instance_valid(_remote_realm_aura) and _remote_realm_aura.has_method("refresh_avatar_rig"):
+				_remote_realm_aura.refresh_avatar_rig()
 		if not mount_id.is_empty():
 			model_inst.position = _remote_saddle_offset
 	_sync_remote_title_label()

@@ -33,8 +33,8 @@ func register_chunk(node: Node3D, center_xz: Vector2, is_fine: bool, inst_count:
 func _ready() -> void:
 	add_to_group("zone_stream_manager")
 	if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
-		fine_active_radius = minf(fine_active_radius, 22.0)
-		macro_active_radius = minf(macro_active_radius, 40.0)
+		fine_active_radius = minf(fine_active_radius, 18.0)
+		macro_active_radius = minf(macro_active_radius, 34.0)
 		update_interval = maxf(update_interval, 0.35)
 	call_deferred("_refresh_chunks_now")
 

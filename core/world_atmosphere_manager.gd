@@ -184,18 +184,22 @@ func _resolve_world_lighting_refs() -> bool:
 		else:
 			_cached_realm_tier = "Hạ Giới"
 		if _mobile_perf:
-			# Mobile FPS boost: tắt SSAO/Glow, rút shadow 4-split -> 1-split Orthogonal 52m & rút far clip còn 160m!
+			# Mobile FPS boost: tắt SSAO/Glow/SSIL/SDFGI/VolumetricFog, rút shadow 4-split -> 1-split Orthogonal 38m & far clip 128m!
 			if is_instance_valid(_cached_env_node) and _cached_env_node.environment != null:
 				_cached_env_node.environment.ssao_enabled = false
 				_cached_env_node.environment.glow_enabled = false
+				_cached_env_node.environment.ssil_enabled = false
+				_cached_env_node.environment.sdfgi_enabled = false
+				_cached_env_node.environment.volumetric_fog_enabled = false
 			if is_instance_valid(_cached_sun):
 				_cached_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-				_cached_sun.directional_shadow_max_distance = 52.0
+				_cached_sun.directional_shadow_max_distance = 38.0
+				_cached_sun.directional_shadow_fade_start = 0.80
 			var vp := get_viewport()
 			if vp:
 				var cam := vp.get_camera_3d()
-				if cam and cam.far > 180.0:
-					cam.far = 160.0
+				if cam and cam.far > 140.0:
+					cam.far = 128.0
 	return is_instance_valid(_cached_sun) and is_instance_valid(_cached_env_node) and _cached_env_node.environment != null
 
 func _smooth_keyframe(t: float, a: float, b: float) -> float:
@@ -369,7 +373,16 @@ func apply_tree_wind_to_mesh(base_mesh: Mesh, sway_amp: float = 0.22, trunk_lock
 		var is_cutout: bool = false
 		if orig_mat is BaseMaterial3D:
 			var bm_chk := orig_mat as BaseMaterial3D
-			is_cutout = (bm_chk.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or bm_chk.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH)
+			var tex_path_l: String = bm_chk.albedo_texture.resource_path.to_lower() if bm_chk.albedo_texture != null else ""
+			var mat_name_l: String = str(bm_chk.resource_name).to_lower()
+			# Bắt trọn mọi kiểu lá trong suốt (ALPHA, ALPHA_SCISSOR, ALPHA_HASH, ALPHA_DEPTH_PRE_PASS) để PC không bao giờ bị ô vuông đặc!
+			is_cutout = (
+				bm_chk.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+				or ("_leaf_" in tex_path_l)
+				or ("leaf" in mat_name_l)
+				or ("foliage" in mat_name_l)
+				or ("blossom" in mat_name_l)
+			)
 		var sm := ShaderMaterial.new()
 		sm.shader = _foliage_cutout_shader_cache if (is_cutout and _foliage_cutout_shader_cache != null) else _foliage_shader_cache
 		sm.set_shader_parameter("trunk_lock_y", lock_y)

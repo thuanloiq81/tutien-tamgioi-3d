@@ -2130,7 +2130,7 @@ func _grant_kill_rewards() -> void:
 			drop_idx += 1
 			loot_lines.append("💊 Rơi " + str(boss_pill["name"]))
 	else:
-		# Quái thường & Tà Tu: CHỈ rơi nguyên liệu (Thảo Dược / Khoáng Thạch đặc sản theo 4 Khu Vực)
+		# Quái thường & Tà Tu: rơi nguyên liệu (Thảo Dược / Khoáng Thạch) + tỷ lệ rơi Yêu Đan Hạ Phẩm ở Hạ Giới!
 		var mat_drop_chance: float = 0.80 if is_ta_tu else 0.65
 		if randf() < mat_drop_chance:
 			var mat_q: String = _roll_tier_quality(false)
@@ -2146,6 +2146,13 @@ func _grant_kill_rewards() -> void:
 				_spawn_ground_loot(p, ore, drop_idx)
 				drop_idx += 1
 				loot_lines.append("Rơi " + str(ore["name"]))
+		if realm_tier == "Hạ Giới":
+			var low_yd_chance: float = 0.22 if is_ta_tu else 0.12
+			if randf() < low_yd_chance:
+				var low_yd: Dictionary = VatPham.create_boss_material("Hạ phẩm", "Hạ phẩm Yêu Đan", 1)
+				_spawn_ground_loot(p, low_yd, drop_idx)
+				drop_idx += 1
+				loot_lines.append("Rơi " + str(low_yd["name"]))
 
 	# Cơ chế Thu Phục Thú Cưỡi: CHỈ rơi khi hạ gục Boss Vương Thú (is_corner_king) trong 12 Bí Cảnh!
 	# Quái thường không rơi thú cưỡi. Tỷ lệ giữ nguyên: 10% (Hạ Giới) | 5% (Thượng Giới) | 1% (Tiên Giới)
@@ -2198,16 +2205,28 @@ func _roll_tier_quality(is_boss: bool) -> String:
 				var pool_wb := ["Hậu Thiên Linh Bảo", "Tiên Thiên Linh Bảo", "Thánh Khí"]
 				chosen = pool_wb[randi() % pool_wb.size()]
 			elif is_boss:
-				var pool_b := ["Hậu Thiên Linh Bảo", "Tiên Thiên Linh Bảo"]
-				chosen = pool_b[randi() % pool_b.size()]
+				var r_tg: float = randf()
+				if r_tg < 0.08:
+					chosen = "Thánh Khí"
+				elif r_tg < 0.50:
+					chosen = "Tiên Thiên Linh Bảo"
+				else:
+					chosen = "Hậu Thiên Linh Bảo"
 			else:
 				var pool := ["Tiên phẩm", "Hậu Thiên Linh Bảo"]
 				chosen = pool[randi() % pool.size()]
 		_:
 			# Hạ Giới: Trần cứng tối đa Cực phẩm (TUYỆT ĐỐI không rơi Tiên phẩm!)
 			if is_boss:
-				var pool_b := ["Trung phẩm", "Thượng phẩm", "Cực phẩm"]
-				chosen = pool_b[randi() % pool_b.size()]
+				var r_hg: float = randf()
+				if r_hg < 0.25:
+					chosen = "Hạ phẩm"
+				elif r_hg < 0.60:
+					chosen = "Trung phẩm"
+				elif r_hg < 0.85:
+					chosen = "Thượng phẩm"
+				else:
+					chosen = "Cực phẩm"
 			else:
 				var pool := ["Hạ phẩm", "Trung phẩm", "Thượng phẩm"]
 				chosen = pool[randi() % pool.size()]

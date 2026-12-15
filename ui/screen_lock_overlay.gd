@@ -26,11 +26,12 @@ var _knob_icon: Label = null
 
 var _dragging: bool = false
 var _drag_touch_idx: int = -1
-var _drag_offset_x: float = 0.0
+var _drag_start_x: float = 0.0
+var _drag_start_progress: float = 0.0
 var _progress: float = 0.0
 var _snap_tween: Tween = null
 
-const UNLOCK_THRESHOLD: float = 0.92
+const UNLOCK_THRESHOLD: float = 0.82
 const KNOB_PAD: float = 4.0
 
 func _ready() -> void:
@@ -170,6 +171,12 @@ func _build_ui() -> void:
 	_knob_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_knob_panel.add_child(_knob_icon)
 
+	# Khoảng cách an toàn giữa thanh trượt mở khóa và nút đổi độ tối để ngón tay không bao giờ bấm nhầm
+	var dim_spacer := Control.new()
+	dim_spacer.custom_minimum_size = Vector2(0, 14)
+	dim_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_vb.add_child(dim_spacer)
+
 	# Nút nhỏ chuyển đổi độ tối (Tối 93% <-> Tối Đen OLED 98%)
 	var dim_wrap := CenterContainer.new()
 	dim_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,9 +239,10 @@ func lock_screen() -> void:
 		Engine.max_fps = 30
 
 	_apply_dim_level()
-	_apply_slider_progress(0.0)
 	_update_status_labels()
 	_root.visible = true
+	_relayout()
+	_apply_slider_progress(0.0)
 	GameSFX.play("equip", -9.0)
 
 func unlock_screen() -> void:
@@ -293,23 +301,35 @@ func _snap_back_slider() -> void:
 	_snap_tween = create_tween()
 	_snap_tween.tween_method(_apply_slider_progress, _progress, 0.0, 0.20).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
+func _to_canvas_pos(screen_pos: Vector2) -> Vector2:
+	if is_instance_valid(_root):
+		return _root.get_global_transform_with_canvas().affine_inverse() * screen_pos
+	return screen_pos
+
 func _is_point_in_knob_or_start(pos: Vector2) -> bool:
 	if not is_instance_valid(_knob_panel) or not is_instance_valid(_track_panel):
 		return false
-	var knob_rect: Rect2 = _knob_panel.get_global_rect().grow(18.0)
+	# Vùng chạm rộng thoáng quanh toàn bộ thanh trượt để ngón tay trên điện thoại vuốt cực kỳ nhạy
+	var knob_rect: Rect2 = _knob_panel.get_global_rect().grow(44.0)
 	if knob_rect.has_point(pos):
 		return true
-	var tr_rect: Rect2 = _track_panel.get_global_rect()
-	# Cho phép bắt đầu kéo từ nửa đầu rãnh trượt cho dễ thao tác trên điện thoại
-	return Rect2(tr_rect.position, Vector2(tr_rect.size.x * 0.42, tr_rect.size.y)).grow(8.0).has_point(pos)
+	var tr_rect: Rect2 = _track_panel.get_global_rect().grow_individual(76.0, 60.0, 76.0, 60.0)
+	return tr_rect.has_point(pos)
 
-func _update_drag_at(global_x: float) -> void:
+func _begin_drag_at(canvas_x: float, touch_idx: int) -> void:
+	if _snap_tween and _snap_tween.is_valid():
+		_snap_tween.kill()
+	_dragging = true
+	_drag_touch_idx = touch_idx
+	_drag_start_x = canvas_x
+	_drag_start_progress = _progress
+
+func _update_drag_at(canvas_x: float) -> void:
 	if not is_instance_valid(_track_panel):
 		return
-	var tr_left: float = _track_panel.get_global_rect().position.x
 	var travel: float = _max_knob_travel()
-	var raw_x: float = global_x - tr_left - _drag_offset_x - KNOB_PAD
-	_apply_slider_progress(raw_x / travel)
+	var delta_p: float = (canvas_x - _drag_start_x) / travel
+	_apply_slider_progress(_drag_start_progress + delta_p)
 	if _progress >= UNLOCK_THRESHOLD:
 		unlock_screen()
 
@@ -331,21 +351,16 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	# 2. Cảm ứng màn hình (Android / Mobile)
+	# 2. Cảm ứng màn hình (Android / Mobile — chuyển chính xác về hệ tọa độ Canvas stretch!)
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
+		var cpos: Vector2 = _to_canvas_pos(st.position)
 		if st.pressed:
 			if not _dragging:
-				if is_instance_valid(_dim_toggle_btn) and _dim_toggle_btn.get_global_rect().grow(8.0).has_point(st.position):
+				if _is_point_in_knob_or_start(cpos):
+					_begin_drag_at(cpos.x, st.index)
+				elif is_instance_valid(_dim_toggle_btn) and _dim_toggle_btn.get_global_rect().grow(10.0).has_point(cpos):
 					_toggle_dim_level()
-				elif _is_point_in_knob_or_start(st.position):
-					if _snap_tween and _snap_tween.is_valid():
-						_snap_tween.kill()
-					_dragging = true
-					_drag_touch_idx = st.index
-					var k_rect := _knob_panel.get_global_rect()
-					_drag_offset_x = clampf(st.position.x - k_rect.position.x, 8.0, k_rect.size.x - 8.0)
-					_update_drag_at(st.position.x)
 		elif _dragging and st.index == _drag_touch_idx:
 			_finish_drag()
 		get_viewport().set_input_as_handled()
@@ -354,28 +369,24 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		if _dragging and sd.index == _drag_touch_idx:
-			_update_drag_at(sd.position.x)
+			var cpos: Vector2 = _to_canvas_pos(sd.position)
+			_update_drag_at(cpos.x)
 		get_viewport().set_input_as_handled()
 		return
 
-	# 3. Chuột PC (chặn mọi click/cuộn zoom camera, chỉ nhận kéo thanh trượt mở khóa)
+	# 3. Chuột PC (bỏ qua sự kiện giả lập từ cảm ứng Android để không phá thao tác vuốt ngón tay!)
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.device == InputEvent.DEVICE_ID_EMULATION and _drag_touch_idx != -1:
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
 			get_viewport().set_input_as_handled()
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			var cpos: Vector2 = _to_canvas_pos(mb.position)
 			if mb.pressed:
-				if is_instance_valid(_dim_toggle_btn) and _dim_toggle_btn.get_global_rect().grow(6.0).has_point(mb.position):
+				if _is_point_in_knob_or_start(cpos):
+					_begin_drag_at(cpos.x, -1)
+				elif is_instance_valid(_dim_toggle_btn) and _dim_toggle_btn.get_global_rect().grow(8.0).has_point(cpos):
 					_toggle_dim_level()
-				elif _is_point_in_knob_or_start(mb.position):
-					if _snap_tween and _snap_tween.is_valid():
-						_snap_tween.kill()
-					_dragging = true
-					_drag_touch_idx = -1
-					var k_rect := _knob_panel.get_global_rect()
-					_drag_offset_x = clampf(mb.position.x - k_rect.position.x, 8.0, k_rect.size.x - 8.0)
-					_update_drag_at(mb.position.x)
 			elif _dragging and _drag_touch_idx == -1:
 				_finish_drag()
 		get_viewport().set_input_as_handled()
@@ -384,7 +395,8 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		if _dragging and _drag_touch_idx == -1 and mm.device != InputEvent.DEVICE_ID_EMULATION:
-			_update_drag_at(mm.position.x)
+			var cpos: Vector2 = _to_canvas_pos(mm.position)
+			_update_drag_at(cpos.x)
 		get_viewport().set_input_as_handled()
 		return
 

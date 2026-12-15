@@ -359,6 +359,7 @@ func _build_fortress_wall_and_stairs() -> void:
 	if wall_ps != null:
 		var w_vis := wall_ps.instantiate()
 		w_vis.name = "CurtainWallVisual"
+		_apply_wall_anti_shimmer(w_vis)
 		group.add_child(w_vis)
 
 	# 2. Collision siêu mượt riêng biệt cho đường tuần đạo & 4 mặt dốc cầu thang (không kẹt mép!)
@@ -370,10 +371,28 @@ func _build_fortress_wall_and_stairs() -> void:
 	if stairs_ps != null:
 		var s_vis := stairs_ps.instantiate()
 		s_vis.name = "GrandSummitStairsVisual"
+		_apply_wall_anti_shimmer(s_vis)
 		group.add_child(s_vis)
 
 	var stairs_col_mesh := _extract_first_mesh(GRAND_STAIRS_COL_GLB)
 	_add_trimesh_collision(group, stairs_col_mesh, "GrandSummitStairsCollision")
+
+
+func _apply_wall_anti_shimmer(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		if mi.mesh != null:
+			var sc: int = mi.mesh.get_surface_count()
+			for si in range(sc):
+				var mat := mi.get_active_material(si)
+				if mat is BaseMaterial3D:
+					var dup := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+					dup.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+					if dup.normal_enabled:
+						dup.normal_scale = minf(dup.normal_scale, 0.42)
+					mi.set_surface_override_material(si, dup)
+	for c in node.get_children():
+		_apply_wall_anti_shimmer(c)
 
 
 func _build_sect_buildings() -> void:
@@ -446,6 +465,13 @@ func _apply_mobile_building_cull(node: Node, max_dist: float) -> void:
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	for c in node.get_children():
 		_apply_mobile_building_cull(c, max_dist)
+
+
+func _disable_shadows_recursive(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in node.get_children():
+		_disable_shadows_recursive(c)
 
 
 func _add_smooth_stair_ramp_col(holder: Node3D, width: float, z_top: float, z_bot: float, height: float) -> void:
@@ -612,8 +638,80 @@ func _build_scenic_props_and_flora() -> void:
 	var prop_root := Node3D.new()
 	prop_root.name = "ScenicPropsAndFlora"
 	add_child(prop_root)
+	var is_mob: bool = _is_mobile_client()
 
-	# 1. Cây Tiên Cổ Thụ hoa đào tiên (đã rà soát tránh 100% đường lát đá, ao hồ, vách dốc & cắm gốc chắc vào nền đất!)
+	# Định nghĩa trước toàn bộ vùng cấm (9 Tòa Điện, 7 Đình, 8 NPC, Tường Thành & 4 Cầu Thang) để lọc cây 100% không bao giờ đâm vào công trình/tường!
+	var pav_spots: Array[Array] = [
+		[Vector3(-61.2, 0.0, 11.0), 0.0, 0.92],     # Tây Liên Trì (bờ phẳng khô ngoài mép ao!)
+		[Vector3(61.2, 0.0, 11.0), PI, 0.92],       # Đông Ngọc Bích Trì (bờ phẳng khô ngoài mép ao!)
+		[Vector3(-32.0, 0.0, -54.5), 0.6, 0.88],    # Bắc Tây Vọng Lâu (tránh đường vòng R=65.5m!)
+		[Vector3(32.0, 0.0, -54.5), -0.6, 0.88],    # Bắc Đông Vọng Lâu
+		# 3 Đình Vọng Hải ven bờ tròn vòng ngoài tường thành (ngắm biển & kết giới 7 màu!)
+		[Vector3(-88.5, 0.0, 12.0), 0.1, 0.82],
+		[Vector3(88.5, 0.0, 12.0), PI - 0.1, 0.82],
+		[Vector3(0.0, 0.0, -88.5), -PI * 0.5, 0.84],
+	]
+	var pav_excl: Array[Vector2] = []
+	for pv_cfg in pav_spots:
+		var pv3: Vector3 = pv_cfg[0]
+		pav_excl.append(Vector2(pv3.x, pv3.z))
+	var npc_excl: Array[Vector2] = [
+		Vector2(-26.5, -11.5), Vector2(-28.0, 4.0), Vector2(26.5, -11.5), Vector2(28.0, 4.0),
+		Vector2(18.5, -23.5), Vector2(-18.5, -23.5), Vector2(-16.0, 31.5), Vector2(17.0, 31.5),
+	]
+	var bld_excl: Array[Array] = []
+	var bld_tree_excl: Array[Array] = []
+	for cfg in SECT_BUILDINGS:
+		var bp: Vector3 = cfg["pos"]
+		var bname: String = String(cfg["name"])
+		var excl_r: float = 21.2 if bname == "Building_DaiDienTongMon" else (12.8 if bname == "Building_LoiDaiArena" else float(cfg["col_r"]) + 2.8)
+		var tree_r: float = 18.8 if bname == "Building_DaiDienTongMon" else (14.5 if bname == "Building_LoiDaiArena" else float(cfg["col_r"]) + 5.8)
+		bld_excl.append([Vector2(bp.x, bp.z), excl_r])
+		bld_tree_excl.append([Vector2(bp.x, bp.z), tree_r])
+
+	var is_valid_tree := func(tx: float, tz: float, allow_stone: bool, min_slope: float = 0.26) -> bool:
+		var p2 := Vector2(tx, tz)
+		var rad: float = p2.length()
+		if rad < 23.0 or rad > 92.0:
+			return false
+		# Tuyệt đối không mọc đâm vào tường thành 16 cạnh (R_IN=71.7 .. R_OUT=76.3 + tán cây ~4.5m)
+		if rad > 66.8 and rad < 80.8:
+			return false
+		# Tránh 4 cầu thang đá leo tường thành tại 4 góc chéo (45°, 135°, 225°, 315°, R = 52.5..72m)
+		if rad > 52.5 and rad < 72.0:
+			var deg: float = fposmod(rad_to_deg(atan2(tz, tx)), 360.0)
+			for sd in [45.0, 135.0, 225.0, 315.0]:
+				var diff: float = absf(fposmod(deg - float(sd) + 180.0, 360.0) - 180.0)
+				if diff < 9.5:
+					return false
+		# Tránh 9 công trình Tông Môn (tính cả mái hiên & tán cây!)
+		for bt in bld_tree_excl:
+			if p2.distance_to(bt[0]) < float(bt[1]):
+				return false
+		# Tránh 7 Đình cảnh quan (tính cả mái đình & tán cây!)
+		for pv in pav_excl:
+			if p2.distance_to(pv) < 8.8:
+				return false
+		# Tránh Khu Ngồi Tu Luyện & Khu Độ Kiếp
+		if p2.distance_to(Vector2(-42.0, 30.0)) < 12.2:
+			return false
+		if p2.distance_to(Vector2(42.0, 30.0)) < 14.0:
+			return false
+		# Tránh Bậc Thang Đại Điện, Đại Lộ Nam Môn & Trục Đông-Tây
+		if absf(tx) < 9.2 and tz < -16.0 and tz > -39.0:
+			return false
+		if absf(tx) < 8.2 and tz > 18.0:
+			return false
+		if absf(tz) < 5.5 and absf(tx) < 68.0:
+			return false
+		var fh: float = sample_height(tx, tz)
+		if fh < -0.15 or sample_terrain_slope(tx, tz, 2.0) > min_slope:
+			return false
+		if not allow_stone and sample_max_stone_mask(tx, tz, 1.6) > 0.14:
+			return false
+		return true
+
+	# 1. Cây Tiên Cổ Thụ hoa đào tiên (đã rà soát tránh 100% 9 công trình, 7 đình, tường thành, đường lát đá, ao hồ & vách dốc!)
 	var fairy_candidates: Array[Array] = [
 		[Vector3(-30.0, 0.0, 22.0), 1.15, 0.4, false],
 		[Vector3(-56.5, 0.0, 22.5), 1.22, 1.9, false],
@@ -621,9 +719,9 @@ func _build_scenic_props_and_flora() -> void:
 		[Vector3(30.0, 0.0, 22.0), 1.15, 2.2, false],
 		[Vector3(56.5, 0.0, 22.5), 1.22, 0.8, false],
 		[Vector3(52.0, 0.0, -4.5), 1.08, 4.4, false],
-		# Cặp Cây Đào Tiên đối xứng 2 bên sân phẳng Đại Điện (Y=+6.50m, phẳng tuyệt đối, cắm gốc sâu -0.30m)
-		[Vector3(-15.0, 0.0, -50.5), 1.20, 1.1, true],
-		[Vector3(15.0, 0.0, -50.5), 1.20, 3.8, true],
+		# Cặp Cây Đào Tiên đối xứng 2 bên ngoài khuôn viên Đại Điện (đã dịch rộng ra khỏi mái hiên Đại Điện!)
+		[Vector3(-20.2, 0.0, -52.0), 1.18, 1.1, true],
+		[Vector3(20.2, 0.0, -52.0), 1.18, 3.8, true],
 		[Vector3(-56.5, 0.0, 33.5), 1.12, 5.1, false],
 		[Vector3(-32.5, 0.0, 52.5), 1.15, 2.7, false],
 		[Vector3(34.5, 0.0, 52.5), 1.12, 0.3, false],
@@ -645,11 +743,7 @@ func _build_scenic_props_and_flora() -> void:
 	for fc in fairy_candidates:
 		var fp: Vector3 = fc[0]
 		var allow_stone: bool = bool(fc[3])
-		var fh: float = sample_height(fp.x, fp.z)
-		var fslope: float = sample_terrain_slope(fp.x, fp.z, 2.0)
-		if fh < -0.15 or fslope > 0.26:
-			continue
-		if not allow_stone and sample_max_stone_mask(fp.x, fp.z, 1.6) > 0.14:
+		if not is_valid_tree.call(fp.x, fp.z, allow_stone, 0.26):
 			continue
 		fairy_spots.append(fc)
 
@@ -680,23 +774,24 @@ func _build_scenic_props_and_flora() -> void:
 		var mmi_f := MultiMeshInstance3D.new()
 		mmi_f.name = "MM_FairyAncientTrees"
 		mmi_f.multimesh = mm_f
-		if _is_mobile_client():
+		if is_mob:
 			mmi_f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi_f.visibility_range_end = 78.0
 		prop_root.add_child(mmi_f)
 
-	# 2. Tùng Tiên cảnh quan trong thành & vòng ngoài tường thành (lọc cứng tránh đường gạch đá, vách dốc & ao hồ!)
+	# 2. Tùng Tiên cảnh quan trong thành & vòng ngoài tường thành (lọc cứng tránh tường thành, 9 điện, 7 đình, đường gạch đá & ao hồ!)
 	var pine_mesh := _extract_first_mesh(PINE_GLB)
 	if pine_mesh != null:
 		pine_mesh = WorldAtmosphere.apply_tree_wind_to_mesh(pine_mesh, 0.20, 0.26, 0.045, false)
 		var pine_candidates: Array[Vector3] = [
-			Vector3(-42.0, 0.0, -36.0), Vector3(42.0, 0.0, -36.0),
+			Vector3(-48.5, 0.0, -30.5), Vector3(48.5, 0.0, -30.5),
 			Vector3(-56.0, 0.0, -24.0), Vector3(56.0, 0.0, -24.0),
-			Vector3(-58.0, 0.0, 44.0), Vector3(58.0, 0.0, 44.0),
+			Vector3(-52.5, 0.0, 39.0), Vector3(52.5, 0.0, 39.0),
 			Vector3(-12.5, 0.0, 56.5), Vector3(12.5, 0.0, 56.5),
-			Vector3(-28.0, 0.0, -56.0), Vector3(28.0, 0.0, -56.0),
+			Vector3(-42.5, 0.0, -49.0), Vector3(42.5, 0.0, -49.0),
 			Vector3(-46.0, 0.0, -22.0), Vector3(46.0, 0.0, -22.0),
 		]
-		# Bổ sung Tùng Tiên rải quanh vành cỏ ngoài đường vòng (R = 88.5m, tránh 100% đường vòng R=82m, 4 ao ngoài & trục Nam Môn)
+		# Bổ sung Tùng Tiên rải quanh vành cỏ ngoài đường vòng (R = 88.5m, tránh 100% tường, 3 đình ngoài, đường vòng & trục Nam Môn)
 		for k in range(22):
 			var ang: float = float(k) * TAU / 22.0 + 0.14
 			var rr: float = 89.2 if k % 2 == 0 else 86.8
@@ -708,10 +803,16 @@ func _build_scenic_props_and_flora() -> void:
 
 		var pine_spots: Array[Vector3] = []
 		for pc in pine_candidates:
-			var ph: float = sample_height(pc.x, pc.z)
-			if ph < -0.15 or sample_terrain_slope(pc.x, pc.z, 2.0) > 0.24:
+			if not is_valid_tree.call(pc.x, pc.z, false, 0.24):
 				continue
-			if sample_max_stone_mask(pc.x, pc.z, 1.5) > 0.12:
+			# Không mọc chồng lên gốc Cây Đào Tiên
+			var too_close_fairy := false
+			for fs in fairy_spots:
+				var fp3: Vector3 = fs[0]
+				if Vector2(pc.x, pc.z).distance_to(Vector2(fp3.x, fp3.z)) < 5.0:
+					too_close_fairy = true
+					break
+			if too_close_fairy:
 				continue
 			pine_spots.append(pc)
 
@@ -728,22 +829,13 @@ func _build_scenic_props_and_flora() -> void:
 			var mmi_p := MultiMeshInstance3D.new()
 			mmi_p.name = "MM_OrnamentalPines"
 			mmi_p.multimesh = mm_p
-			if _is_mobile_client():
+			if is_mob:
 				mmi_p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi_p.visibility_range_end = 74.0
 			prop_root.add_child(mmi_p)
 
 	# 3. Công trình phụ làm cảnh: 4 Đình Vọng Nguyệt nội thành + 3 Đình Vọng Hải vòng ngoài (đặt chuẩn nền phẳng khô, bệ cắm sâu -0.95m, 0 lơ lửng!)
 	var pav_ps: PackedScene = load(PAVILION_GLB)
-	var pav_spots: Array[Array] = [
-		[Vector3(-61.2, 0.0, 11.0), 0.0, 0.92],     # Tây Liên Trì (bờ phẳng khô ngoài mép ao!)
-		[Vector3(61.2, 0.0, 11.0), PI, 0.92],       # Đông Ngọc Bích Trì (bờ phẳng khô ngoài mép ao!)
-		[Vector3(-32.0, 0.0, -54.5), 0.6, 0.88],    # Bắc Tây Vọng Lâu (tránh đường vòng R=65.5m!)
-		[Vector3(32.0, 0.0, -54.5), -0.6, 0.88],    # Bắc Đông Vọng Lâu
-		# 3 Đình Vọng Hải ven bờ tròn vòng ngoài tường thành (ngắm biển & kết giới 7 màu!)
-		[Vector3(-88.5, 0.0, 12.0), 0.1, 0.82],
-		[Vector3(88.5, 0.0, 12.0), PI - 0.1, 0.82],
-		[Vector3(0.0, 0.0, -88.5), -PI * 0.5, 0.84],
-	]
 	if pav_ps != null:
 		for i in range(pav_spots.size()):
 			var inst := pav_ps.instantiate()
@@ -754,6 +846,9 @@ func _build_scenic_props_and_flora() -> void:
 			inst.rotation.y = float(pav_spots[i][1])
 			var sc: float = float(pav_spots[i][2])
 			inst.scale = Vector3(sc, sc, sc)
+			if is_mob:
+				_apply_mobile_building_cull(inst, 72.0)
+				_disable_shadows_recursive(inst)
 			_attach_recursive_trimesh_collision(inst)
 			prop_root.add_child(inst)
 
@@ -785,6 +880,8 @@ func _build_scenic_props_and_flora() -> void:
 		mmi_l.name = "MM_StoneLanterns"
 		mmi_l.multimesh = mm_l
 		mmi_l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_mob:
+			mmi_l.visibility_range_end = 48.0
 		prop_root.add_child(mmi_l)
 
 	# 5. Khóm Lá Sen & Hoa Sen rải tự nhiên trên mặt cả 2 ao nội thành & 4 ao cảnh quan vòng ngoài (Y = -1.19m, 0 col)
@@ -823,6 +920,8 @@ func _build_scenic_props_and_flora() -> void:
 		mmi_lo.name = "MM_PondLotus"
 		mmi_lo.multimesh = mm_lo
 		mmi_lo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_mob:
+			mmi_lo.visibility_range_end = 46.0
 		prop_root.add_child(mmi_lo)
 
 	# 6. Đá kè ven 6 ao + đá cảnh dọc bờ biển tròn vòng ngoài (lọc tránh đường lát đá, tường thành & cắm chắc không lơ lửng!)
@@ -883,6 +982,8 @@ func _build_scenic_props_and_flora() -> void:
 		mmi_rs.name = "MM_ShoreAndPondRocks"
 		mmi_rs.multimesh = mm_rs
 		mmi_rs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_mob:
+			mmi_rs.visibility_range_end = 56.0
 		prop_root.add_child(mmi_rs)
 
 	var boulder_m := _extract_first_mesh(ROCK_BOULDER_GLB)
@@ -911,8 +1012,9 @@ func _build_scenic_props_and_flora() -> void:
 			var mmi_b := MultiMeshInstance3D.new()
 			mmi_b.name = "MM_CoastalBoulders"
 			mmi_b.multimesh = mm_b
-			if _is_mobile_client():
+			if is_mob:
 				mmi_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				mmi_b.visibility_range_end = 66.0
 			prop_root.add_child(mmi_b)
 
 	# 7. Thảm cỏ 3D thấp gọn nhẹ (grass_cluster_low 21 tris) + cỏ điểm nhấn + hoa dại bằng MultiMeshInstance3D (0 col, tắt shadow!)
@@ -920,20 +1022,6 @@ func _build_scenic_props_and_flora() -> void:
 	var grass_low_m := _extract_first_mesh(GRASS_LOW_GLB)
 	var grass_m := _extract_first_mesh(GRASS_TUFT_GLB)
 	var flower_m := _extract_first_mesh(WILDFLOWER_GLB)
-	var pav_excl: Array[Vector2] = []
-	for pv_cfg in pav_spots:
-		var pv3: Vector3 = pv_cfg[0]
-		pav_excl.append(Vector2(pv3.x, pv3.z))
-	var npc_excl: Array[Vector2] = [
-		Vector2(-26.5, -11.5), Vector2(-28.0, 4.0), Vector2(26.5, -11.5), Vector2(28.0, 4.0),
-		Vector2(18.5, -23.5), Vector2(-18.5, -23.5), Vector2(-16.0, 31.5), Vector2(17.0, 31.5),
-	]
-	var bld_excl: Array[Array] = []
-	for cfg in SECT_BUILDINGS:
-		var bp: Vector3 = cfg["pos"]
-		var bname: String = String(cfg["name"])
-		var excl_r: float = 21.2 if bname == "Building_DaiDienTongMon" else (12.8 if bname == "Building_LoiDaiArena" else float(cfg["col_r"]) + 2.8)
-		bld_excl.append([Vector2(bp.x, bp.z), excl_r])
 
 	var is_valid_grass := func(gx: float, gz: float) -> bool:
 		var p2 := Vector2(gx, gz)
@@ -1098,6 +1186,8 @@ func _build_scenic_props_and_flora() -> void:
 			mmi_gl.name = "MM_CourtyardGrassLow"
 			mmi_gl.multimesh = mm_gl
 			mmi_gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if is_mob_g:
+				mmi_gl.visibility_range_end = 26.0
 			mmi_gl.material_override = make_gmat.call(Color(0.11, 0.22, 0.07), Color(0.20, 0.35, 0.12), Color(0.31, 0.47, 0.16), Color(0.38, 0.49, 0.18), false)
 			prop_root.add_child(mmi_gl)
 
@@ -1112,6 +1202,8 @@ func _build_scenic_props_and_flora() -> void:
 			mmi_g.name = "MM_CourtyardGrass"
 			mmi_g.multimesh = mm_g
 			mmi_g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if is_mob_g:
+				mmi_g.visibility_range_end = 26.0
 			mmi_g.material_override = make_gmat.call(Color(0.10, 0.21, 0.07), Color(0.19, 0.34, 0.11), Color(0.30, 0.45, 0.15), Color(0.37, 0.47, 0.17), false)
 			prop_root.add_child(mmi_g)
 
@@ -1126,5 +1218,7 @@ func _build_scenic_props_and_flora() -> void:
 			mmi_fl.name = "MM_GardenWildflowers"
 			mmi_fl.multimesh = mm_fl
 			mmi_fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if is_mob_g:
+				mmi_fl.visibility_range_end = 26.0
 			mmi_fl.material_override = make_gmat.call(Color(0.11, 0.22, 0.07), Color(0.20, 0.35, 0.12), Color(0.32, 0.48, 0.17), Color(0.40, 0.50, 0.19), true)
 			prop_root.add_child(mmi_fl)

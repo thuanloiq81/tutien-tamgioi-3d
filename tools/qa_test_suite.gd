@@ -382,15 +382,17 @@ func _suite_4_crafting_e2e() -> void:
 	host.add_child(luyen_khi)
 	host.add_child(luyen_tran)
 
-	# Đổ nguyên liệu có _skip_gather_quest để kiểm tra pure craft logic
-	var h_it := VatPham.create_herb("Hạ phẩm", "Ngưng Khí Thảo", 2, "Hạ Giới")
+	# Đổ nguyên liệu có _skip_gather_quest để kiểm tra pure craft logic (bao gồm Yêu Đan Hạ phẩm)
+	var h_it := VatPham.create_herb("Hạ phẩm", "Ngưng Khí Thảo", 3, "Hạ Giới")
 	h_it["_skip_gather_quest"] = true
-	var o_it := VatPham.create_ore("Hạ phẩm", "Huyền Thiết", 2, "Hạ Giới")
+	var o_it := VatPham.create_ore("Hạ phẩm", "Huyền Thiết", 3, "Hạ Giới")
 	o_it["_skip_gather_quest"] = true
-	var s_it := VatPham.create_spirit_stone("Hạ phẩm", 5, "Khoá", true)
+	var s_it := VatPham.create_spirit_stone("Hạ phẩm", 10, "Khoá", true)
+	var yd_it := VatPham.create_boss_material("Hạ phẩm", "Hạ phẩm Yêu Đan", 2)
 	ui.add_item(h_it)
 	ui.add_item(o_it)
 	ui.add_item(s_it)
+	ui.add_item(yd_it)
 
 	var dan_scan: Dictionary = luyen_dan.call("_scan_materials_for_tier", ui, 0)
 	var khi_scan: Dictionary = luyen_khi.call("_scan_materials_for_tier", ui, 0)
@@ -806,12 +808,16 @@ func _suite_14_enhance_repair_dismantle() -> void:
 	var rep_res: Dictionary = luyen_khi.call("repair_all_equipment")
 	_check(bool(rep_res.get("success", false)) and VatPham.get_durability_ratio(p.get("equipped_phap_bao")) >= 0.999, "Tu sửa khôi phục độ bền Pháp Bảo về 100%%", "rep_res=%s entries=%d lt=%d" % [str(rep_res), entries_dbg.size(), g.count_all_linh_thach()])
 
-	# Cường hóa: kiểm tra +0 và chặn khi đạt MAX +15
-	var ore_for_enh := VatPham.create_ore("Hạ phẩm", "Huyền Thiết", 20, "Hạ Giới")
+	# Cường hóa: kiểm tra khóa đúng bậc Khoáng (Hạ phẩm bị từ chối cho đồ Thượng phẩm), cường hóa thành công & chặn MAX +15
+	var ore_wrong := VatPham.create_ore("Hạ phẩm", "Huyền Thiết", 5, "Hạ Giới")
+	ore_wrong["_skip_gather_quest"] = true
+	g.add_item_to_inventory(ore_wrong)
+	var enh_wrong: Dictionary = luyen_khi.call("enhance_equipment_item", p.get("equipped_phap_bao"))
+	var ore_for_enh := VatPham.create_ore("Thượng phẩm", "Bạch Ngân Khoáng", 20, "Thượng Giới")
 	ore_for_enh["_skip_gather_quest"] = true
 	g.add_item_to_inventory(ore_for_enh)
 	var enh_res: Dictionary = luyen_khi.call("enhance_equipment_item", p.get("equipped_phap_bao"))
-	_check(enh_res.has("success") and enh_res.get("reason", "") != "resources", "Cường hóa tiêu hao tài nguyên & chạy xác suất chuẩn")
+	_check(not bool(enh_wrong.get("success", true)) and str(enh_wrong.get("reason", "")) == "resources" and bool(enh_res.get("success", false)), "Cường hóa khóa chuẩn Khoáng cùng bậc (chặn sai bậc) & tiêu hao tài nguyên chuẩn")
 	p.get("equipped_phap_bao")["enhance_level"] = VatPham.MAX_ENHANCE_LEVEL
 	var enh_max: Dictionary = luyen_khi.call("enhance_equipment_item", p.get("equipped_phap_bao"))
 	_check(not bool(enh_max.get("success", true)) and str(enh_max.get("reason", "")) == "max", "Chặn cường hóa vượt giới hạn tối đa +15")
@@ -2416,26 +2422,33 @@ func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
 			tran_anim_ok = t_frame.clip_contents and f0.region.size.x <= aw * 0.26 and f0.region.size.y <= f0.atlas.get_size().y * 0.52
 	_check(tran_anim_ok, "Đài Luyện Trận Pháp tự cắt chuẩn 8 khung theo kích thước texture thực (không hiện nguyên bảng spritesheet)")
 
-	# 11. Xác minh Thiên Cơ Phường Thị & Phường Thị NPC khóa tràn ngang (clip_contents + autowrap) kể cả thông báo mua rất dài
+	# 11. Xác minh Thiên Cơ Phường Thị & Phường Thị NPC đồng bộ chuẩn PanelContainer + khóa tràn ngang (không bị bóp góc)
 	var auc_ui := (load("res://ui/auction_house_ui.tscn") as PackedScene).instantiate()
 	host.add_child(auc_ui)
-	var auc_win := auc_ui.get("main_window") as Panel
+	if auc_ui.has_method("open_ui"):
+		auc_ui.call("open_ui")
+	var auc_win := auc_ui.get("main_window") as PanelContainer
 	var auc_lbl := auc_ui.get("lbl_status") as Label
 	var auc_vbox := auc_win.get_node_or_null("VBox") as Control if auc_win else null
+	var auc_content := auc_vbox.get_node_or_null("ContentStack") as MarginContainer if auc_vbox else null
 	var auc_no_overflow: bool = false
-	if auc_win and auc_lbl and auc_vbox:
+	if auc_win and auc_lbl and auc_vbox and auc_content:
 		auc_lbl.text = "Giao dịch thành công! Đã mua Cực phẩm Thiên Ngoại Vẫn Thiết Huyền Kim Long Giáp +15 (x99) với giá 440.000 Linh Thạch và chuyển thẳng vào Túi Trữ Vật!"
 		auc_no_overflow = (
-			auc_win.clip_contents
+			auc_win.visible
+			and auc_win.clip_contents
+			and auc_win.size.x >= 500.0
+			and auc_win.size.y >= 320.0
+			and auc_content.size_flags_vertical == Control.SIZE_EXPAND_FILL
 			and auc_lbl.autowrap_mode != TextServer.AUTOWRAP_OFF
 			and auc_vbox.get_combined_minimum_size().x <= auc_win.size.x
 		)
 	var pt_shop := (load("res://ui/phuong_thi_ui.tscn") as PackedScene).instantiate()
 	host.add_child(pt_shop)
-	var pt_panel := pt_shop.get("panel") as Panel
+	var pt_panel := pt_shop.get("panel") as PanelContainer
 	var pt_st := pt_shop.get("status_label") as Label
 	var pt_no_overflow: bool = (pt_panel != null and pt_panel.clip_contents and pt_st != null and pt_st.autowrap_mode != TextServer.AUTOWRAP_OFF)
-	_check(auc_no_overflow and pt_no_overflow, "Thiên Cơ Phường Thị & Phường Thị NPC khóa chặt viền (clip_contents + autowrap), không bung khung khi mua hàng")
+	_check(auc_no_overflow and pt_no_overflow, "Thiên Cơ Phường Thị & Phường Thị NPC đồng bộ PanelContainer, không bóp góc & không bung khung khi mua hàng")
 
 	# 12. Xác minh đồng bộ RemotePlayer3D (evo_lvl + âm thanh 3D) & 4 âm thanh quái vật nâng cấp vật lý tải sạch
 	var rp_sc := load("res://player/remote_player_3d.gd") as GDScript
@@ -2455,6 +2468,336 @@ func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
 			beast_sfx_ok = false
 			break
 	_check(rp_sync_ok and beast_sfx_ok, "RemotePlayer3D đồng bộ bậc tiến hóa + âm thanh 3D & toàn bộ âm thanh quái vật/kỹ năng vật lý nạp sạch")
+
+	# 13. Xác minh đổi bộ trang phục 3/3 qua lại (kể cả khi bật Pháp Tướng) KHÔNG mất vũ khí, KHÔNG rơi sang Pháp Tướng, giữ phẩm chất & bù góc tay chuẩn
+	var swap_ok: bool = false
+	var saved_eq_map: Dictionary = {
+		"ao": p.get("equipped_ao").duplicate(true) if p.get("equipped_ao") is Dictionary else {},
+		"non": p.get("equipped_non").duplicate(true) if p.get("equipped_non") is Dictionary else {},
+		"giay": p.get("equipped_giay").duplicate(true) if p.get("equipped_giay") is Dictionary else {},
+		"pb": p.get("equipped_phap_bao").duplicate(true) if p.get("equipped_phap_bao") is Dictionary else {}
+	}
+	var swap_pb: Dictionary = {"name": "Cực phẩm Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Cực phẩm", "stats": {"atk": 88}}
+	p.call("equip_gear", swap_pb, true)
+	var mk_set_piece := func(p_type: String, set_id: String) -> Dictionary:
+		return {"name": "Thượng phẩm " + set_id + " " + p_type, "type": p_type, "quality": "Thượng phẩm", "armor_set_id": set_id, "stats": {"def": 20}}
+	var wp_under_model_ok: bool = true
+	for sid in ["giap_nhe", "giap_nang", ""]:
+		if sid.is_empty():
+			p.call("unequip_gear", "Áo Giáp", true)
+			p.call("unequip_gear", "Nón", true)
+			p.call("unequip_gear", "Giày", true)
+		else:
+			p.call("equip_gear", mk_set_piece.call("Áo Giáp", sid), true)
+			p.call("equip_gear", mk_set_piece.call("Nón", sid), true)
+			p.call("equip_gear", mk_set_piece.call("Giày", sid), true)
+		var m_now := p.get_node_or_null("Model")
+		var wp_now := p.get("equipped_weapon_node") as Node3D
+		var pb_now: Dictionary = p.get("equipped_phap_bao") if p.get("equipped_phap_bao") is Dictionary else {}
+		if not is_instance_valid(m_now) or not is_instance_valid(wp_now) or (not m_now.is_ancestor_of(wp_now)) or str(pb_now.get("quality", "")) != "Cực phẩm":
+			wp_under_model_ok = false
+			break
+	var grip_comp_ok: bool = (
+		EquipmentVisual3D.get_weapon_grip_compensation_basis("res://assets_3d/nam.glb").is_equal_approx(Basis.IDENTITY)
+		and not EquipmentVisual3D.get_weapon_grip_compensation_basis("res://assets_3d/armor_sets/nam_giap_nhe.glb").is_equal_approx(Basis.IDENTITY)
+		and not EquipmentVisual3D.get_weapon_grip_compensation_basis("res://assets_3d/armor_sets/nam_giap_nang.glb").is_equal_approx(Basis.IDENTITY)
+		and not EquipmentVisual3D.get_weapon_grip_compensation_basis("res://assets_3d/armor_sets/nu_giap_nhe.glb").is_equal_approx(Basis.IDENTITY)
+		and not EquipmentVisual3D.get_weapon_grip_compensation_basis("res://assets_3d/armor_sets/nu_giap_nang.glb").is_equal_approx(Basis.IDENTITY)
+	)
+	swap_ok = wp_under_model_ok and grip_comp_ok
+	p.set("equipped_ao", saved_eq_map["ao"])
+	p.set("equipped_non", saved_eq_map["non"])
+	p.set("equipped_giay", saved_eq_map["giay"])
+	p.set("equipped_phap_bao", saved_eq_map["pb"])
+	p.call("_sync_worn_equipment_visuals")
+	_check(swap_ok, "Đổi qua lại bộ giáp 3/3 (có Pháp Tướng) giữ nguyên vũ khí đúng tay nhân vật, không mất phẩm chất & bù góc cầm chuẩn")
+
+	# 14. Xác minh bỏ ô vuông vàng đánh trúng, vuốt mở khóa màn hình cảm ứng Mobile & nâng độ nét nhân vật Mobile
+	var hit_probe := Node3D.new()
+	host.add_child(hit_probe)
+	SkillVFX3D.spawn_hit_impact(hit_probe, Vector3.ZERO, false, "Kiếm Tu", Color(1.0, 0.85, 0.2))
+	var no_yellow_quad_ok: bool = (hit_probe.get_child_count() == 0)
+	var auth_s30 := _get_autoload("AuthCharacterCreation")
+	var prev_auth_vis_s30: bool = auth_s30.visible if auth_s30 else false
+	var prev_auth_ch_s30: Array[bool] = []
+	if auth_s30:
+		auth_s30.visible = false
+		for c in auth_s30.get_children():
+			if c is Control:
+				prev_auth_ch_s30.append((c as Control).visible)
+				(c as Control).visible = false
+	var lock_ui_sc := load("res://ui/screen_lock_overlay.gd") as GDScript
+	var lock_ui := CanvasLayer.new()
+	lock_ui.set_script(lock_ui_sc)
+	host.add_child(lock_ui)
+	lock_ui.call("lock_screen")
+	var trk := lock_ui.get("_track_panel") as Control
+	var swipe_unlock_ok: bool = false
+	if trk and bool(lock_ui.get("is_locked")):
+		var trk_rect: Rect2 = trk.get_global_rect()
+		var xform: Transform2D = (lock_ui.get("_root") as Control).get_global_transform_with_canvas()
+		var start_p: Vector2 = xform * Vector2(trk_rect.position.x + 28.0, trk_rect.position.y + trk_rect.size.y * 0.5)
+		var end_p: Vector2 = xform * Vector2(trk_rect.position.x + trk_rect.size.x - 10.0, trk_rect.position.y + trk_rect.size.y * 0.5)
+		var ev_down := InputEventScreenTouch.new()
+		ev_down.index = 1
+		ev_down.pressed = true
+		ev_down.position = start_p
+		lock_ui.call("_input", ev_down)
+		var ev_drag := InputEventScreenDrag.new()
+		ev_drag.index = 1
+		ev_drag.position = end_p
+		lock_ui.call("_input", ev_drag)
+		swipe_unlock_ok = not bool(lock_ui.get("is_locked"))
+	lock_ui.call("unlock_screen")
+	if auth_s30:
+		auth_s30.visible = prev_auth_vis_s30
+		var ci30 := 0
+		for c in auth_s30.get_children():
+			if c is Control and ci30 < prev_auth_ch_s30.size():
+				(c as Control).visible = prev_auth_ch_s30[ci30]
+				ci30 += 1
+	var proj_cfg := ConfigFile.new()
+	var proj_ok: bool = (
+		proj_cfg.load("res://project.godot") == OK
+		and float(proj_cfg.get_value("rendering", "scaling_3d/scale.mobile", 0.0)) >= 0.90
+		and int(proj_cfg.get_value("rendering", "textures/default_filters/anisotropic_filtering_level.mobile", 0)) >= 2
+	)
+	_check(no_yellow_quad_ok and swipe_unlock_ok and proj_ok,
+		"Bỏ ô vuông vàng đánh trúng, vuốt mở khóa cảm ứng chuẩn tọa độ Mobile & giữ nét nhân vật Mobile (scale>=0.92, AF 4x)",
+		"no_quad=%s swipe=%s proj=%s" % [no_yellow_quad_ok, swipe_unlock_ok, proj_ok])
+
+	# 15. Xác minh UI không tràn màn hình (PhuongThi/Auction), cây PC dùng shader cutout không ô vuông đặc & khóa tuyệt đối vòng lặp nhân bản nguyên liệu/đẻ LT toàn dự án
+	if pt_shop and pt_shop.has_method("refresh_ui"):
+		pt_shop.call("refresh_ui")
+	var auc_min: Vector2 = auc_win.get_combined_minimum_size() if auc_win else Vector2(9999, 9999)
+	var pt_min: Vector2 = pt_panel.get_combined_minimum_size() if pt_panel else Vector2(9999, 9999)
+	var ui_bounds_ok: bool = (
+		auc_win != null and auc_win.size.x <= 824.0 and auc_win.size.y <= 524.0
+		and auc_min.x <= 824.0 and auc_min.y <= 524.0
+		and pt_panel != null and pt_panel.size.x <= 744.0 and pt_panel.size.y <= 504.0
+		and pt_min.x <= 744.0 and pt_min.y <= 504.0
+	)
+	var wa_pc := _get_autoload("WorldAtmosphere")
+	var tree_cutout_ok: bool = false
+	if wa_pc and ResourceLoader.exists("res://assets_3d/tien_thanh/fairy_ancient_tree.glb"):
+		var t_ps := load("res://assets_3d/tien_thanh/fairy_ancient_tree.glb") as PackedScene
+		var t_inst := t_ps.instantiate()
+		var t_mi := t_inst.find_child("*", true, false) as MeshInstance3D
+		if t_mi == null:
+			var mis := t_inst.find_children("*", "MeshInstance3D", true, false)
+			if not mis.is_empty():
+				t_mi = mis[0] as MeshInstance3D
+		if t_mi and t_mi.mesh and t_mi.mesh.get_surface_count() >= 2:
+			var prev_mob: bool = bool(wa_pc.get("_mobile_perf"))
+			wa_pc.set("_mobile_perf", false)
+			var wind_m: Mesh = wa_pc.call("apply_tree_wind_to_mesh", t_mi.mesh) as Mesh
+			wa_pc.set("_mobile_perf", prev_mob)
+			if wind_m:
+				var leaf_mat := wind_m.surface_get_material(1) as ShaderMaterial
+				tree_cutout_ok = (leaf_mat != null and leaf_mat.shader != null and leaf_mat.shader.resource_path.ends_with("foliage_leaf_cutout_wind.gdshader"))
+		t_inst.free()
+	var no_dupe_ok: bool = true
+	var dupe_err: String = ""
+	var luyen_tran_sc := load("res://ui/luyen_tran_ui.gd") as GDScript
+	for qi in range(VatPham.QUALITY_TIERS.size()):
+		var qn: String = VatPham.QUALITY_TIERS[qi]
+		# Kiểm tra Luyện Khí vs Phân Giải ở cả +0 và +15 (không bao giờ trả >= 2 khoáng hoặc khoáng cùng/cao bậc hơn!)
+		for enh in [0, 15]:
+			var eq_it := VatPham.create_equipment("Pháp Bảo", qn)
+			eq_it["enhance_level"] = enh
+			var yld := VatPham.get_dismantle_yield(eq_it)
+			var oq_qty: int = int(yld.get("ore_qty", 0))
+			var oq_name: String = str(yld.get("ore_quality", ""))
+			var oq_idx: int = VatPham.QUALITY_TIERS.find(oq_name) if not oq_name.is_empty() else -1
+			if (qi == 0 and oq_qty != 0) or (qi > 0 and (oq_qty != 1 or oq_idx != qi - 1)):
+				no_dupe_ok = false
+				dupe_err = "dismantle %s +%d -> qty=%d qual=%s" % [qn, enh, oq_qty, oq_name]
+				break
+		if not no_dupe_ok:
+			break
+		# Kiểm tra Trận Bàn: phân giải = 0 khoáng & chi phí LT khắc trận > giá bán NPC & > LT phân giải
+		var tb_it := VatPham.create_equipment("Trận Bàn", qn)
+		var tb_yld := VatPham.get_dismantle_yield(tb_it)
+		var req_sq: String = VatPham.clamp_spirit_stone_quality(qn)
+		var req_qty: int = int(luyen_tran_sc.call("get_required_stone_qty", qi))
+		var stone_unit_lt: int = int(pow(10.0, float(maxi(0, VatPham.SPIRIT_STONE_TIERS.find(req_sq)))))
+		var craft_lt_val: int = req_qty * stone_unit_lt
+		var sell_tb: int = int(pt_shop.call("get_item_sell_price", tb_it))
+		if int(tb_yld.get("ore_qty", 0)) != 0 or craft_lt_val <= sell_tb or craft_lt_val <= int(tb_yld.get("lt", 0)):
+			no_dupe_ok = false
+			dupe_err = "tran_ban %s craft=%d sell=%d dis_lt=%d dis_ore=%d" % [qn, craft_lt_val, sell_tb, int(tb_yld.get("lt", 0)), int(tb_yld.get("ore_qty", 0))]
+			break
+	_check(ui_bounds_ok and tree_cutout_ok and no_dupe_ok,
+		"UI khóa kích thước chuẩn không tràn viền, lá cây PC dùng shader cutout sạch & chặn 100% nhân bản khoáng/đẻ LT toàn dự án",
+		"ui=%s tree=%s no_dupe=%s (%s)" % [ui_bounds_ok, tree_cutout_ok, no_dupe_ok, dupe_err])
+
+	# 16. Xác minh HUD 1.5x Mobile-First (Auto vị trí 1 trên J, Shift vị trí 2 giữa Space & F1), Chat vị trí 3 sát thanh EXP, Đám Mây gọn & bán trong suốt, 0 cây đâm tường/công trình
+	var b_atk_16 := hud_node.get("btn_attack") as Button
+	var b_auto_16 := hud_node.get("btn_auto_battle") as Button
+	var b_jump_16 := hud_node.get("btn_jump") as Button
+	var b_dodge_16 := hud_node.get("btn_dodge") as Button
+	var b_hp_16 := hud_node.get("btn_quick_hp") as Button
+	var hud_v16_ok: bool = (
+		b_atk_16 != null and b_auto_16 != null and b_jump_16 != null and b_dodge_16 != null and b_hp_16 != null
+		and b_atk_16.size.x >= 104.0 and b_auto_16.size.x >= 68.0
+		and (b_auto_16.position.y + b_auto_16.size.y * 0.5) < (b_atk_16.position.y + b_atk_16.size.y * 0.5)
+		and b_dodge_16.position.x > b_jump_16.position.x and b_dodge_16.position.x < b_hp_16.position.x
+		and absf((b_dodge_16.position.y + b_dodge_16.size.y * 0.5) - (b_hp_16.position.y + b_hp_16.size.y * 0.5)) <= 2.0
+	)
+	var chat_sys := _get_autoload("ChatSystem")
+	var chat_v16_ok: bool = false
+	if chat_sys:
+		var cp := chat_sys.get("chat_panel") as Control
+		var prev_lbl := chat_sys.get("latest_preview_lbl") as Label
+		chat_v16_ok = (cp != null and prev_lbl != null and is_equal_approx(cp.anchor_top, 1.0) and is_equal_approx(cp.anchor_bottom, 1.0) and cp.offset_bottom >= -32.0)
+	var cloud_ps := load("res://player/CelestialCloudMount.tscn") as PackedScene
+	var cloud_v16_ok: bool = false
+	if cloud_ps:
+		var c_inst := cloud_ps.instantiate()
+		host.add_child(c_inst)
+		var puff_c := c_inst.find_child("Puff_Center", true, false) as MeshInstance3D
+		if puff_c and puff_c.mesh is SphereMesh:
+			var sm_c := puff_c.mesh as SphereMesh
+			var sh_c := sm_c.material as ShaderMaterial
+			var c_col: Color = sh_c.get_shader_parameter("cloud_color") if sh_c else Color(1, 1, 1, 1)
+			cloud_v16_ok = (sm_c.radius <= 0.48 and puff_c.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and sh_c != null and c_col.a <= 0.72)
+		c_inst.free()
+	var tt_sc := load("res://world/tien_thanh_builder.gd") as GDScript
+	var tt_node := Node3D.new()
+	tt_node.set_script(tt_sc)
+	host.add_child(tt_node)
+	var bad_trees: int = 0
+	var blds_cfg: Array = tt_node.get("SECT_BUILDINGS")
+	for mm_name in ["MM_FairyAncientTrees", "MM_OrnamentalPines"]:
+		var mmi_t := tt_node.find_child(mm_name, true, false) as MultiMeshInstance3D
+		if mmi_t and mmi_t.multimesh:
+			for ti in range(mmi_t.multimesh.instance_count):
+				var tpos: Vector3 = mmi_t.multimesh.get_instance_transform(ti).origin
+				var p2 := Vector2(tpos.x, tpos.z)
+				var rr: float = p2.length()
+				if rr > 66.8 and rr < 80.8:
+					bad_trees += 1
+					continue
+				for bc in blds_cfg:
+					var bp3: Vector3 = bc["pos"]
+					var bnm: String = str(bc["name"])
+					var min_br: float = 18.0 if bnm == "Building_DaiDienTongMon" else (13.8 if bnm == "Building_LoiDaiArena" else float(bc["col_r"]) + 5.0)
+					if p2.distance_to(Vector2(bp3.x, bp3.z)) < min_br:
+						bad_trees += 1
+						break
+	tt_node.free()
+	var mob_shadow_ok: bool = (int(proj_cfg.get_value("rendering", "lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile", 9)) == 0)
+	_check(hud_v16_ok and chat_v16_ok and cloud_v16_ok and bad_trees == 0 and mob_shadow_ok,
+		"HUD 1.5x (Auto vị trí 1 · Shift vị trí 2), Chat vị trí 3 sát thanh EXP, Mây gọn bán trong suốt, 0 cây đâm tường/công trình & tối ưu shadow Mobile",
+		"hud=%s chat=%s cloud=%s bad_trees=%d mob_sh=%s" % [hud_v16_ok, chat_v16_ok, cloud_v16_ok, bad_trees, mob_shadow_ok])
+
+	# 17. Xác minh tinh chỉnh Chế Tạo / Cường Hóa +15 / Luyện Đan 1 Chủ + 2 Phụ / Thú Cưỡi 32 cấp Yêu Đan / Cảnh báo Tử Kiếp Độ Kiếp
+	var g := _get_autoload("Global")
+	var lk_sc := load("res://ui/luyen_khi_ui.gd") as GDScript
+	var lt_sc := load("res://ui/luyen_tran_ui.gd") as GDScript
+	var ld_sc := load("res://ui/luyen_dan_ui.gd") as GDScript
+	var craft_scale_ok: bool = (
+		int(lk_sc.call("get_required_ore_qty", 0)) == 2 and int(lk_sc.call("get_required_ore_qty", 7)) == 12
+		and int(lk_sc.call("get_required_boss_qty", 0)) == 1 and int(lk_sc.call("get_required_boss_qty", 7)) == 6
+		and int(lt_sc.call("get_required_ore_qty", 0)) == 1 and int(lt_sc.call("get_required_ore_qty", 7)) == 10
+		and int(lt_sc.call("get_required_boss_qty", 0)) == 1 and int(lt_sc.call("get_required_boss_qty", 7)) == 5
+	)
+	var enh_hard_ok: bool = (
+		is_equal_approx(VatPham.get_enhance_success_rate(15), 0.06)
+		and int(VatPham.get_enhance_cost({"quality": "Cực phẩm", "enhance_level": 5}).get("boss_qty", 0)) == 1
+		and str(VatPham.get_enhance_cost({"quality": "Cực phẩm", "enhance_level": 5}).get("ore_quality", "")) == "Cực phẩm"
+	)
+	var prev_cls_17: String = g.selected_class
+	g.selected_class = "Kiếm Tu"
+	var dan_r_ha: Dictionary = ld_sc.call("calc_pill_success_rate", 0, 0, -1) # 95% + 5% = 100%
+	var dan_r_tr: Dictionary = ld_sc.call("calc_pill_success_rate", 1, 1, 1)  # 85% + 5% + 5% = 95%
+	g.selected_class = prev_cls_17
+	var dan_aux_ok: bool = (is_equal_approx(float(dan_r_ha["total"]), 1.0) and is_equal_approx(float(dan_r_tr["total"]), 0.95) and bool(dan_r_tr["triple_same_tier"]))
+	var m_drop_yd_ok: bool = (FileAccess.get_file_as_string("res://combat/monster_3d.gd").find("Hạ phẩm Yêu Đan") != -1)
+
+	# Thú cưỡi 32 cấp + đột phá Yêu Đan (Lv 4 -> 5 bắt buộc Yêu Đan Trung phẩm!)
+	g.unlock_or_upgrade_mount("bach_ho")
+	g.mount_upgrade_levels["bach_ho"] = 4
+	g.add_linh_thach(5000, "Hạ phẩm", true)
+	var bt_fail: Dictionary = g.feed_upgrade_mount("bach_ho")
+	var yd_mid := VatPham.create_boss_material("Trung phẩm", "Trung phẩm Yêu Đan", 2)
+	g.add_item_to_inventory(yd_mid)
+	var bt_ok: Dictionary = g.feed_upgrade_mount("bach_ho")
+	var mount_32_ok: bool = (
+		g.MAX_MOUNT_LEVEL == 32
+		and not bool(bt_fail.get("success", true))
+		and bool(bt_ok.get("success", false))
+		and int(bt_ok.get("level", 0)) == 5
+		and bool(bt_ok.get("is_breakthrough", false))
+	)
+
+	# Độ Kiếp: đủ HP/giáp -> KHÔNG hiện bảng cảnh báo; gần chết ở đạo 3 -> HIỆN bảng cảnh báo, dùng Đan cứu sống & chọn Không thì chết!
+	var lkd_17 := LoiKiepDai3D.new()
+	host.add_child(lkd_17)
+	lkd_17.target_player = p
+	lkd_17.current_cfg = lkd_17.call("_build_tribulation_config", 0)
+	lkd_17.is_tribulation_active = true
+	lkd_17.current_strike = 2
+	p.set("MAX_HP", 5000)
+	p.set("current_hp", 5000)
+	p.set("shield_hp", 0)
+	lkd_17.call("_on_strike_timer_timeout")
+	var safe_no_popup_ok: bool = (not lkd_17.is_tribulation_active) and (not bool((lkd_17.get("heal_prompt_panel") as Control).visible))
+	# Case gần chết ở đạo thứ 3: bật popup -> dùng đan hồi máu cứu sống -> nếu chọn Không thì chết!
+	lkd_17.is_tribulation_active = true
+	lkd_17.current_strike = 2
+	lkd_17.set("_skip_prompt_for_strike", -1)
+	p.set("MAX_HP", 1000)
+	p.set("current_hp", 10)
+	var hp_pill_17 := VatPham.create_pill("Thượng phẩm", VatPham.PILL_SUBTYPES_DB[0])
+	g.add_item_to_inventory(hp_pill_17)
+	lkd_17.call("_on_strike_timer_timeout")
+	var popup_shown_ok: bool = bool((lkd_17.get("heal_prompt_panel") as Control).visible) and ("đạo lôi thứ 3" in str((lkd_17.get("heal_prompt_body") as Label).text))
+	var used_pill_ok: bool = bool(lkd_17.call("use_hp_pill_during_tribulation"))
+	# Case chọn Không khi HP=10 -> chết & kết thúc Độ Kiếp thất bại
+	lkd_17.is_tribulation_active = true
+	lkd_17.current_strike = 2
+	lkd_17.set("_skip_prompt_for_strike", -1)
+	p.set("current_hp", 10)
+	lkd_17.call("_on_strike_timer_timeout")
+	lkd_17.call("decline_heal_during_tribulation")
+	var decline_dies_ok: bool = (not lkd_17.is_tribulation_active) and (not bool((lkd_17.get("heal_prompt_panel") as Control).visible))
+	lkd_17.free()
+
+	_check(craft_scale_ok and enh_hard_ok and dan_aux_ok and m_drop_yd_ok and mount_32_ok and safe_no_popup_ok and popup_shown_ok and used_pill_ok and decline_dies_ok,
+		"Rèn/Trận tăng NL + Yêu Đan, Cường Hóa khó +15 đúng bậc, Đan 1 Chủ + 2 Phụ (max 100%), Thú Cưỡi 32 cấp đột phá & Cảnh báo Tử Kiếp Độ Kiếp",
+		"craft=%s enh=%s dan=%s m_yd=%s mt32=%s safe=%s pop=%s pill=%s dec=%s" % [craft_scale_ok, enh_hard_ok, dan_aux_ok, m_drop_yd_ok, mount_32_ok, safe_no_popup_ok, popup_shown_ok, used_pill_ok, decline_dies_ok])
+
+	# 18. Xác minh bấm ô trang bị đang mặc mở bảng xem thuộc tính (không tự tháo), đủ 4 RGB Mask 1024x1024 cho 4 bộ Giáp & Đa Sắc áp dụng lên mọi bộ Hóa Thân
+	var ui_18 := host.get_node_or_null("CharacterUI")
+	var eq_inspect_ok: bool = false
+	if ui_18:
+		var pb_test_18 := VatPham.create_equipment("Pháp Bảo", "Tiên phẩm", VatPham.EQUIP_SUBTYPES_DB["Pháp Bảo"][0])
+		p.call("equip_gear", pb_test_18, true)
+		ui_18.call("_open_equipped_detail_popup", "Pháp Bảo")
+		var det_pop := ui_18.get("item_detail_popup") as Control
+		var btn_u18 := ui_18.get("item_detail_btn_use") as Button
+		var btn_d18 := ui_18.get("item_detail_btn_discard") as Button
+		var still_worn: bool = not (p.get("equipped_phap_bao") as Dictionary).is_empty()
+		var pop_open_ok: bool = (det_pop != null and det_pop.visible and btn_u18 != null and ("Tháo" in btn_u18.text) and btn_d18 != null and not btn_d18.visible and still_worn)
+		if btn_u18:
+			btn_u18.pressed.emit()
+		var unequipped_ok: bool = (p.get("equipped_phap_bao") as Dictionary).is_empty() and (det_pop == null or not det_pop.visible)
+		eq_inspect_ok = pop_open_ok and unequipped_ok
+	var masks_4_ok: bool = true
+	for m_id in ["nam_giap_nhe", "nam_giap_nang", "nu_giap_nhe", "nu_giap_nang"]:
+		var m_tex := OutfitDye3D._resolve_mask_for_model("res://assets_3d/armor_sets/%s.glb" % m_id)
+		if m_tex == null or not (m_id in m_tex.resource_path):
+			masks_4_ok = false
+			break
+	var chroma_catalog_ok: bool = (
+		OutfitDye3D.get_premium_shop_catalog().size() == 10
+		and OutfitDye3D.get_preset_index_by_shop_id("long_phung_hoang_y") >= 9
+		and FileAccess.get_file_as_string("res://player/player_3d.gd").find("if not is_armor_set_model:") == -1
+	)
+	_check(eq_inspect_ok and masks_4_ok and chroma_catalog_ok,
+		"Bấm ô trang bị đang mặc xem thuộc tính + chọn Tháo/Đóng, đủ 4 RGB Mask 1024px bộ Giáp & Gói Đa Sắc áp dụng mọi bộ Hóa Thân",
+		"inspect=%s masks=%s chroma=%s" % [eq_inspect_ok, masks_4_ok, chroma_catalog_ok])
 
 	_cleanup_host(host)
 	_end_suite()

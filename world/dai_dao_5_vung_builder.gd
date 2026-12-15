@@ -395,6 +395,9 @@ func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transf
 		mmi.name = "%s_%d_%d" % [tag, key.x, key.y]
 		mmi.multimesh = mm
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if eff_cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_mob:
+			mmi.visibility_range_end = 25.0 if is_fine else 56.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		if mat_override != null:
 			mmi.material_override = mat_override
 		parent.add_child(mmi)

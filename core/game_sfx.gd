@@ -491,12 +491,18 @@ static func prewarm_combat_sfx(tree_root: Node) -> void:
 	var sfx_list: Array[String] = [
 		"sfx_hit_sword", "sfx_hit_blunt", "sfx_hit_lightning",
 		"sfx_hit_fire", "sfx_hit_rune", "sfx_hit_crit",
+		"sfx_sword_slash", "sfx_phi_kiem", "sfx_da_trong_kiem", "sfx_kiem_tran", "sfx_khai_thien_mon",
+		"sfx_palm_cast", "sfx_dan_loi", "sfx_bang_suong", "sfx_bat_quai_hoa", "sfx_thai_co_loi",
+		"sfx_staff_swing", "sfx_phach_son_con", "sfx_kim_cang_the", "sfx_man_hoang_xung", "sfx_dinh_hai_cham",
+		"sfx_chan_hoa", "sfx_bao_dinh", "sfx_cuong_bao_an", "sfx_van_linh_sen",
+		"sfx_phi_chuy", "sfx_loi_bua", "sfx_giap_ho_than", "sfx_van_binh",
+		"sfx_tran_an", "sfx_dinh_than_tran", "sfx_tu_linh_tran", "sfx_cuu_cung_sat",
 		"sfx_wolf_die", "sfx_heavy_beast_die", "sfx_dragon_die",
 		"sfx_bird_die", "sfx_wolf_hit", "coin", "equip"
 	]
 	for i in range(sfx_list.size()):
 		var nm: String = sfx_list[i]
-		tree.create_timer(0.22 + float(i) * 0.10).timeout.connect(func():
+		tree.create_timer(0.18 + float(i) * 0.055).timeout.connect(func():
 			_get_or_build_stream(nm)
 		, CONNECT_ONE_SHOT)
 

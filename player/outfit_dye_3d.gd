@@ -15,36 +15,36 @@ const BASE_DYE_COUNT: int = 9
 
 const OUTFIT_PRESETS: Array[Dictionary] = [
 	{"name": "Nguyên Bản (Mặc Định)", "main": Color(1.00, 1.00, 1.00), "sub": Color(1.00, 1.00, 1.00), "trim": Color(1.00, 0.85, 0.35), "enabled": false},
-	# 1. ĐỎ RỰC — Xích Diễm Thần Bào (Mặc định Thể Tu)
-	{"name": "1. Xích Diễm Thần Bào (Đỏ Rực)",     "main": Color(0.96, 0.09, 0.13), "sub": Color(0.13, 0.12, 0.15), "trim": Color(1.00, 0.82, 0.20), "enabled": true},
-	# 2. VÀNG RÒNG — Hoàng Kim Đế Y (Mặc định Luyện Khí)
-	{"name": "2. Hoàng Kim Đế Y (Vàng Ròng)",      "main": Color(1.00, 0.76, 0.06), "sub": Color(0.96, 0.93, 0.84), "trim": Color(0.82, 0.24, 0.10), "enabled": true},
-	# 3. XANH BĂNG — Hàn Băng Tiên Y (Mặc định Pháp Tu)
-	{"name": "3. Hàn Băng Tiên Y (Xanh Băng)",     "main": Color(0.05, 0.76, 1.00), "sub": Color(0.94, 0.98, 1.00), "trim": Color(0.76, 0.92, 1.00), "enabled": true},
-	# 4. TÍM HUYỀN — Tử Cực Huyền Bào (Mặc định Trận Pháp)
-	{"name": "4. Tử Cực Huyền Bào (Tím Huyền)",    "main": Color(0.62, 0.12, 0.98), "sub": Color(0.15, 0.11, 0.28), "trim": Color(1.00, 0.86, 0.38), "enabled": true},
+	# 1. ĐỎ CHU SA — Xích Diễm Thần Bào (Mặc định Thể Tu)
+	{"name": "1. Xích Diễm (Đỏ Chu Sa)",       "main": Color(0.76, 0.11, 0.14), "sub": Color(0.14, 0.10, 0.13), "trim": Color(1.00, 0.82, 0.26), "enabled": true},
+	# 2. VÀNG HOÀNG KIM — Hoàng Kim Đế Y (Mặc định Luyện Khí)
+	{"name": "2. Hoàng Kim (Vàng Cổ)",         "main": Color(0.94, 0.70, 0.18), "sub": Color(0.22, 0.14, 0.08), "trim": Color(1.00, 0.92, 0.56), "enabled": true},
+	# 3. XANH HÀN BĂNG — Hàn Băng Tiên Y (Mặc định Pháp Tu)
+	{"name": "3. Hàn Băng (Lam Ngọc)",         "main": Color(0.16, 0.66, 0.96), "sub": Color(0.08, 0.18, 0.36), "trim": Color(0.86, 0.96, 1.00), "enabled": true},
+	# 4. TÍM TỬ CỰC — Tử Cực Huyền Bào (Mặc định Trận Pháp)
+	{"name": "4. Tử Cực (Tím Huyền)",          "main": Color(0.50, 0.18, 0.86), "sub": Color(0.14, 0.09, 0.26), "trim": Color(1.00, 0.84, 0.34), "enabled": true},
 	# 5. XANH LỤC BẢO — Bích Ngọc Thanh Sam (Mặc định Luyện Đan)
-	{"name": "5. Bích Ngọc Thanh Sam (Xanh Lục)",  "main": Color(0.06, 0.82, 0.42), "sub": Color(0.92, 0.96, 0.88), "trim": Color(0.98, 0.80, 0.22), "enabled": true},
-	# 6. HỒNG ĐÀO — Đào Hoa Tiên Y
-	{"name": "6. Đào Hoa Tiên Y (Hồng Đào)",       "main": Color(0.98, 0.22, 0.64), "sub": Color(0.98, 0.93, 0.96), "trim": Color(1.00, 0.78, 0.48), "enabled": true},
-	# 7. CAM LỬA — Liệt Hỏa Phượng Y
-	{"name": "7. Liệt Hỏa Phượng Y (Cam Lửa)",     "main": Color(1.00, 0.38, 0.04), "sub": Color(0.17, 0.13, 0.12), "trim": Color(1.00, 0.90, 0.22), "enabled": true},
+	{"name": "5. Bích Ngọc (Lục Bảo)",         "main": Color(0.09, 0.62, 0.42), "sub": Color(0.07, 0.18, 0.16), "trim": Color(1.00, 0.84, 0.32), "enabled": true},
+	# 6. HỒNG ĐÀO HOA — Đào Hoa Tiên Y
+	{"name": "6. Đào Hoa (Hồng Liên)",         "main": Color(0.88, 0.34, 0.60), "sub": Color(0.96, 0.92, 0.95), "trim": Color(1.00, 0.82, 0.44), "enabled": true},
+	# 7. CAM PHƯỢNG HỎA — Liệt Hỏa Phượng Y
+	{"name": "7. Liệt Hỏa (Cam Phượng)",       "main": Color(0.90, 0.34, 0.09), "sub": Color(0.16, 0.10, 0.10), "trim": Color(1.00, 0.86, 0.26), "enabled": true},
 	# 8. TRẮNG BẠCH KIM — Tuyết Ngân Thánh Y (Mặc định Kiếm Tu)
-	{"name": "8. Tuyết Ngân Thánh Y (Bạch Kim)",   "main": Color(0.96, 0.98, 1.00), "sub": Color(0.15, 0.24, 0.44), "trim": Color(0.35, 0.90, 1.00), "enabled": true},
+	{"name": "8. Tuyết Ngân (Bạch Kim)",       "main": Color(0.94, 0.97, 1.00), "sub": Color(0.12, 0.22, 0.42), "trim": Color(0.28, 0.90, 1.00), "enabled": true},
 
 	# ==========================================================================
-	# 10 BỘ TRANG PHỤC CAO CẤP (SHOP TIÊN NGỌC) — CÓ HIỆU ỨNG KIM TUYẾN & PHI PHONG VAI
+	# 10 GÓI ĐA SẮC CAO CẤP (CHROMA PACK — ÁP DỤNG TRÊN MỌI BỘ GIÁP HÓA THÂN + PHI PHONG)
 	# ==========================================================================
 	# 9. Huyền Thiên Đế Bào (Hắc Kim Đế Vương + Phi Phong Đế Vương)
 	{
-		"name": "★ Huyền Thiên Đế Bào",
+		"name": "★ Đa Sắc: Huyền Thiên Đế Bào",
 		"shop_id": "huyen_thien_de_bao",
 		"cost": 680,
-		"tier": "Hoàng Kim Đế Vương",
-		"desc": "Hắc Kim quyền uy kết hợp lót đỏ hoàng gia & Phi Phong Đế Vương.",
-		"main": Color(0.09, 0.10, 0.14),
-		"sub": Color(0.34, 0.06, 0.11),
-		"trim": Color(1.00, 0.83, 0.28),
+		"tier": "Hắc Kim Đế Vương",
+		"desc": "Phối Hắc Kim quyền uy, lót Đỏ Hoàng Gia & viền Vàng Đế Vương (áp dụng mọi bộ giáp + Phi Phong).",
+		"main": Color(0.10, 0.11, 0.16),
+		"sub": Color(0.44, 0.07, 0.12),
+		"trim": Color(1.00, 0.84, 0.28),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.82,
@@ -69,14 +69,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 10. Cửu U Ma Tôn (Hắc Ma Huyết Nguyệt + Phi Phong Ma Tôn xẻ răng cưa)
 	{
-		"name": "★ Cửu U Ma Tôn",
+		"name": "★ Đa Sắc: Cửu U Ma Tôn",
 		"shop_id": "cuu_u_ma_ton",
 		"cost": 880,
 		"tier": "Ma Đạo Huyết Nguyệt",
-		"desc": "Chiến bào Hắc Ám viền Huyết Ma phát sáng & Phi Phong Ma Tôn xẻ tà.",
-		"main": Color(0.09, 0.05, 0.11),
-		"sub": Color(0.48, 0.04, 0.12),
-		"trim": Color(1.00, 0.16, 0.32),
+		"desc": "Đa sắc Hắc Ma phối lót Huyết Đỏ & viền phát sáng trên mọi bộ giáp + Phi Phong Ma Tôn.",
+		"main": Color(0.10, 0.06, 0.13),
+		"sub": Color(0.52, 0.06, 0.14),
+		"trim": Color(1.00, 0.20, 0.34),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.62,
@@ -101,14 +101,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 11. Thái Bạch Kiếm Tiên (Bạch Lam Thanh Nguyệt + Phi Phong Đuôi Én)
 	{
-		"name": "★ Thái Bạch Kiếm Tiên",
+		"name": "★ Đa Sắc: Thái Bạch Kiếm Tiên",
 		"shop_id": "thai_bach_kiem_tien",
 		"cost": 580,
 		"tier": "Tiên Phong Thanh Nguyệt",
-		"desc": "Tiên bào Bạch Ngọc phối Lam Đêm & Phi Phong Đuôi Én bay lượn.",
-		"main": Color(0.92, 0.96, 1.00),
-		"sub": Color(0.08, 0.20, 0.42),
-		"trim": Color(0.30, 0.92, 1.00),
+		"desc": "Đa sắc Bạch Ngọc phối Lam Đêm & viền Băng Thanh trên mọi bộ giáp + Phi Phong Đuôi Én.",
+		"main": Color(0.93, 0.96, 1.00),
+		"sub": Color(0.10, 0.22, 0.48),
+		"trim": Color(0.24, 0.92, 1.00),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.70,
@@ -133,14 +133,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 12. Phượng Hoàng Niết Bàn (Đỏ Son Tro Phượng + Phi Phong 3 Vạt Lông Phượng)
 	{
-		"name": "★ Phượng Hoàng Niết Bàn",
+		"name": "★ Đa Sắc: Phượng Hoàng Niết Bàn",
 		"shop_id": "phuong_hoang_niet_ban",
 		"cost": 980,
 		"tier": "Thần Hỏa Phượng Vũ",
-		"desc": "Phượng bào Đỏ Thẫm ánh Lửa Vàng & Phi Phong 3 vạt Lông Phượng rực cháy.",
-		"main": Color(0.58, 0.06, 0.09),
-		"sub": Color(0.13, 0.08, 0.10),
-		"trim": Color(1.00, 0.62, 0.12),
+		"desc": "Đa sắc Đỏ Chu Sa ánh Lửa Vàng trên mọi bộ giáp + Phi Phong 3 vạt Lông Phượng.",
+		"main": Color(0.76, 0.10, 0.14),
+		"sub": Color(0.15, 0.08, 0.12),
+		"trim": Color(1.00, 0.72, 0.18),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.78,
@@ -165,14 +165,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 13. Tinh Hà Đạo Tôn (Xanh Đêm Ngân Hà + Phi Phong Dải Sao Lấp Lánh)
 	{
-		"name": "★ Tinh Hà Đạo Tôn",
+		"name": "★ Đa Sắc: Tinh Hà Đạo Tôn",
 		"shop_id": "tinh_ha_dao_ton",
 		"cost": 1200,
 		"tier": "Ngân Hà Vũ Trụ",
-		"desc": "Đạo bào Lam Tinh Tú & Phi Phong Ngân Hà ngàn sao lấp lánh thời gian thực.",
-		"main": Color(0.06, 0.10, 0.28),
-		"sub": Color(0.18, 0.10, 0.38),
-		"trim": Color(0.56, 0.90, 1.00),
+		"desc": "Đa sắc Lam Tinh Tú phối Tử Đêm & ánh sao trên mọi bộ giáp + Phi Phong Ngân Hà.",
+		"main": Color(0.08, 0.14, 0.36),
+		"sub": Color(0.22, 0.12, 0.44),
+		"trim": Color(0.56, 0.92, 1.00),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.85,
@@ -197,14 +197,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 14. Thanh Long Ngọc Y (Ngọc Lục Bảo Đậm + Phi Phong Long Văn Kim Quang)
 	{
-		"name": "★ Thanh Long Ngọc Y",
+		"name": "★ Đa Sắc: Thanh Long Ngọc Y",
 		"shop_id": "thanh_long_ngoc_y",
 		"cost": 780,
 		"tier": "Thần Long Lam Ngọc",
-		"desc": "Long bào Lục Ngọc Thẫm viền Kim Lân & Phi Phong Thanh Long uy nghi.",
-		"main": Color(0.05, 0.29, 0.26),
-		"sub": Color(0.10, 0.50, 0.44),
-		"trim": Color(0.98, 0.84, 0.36),
+		"desc": "Đa sắc Lục Ngọc Thẫm viền Kim Lân trên mọi bộ giáp + Phi Phong Thanh Long.",
+		"main": Color(0.06, 0.42, 0.36),
+		"sub": Color(0.08, 0.16, 0.22),
+		"trim": Color(1.00, 0.86, 0.34),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.80,
@@ -229,14 +229,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 15. Bạch Cốt Minh Vương (Bạch Cốt U Minh + Phi Phong Hồn Hỏa Xanh Ngọc)
 	{
-		"name": "★ Bạch Cốt Minh Vương",
+		"name": "★ Đa Sắc: Bạch Cốt Minh Vương",
 		"shop_id": "bach_cot_minh_vuong",
 		"cost": 920,
 		"tier": "Minh Giới U Linh",
-		"desc": "Giáp Bạch Cốt phối Hắc Minh & Phi Phong U Minh cháy ngọn Hồn Hỏa lục lam.",
-		"main": Color(0.84, 0.88, 0.92),
-		"sub": Color(0.08, 0.10, 0.14),
-		"trim": Color(0.16, 1.00, 0.74),
+		"desc": "Đa sắc Bạch Cốt phối Hắc Minh & viền Hồn Hỏa lục lam trên mọi bộ giáp + Phi Phong U Minh.",
+		"main": Color(0.86, 0.90, 0.94),
+		"sub": Color(0.09, 0.11, 0.16),
+		"trim": Color(0.16, 1.00, 0.76),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.55,
@@ -261,14 +261,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 16. Thiên Lôi Chiến Thần (Chàm Lôi Bạc Thép + Phi Phong Xẻ Đôi Lôi Đình)
 	{
-		"name": "★ Thiên Lôi Chiến Thần",
+		"name": "★ Đa Sắc: Thiên Lôi Chiến Thần",
 		"shop_id": "thien_loi_chien_than",
 		"cost": 1100,
 		"tier": "Lôi Đình Chiến Giáp",
-		"desc": "Chiến giáp Chàm Thép viền Tử Lôi & Phi Phong Chiến Thần xẻ đôi chữ V.",
-		"main": Color(0.11, 0.12, 0.26),
-		"sub": Color(0.32, 0.38, 0.54),
-		"trim": Color(0.62, 0.44, 1.00),
+		"desc": "Đa sắc Chàm Thép viền Tử Lôi phát sáng trên mọi bộ giáp + Phi Phong Chiến Thần.",
+		"main": Color(0.13, 0.15, 0.32),
+		"sub": Color(0.26, 0.30, 0.48),
+		"trim": Color(0.68, 0.46, 1.00),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.86,
@@ -293,14 +293,14 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 17. Nguyệt Ảnh Tiên Cơ (Bạch Nguyệt Tử Anh + Phi Phong Tiên Dải Đuôi Én)
 	{
-		"name": "★ Nguyệt Ảnh Tiên Cơ",
+		"name": "★ Đa Sắc: Nguyệt Ảnh Tiên Cơ",
 		"shop_id": "nguyet_anh_tien_co",
 		"cost": 850,
 		"tier": "Bạch Nguyệt Hoa Anh",
-		"desc": "Tiên y Ánh Trăng phối Tử Anh mộng ảo & Phi Phong lụa Đuôi Én uyển chuyển.",
+		"desc": "Đa sắc Bạch Nguyệt phối Tử Anh mộng ảo trên mọi bộ giáp + Phi Phong Lụa Đuôi Én.",
 		"main": Color(0.97, 0.93, 1.00),
-		"sub": Color(0.50, 0.24, 0.58),
-		"trim": Color(1.00, 0.74, 0.88),
+		"sub": Color(0.46, 0.20, 0.56),
+		"trim": Color(1.00, 0.72, 0.88),
 		"enabled": true,
 		"premium": true,
 		"trim_metallic": 0.64,
@@ -325,13 +325,13 @@ const OUTFIT_PRESETS: Array[Dictionary] = [
 	},
 	# 18. Hỗn Độn Chí Tôn (Siêu Phẩm Đen Thần Hoàng Kim + Phi Phong Thần Đế 3 Vạt + Sao Kim)
 	{
-		"name": "★ Hỗn Độn Chí Tôn",
+		"name": "★ Đa Sắc: Hỗn Độn Chí Tôn",
 		"shop_id": "hon_don_chi_ton",
 		"cost": 1680,
 		"tier": "Chí Tôn Thần Đế",
-		"desc": "Thần bào Hỗn Nguyên Hắc Kim phát sáng & Phi Phong 3 Vạt Chí Tôn rải tinh quang.",
-		"main": Color(0.06, 0.05, 0.09),
-		"sub": Color(0.42, 0.30, 0.10),
+		"desc": "Đa sắc Chí Tôn Hắc Kim ánh Thần Quang trên mọi bộ giáp + Phi Phong 3 Vạt rải tinh quang.",
+		"main": Color(0.07, 0.06, 0.11),
+		"sub": Color(0.44, 0.30, 0.10),
 		"trim": Color(1.00, 0.90, 0.42),
 		"enabled": true,
 		"premium": true,
@@ -412,6 +412,7 @@ static func get_premium_shop_catalog() -> Array[Dictionary]:
 				"desc": str(pr.get("desc", "")),
 				"dye_index": i,
 				"main": pr.get("main", Color.WHITE),
+				"sub": pr.get("sub", Color(0.15, 0.16, 0.22)),
 				"trim": pr.get("trim", Color(1.0, 0.85, 0.35)),
 			})
 	return out

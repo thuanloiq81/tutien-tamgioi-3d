@@ -458,7 +458,7 @@ static func _track_vfx_node(node: Node) -> void:
 static func _try_acquire_vfx_light(parent: Node3D, col: Color, energy: float, omni_range: float, pos: Vector3 = Vector3.ZERO) -> OmniLight3D:
 	if not is_instance_valid(parent):
 		return null
-	if vfx_quality_level <= 0 or is_crowded_vfx() or _active_light_count >= MAX_ACTIVE_LIGHTS:
+	if _is_mobile_perf() or vfx_quality_level <= 0 or is_crowded_vfx() or _active_light_count >= MAX_ACTIVE_LIGHTS:
 		return null
 	var light := OmniLight3D.new()
 	light.light_color = col
@@ -542,6 +542,33 @@ static func prewarm_shaders(tree_root: Node) -> void:
 			sm.set_shader_parameter("has_impact_tex", true)
 		mi.material_override = sm
 		holder.add_child(mi)
+	# Làm ấm trước cả 5 mô hình 3D kỹ năng PBR (Băng, Đỉnh Đồng, Hoa Sen, Trụ Ngọc, Chuông Kim Cang) -> triệt tiêu khựng lần đầu tung chiêu!
+	for prop_name in ["vfx_ice_crystal", "vfx_bronze_cauldron", "vfx_sacred_lotus", "vfx_jade_pillar", "vfx_golden_bell"]:
+		var pm := _load_vfx_prop_mesh(prop_name)
+		if pm != null:
+			var pmi := MeshInstance3D.new()
+			pmi.mesh = pm
+			pmi.extra_cull_margin = 100.0
+			holder.add_child(pmi)
+	# Làm ấm trước pipeline GPUParticles3D (Quad + Sphere) & StandardMaterial3D unshaded trên GLES3 Mobile!
+	var warm_gpu := GPUParticles3D.new()
+	warm_gpu.amount = 2
+	warm_gpu.lifetime = 0.15
+	warm_gpu.one_shot = true
+	warm_gpu.emitting = true
+	warm_gpu.extra_cull_margin = 100.0
+	var wp_mat := ParticleProcessMaterial.new()
+	warm_gpu.process_material = wp_mat
+	var wp_quad := QuadMesh.new()
+	wp_quad.size = Vector2(0.05, 0.05)
+	var wp_sm := StandardMaterial3D.new()
+	wp_sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wp_sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wp_sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	wp_sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	wp_quad.material = wp_sm
+	warm_gpu.draw_pass_1 = wp_quad
+	holder.add_child(warm_gpu)
 	# Làm ấm trước cả 2 SystemFont chiến đấu + bộ ký tự tiếng Việt / icon để lần giết quái đầu KHÔNG bị đứng hình nạp font Windows!
 	var lbl_dmg := Label3D.new()
 	lbl_dmg.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -1138,10 +1165,11 @@ void vertex() {
 void fragment() {
 	vec3 smp = texture(impact_tex, UV).rgb;
 	float val = is_crit_mode ? clamp(smp.r * 1.25 + smp.g * 0.32, 0.0, 1.0) : smp.g;
+	float mask = smoothstep(0.06, 0.95, val) * alpha_mult;
 	vec3 col = mix(edge_color.rgb, mid_color.rgb, smoothstep(0.08, 0.58, val));
 	col = mix(col, core_color.rgb, clamp(pow(val, 1.65) * 1.25, 0.0, 1.0));
-	ALBEDO = col * intensity;
-	ALPHA = clamp(val * alpha_mult, 0.0, 1.0);
+	ALBEDO = col * intensity * mask;
+	ALPHA = clamp(mask, 0.0, 1.0);
 }
 """
 	if _shader_realistic_ice == null:
@@ -1735,11 +1763,10 @@ static func create_rune_disk(radius: float, color: Color, intensity: float = 1.8
 	mi.material_override = mat
 	return mi
 
-## Phản hồi va chạm & bạo kích siêu nhẹ cho Mobile (1-2 quad unshaded + âm thanh va chạm 2 nhịp!)
+## Phản hồi va chạm & bạo kích siêu nhẹ cho Mobile (âm thanh va chạm 2 nhịp + tia bạo kích sạch, không vẽ ô vuông vàng!)
 static func spawn_hit_impact(tree_root: Node, pos: Vector3, is_crit: bool = false, attacker_class: String = "", color_override: Color = Color(0, 0, 0, 0)) -> void:
 	if not is_instance_valid(tree_root) or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):
 		return
-	_ensure_shaders()
 	var col: Color = color_override
 	var impact_sfx: String = "sfx_hit_sword"
 	match attacker_class:
@@ -1765,64 +1792,11 @@ static func spawn_hit_impact(tree_root: Node, pos: Vector3, is_crit: bool = fals
 		col = col.lerp(Color(1.0, 0.88, 0.28), 0.55)
 		GameSFX.play("sfx_hit_crit", -2.5, 0.06)
 		if not is_crowded_vfx():
-			trigger_hitstop(tree_root, 0.028, 0.30)
-			_shake_camera(tree_root, 0.14, 0.12)
+			trigger_hitstop(tree_root, 0.025, 0.32)
+			_shake_camera(tree_root, 0.12, 0.10)
+			spawn_burst_particles(tree_root, pos, col, 8, 5.5, 0.085)
 	else:
 		GameSFX.play(impact_sfx, -5.0, 0.10)
-
-	if _tex_impact_flare == null:
-		return
-	var pal := _get_palette(col)
-	var holder := Node3D.new()
-	_track_vfx_node(holder)
-	tree_root.add_child(holder)
-	holder.global_position = pos
-
-	var q := _get_shared_unit_quad()
-	var splash := MeshInstance3D.new()
-	splash.mesh = q
-	splash.rotation_degrees = Vector3(randf_range(-42.0, 42.0), randf_range(0.0, 360.0), randf_range(-35.0, 35.0))
-	var smat := ShaderMaterial.new()
-	smat.shader = _shader_hit_impact
-	smat.set_shader_parameter("impact_tex", _tex_impact_flare)
-	smat.set_shader_parameter("core_color", pal["core"])
-	smat.set_shader_parameter("mid_color", pal["mid"])
-	smat.set_shader_parameter("edge_color", pal["edge"])
-	smat.set_shader_parameter("intensity", 2.65 if is_crit else 2.05)
-	smat.set_shader_parameter("alpha_mult", 0.95)
-	smat.set_shader_parameter("is_crit_mode", false)
-	splash.material_override = smat
-	var s0: float = 0.45 if is_crit else 0.35
-	var s1: float = 2.05 if is_crit else 1.28
-	splash.scale = Vector3.ONE * s0
-	holder.add_child(splash)
-
-	var dur: float = 0.24 if is_crit else 0.18
-	var tw := holder.create_tween().set_parallel(true)
-	tw.tween_property(splash, "scale", Vector3.ONE * s1, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_method(func(a: float): smat.set_shader_parameter("alpha_mult", a), 0.95, 0.0, dur)
-
-	if is_crit:
-		# Tia chớp chữ thập Bạo Kích sắc bén (1 quad billboard -> 0.02ms GPU trên Mobile!)
-		var flare := MeshInstance3D.new()
-		flare.mesh = q
-		var fmat := ShaderMaterial.new()
-		fmat.shader = _shader_hit_impact
-		fmat.set_shader_parameter("impact_tex", _tex_impact_flare)
-		fmat.set_shader_parameter("core_color", Color(1.0, 1.0, 0.96, 1.0))
-		fmat.set_shader_parameter("mid_color", col)
-		fmat.set_shader_parameter("edge_color", pal["edge"])
-		fmat.set_shader_parameter("intensity", 3.25)
-		fmat.set_shader_parameter("alpha_mult", 1.0)
-		fmat.set_shader_parameter("is_crit_mode", true)
-		flare.material_override = fmat
-		flare.scale = Vector3.ONE * 0.42
-		holder.add_child(flare)
-		tw.tween_property(flare, "scale", Vector3.ONE * 2.45, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		tw.tween_method(func(a: float): fmat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.26)
-		if not is_crowded_vfx():
-			spawn_burst_particles(tree_root, pos, col, 10, 6.2, 0.10)
-	tw.chain().tween_callback(holder.queue_free)
 
 static func spawn_burst_particles(parent: Node, pos: Vector3, color: Color, count: int = 28, speed: float = 6.0, part_scale: float = 0.14) -> void:
 	if not parent or _active_vfx_count >= HARD_VFX_CAP or not VFXTuningConfig.get_bool("enable_skill_vfx"):

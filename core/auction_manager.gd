@@ -72,11 +72,27 @@ var pending_items: Dictionary = {} # { "player_name": Array[Dictionary] } — b�
 
 # Biến đếm thời gian kiểm tra kết thúc đấu giá
 var check_timer: float = 0.0
+var _is_restocking_npc: bool = false
 
 func _ready() -> void:
 	load_auction_data()
-	if listings.is_empty():
+	settle_expired_auctions()
+	ensure_npc_market_stock()
+
+func ensure_npc_market_stock(min_npc_items: int = 4) -> void:
+	if _is_restocking_npc:
+		return
+	var now: int = int(Time.get_unix_time_from_system())
+	var npc_active: int = 0
+	for l in listings:
+		if not bool(l.get("seller_is_player", false)):
+			var et: int = int(l.get("end_time", 0))
+			if et == 0 or et > now:
+				npc_active += 1
+	if npc_active < min_npc_items:
+		_is_restocking_npc = true
 		_init_initial_market()
+		_is_restocking_npc = false
 
 func _process(delta: float) -> void:
 	check_timer += delta
@@ -212,9 +228,10 @@ func list_item(item_data: Dictionary, quantity: int, starting_price: int, durati
 	listings.insert(0, listing)
 	save_auction_data()
 	listing_created.emit(listing)
-	var nm := get_node_or_null("/root/NetworkManager")
-	if nm and nm.has_method("send_auction_event"):
-		nm.call("send_auction_event", "create", {"listing": listing})
+	if is_player:
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("send_auction_event"):
+			nm.call("send_auction_event", "create", {"listing": listing})
 	return {"success": true, "listing": listing}
 
 # ================= TRẢ GIÁ / ĐẤU GIÁ (BID) =================
@@ -401,6 +418,7 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 	listings.remove_at(target_index)
 	save_auction_data()
 	listing_bought.emit(target_listing, buyer_name)
+	ensure_npc_market_stock()
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("send_auction_event"):
 		nm.call("send_auction_event", "buyout", {"id": listing_id, "buyer": buyer_name})
@@ -460,6 +478,7 @@ func settle_expired_auctions() -> void:
 		for idx in to_remove:
 			listings.remove_at(idx)
 		save_auction_data()
+		ensure_npc_market_stock()
 
 # Hoàn tiền cho người chơi bị trả giá cao hơn (quy đổi mệnh giá chuẩn, nếu túi đầy đưa vào pending_revenues)
 func _refund_outbid_player(bidder_name: String, amount: int) -> void:

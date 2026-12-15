@@ -307,6 +307,36 @@ static func make_card_style(border_col: Color, border_w: int = 2) -> StyleBoxFla
 static func make_ancient_panel_style(border_width: int = 3, corner_rad: int = 9, margin: int = 14) -> StyleBoxFlat:
 	return make_xianxia_panel_style(GOLD_BRIGHT, BG_INK_DARK, border_width, corner_rad, margin)
 
+static func _stabilize_wrapped_labels(root: Node, win_w: float, depth: int = 0) -> void:
+	if not is_instance_valid(root) or depth > 6:
+		return
+	var safe_w: float = clampf(win_w * 0.42, 160.0, 320.0)
+	for ch in root.get_children():
+		if ch is ScrollContainer:
+			continue
+		if ch is Label:
+			var lbl := ch as Label
+			if lbl.autowrap_mode != TextServer.AUTOWRAP_OFF and lbl.custom_minimum_size.x < 120.0:
+				lbl.custom_minimum_size.x = safe_w
+		if ch is Control:
+			_stabilize_wrapped_labels(ch, win_w, depth + 1)
+
+static func _enforce_window_bounds(panel: Control, target: Vector2) -> void:
+	if not is_instance_valid(panel):
+		return
+	panel.set_anchors_preset(Control.PRESET_CENTER, false)
+	panel.custom_minimum_size = target
+	panel.offset_left = -target.x * 0.5
+	panel.offset_top = -target.y * 0.5
+	panel.offset_right = target.x * 0.5
+	panel.offset_bottom = target.y * 0.5
+	panel.size = target
+
+static func _enforce_window_bounds_by_id(panel_id: int, target: Vector2) -> void:
+	var obj: Object = instance_from_id(panel_id)
+	if is_instance_valid(obj) and obj is Control:
+		_enforce_window_bounds(obj as Control, target)
+
 static func fit_centered_window(panel: Control, desired_size: Vector2, max_w_ratio: float = 0.92, max_h_ratio: float = 0.88) -> Vector2:
 	if not is_instance_valid(panel):
 		return desired_size
@@ -318,13 +348,12 @@ static func fit_centered_window(panel: Control, desired_size: Vector2, max_w_rat
 			target.x = minf(desired_size.x, floorf(vp_sz.x * max_w_ratio))
 			target.y = minf(desired_size.y, floorf(vp_sz.y * max_h_ratio))
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	panel.custom_minimum_size = target
-	panel.size = target
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -target.x * 0.5
-	panel.offset_top = -target.y * 0.5
-	panel.offset_right = target.x * 0.5
-	panel.offset_bottom = target.y * 0.5
+	panel.clip_contents = true
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_stabilize_wrapped_labels(panel, target.x)
+	_enforce_window_bounds(panel, target)
+	_enforce_window_bounds_by_id.call_deferred(panel.get_instance_id(), target)
 	return target
 
 static func attach_responsive_window(panel: Control, desired_size: Vector2, max_w_ratio: float = 0.92, max_h_ratio: float = 0.88) -> void:

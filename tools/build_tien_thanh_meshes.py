@@ -190,19 +190,23 @@ def audit_and_export(objs, filename, apply_smooth=True, check_upward=False):
     return info
 
 
-def add_box_uv(bm, p0, p1, p2, p3, p4, p5, p6, p7, uv_scale=0.25, mat_idx=0):
-    """Create a clean outward-facing hexahedron from 8 corners (bottom 0..3 CCW, top 4..7 CCW)."""
+def add_box_uv(bm, p0, p1, p2, p3, p4, p5, p6, p7, uv_scale=0.25, mat_idx=0, skip_faces=()):
+    """Create a clean outward-facing hexahedron from 8 corners (bottom 0..3 CCW, top 4..7 CCW).
+    skip_faces may contain any of: 'bottom', 'top', 'front', 'right', 'back', 'left' to eliminate coplanar interior seams.
+    """
     vs = [bm.verts.new(p) for p in (p0, p1, p2, p3, p4, p5, p6, p7)]
-    faces_idx = [
-        (0, 3, 2, 1),  # bottom
-        (4, 5, 6, 7),  # top
-        (0, 1, 5, 4),  # front
-        (1, 2, 6, 5),  # right
-        (2, 3, 7, 6),  # back
-        (3, 0, 4, 7),  # left
+    faces_named = [
+        ("bottom", (0, 3, 2, 1)),
+        ("top", (4, 5, 6, 7)),
+        ("front", (0, 1, 5, 4)),
+        ("right", (1, 2, 6, 5)),
+        ("back", (2, 3, 7, 6)),
+        ("left", (3, 0, 4, 7)),
     ]
     uv_layer = bm.loops.layers.uv.verify()
-    for fi in faces_idx:
+    for fname, fi in faces_named:
+        if fname in skip_faces:
+            continue
         try:
             f = bm.faces.new([vs[i] for i in fi])
             f.material_index = mat_idx
@@ -217,7 +221,7 @@ def add_box_uv(bm, p0, p1, p2, p3, p4, p5, p6, p7, uv_scale=0.25, mat_idx=0):
             pass
 
 
-def add_quad_prism(bm, c_a, c_b, width, y_bot, y_top, uv_scale=0.25, mat_idx=0):
+def add_quad_prism(bm, c_a, c_b, width, y_bot, y_top, uv_scale=0.25, mat_idx=0, skip_faces=()):
     """Build a straight wall/block segment from Godot 2D (ax,az) to (bx,bz)."""
     ax, az = c_a
     bx, bz = c_b
@@ -235,7 +239,7 @@ def add_quad_prism(bm, c_a, c_b, width, y_bot, y_top, uv_scale=0.25, mat_idx=0):
     t1 = g2b(bx - px, y_top, bz - pz)
     t2 = g2b(bx + px, y_top, bz + pz)
     t3 = g2b(ax + px, y_top, az + pz)
-    add_box_uv(bm, b0, b1, b2, b3, t0, t1, t2, t3, uv_scale, mat_idx)
+    add_box_uv(bm, b0, b1, b2, b3, t0, t1, t2, t3, uv_scale, mat_idx, skip_faces=skip_faces)
 
 
 def build_terrain():
@@ -320,42 +324,48 @@ def build_wall_and_collision():
         p_out1 = (math.cos(a1) * R_OUT, math.sin(a1) * R_OUT)
 
         if is_south_gate:
-            # Left & right piers + upper lintel deck (Y = 3.8..5.20m) so players walk freely through South Gate AND along patrol deck above!
-            for t0, t1 in [(0.0, 0.30), (0.70, 1.0)]:
+            # Left & right piers strictly below bridge lintel (Y = -1.2..3.70m) so ZERO coplanar overlap with deck above!
+            for idx_p, (t0, t1) in enumerate([(0.0, 0.30), (0.70, 1.0)]):
                 qi0 = (p_in0[0] + (p_in1[0] - p_in0[0]) * t0, p_in0[1] + (p_in1[1] - p_in0[1]) * t0)
                 qi1 = (p_in0[0] + (p_in1[0] - p_in0[0]) * t1, p_in0[1] + (p_in1[1] - p_in0[1]) * t1)
                 qo0 = (p_out0[0] + (p_out1[0] - p_out0[0]) * t0, p_out0[1] + (p_out1[1] - p_out0[1]) * t0)
                 qo1 = (p_out0[0] + (p_out1[0] - p_out0[0]) * t1, p_out0[1] + (p_out1[1] - p_out0[1]) * t1)
+                pier_skip = ("top", "left") if idx_p == 0 else ("top", "right")
                 add_box_uv(bm, g2b(qi0[0], -1.2, qi0[1]), g2b(qi1[0], -1.2, qi1[1]), g2b(qo1[0], -1.2, qo1[1]), g2b(qo0[0], -1.2, qo0[1]),
-                           g2b(qi0[0], WALL_H, qi0[1]), g2b(qi1[0], WALL_H, qi1[1]), g2b(qo1[0], WALL_H, qo1[1]), g2b(qo0[0], WALL_H, qo0[1]), 0.22, 0)
-            # Continuous bridge deck over gate opening
-            add_box_uv(bm, g2b(p_in0[0], 3.7, p_in0[1]), g2b(p_in1[0], 3.7, p_in1[1]), g2b(p_out1[0], 3.7, p_out1[1]), g2b(p_out0[0], 3.7, p_out0[1]),
-                       g2b(p_in0[0], WALL_H, p_in0[1]), g2b(p_in1[0], WALL_H, p_in1[1]), g2b(p_out1[0], WALL_H, p_out1[1]), g2b(p_out0[0], WALL_H, p_out0[1]), 0.22, 0)
+                           g2b(qi0[0], 3.70, qi0[1]), g2b(qi1[0], 3.70, qi1[1]), g2b(qo1[0], 3.70, qo1[1]), g2b(qo0[0], 3.70, qo0[1]), 0.22, 0, skip_faces=pier_skip)
+            # Continuous bridge deck over gate opening (Y = 3.70..WALL_H, zero shared side caps with adjacent segments)
+            add_box_uv(bm, g2b(p_in0[0], 3.70, p_in0[1]), g2b(p_in1[0], 3.70, p_in1[1]), g2b(p_out1[0], 3.70, p_out1[1]), g2b(p_out0[0], 3.70, p_out0[1]),
+                       g2b(p_in0[0], WALL_H, p_in0[1]), g2b(p_in1[0], WALL_H, p_in1[1]), g2b(p_out1[0], WALL_H, p_out1[1]), g2b(p_out0[0], WALL_H, p_out0[1]), 0.22, 0, skip_faces=("left", "right"))
         else:
-            # Solid fortress body (sunk to -1.2m so zero floating gap on any slope)
+            # Solid fortress body (sunk to -1.2m, omit shared segment end-caps to prevent Z-fighting at 16-gon joints!)
             add_box_uv(bm, g2b(p_in0[0], -1.2, p_in0[1]), g2b(p_in1[0], -1.2, p_in1[1]), g2b(p_out1[0], -1.2, p_out1[1]), g2b(p_out0[0], -1.2, p_out0[1]),
-                       g2b(p_in0[0], WALL_H, p_in0[1]), g2b(p_in1[0], WALL_H, p_in1[1]), g2b(p_out1[0], WALL_H, p_out1[1]), g2b(p_out0[0], WALL_H, p_out0[1]), 0.22, 0)
+                       g2b(p_in0[0], WALL_H, p_in0[1]), g2b(p_in1[0], WALL_H, p_in1[1]), g2b(p_out1[0], WALL_H, p_out1[1]), g2b(p_out0[0], WALL_H, p_out0[1]), 0.22, 0, skip_faces=("left", "right", "bottom"))
 
-        # Outer Battlement Base + Crenellations (H = 0.55..1.25 m above WALL_H)
+        # Outer Battlement Base + Crenellations (H = 0.65..1.32 m above WALL_H; omit bottom & shared end-caps!)
         r_b_in, r_b_out = R_OUT - 0.65, R_OUT + 0.08
         bo0 = (math.cos(a0) * r_b_in, math.sin(a0) * r_b_in)
         bo1 = (math.cos(a1) * r_b_in, math.sin(a1) * r_b_in)
         be0 = (math.cos(a0) * r_b_out, math.sin(a0) * r_b_out)
         be1 = (math.cos(a1) * r_b_out, math.sin(a1) * r_b_out)
         add_box_uv(bm, g2b(bo0[0], WALL_H, bo0[1]), g2b(bo1[0], WALL_H, bo1[1]), g2b(be1[0], WALL_H, be1[1]), g2b(be0[0], WALL_H, be0[1]),
-                   g2b(bo0[0], WALL_H + 0.65, bo0[1]), g2b(bo1[0], WALL_H + 0.65, bo1[1]), g2b(be1[0], WALL_H + 0.65, be1[1]), g2b(be0[0], WALL_H + 0.65, be0[1]), 0.35, 0)
-        # 5 Merlons per segment
+                   g2b(bo0[0], WALL_H + 0.65, bo0[1]), g2b(bo1[0], WALL_H + 0.65, bo1[1]), g2b(be1[0], WALL_H + 0.65, be1[1]), g2b(be0[0], WALL_H + 0.65, be0[1]), 0.35, 0, skip_faces=("bottom", "left", "right"))
+        # 5 Merlons per segment (slightly inset radially by 0.018m + skip bottom face -> zero coplanar shimmer!)
+        r_m_in, r_m_out = r_b_in + 0.018, r_b_out - 0.018
+        mo0 = (math.cos(a0) * r_m_in, math.sin(a0) * r_m_in)
+        mo1 = (math.cos(a1) * r_m_in, math.sin(a1) * r_m_in)
+        me0 = (math.cos(a0) * r_m_out, math.sin(a0) * r_m_out)
+        me1 = (math.cos(a1) * r_m_out, math.sin(a1) * r_m_out)
         for m in range(5):
             mt0 = (m + 0.12) / 5.0
             mt1 = (m + 0.68) / 5.0
-            m0 = (bo0[0] + (bo1[0] - bo0[0]) * mt0, bo0[1] + (bo1[1] - bo0[1]) * mt0)
-            m1 = (bo0[0] + (bo1[0] - bo0[0]) * mt1, bo0[1] + (bo1[1] - bo0[1]) * mt1)
-            n0 = (be0[0] + (be1[0] - be0[0]) * mt0, be0[1] + (be1[1] - be0[1]) * mt0)
-            n1 = (be0[0] + (be1[0] - be0[0]) * mt1, be0[1] + (be1[1] - be0[1]) * mt1)
+            m0 = (mo0[0] + (mo1[0] - mo0[0]) * mt0, mo0[1] + (mo1[1] - mo0[1]) * mt0)
+            m1 = (mo0[0] + (mo1[0] - mo0[0]) * mt1, mo0[1] + (mo1[1] - mo0[1]) * mt1)
+            n0 = (me0[0] + (me1[0] - me0[0]) * mt0, me0[1] + (me1[1] - me0[1]) * mt0)
+            n1 = (me0[0] + (me1[0] - me0[0]) * mt1, me0[1] + (me1[1] - me0[1]) * mt1)
             add_box_uv(bm, g2b(m0[0], WALL_H + 0.65, m0[1]), g2b(m1[0], WALL_H + 0.65, m1[1]), g2b(n1[0], WALL_H + 0.65, n1[1]), g2b(n0[0], WALL_H + 0.65, n0[1]),
-                       g2b(m0[0], WALL_H + 1.32, m0[1]), g2b(m1[0], WALL_H + 1.32, m1[1]), g2b(n1[0], WALL_H + 1.32, n1[1]), g2b(n0[0], WALL_H + 1.32, n0[1]), 0.4, 0)
+                       g2b(m0[0], WALL_H + 1.32, m0[1]), g2b(m1[0], WALL_H + 1.32, m1[1]), g2b(n1[0], WALL_H + 1.32, n1[1]), g2b(n0[0], WALL_H + 1.32, n0[1]), 0.4, 0, skip_faces=("bottom",))
 
-        # Inner low stone parapet (open wide gap where staircases connect!)
+        # Inner low stone parapet (open wide gap where staircases connect; omit bottom & shared segment end-caps!)
         r_p_in, r_p_out = R_IN - 0.05, R_IN + 0.55
         ip_ranges = [(0.0, 0.24), (0.76, 1.0)] if has_stair_opening else [(0.0, 1.0)]
         for rt0, rt1 in ip_ranges:
@@ -367,8 +377,13 @@ def build_wall_and_collision():
             q1 = (pi0[0] + (pi1[0] - pi0[0]) * rt1, pi0[1] + (pi1[1] - pi0[1]) * rt1)
             w0 = (po0[0] + (po1[0] - po0[0]) * rt0, po0[1] + (po1[1] - po0[1]) * rt0)
             w1 = (po0[0] + (po1[0] - po0[0]) * rt1, po0[1] + (po1[1] - po0[1]) * rt1)
+            p_skip = ["bottom"]
+            if rt0 <= 0.001:
+                p_skip.append("left")
+            if rt1 >= 0.999:
+                p_skip.append("right")
             add_box_uv(bm, g2b(q0[0], WALL_H, q0[1]), g2b(q1[0], WALL_H, q1[1]), g2b(w1[0], WALL_H, w1[1]), g2b(w0[0], WALL_H, w0[1]),
-                       g2b(q0[0], WALL_H + 0.68, q0[1]), g2b(q1[0], WALL_H + 0.68, q1[1]), g2b(w1[0], WALL_H + 0.68, w1[1]), g2b(w0[0], WALL_H + 0.68, w0[1]), 0.35, 0)
+                       g2b(q0[0], WALL_H + 0.68, q0[1]), g2b(q1[0], WALL_H + 0.68, q1[1]), g2b(w1[0], WALL_H + 0.68, w1[1]), g2b(w0[0], WALL_H + 0.68, w0[1]), 0.35, 0, skip_faces=tuple(p_skip))
 
     # 4 Cardinal Watchtowers (100% centered on the ACTUAL flat chord midpoint R_MID_FLAT = WALL_R * cos(pi/16)!)
     # Flat wall span at cardinal midpoints: R_IN_FLAT = 70.32m .. R_OUT_FLAT = 74.83m (width = 4.51m)
@@ -389,7 +404,7 @@ def build_wall_and_collision():
                 add_quad_prism(bm, (px - tx * 0.22, pz - tz * 0.22), (px + tx * 0.22, pz + tz * 0.22), 0.44, WALL_H + 0.32, WALL_H + 4.05, 0.5, 3)
                 # Gold top capital collar
                 add_quad_prism(bm, (px - tx * 0.28, pz - tz * 0.28), (px + tx * 0.28, pz + tz * 0.28), 0.56, WALL_H + 3.92, WALL_H + 4.18, 0.5, 2)
-        # Connecting crossbeams framing the watchtower canopy above patrol walkway
+        # Connecting crossbeams framing the watchtower canopy (inset transverse beams by 0.02m to eliminate corner Z-fighting!)
         for sr in (-1.62, 1.62):
             p0 = (cx - tx * 3.55 + rx * sr, cz - tz * 3.55 + rz * sr)
             p1 = (cx + tx * 3.55 + rx * sr, cz + tz * 3.55 + rz * sr)
@@ -397,7 +412,7 @@ def build_wall_and_collision():
         for st in (-3.35, 3.35):
             p0 = (cx + tx * st - rx * 1.72, cz + tz * st - rz * 1.72)
             p1 = (cx + tx * st + rx * 1.72, cz + tz * st + rz * 1.72)
-            add_quad_prism(bm, p0, p1, 0.32, WALL_H + 3.72, WALL_H + 4.12, 0.45, 3)
+            add_quad_prism(bm, p0, p1, 0.28, WALL_H + 3.74, WALL_H + 4.10, 0.45, 3)
 
         # Two-stage concave upturned Xianxia Watchtower Roof centered squarely over the 4 pillars!
         roof_y0 = WALL_H + 4.08
@@ -417,8 +432,8 @@ def build_wall_and_collision():
             g2b(cx + tx * mid_t + rx * mid_r, roof_ym, cz + tz * mid_t + rz * mid_r),
             g2b(cx - tx * mid_t + rx * mid_r, roof_ym, cz - tz * mid_t + rz * mid_r),
         ]
-        add_box_uv(bm, *c_low, uv_scale=0.35, mat_idx=1)
-        # Upper steep hip roof
+        add_box_uv(bm, *c_low, uv_scale=0.35, mat_idx=1, skip_faces=("top",))
+        # Upper steep hip roof (omit bottom face coplanar with c_low top)
         c_hi = [
             g2b(cx - tx * mid_t - rx * mid_r, roof_ym, cz - tz * mid_t - rz * mid_r),
             g2b(cx + tx * mid_t - rx * mid_r, roof_ym, cz + tz * mid_t - rz * mid_r),
@@ -429,7 +444,7 @@ def build_wall_and_collision():
             g2b(cx + tx * ridge_t + rx * ridge_r, roof_y1, cz + tz * ridge_t + rz * ridge_r),
             g2b(cx - tx * ridge_t + rx * ridge_r, roof_y1, cz - tz * ridge_t + rz * ridge_r),
         ]
-        add_box_uv(bm, *c_hi, uv_scale=0.35, mat_idx=1)
+        add_box_uv(bm, *c_hi, uv_scale=0.35, mat_idx=1, skip_faces=("bottom",))
         # Gold ridge crest & twin corner Chiwen finials
         add_quad_prism(bm, (cx - tx * 2.15, cz - tz * 2.15), (cx + tx * 2.15, cz + tz * 2.15), 0.30, roof_y1 - 0.04, roof_y1 + 0.38, 0.5, 2)
         for s_end in (-2.05, 2.05):
@@ -446,22 +461,25 @@ def build_wall_and_collision():
         rx, rz = math.cos(rad), math.sin(rad)
         tx, tz = -math.sin(rad), math.cos(rad)
         r_bot = R_IN - STAIR_LEN
-        r_top = R_IN + 0.35
-        # Solid stepped staircase body
+        # Stop cleanly 0.025m clear of the inner wall plane & 0.025m below WALL_H -> zero coplanar overlap with wall deck or wall face!
+        r_top = R_IN - 0.025
+        # Solid stepped staircase body (skip shared interior riser back-faces between steps)
         for s in range(STEPS):
             t0 = s / STEPS
             t1 = (s + 1) / STEPS
             ra = r_bot + (r_top - r_bot) * t0
             rb = r_bot + (r_top - r_bot) * t1
-            y_hi = WALL_H * ((s + 1) / STEPS)
+            y_hi = (WALL_H - 0.025) * ((s + 1) / STEPS)
             p_a = (rx * ra, rz * ra)
             p_b = (rx * rb, rz * rb)
-            add_quad_prism(bm, p_a, p_b, STAIR_W, -0.8, y_hi, 0.35, 0)
-        # Left & Right sloped stone balustrades flanking staircase
+            step_skip = ("bottom", "right") if s < STEPS - 1 else ("bottom", "right")
+            add_quad_prism(bm, p_a, p_b, STAIR_W, -0.8, y_hi, 0.35, 0, skip_faces=step_skip)
+        # Left & Right sloped stone balustrades flanking staircase (stop cleanly before inner parapet at R_IN - 0.06)
+        r_bal_top = R_IN - 0.065
         for side in (-1.0, 1.0):
-            off = side * (STAIR_W * 0.5 + 0.25)
+            off = side * (STAIR_W * 0.5 + 0.28)
             p0 = (rx * r_bot + tx * off, rz * r_bot + tz * off)
-            p1 = (rx * r_top + tx * off, rz * r_top + tz * off)
+            p1 = (rx * r_bal_top + tx * off, rz * r_bal_top + tz * off)
             dx, dz = p1[0] - p0[0], p1[1] - p0[1]
             ln = math.hypot(dx, dz)
             px, pz = -dz / ln * 0.24, dx / ln * 0.24
@@ -470,10 +488,10 @@ def build_wall_and_collision():
             b2 = g2b(p1[0] + px, -0.5, p1[1] + pz)
             b3 = g2b(p0[0] + px, -0.5, p0[1] + pz)
             t0 = g2b(p0[0] - px, 0.92, p0[1] - pz)
-            t1 = g2b(p1[0] - px, WALL_H + 0.85, p1[1] - pz)
-            t2 = g2b(p1[0] + px, WALL_H + 0.85, p1[1] + pz)
+            t1 = g2b(p1[0] - px, WALL_H + 0.66, p1[1] - pz)
+            t2 = g2b(p1[0] + px, WALL_H + 0.66, p1[1] + pz)
             t3 = g2b(p0[0] + px, 0.92, p0[1] + pz)
-            add_box_uv(bm, b0, b1, b2, b3, t0, t1, t2, t3, 0.35, 0)
+            add_box_uv(bm, b0, b1, b2, b3, t0, t1, t2, t3, 0.35, 0, skip_faces=("bottom",))
 
     me_w = bpy.data.meshes.new("TienThanhWall")
     bm.to_mesh(me_w)
@@ -982,16 +1000,23 @@ def build_lotus_cluster():
 
 
 def main():
-    print("=== Updating Tien Thanh Rounded Terrain & Water Meshes in Blender 5.2 ===")
+    import sys
     audit = {}
     if os.path.exists(AUDIT_PATH):
         with open(AUDIT_PATH, "r", encoding="utf-8") as f:
             audit = json.load(f)
-    audit["terrain"] = build_terrain()
-    audit["water"] = build_water_mesh()
+    if "--wall-only" in sys.argv:
+        print("=== Rebuilding Tien Thanh City Wall (Zero Z-Fighting) in Blender 5.2 ===")
+        w_vis, w_col = build_wall_and_collision()
+        audit["wall_visual"] = w_vis
+        audit["wall_col"] = w_col
+    else:
+        print("=== Updating Tien Thanh Rounded Terrain & Water Meshes in Blender 5.2 ===")
+        audit["terrain"] = build_terrain()
+        audit["water"] = build_water_mesh()
     with open(AUDIT_PATH, "w", encoding="utf-8") as f:
         json.dump(audit, f, indent=2, ensure_ascii=False)
-    print(f"[DONE] Updated rounded terrain & water audit -> {AUDIT_PATH}")
+    print(f"[DONE] Updated audit -> {AUDIT_PATH}")
 
 
 if __name__ == "__main__":

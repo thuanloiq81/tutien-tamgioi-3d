@@ -179,23 +179,26 @@ void fragment() {
 		mw = (f_sum > 0.01) ? (fixed_channel / f_sum) : vec3(1.0, 0.0, 0.0);
 	}
 
-	// Bảo toàn khối sáng tối & vân nổi của texture gốc cho từng vùng độc lập
+	// Bảo toàn khối sáng tối & vân nổi của texture gốc nhưng nâng độ trong màu thích ứng (không bị đục/xỉn trên nền giáp tối!)
 	float lum = dot(src, vec3(0.299, 0.587, 0.114));
 	float lum_norm = clamp(lum, 0.0, 1.0);
-	float shade_r = clamp(0.26 + pow(lum_norm, 0.72) * 1.16, 0.16, 1.32) * ao;
-	float shade_g = clamp(0.32 + pow(lum_norm, 0.85) * 1.02, 0.18, 1.12) * ao * strap_darken;
-	float shade_b = clamp(0.34 + pow(lum_norm, 0.68) * 1.18, 0.24, 1.40) * ao * quality_trim_luma;
+	float lum_ad = mix(lum_norm, pow(max(lum_norm, 0.001), 0.54), 0.55);
+	float shade_r = clamp(0.32 + lum_ad * 1.10, 0.22, 1.38) * ao;
+	float shade_g = clamp(0.34 + pow(lum_norm, 0.78) * 1.00, 0.20, 1.16) * ao * strap_darken;
+	float shade_b = clamp(0.40 + pow(lum_ad, 0.75) * 1.14, 0.30, 1.46) * ao * quality_trim_luma;
+	float spec_highlight = pow(smoothstep(0.68, 0.99, lum_ad), 1.8) * 0.10;
 
 	// Với model không có texture (Ngọc Bội / Vòng Tay), giữ khối nổi tự nhiên không phụ thuộc ảnh
 	if (!has_albedo) {
-		shade_r = 0.96;
-		shade_g = 0.86;
-		shade_b = 1.05 * quality_trim_luma;
+		shade_r = 0.98;
+		shade_g = 0.88;
+		shade_b = 1.08 * quality_trim_luma;
+		spec_highlight = 0.04;
 	}
 
-	vec3 col_r = primary_color.rgb * shade_r;
+	vec3 col_r = primary_color.rgb * (shade_r + spec_highlight);
 	vec3 col_g = secondary_color.rgb * shade_g;
-	vec3 col_b = trim_color.rgb * shade_b * mix(0.85, 1.12, clamp(trim_contrast * 0.65, 0.0, 1.0));
+	vec3 col_b = trim_color.rgb * shade_b * mix(0.88, 1.16, clamp(trim_contrast * 0.65, 0.0, 1.0)) + mix(trim_color.rgb, vec3(1.0), 0.35) * spec_highlight;
 
 	vec3 zone_col = col_r * mw.r + col_g * mw.g + col_b * mw.b;
 	float eff_strength = has_albedo ? color_strength : 0.94;
@@ -262,10 +265,10 @@ static func _apply_node_recursive(node: Node, shader: Shader, profile: Dictionar
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh:
-			var c_str: float = 0.88
-			var t_con: float = 1.00
-			var s_drk: float = 0.85
-			var f_rim: float = 0.16 + float(profile.get("quality_rim_add", 0.0))
+			var c_str: float = 0.90
+			var t_con: float = 1.06
+			var s_drk: float = 0.88
+			var f_rim: float = 0.20 + float(profile.get("quality_rim_add", 0.0))
 
 			# Gắn metadata để SkillVFX3D dùng chung ĐÚNG bản đồ RGB Mask này cho hào quang cường hóa (+5..+15)!
 			if not mask_path.is_empty():

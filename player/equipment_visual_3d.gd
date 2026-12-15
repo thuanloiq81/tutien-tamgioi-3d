@@ -159,6 +159,43 @@ const ARMOR_SET_NET_CODES: Dictionary = {
 	"nu_giap_nhe": "FL",
 }
 
+# Góc xương mixamorig_RightHand (độ, tư thế idle frame 0) đo thực tế từ Godot
+# để tự bù chênh lệch góc cổ tay khi hóa thân 4 bộ giáp -> điểm cầm vũ khí chuẩn 100% như nam/nu.glb!
+const _BASE_RH_IDLE_DEG: Dictionary = {
+	"nam": Vector3(-0.4, -136.8, -163.7),
+	"nu": Vector3(13.2, -145.1, -167.5),
+}
+const _ARMOR_RH_IDLE_DEG: Dictionary = {
+	"nam_giap_nhe": Vector3(16.0, -132.0, -163.5),
+	"nam_giap_nang": Vector3(21.4, -127.5, -156.1),
+	"nu_giap_nhe": Vector3(4.0, -146.4, -172.1),
+	"nu_giap_nang": Vector3(-4.3, -143.5, 174.6),
+}
+
+static func get_weapon_grip_compensation_basis(active_model_path: String) -> Basis:
+	if active_model_path.is_empty():
+		return Basis.IDENTITY
+	var fname: String = active_model_path.get_file().get_basename().to_lower()
+	if not _ARMOR_RH_IDLE_DEG.has(fname):
+		return Basis.IDENTITY
+	var g_key: String = "nu" if fname.begins_with("nu_") else "nam"
+	var b_base := Basis.from_euler(_BASE_RH_IDLE_DEG[g_key] * (PI / 180.0))
+	var b_armor := Basis.from_euler(_ARMOR_RH_IDLE_DEG[fname] * (PI / 180.0))
+	return (b_armor.inverse() * b_base).orthonormalized()
+
+static func apply_weapon_grip_transform(weapon_node: Node3D, active_model_path: String, base_pos: Vector3, base_rot_deg: Vector3, base_scale: Vector3) -> void:
+	if not is_instance_valid(weapon_node):
+		return
+	var comp: Basis = get_weapon_grip_compensation_basis(active_model_path)
+	if comp == Basis.IDENTITY:
+		weapon_node.position = base_pos
+		weapon_node.rotation_degrees = base_rot_deg
+		weapon_node.scale = base_scale
+	else:
+		var local_b := Basis.from_euler(base_rot_deg * (PI / 180.0))
+		weapon_node.transform = Transform3D((comp * local_b).scaled(base_scale), comp * base_pos)
+	weapon_node.set_meta("base_weapon_scale_ref", base_scale)
+
 const ARMOR_SET_NET_DECODE: Dictionary = {
 	"MN": "nam_giap_nang",
 	"ML": "nam_giap_nhe",

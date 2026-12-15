@@ -478,8 +478,9 @@ static func get_mount_stat_bonuses(mount_id: String, level: int = 1, suppression
 	var cfg := get_mount_info(mount_id)
 	if cfg.is_empty():
 		return {"hp": 0, "mp": 0, "atk": 0, "def": 0, "speed": 0.0}
-	var lv: int = maxi(1, level)
-	var lv_mult: float = 1.0 + float(lv - 1) * 0.15
+	var lv: int = clampi(level, 1, 32)
+	var bt_tiers: int = int(floor(float(lv - 1) / 4.0))
+	var lv_mult: float = 1.0 + float(lv - 1) * 0.08 + float(bt_tiers) * 0.10
 	# Nếu vào Bí Cảnh cấp thấp hơn phẩm thú cưỡi -> áp chế chỉ số thú cưỡi tương ứng giới vực!
 	var sup_scale: float = 1.0
 	if not suppression_tier.is_empty() and suppression_tier != "none":

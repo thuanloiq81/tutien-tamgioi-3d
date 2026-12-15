@@ -171,45 +171,144 @@ func set_pk_mode(enabled: bool) -> bool:
 	pk_mode_enabled = enabled
 	return pk_mode_enabled
 
+const MAX_MOUNT_LEVEL: int = 32 # 8 phẩm bậc Yêu Đan x 4 cấp/bậc (1-4 Hạ, 5-8 Trung, 9-12 Thượng, ..., 29-32 Thánh Khí)
+const MOUNT_LEVELS_PER_TIER: int = 4
+const MOUNT_YEO_DAN_BASE_QTY: Array[int] = [1, 1, 1, 2, 2, 3, 3, 4]
+
+func get_mount_upgrade_info(mount_id: String) -> Dictionary:
+	var cur_lv: int = clampi(int(mount_upgrade_levels.get(mount_id, 1)), 1, MAX_MOUNT_LEVEL)
+	var is_max: bool = cur_lv >= MAX_MOUNT_LEVEL
+	var next_lv: int = mini(MAX_MOUNT_LEVEL, cur_lv + 1)
+	var is_breakthrough: bool = (not is_max) and (cur_lv % MOUNT_LEVELS_PER_TIER == 0)
+	# Lv 1..3 -> Hạ phẩm (0); Lv 4 (Đột phá 4->5) & 5..7 -> Trung phẩm (1); Lv 8 (8->9) & 9..11 -> Thượng phẩm (2)...
+	var req_tier_idx: int = clampi(int(floor(float(cur_lv) / float(MOUNT_LEVELS_PER_TIER))), 0, QUALITY_TIERS.size() - 1)
+	var req_qual: String = QUALITY_TIERS[req_tier_idx]
+	var base_yd: int = MOUNT_YEO_DAN_BASE_QTY[req_tier_idx]
+	var req_yd: int = (6 if req_tier_idx == 7 else base_yd + 1) if is_breakthrough else base_yd
+	var lt_cost: int = 30 * cur_lv * cur_lv
+	return {
+		"cur_lv": cur_lv,
+		"next_lv": next_lv,
+		"max_lv": MAX_MOUNT_LEVEL,
+		"is_max": is_max,
+		"is_breakthrough": is_breakthrough,
+		"req_tier_idx": req_tier_idx,
+		"req_quality": req_qual,
+		"req_yeo_dan": 0 if is_max else req_yd,
+		"lt_cost": 0 if is_max else lt_cost
+	}
+
+func _get_live_inventory_slots() -> Array:
+	var sc := get_tree().current_scene if get_tree() else null
+	if sc:
+		var ui := sc.get_node_or_null("CharacterUI")
+		if ui and "inventory_slots" in ui:
+			return ui.inventory_slots
+	return inventory_slots
+
+func count_boss_material_by_quality(target_qual: String) -> int:
+	var norm_q: String = normalize_quality(target_qual)
+	var total: int = 0
+	for it in _get_live_inventory_slots():
+		if it is Dictionary and str(it.get("type", "")) == "Nguyên Liệu Boss":
+			if normalize_quality(str(it.get("quality", "Hạ phẩm"))) == norm_q:
+				total += maxi(1, int(it.get("count", 1)))
+	return total
+
+func consume_boss_material_by_quality(target_qual: String, qty: int) -> bool:
+	if qty <= 0:
+		return true
+	if count_boss_material_by_quality(target_qual) < qty:
+		return false
+	var norm_q: String = normalize_quality(target_qual)
+	var inv := _get_live_inventory_slots()
+	var left: int = qty
+	for pass_bound in [true, false]:
+		for i in range(inv.size()):
+			if left <= 0:
+				break
+			var it = inv[i]
+			if not (it is Dictionary) or str(it.get("type", "")) != "Nguyên Liệu Boss":
+				continue
+			if normalize_quality(str(it.get("quality", "Hạ phẩm"))) != norm_q:
+				continue
+			if bool(it.get("is_bound", false)) != pass_bound:
+				continue
+			var cnt: int = maxi(1, int(it.get("count", 1)))
+			if cnt <= left:
+				left -= cnt
+				inv[i] = null
+			else:
+				it["count"] = cnt - left
+				left = 0
+	return left <= 0
+
 func unlock_or_upgrade_mount(mount_id: String) -> Dictionary:
 	var info := BiCanhConfig.get_mount_info(mount_id)
 	if info.is_empty():
 		return {"success": false}
 	var is_new := not (mount_id in unlocked_mounts)
+	var bonus_yeo_dan_qual: String = ""
 	if is_new:
 		unlocked_mounts.append(mount_id)
 		mount_upgrade_levels[mount_id] = 1
 	else:
-		var cur_lv: int = int(mount_upgrade_levels.get(mount_id, 1))
-		mount_upgrade_levels[mount_id] = mini(10, cur_lv + 1)
+		var cur_lv: int = clampi(int(mount_upgrade_levels.get(mount_id, 1)), 1, MAX_MOUNT_LEVEL)
+		# Không tự vượt qua mốc Đột Phá (4, 8, 12, 16, 20, 24, 28) hoặc trần 32 — thưởng bù 1 Yêu Đan đúng bậc!
+		if cur_lv >= MAX_MOUNT_LEVEL or (cur_lv % MOUNT_LEVELS_PER_TIER == 0):
+			var next_ti: int = clampi(int(floor(float(cur_lv) / float(MOUNT_LEVELS_PER_TIER))), 0, QUALITY_TIERS.size() - 1)
+			bonus_yeo_dan_qual = QUALITY_TIERS[next_ti]
+			var yd := VatPham.create_boss_material(bonus_yeo_dan_qual, "%s Yêu Đan" % bonus_yeo_dan_qual, 1)
+			add_item_to_inventory(yd)
+		else:
+			mount_upgrade_levels[mount_id] = mini(MAX_MOUNT_LEVEL, cur_lv + 1)
 	return {
 		"success": true,
 		"is_new": is_new,
 		"mount_id": mount_id,
 		"name": str(info.get("name", mount_id)),
 		"level": int(mount_upgrade_levels.get(mount_id, 1)),
-		"can_fly": bool(info.get("can_fly", false))
+		"can_fly": bool(info.get("can_fly", false)),
+		"bonus_yeo_dan_qual": bonus_yeo_dan_qual
 	}
 
 func get_mount_speed_bonus(mount_id: String) -> float:
-	var lv: int = maxi(1, int(mount_upgrade_levels.get(mount_id, 1)))
-	return 1.0 + float(lv - 1) * 0.04
+	var lv: int = clampi(int(mount_upgrade_levels.get(mount_id, 1)), 1, MAX_MOUNT_LEVEL)
+	return 1.0 + float(lv - 1) * 0.015
 
 func get_mount_upgrade_cost(mount_id: String) -> int:
-	var lv: int = maxi(1, int(mount_upgrade_levels.get(mount_id, 1)))
-	return 80 * lv * lv
+	return int(get_mount_upgrade_info(mount_id).get("lt_cost", 0))
 
 func feed_upgrade_mount(mount_id: String) -> Dictionary:
 	if not (mount_id in unlocked_mounts):
 		return {"success": false, "msg": "Chưa thu phục Linh Thú này!"}
-	var cur_lv: int = maxi(1, int(mount_upgrade_levels.get(mount_id, 1)))
-	if cur_lv >= 10:
-		return {"success": false, "msg": "Linh Thú đã đạt cấp tối đa (Cấp 10)!"}
-	var cost: int = get_mount_upgrade_cost(mount_id)
-	if not spend_linh_thach(cost):
-		return {"success": false, "msg": "Không đủ Linh Thạch! Cần %d LT để nâng bậc." % cost}
-	mount_upgrade_levels[mount_id] = mini(10, cur_lv + 1)
-	return {"success": true, "level": int(mount_upgrade_levels[mount_id]), "cost": cost}
+	var info := get_mount_upgrade_info(mount_id)
+	if bool(info["is_max"]):
+		return {"success": false, "msg": "Linh Thú đã đạt cấp tối đa (Cấp %d)!" % MAX_MOUNT_LEVEL}
+	var lt_cost: int = int(info["lt_cost"])
+	var req_yd: int = int(info["req_yeo_dan"])
+	var req_qual: String = str(info["req_quality"])
+	var is_bt: bool = bool(info["is_breakthrough"])
+	var have_yd: int = count_boss_material_by_quality(req_qual)
+	if have_yd < req_yd:
+		var act_lbl: String = "đột phá lên Cấp %d" % int(info["next_lv"]) if is_bt else "nâng lên Cấp %d" % int(info["next_lv"])
+		return {"success": false, "msg": "Cần %d Yêu Đan [%s] (có %d) để %s!" % [req_yd, req_qual, have_yd, act_lbl]}
+	if count_all_linh_thach() < lt_cost:
+		return {"success": false, "msg": "Không đủ Linh Thạch! Cần %d LT & %d Yêu Đan [%s]." % [lt_cost, req_yd, req_qual]}
+	if not spend_linh_thach(lt_cost):
+		return {"success": false, "msg": "Không đủ Linh Thạch! Cần %d LT." % lt_cost}
+	if not consume_boss_material_by_quality(req_qual, req_yd):
+		add_linh_thach_value(lt_cost, true)
+		return {"success": false, "msg": "Thiếu %d Yêu Đan [%s]!" % [req_yd, req_qual]}
+	mount_upgrade_levels[mount_id] = int(info["next_lv"])
+	return {
+		"success": true,
+		"level": int(mount_upgrade_levels[mount_id]),
+		"cost": lt_cost,
+		"yeo_dan_used": req_yd,
+		"yeo_dan_quality": req_qual,
+		"is_breakthrough": is_bt
+	}
 
 const REALM_TIER_MAX_INDEX: Dictionary = {
 	"Hạ Giới": 4,       # Đỉnh Hạ Giới: Hóa Thần (index 4)

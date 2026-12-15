@@ -729,6 +729,7 @@ func _build_modal_shell() -> void:
 
 	modal_panel = PanelContainer.new()
 	modal_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	modal_panel.clip_contents = true
 	modal_panel.custom_minimum_size = Vector2(720, 500)
 	modal_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 16))
 	UITheme.decorate_xianxia_panel(modal_panel, UITheme.GOLD_BRIGHT, 14.0, true)

@@ -252,65 +252,65 @@ const PHAP_BAO_WEAPON_ICONS: Dictionary = {
 # - sub:    Màu lớp lót / dây đai / khe hở (tối hơn để tách mảng giáp rõ ràng, không bị bệt 1 màu)
 # - accent: Màu viền kim loại / hoa văn chạm khắc (tách lớp ánh kim rõ nét)
 const VARIANT_PALETTES: Dictionary = {
-	# --- SLOT 1: PHÁP BẢO (4 vũ khí nền x 2 phối màu đặc trưng) ---
-	"Pháp Bảo|atk_bonus":         {"name": "Bạch Kim Thanh Vân", "tint": Color(0.84, 0.93, 1.00), "sub": Color(0.16, 0.24, 0.34), "accent": Color(0.45, 0.90, 1.00), "metal": 0.14, "rough": 0.92},
-	"Pháp Bảo|crit_chance_bonus": {"name": "Tử Lôi Phá Quân",    "tint": Color(0.70, 0.44, 0.92), "sub": Color(0.16, 0.10, 0.24), "accent": Color(0.95, 0.78, 0.34), "metal": 0.18, "rough": 0.88},
-	"Pháp Bảo|mp_bonus":          {"name": "Hàn Băng Linh Trần", "tint": Color(0.46, 0.80, 0.98), "sub": Color(0.10, 0.22, 0.34), "accent": Color(0.86, 0.95, 1.00), "metal": 0.10, "rough": 0.94},
-	"Pháp Bảo|atk_speed_bonus":   {"name": "Thanh Phong Bích Trần", "tint": Color(0.38, 0.82, 0.62), "sub": Color(0.10, 0.22, 0.18), "accent": Color(0.94, 0.82, 0.36), "metal": 0.12, "rough": 0.92},
-	"Pháp Bảo|hp_bonus":          {"name": "Xích Huyết Thần Côn", "tint": Color(0.84, 0.28, 0.24), "sub": Color(0.20, 0.08, 0.09), "accent": Color(0.96, 0.78, 0.32), "metal": 0.18, "rough": 0.88},
-	"Pháp Bảo|def_bonus":         {"name": "Hoàng Kim Kim Cang", "tint": Color(0.90, 0.72, 0.30), "sub": Color(0.22, 0.15, 0.08), "accent": Color(1.00, 0.88, 0.44), "metal": 0.22, "rough": 0.84},
-	"Pháp Bảo|crit_dmg_bonus":    {"name": "Liệt Diễm Thần Búa", "tint": Color(0.86, 0.38, 0.18), "sub": Color(0.20, 0.10, 0.08), "accent": Color(1.00, 0.76, 0.28), "metal": 0.20, "rough": 0.86},
-	"Pháp Bảo|speed_bonus":       {"name": "Lưu Ly Tinh Hà Búa", "tint": Color(0.38, 0.68, 0.94), "sub": Color(0.11, 0.18, 0.30), "accent": Color(0.88, 0.82, 0.46), "metal": 0.18, "rough": 0.88},
+	# --- SLOT 1: PHÁP BẢO (4 vũ khí nền x 2 phối màu đặc trưng cao cấp) ---
+	"Pháp Bảo|atk_bonus":         {"name": "Bạch Kim Thanh Vân",   "tint": Color(0.90, 0.96, 1.00), "sub": Color(0.11, 0.20, 0.36), "accent": Color(0.24, 0.92, 1.00), "metal": 0.24, "rough": 0.80},
+	"Pháp Bảo|crit_chance_bonus": {"name": "Tử Lôi Phá Quân",      "tint": Color(0.64, 0.26, 0.98), "sub": Color(0.14, 0.07, 0.24), "accent": Color(1.00, 0.82, 0.26), "metal": 0.28, "rough": 0.78},
+	"Pháp Bảo|mp_bonus":          {"name": "Hàn Băng Linh Trần",   "tint": Color(0.22, 0.78, 1.00), "sub": Color(0.07, 0.19, 0.36), "accent": Color(0.90, 0.98, 1.00), "metal": 0.18, "rough": 0.82},
+	"Pháp Bảo|atk_speed_bonus":   {"name": "Thanh Phong Bích Trần", "tint": Color(0.14, 0.86, 0.58), "sub": Color(0.06, 0.22, 0.18), "accent": Color(1.00, 0.86, 0.30), "metal": 0.20, "rough": 0.82},
+	"Pháp Bảo|hp_bonus":          {"name": "Xích Huyết Thần Côn",  "tint": Color(0.88, 0.16, 0.18), "sub": Color(0.18, 0.05, 0.08), "accent": Color(1.00, 0.80, 0.24), "metal": 0.26, "rough": 0.78},
+	"Pháp Bảo|def_bonus":         {"name": "Hoàng Kim Kim Cang",   "tint": Color(0.98, 0.76, 0.18), "sub": Color(0.22, 0.12, 0.06), "accent": Color(1.00, 0.93, 0.54), "metal": 0.34, "rough": 0.72},
+	"Pháp Bảo|crit_dmg_bonus":    {"name": "Liệt Diễm Thần Búa",   "tint": Color(0.98, 0.34, 0.10), "sub": Color(0.20, 0.07, 0.06), "accent": Color(1.00, 0.84, 0.24), "metal": 0.28, "rough": 0.76},
+	"Pháp Bảo|speed_bonus":       {"name": "Lưu Ly Tinh Hà Búa",   "tint": Color(0.22, 0.54, 0.98), "sub": Color(0.08, 0.13, 0.30), "accent": Color(0.68, 0.94, 1.00), "metal": 0.26, "rough": 0.78},
 
 	# --- SLOT 2: NÓN MÃO (Giáp Nặng: hp/mp/def | Giáp Nhẹ: atk_speed/speed/atk) ---
-	"Nón Mão|def_bonus":          {"name": "Huyền Thiết Kim Khôi", "tint": Color(0.42, 0.45, 0.50), "sub": Color(0.14, 0.15, 0.18), "accent": Color(0.96, 0.78, 0.34), "metal": 0.18, "rough": 0.88},
-	"Nón Mão|hp_bonus":           {"name": "Xích Huyết Chiến Khôi", "tint": Color(0.76, 0.24, 0.22), "sub": Color(0.18, 0.09, 0.10), "accent": Color(0.96, 0.80, 0.34), "metal": 0.16, "rough": 0.88},
-	"Nón Mão|mp_bonus":           {"name": "Hàn Lam Huyền Khôi",   "tint": Color(0.30, 0.58, 0.84), "sub": Color(0.10, 0.16, 0.26), "accent": Color(0.84, 0.92, 1.00), "metal": 0.16, "rough": 0.88},
-	"Nón Mão|atk_bonus":          {"name": "Hỏa Diễm Kim Quan",    "tint": Color(0.82, 0.40, 0.18), "sub": Color(0.20, 0.11, 0.08), "accent": Color(1.00, 0.82, 0.34), "metal": 0.16, "rough": 0.86},
-	"Nón Mão|atk_speed_bonus":    {"name": "Tử Lôi Linh Quan",     "tint": Color(0.56, 0.34, 0.78), "sub": Color(0.14, 0.10, 0.22), "accent": Color(0.94, 0.80, 0.38), "metal": 0.14, "rough": 0.88},
-	"Nón Mão|speed_bonus":        {"name": "Thanh Phong Bích Quan", "tint": Color(0.30, 0.68, 0.54), "sub": Color(0.09, 0.18, 0.16), "accent": Color(0.92, 0.84, 0.42), "metal": 0.12, "rough": 0.90},
+	"Nón Mão|def_bonus":          {"name": "Huyền Thiết Kim Khôi", "tint": Color(0.24, 0.28, 0.36), "sub": Color(0.10, 0.11, 0.16), "accent": Color(1.00, 0.82, 0.26), "metal": 0.30, "rough": 0.76},
+	"Nón Mão|hp_bonus":           {"name": "Xích Huyết Chiến Khôi","tint": Color(0.84, 0.14, 0.18), "sub": Color(0.18, 0.06, 0.09), "accent": Color(1.00, 0.82, 0.28), "metal": 0.24, "rough": 0.78},
+	"Nón Mão|mp_bonus":           {"name": "Hàn Lam Huyền Khôi",   "tint": Color(0.18, 0.56, 0.96), "sub": Color(0.07, 0.14, 0.30), "accent": Color(0.82, 0.95, 1.00), "metal": 0.24, "rough": 0.78},
+	"Nón Mão|atk_bonus":          {"name": "Hỏa Diễm Kim Quan",    "tint": Color(0.95, 0.36, 0.12), "sub": Color(0.20, 0.08, 0.06), "accent": Color(1.00, 0.86, 0.28), "metal": 0.26, "rough": 0.76},
+	"Nón Mão|atk_speed_bonus":    {"name": "Tử Lôi Linh Quan",     "tint": Color(0.58, 0.24, 0.94), "sub": Color(0.14, 0.07, 0.24), "accent": Color(0.98, 0.82, 0.34), "metal": 0.24, "rough": 0.78},
+	"Nón Mão|speed_bonus":        {"name": "Thanh Phong Bích Quan","tint": Color(0.14, 0.78, 0.56), "sub": Color(0.06, 0.20, 0.17), "accent": Color(0.98, 0.88, 0.36), "metal": 0.20, "rough": 0.80},
 
 	# --- SLOT 3: Y PHỤC (Giáp Nặng: hp/mp/def | Giáp Nhẹ: atk_speed/speed/atk) ---
-	"Y Phục|def_bonus":           {"name": "Hắc Kim Trọng Giáp",   "tint": Color(0.36, 0.39, 0.44), "sub": Color(0.12, 0.13, 0.16), "accent": Color(0.96, 0.78, 0.32), "metal": 0.18, "rough": 0.88},
-	"Y Phục|hp_bonus":            {"name": "Chu Sa Hoàng Kim Giáp", "tint": Color(0.74, 0.22, 0.20), "sub": Color(0.18, 0.09, 0.10), "accent": Color(0.96, 0.78, 0.32), "metal": 0.16, "rough": 0.88},
-	"Y Phục|mp_bonus":            {"name": "Thiên Lam Vương Giáp", "tint": Color(0.28, 0.54, 0.82), "sub": Color(0.10, 0.16, 0.26), "accent": Color(0.86, 0.92, 0.98), "metal": 0.16, "rough": 0.88},
-	"Y Phục|atk_bonus":           {"name": "Tử Điện Chiến Y",      "tint": Color(0.54, 0.32, 0.76), "sub": Color(0.14, 0.10, 0.22), "accent": Color(0.96, 0.80, 0.36), "metal": 0.14, "rough": 0.90},
-	"Y Phục|atk_speed_bonus":     {"name": "Bích Ngọc Thanh Y",    "tint": Color(0.28, 0.66, 0.52), "sub": Color(0.09, 0.18, 0.16), "accent": Color(0.94, 0.84, 0.40), "metal": 0.10, "rough": 0.92},
-	"Y Phục|speed_bonus":         {"name": "Lưu Ly Thủy Thần Y",   "tint": Color(0.32, 0.64, 0.80), "sub": Color(0.10, 0.17, 0.24), "accent": Color(0.88, 0.94, 1.00), "metal": 0.10, "rough": 0.92},
+	"Y Phục|def_bonus":           {"name": "Hắc Kim Trọng Giáp",   "tint": Color(0.20, 0.24, 0.32), "sub": Color(0.28, 0.07, 0.10), "accent": Color(1.00, 0.82, 0.26), "metal": 0.30, "rough": 0.76},
+	"Y Phục|hp_bonus":            {"name": "Chu Sa Hoàng Kim Giáp","tint": Color(0.82, 0.14, 0.16), "sub": Color(0.16, 0.06, 0.08), "accent": Color(1.00, 0.82, 0.28), "metal": 0.24, "rough": 0.78},
+	"Y Phục|mp_bonus":            {"name": "Thiên Lam Vương Giáp", "tint": Color(0.16, 0.52, 0.94), "sub": Color(0.07, 0.14, 0.28), "accent": Color(0.84, 0.96, 1.00), "metal": 0.24, "rough": 0.78},
+	"Y Phục|atk_bonus":           {"name": "Tử Điện Chiến Y",      "tint": Color(0.56, 0.22, 0.92), "sub": Color(0.13, 0.07, 0.24), "accent": Color(1.00, 0.82, 0.32), "metal": 0.22, "rough": 0.80},
+	"Y Phục|atk_speed_bonus":     {"name": "Bích Ngọc Thanh Y",    "tint": Color(0.12, 0.76, 0.54), "sub": Color(0.06, 0.20, 0.17), "accent": Color(0.98, 0.86, 0.34), "metal": 0.18, "rough": 0.82},
+	"Y Phục|speed_bonus":         {"name": "Lưu Ly Thủy Thần Y",   "tint": Color(0.18, 0.72, 0.94), "sub": Color(0.08, 0.18, 0.32), "accent": Color(0.92, 0.97, 1.00), "metal": 0.18, "rough": 0.82},
 
 	# --- SLOT 4: PHỤ KIỆN (ngoc_boi.glb: mp/hp | vong_tay.glb: atk_speed/speed/atk/def) ---
-	"Phụ Kiện|mp_bonus":          {"name": "Thanh Bích Linh Ngọc Bội", "tint": Color(0.30, 0.78, 0.68), "sub": Color(0.08, 0.22, 0.20), "accent": Color(0.94, 0.84, 0.42), "metal": 0.10, "rough": 0.78},
-	"Phụ Kiện|hp_bonus":          {"name": "Huyết Ngọc Hộ Tâm Bội",    "tint": Color(0.84, 0.22, 0.28), "sub": Color(0.22, 0.07, 0.10), "accent": Color(0.98, 0.82, 0.36), "metal": 0.12, "rough": 0.78},
-	"Phụ Kiện|atk_speed_bonus":   {"name": "Tử Quang Linh Hoàn",       "tint": Color(0.66, 0.38, 0.88), "sub": Color(0.16, 0.10, 0.24), "accent": Color(0.94, 0.82, 0.42), "metal": 0.18, "rough": 0.76},
-	"Phụ Kiện|speed_bonus":       {"name": "Phong Vân Tật Hoàn",       "tint": Color(0.34, 0.72, 0.88), "sub": Color(0.10, 0.18, 0.26), "accent": Color(0.88, 0.94, 1.00), "metal": 0.16, "rough": 0.78},
-	"Phụ Kiện|atk_bonus":         {"name": "Xích Diễm Chiến Hoàn",     "tint": Color(0.86, 0.36, 0.20), "sub": Color(0.22, 0.10, 0.08), "accent": Color(1.00, 0.82, 0.34), "metal": 0.20, "rough": 0.76},
-	"Phụ Kiện|def_bonus":         {"name": "Hoàng Kim Hộ Thể Hoàn",    "tint": Color(0.88, 0.70, 0.28), "sub": Color(0.22, 0.16, 0.08), "accent": Color(1.00, 0.88, 0.46), "metal": 0.24, "rough": 0.74},
+	"Phụ Kiện|mp_bonus":          {"name": "Thanh Bích Linh Ngọc Bội", "tint": Color(0.14, 0.86, 0.72), "sub": Color(0.76, 0.14, 0.20), "accent": Color(1.00, 0.86, 0.34), "metal": 0.18, "rough": 0.68},
+	"Phụ Kiện|hp_bonus":          {"name": "Huyết Ngọc Hộ Tâm Bội",    "tint": Color(0.92, 0.16, 0.24), "sub": Color(0.24, 0.05, 0.09), "accent": Color(1.00, 0.84, 0.30), "metal": 0.20, "rough": 0.68},
+	"Phụ Kiện|atk_speed_bonus":   {"name": "Tử Quang Linh Hoàn",       "tint": Color(0.66, 0.26, 0.98), "sub": Color(0.16, 0.08, 0.28), "accent": Color(1.00, 0.84, 0.36), "metal": 0.26, "rough": 0.66},
+	"Phụ Kiện|speed_bonus":       {"name": "Phong Vân Tật Hoàn",       "tint": Color(0.20, 0.78, 1.00), "sub": Color(0.08, 0.20, 0.34), "accent": Color(0.90, 0.97, 1.00), "metal": 0.24, "rough": 0.68},
+	"Phụ Kiện|atk_bonus":         {"name": "Xích Diễm Chiến Hoàn",     "tint": Color(0.98, 0.34, 0.12), "sub": Color(0.24, 0.08, 0.06), "accent": Color(1.00, 0.84, 0.28), "metal": 0.28, "rough": 0.66},
+	"Phụ Kiện|def_bonus":         {"name": "Hoàng Kim Hộ Thể Hoàn",    "tint": Color(0.98, 0.76, 0.20), "sub": Color(0.24, 0.14, 0.06), "accent": Color(1.00, 0.94, 0.56), "metal": 0.34, "rough": 0.64},
 
 	# --- SLOT 5: GIÀY (Giáp Nặng: hp/mp/def | Giáp Nhẹ: atk_speed/speed/atk) ---
-	"Giày|def_bonus":             {"name": "Huyền Thiết Chiến Ngoa", "tint": Color(0.38, 0.41, 0.46), "sub": Color(0.13, 0.14, 0.17), "accent": Color(0.96, 0.78, 0.34), "metal": 0.18, "rough": 0.88},
-	"Giày|hp_bonus":              {"name": "Xích Kim Trọng Ngoa",    "tint": Color(0.74, 0.24, 0.22), "sub": Color(0.18, 0.09, 0.10), "accent": Color(0.96, 0.78, 0.32), "metal": 0.16, "rough": 0.88},
-	"Giày|mp_bonus":              {"name": "Hàn Băng Linh Ngoa",     "tint": Color(0.30, 0.56, 0.82), "sub": Color(0.10, 0.16, 0.26), "accent": Color(0.86, 0.92, 1.00), "metal": 0.14, "rough": 0.88},
-	"Giày|speed_bonus":           {"name": "Thanh Phong Thần Hành Ngoa", "tint": Color(0.30, 0.68, 0.54), "sub": Color(0.09, 0.18, 0.16), "accent": Color(0.92, 0.84, 0.42), "metal": 0.10, "rough": 0.90},
-	"Giày|atk_bonus":             {"name": "Hỏa Liệt Phá Cực Ngoa",  "tint": Color(0.82, 0.38, 0.20), "sub": Color(0.20, 0.11, 0.08), "accent": Color(1.00, 0.80, 0.32), "metal": 0.14, "rough": 0.88},
-	"Giày|atk_speed_bonus":       {"name": "Tử Lôi Tật Ngoa",        "tint": Color(0.56, 0.34, 0.78), "sub": Color(0.14, 0.10, 0.22), "accent": Color(0.94, 0.80, 0.38), "metal": 0.14, "rough": 0.88},
+	"Giày|def_bonus":             {"name": "Huyền Thiết Chiến Ngoa",   "tint": Color(0.24, 0.28, 0.35), "sub": Color(0.10, 0.11, 0.15), "accent": Color(1.00, 0.82, 0.26), "metal": 0.28, "rough": 0.78},
+	"Giày|hp_bonus":              {"name": "Xích Kim Trọng Ngoa",      "tint": Color(0.84, 0.15, 0.18), "sub": Color(0.18, 0.06, 0.08), "accent": Color(1.00, 0.82, 0.28), "metal": 0.24, "rough": 0.78},
+	"Giày|mp_bonus":              {"name": "Hàn Băng Linh Ngoa",       "tint": Color(0.18, 0.56, 0.96), "sub": Color(0.08, 0.15, 0.30), "accent": Color(0.84, 0.96, 1.00), "metal": 0.22, "rough": 0.78},
+	"Giày|speed_bonus":           {"name": "Thanh Phong Thần Hành Ngoa","tint": Color(0.14, 0.80, 0.56), "sub": Color(0.06, 0.20, 0.17), "accent": Color(0.98, 0.88, 0.36), "metal": 0.18, "rough": 0.80},
+	"Giày|atk_bonus":             {"name": "Hỏa Liệt Phá Cực Ngoa",    "tint": Color(0.95, 0.36, 0.12), "sub": Color(0.20, 0.08, 0.06), "accent": Color(1.00, 0.84, 0.28), "metal": 0.22, "rough": 0.78},
+	"Giày|atk_speed_bonus":       {"name": "Tử Lôi Tật Ngoa",          "tint": Color(0.58, 0.24, 0.94), "sub": Color(0.14, 0.08, 0.24), "accent": Color(0.98, 0.82, 0.34), "metal": 0.22, "rough": 0.78},
 
 	# --- SLOT 6: TRẬN BÀN (8 biến thể chỉ số đồng bộ phối màu riêng) ---
-	"Trận Bàn|atk_bonus":         {"name": "Sát Thần Huyết Trận",   "tint": Color(0.86, 0.30, 0.24), "sub": Color(0.20, 0.09, 0.09), "accent": Color(1.00, 0.80, 0.34), "metal": 0.18, "rough": 0.84},
-	"Trận Bàn|hp_bonus":          {"name": "Bát Hoang Sinh Mệnh",   "tint": Color(0.32, 0.78, 0.48), "sub": Color(0.09, 0.22, 0.14), "accent": Color(0.96, 0.86, 0.42), "metal": 0.14, "rough": 0.86},
-	"Trận Bàn|def_bonus":         {"name": "Bát Quái Kim Cang",     "tint": Color(0.88, 0.72, 0.30), "sub": Color(0.22, 0.16, 0.08), "accent": Color(1.00, 0.90, 0.52), "metal": 0.22, "rough": 0.82},
-	"Trận Bàn|mp_bonus":          {"name": "Tụ Linh Thiên Hà",      "tint": Color(0.34, 0.68, 0.96), "sub": Color(0.10, 0.18, 0.30), "accent": Color(0.86, 0.95, 1.00), "metal": 0.16, "rough": 0.84},
-	"Trận Bàn|atk_speed_bonus":   {"name": "Cửu Cung Tử Điện",      "tint": Color(0.68, 0.40, 0.92), "sub": Color(0.16, 0.10, 0.24), "accent": Color(0.96, 0.82, 0.40), "metal": 0.16, "rough": 0.84},
-	"Trận Bàn|speed_bonus":       {"name": "Phong Sương Bích Trận", "tint": Color(0.30, 0.80, 0.74), "sub": Color(0.08, 0.20, 0.20), "accent": Color(0.90, 0.96, 1.00), "metal": 0.14, "rough": 0.86},
-	"Trận Bàn|crit_chance_bonus": {"name": "Thiên Cơ Tinh Tú",      "tint": Color(0.46, 0.56, 0.96), "sub": Color(0.12, 0.14, 0.28), "accent": Color(1.00, 0.86, 0.38), "metal": 0.18, "rough": 0.82},
-	"Trận Bàn|crit_dmg_bonus":    {"name": "Tru Tiên Liệt Diễm",    "tint": Color(0.92, 0.46, 0.18), "sub": Color(0.22, 0.11, 0.08), "accent": Color(1.00, 0.82, 0.32), "metal": 0.20, "rough": 0.82},
+	"Trận Bàn|atk_bonus":         {"name": "Sát Thần Huyết Trận",   "tint": Color(0.92, 0.18, 0.20), "sub": Color(0.18, 0.06, 0.08), "accent": Color(1.00, 0.82, 0.28), "metal": 0.26, "rough": 0.74},
+	"Trận Bàn|hp_bonus":          {"name": "Bát Hoang Sinh Mệnh",   "tint": Color(0.16, 0.84, 0.46), "sub": Color(0.06, 0.20, 0.12), "accent": Color(1.00, 0.88, 0.36), "metal": 0.22, "rough": 0.76},
+	"Trận Bàn|def_bonus":         {"name": "Bát Quái Kim Cang",     "tint": Color(0.98, 0.76, 0.20), "sub": Color(0.22, 0.13, 0.06), "accent": Color(1.00, 0.94, 0.56), "metal": 0.32, "rough": 0.72},
+	"Trận Bàn|mp_bonus":          {"name": "Tụ Linh Thiên Hà",      "tint": Color(0.18, 0.66, 1.00), "sub": Color(0.07, 0.16, 0.32), "accent": Color(0.88, 0.97, 1.00), "metal": 0.24, "rough": 0.74},
+	"Trận Bàn|atk_speed_bonus":   {"name": "Cửu Cung Tử Điện",      "tint": Color(0.66, 0.26, 0.98), "sub": Color(0.14, 0.07, 0.26), "accent": Color(1.00, 0.84, 0.34), "metal": 0.24, "rough": 0.74},
+	"Trận Bàn|speed_bonus":       {"name": "Phong Sương Bích Trận", "tint": Color(0.14, 0.86, 0.78), "sub": Color(0.06, 0.20, 0.22), "accent": Color(0.92, 0.98, 1.00), "metal": 0.22, "rough": 0.76},
+	"Trận Bàn|crit_chance_bonus": {"name": "Thiên Cơ Tinh Tú",      "tint": Color(0.32, 0.48, 1.00), "sub": Color(0.09, 0.12, 0.30), "accent": Color(1.00, 0.88, 0.34), "metal": 0.26, "rough": 0.72},
+	"Trận Bàn|crit_dmg_bonus":    {"name": "Tru Tiên Liệt Diễm",    "tint": Color(1.00, 0.40, 0.10), "sub": Color(0.22, 0.08, 0.06), "accent": Color(1.00, 0.86, 0.26), "metal": 0.28, "rough": 0.72},
 
 	# --- SLOT 7: CÔNG PHÁP (6 biến thể thuộc tính chuyên tu riêng) ---
-	"Công Pháp|hp_bonus":         {"name": "Huyết Long Luyện Thể",  "tint": Color(0.86, 0.26, 0.24), "sub": Color(0.22, 0.08, 0.09), "accent": Color(1.00, 0.82, 0.34), "metal": 0.14, "rough": 0.82},
-	"Công Pháp|atk_bonus":        {"name": "Tru Tiên Kiếm Ý",       "tint": Color(0.84, 0.92, 1.00), "sub": Color(0.16, 0.22, 0.34), "accent": Color(0.48, 0.90, 1.00), "metal": 0.18, "rough": 0.82},
-	"Công Pháp|def_bonus":        {"name": "Kim Cang Huyền Giáp",   "tint": Color(0.90, 0.74, 0.30), "sub": Color(0.22, 0.16, 0.08), "accent": Color(1.00, 0.90, 0.48), "metal": 0.20, "rough": 0.80},
-	"Công Pháp|mp_bonus":         {"name": "Thái Thanh Tụ Linh",    "tint": Color(0.32, 0.68, 0.96), "sub": Color(0.10, 0.18, 0.30), "accent": Color(0.86, 0.96, 1.00), "metal": 0.14, "rough": 0.84},
-	"Công Pháp|speed_bonus":      {"name": "Ngự Phong Thần Hành",   "tint": Color(0.30, 0.80, 0.60), "sub": Color(0.08, 0.20, 0.16), "accent": Color(0.94, 0.88, 0.44), "metal": 0.12, "rough": 0.84},
-	"Công Pháp|exp_regen":        {"name": "Hỗn Độn Ngộ Đạo",       "tint": Color(0.72, 0.42, 0.96), "sub": Color(0.18, 0.10, 0.26), "accent": Color(1.00, 0.84, 0.36), "metal": 0.16, "rough": 0.80},
+	"Công Pháp|hp_bonus":         {"name": "Huyết Long Luyện Thể",  "tint": Color(0.92, 0.18, 0.20), "sub": Color(0.20, 0.06, 0.08), "accent": Color(1.00, 0.84, 0.28), "metal": 0.20, "rough": 0.74},
+	"Công Pháp|atk_bonus":        {"name": "Tru Tiên Kiếm Ý",       "tint": Color(0.90, 0.96, 1.00), "sub": Color(0.12, 0.20, 0.36), "accent": Color(0.28, 0.92, 1.00), "metal": 0.24, "rough": 0.74},
+	"Công Pháp|def_bonus":        {"name": "Kim Cang Huyền Giáp",   "tint": Color(0.98, 0.78, 0.22), "sub": Color(0.22, 0.14, 0.06), "accent": Color(1.00, 0.94, 0.54), "metal": 0.28, "rough": 0.72},
+	"Công Pháp|mp_bonus":         {"name": "Thái Thanh Tụ Linh",    "tint": Color(0.18, 0.68, 1.00), "sub": Color(0.07, 0.16, 0.32), "accent": Color(0.88, 0.97, 1.00), "metal": 0.20, "rough": 0.74},
+	"Công Pháp|speed_bonus":      {"name": "Ngự Phong Thần Hành",   "tint": Color(0.14, 0.86, 0.58), "sub": Color(0.06, 0.20, 0.16), "accent": Color(1.00, 0.88, 0.36), "metal": 0.18, "rough": 0.76},
+	"Công Pháp|exp_regen":        {"name": "Hỗn Độn Ngộ Đạo",       "tint": Color(0.68, 0.28, 1.00), "sub": Color(0.15, 0.07, 0.26), "accent": Color(1.00, 0.86, 0.32), "metal": 0.22, "rough": 0.72},
 }
 
 static var _tinted_icon_cache: Dictionary = {}
@@ -840,22 +840,53 @@ static func get_enhance_glow_info(item: Dictionary) -> Dictionary:
 		return {"tier": 1, "name": "Thanh Lam Quang", "color": Color(0.30, 0.88, 1.0), "energy": 1.5, "particles": false}
 	return {"tier": 0, "name": "", "color": Color.TRANSPARENT, "energy": 0.0, "particles": false}
 
+const ENHANCE_SUCCESS_RATES: Array[float] = [
+	1.00, # +0 (unused)
+	1.00, # +1
+	1.00, # +2
+	1.00, # +3
+	0.85, # +4
+	0.75, # +5
+	0.62, # +6
+	0.50, # +7
+	0.40, # +8
+	0.32, # +9
+	0.25, # +10
+	0.20, # +11
+	0.16, # +12
+	0.12, # +13
+	0.09, # +14
+	0.06  # +15
+]
+
 static func get_enhance_success_rate(next_lv: int) -> float:
-	if next_lv <= 5:
-		return 1.0
-	return clampf(1.0 - float(next_lv - 5) * 0.055, 0.45, 0.95)
+	var lv: int = clampi(next_lv, 1, MAX_ENHANCE_LEVEL)
+	return ENHANCE_SUCCESS_RATES[lv]
 
 static func get_enhance_cost(item: Dictionary) -> Dictionary:
 	var cur_lv: int = get_enhance_level(item)
 	var next_lv: int = mini(MAX_ENHANCE_LEVEL, cur_lv + 1)
-	var q_idx: int = maxi(0, QUALITY_TIERS.find(normalize_quality(str(item.get("quality", "Hạ phẩm")))))
+	var norm_q: String = normalize_quality(str(item.get("quality", "Hạ phẩm")))
+	var q_idx: int = maxi(0, QUALITY_TIERS.find(norm_q))
 	var lt_cost: int = int(round((20.0 + float(next_lv * next_lv) * 14.0) * (1.0 + float(q_idx) * 0.45)))
 	var ore_qty: int = 1 + int(floor(float(next_lv - 1) / 3.0))
+	# Từ +6 trở lên yêu cầu thêm Yêu Đan (Nguyên Liệu Boss) cùng bậc trang bị!
+	var boss_qty: int = 0
+	if next_lv >= 13:
+		boss_qty = 3
+	elif next_lv >= 10:
+		boss_qty = 2
+	elif next_lv >= 6:
+		boss_qty = 1
 	return {
 		"cur_lv": cur_lv,
 		"next_lv": next_lv,
+		"quality": norm_q,
 		"lt": lt_cost,
+		"ore_quality": norm_q,
 		"ore_qty": ore_qty,
+		"boss_quality": norm_q,
+		"boss_qty": boss_qty,
 		"rate": get_enhance_success_rate(next_lv)
 	}
 
@@ -863,12 +894,17 @@ static func get_dismantle_yield(item: Dictionary) -> Dictionary:
 	var norm_q: String = normalize_quality(str(item.get("quality", "Hạ phẩm")))
 	var q_idx: int = maxi(0, QUALITY_TIERS.find(norm_q))
 	var enh_lv: int = get_enhance_level(item)
-	# Siết chặt sản lượng phân giải < giá bán NPC < 35% giá mua Phường Thị (tuyệt đối không có vòng lặp lãi vô hạn!)
-	var lt_gain: int = int(round((2.0 + pow(float(q_idx + 1), 1.85) * 3.5) + float(enh_lv) * 6.0))
-	var ore_qty: int = 1 + int(floor(float(q_idx) / 3.0)) + int(floor(float(enh_lv) / 5.0))
+	var is_tran_ban: bool = (str(item.get("type", "")) == "Trận Bàn")
+	# Chống tuyệt đối vòng lặp nhân bản nguyên liệu & đẻ tiền:
+	# 1) LT thu hồi luôn < Giá Bán NPC < 35% Giá Mua Phường Thị & < chi phí khắc Trận Bàn
+	# 2) Trận Bàn (rèn từ Linh Thạch) & đồ Hạ phẩm KHÔNG sinh Khoáng Thạch khi phân giải
+	# 3) Trang bị Trung phẩm trở lên chỉ thu hồi tối đa 1 Khoáng Thạch bậc THẤP HƠN 1 CẤP (Q-1) — không bao giờ >= chi phí rèn (2 khoáng bậc Q) và không lợi dụng cường hóa để nâng bậc khoáng!
+	var lt_gain: int = int(round((1.0 + pow(float(q_idx + 1), 1.75) * 2.5) + float(enh_lv) * 6.0))
+	var ore_qty: int = 0 if (is_tran_ban or q_idx <= 0) else 1
+	var ore_qual: String = QUALITY_TIERS[q_idx - 1] if ore_qty > 0 else ""
 	return {
 		"lt": lt_gain,
-		"ore_quality": norm_q,
+		"ore_quality": ore_qual,
 		"ore_qty": ore_qty
 	}
 
@@ -962,13 +998,13 @@ static func create_ore(quality: String, name_suffix: String = "Thần Thiết", 
 
 static func create_boss_material(quality: String, specific_name: String = "", count: int = 1) -> Dictionary:
 	var norm_q := normalize_quality(quality)
-	var mat_name := specific_name if not specific_name.is_empty() else ("%s Tinh Hồn Boss" % norm_q)
+	var mat_name := specific_name if not specific_name.is_empty() else ("%s Yêu Đan" % norm_q)
 	return {
 		"type": "Nguyên Liệu Boss",
 		"name": mat_name,
 		"quality": norm_q,
 		"count": maxi(1, count),
-		"stat_label": "Nguyên liệu cốt lõi từ Boss dùng chế tạo từ Tiên phẩm trở lên"
+		"stat_label": "Yêu Đan cốt lõi dùng Rèn Trang Bị, Luyện Trận, Cường Hóa (+6↑) & Đột Phá Thú Cưỡi"
 	}
 
 const FALLBACK_ICON_PATH: String = "res://Assets/thieuanh.png"
@@ -1240,17 +1276,17 @@ static func _get_tinted_icon_texture(icon_path: String, tint: Color, sub: Color 
 			var trim_w: float = warm_gold if warm_gold > (lum_hi * 0.65) else (lum_hi * 0.65)
 			var lum_lo: float = clampf((lum - 0.10) / 0.24, 0.0, 1.0)
 			var dark_w: float = 1.0 - (lum_lo * lum_lo * (3.0 - 2.0 * lum_lo))
-			var shade: float = clampf(0.28 + pow(clampf(lum, 0.0, 1.0), 0.72) * 1.18, 0.16, 1.38)
-			var sub_k: float = 0.55 + lum * 1.1
-			var acc_k: float = clampf(shade * 1.06, 0.30, 1.36)
-			var dw: float = dark_w * 0.78
-			var tw: float = trim_w * 0.85
+			var shade: float = clampf(0.34 + pow(clampf(lum, 0.0, 1.0), 0.62) * 1.14, 0.22, 1.42)
+			var sub_k: float = 0.60 + lum * 1.05
+			var acc_k: float = clampf(shade * 1.10, 0.36, 1.42)
+			var dw: float = dark_w * 0.74
+			var tw: float = trim_w * 0.88
 			var lr: float = lerpf(lerpf(tint_r * shade, sub_r * sub_k, dw), acc_r * acc_k, tw)
 			var lg: float = lerpf(lerpf(tint_g * shade, sub_g * sub_k, dw), acc_g * acc_k, tw)
 			var lb: float = lerpf(lerpf(tint_b * shade, sub_b * sub_k, dw), acc_b * acc_k, tw)
-			data[idx] = clampi(int(lerpf(cr, lr, 0.76) * 255.0 + 0.5), 0, 255)
-			data[idx + 1] = clampi(int(lerpf(cg, lg, 0.76) * 255.0 + 0.5), 0, 255)
-			data[idx + 2] = clampi(int(lerpf(cb, lb, 0.76) * 255.0 + 0.5), 0, 255)
+			data[idx] = clampi(int(lerpf(cr, lr, 0.86) * 255.0 + 0.5), 0, 255)
+			data[idx + 1] = clampi(int(lerpf(cg, lg, 0.86) * 255.0 + 0.5), 0, 255)
+			data[idx + 2] = clampi(int(lerpf(cb, lb, 0.86) * 255.0 + 0.5), 0, 255)
 		idx += 4
 	var out_img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
 	var out_tex := ImageTexture.create_from_image(out_img)

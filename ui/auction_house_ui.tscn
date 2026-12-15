@@ -96,44 +96,39 @@ corner_radius_bottom_left = 5
 
 [node name="AuctionHouseUI" type="CanvasLayer" unique_id=987114401]
 layer = 58
-visible = false
+visible = true
 script = ExtResource("1_aucui")
 
 [node name="DarkOverlay" type="ColorRect" parent="." unique_id=987114402]
+visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.55)
+color = Color(0.015, 0.025, 0.055, 0.54)
 
-[node name="MainWindow" type="Panel" parent="." unique_id=987114403]
+[node name="MainWindow" type="PanelContainer" parent="." unique_id=987114403]
+visible = false
 clip_contents = true
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -440.0
-offset_top = -280.0
-offset_right = 440.0
-offset_bottom = 280.0
+offset_left = -410.0
+offset_top = -260.0
+offset_right = 410.0
+offset_bottom = 260.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_window")
 
 [node name="VBox" type="VBoxContainer" parent="MainWindow" unique_id=987114404]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 18.0
-offset_top = 14.0
-offset_right = -18.0
-offset_bottom = -14.0
-grow_horizontal = 1
-grow_vertical = 1
-theme_override_constants/separation = 10
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 
 [node name="HeaderBar" type="HBoxContainer" parent="MainWindow/VBox" unique_id=987114405]
 layout_mode = 2
@@ -165,63 +160,69 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="BtnTabMarket" type="Button" parent="MainWindow/VBox/TabBar" unique_id=987114410]
-custom_minimum_size = Vector2(170, 34)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
 text = "✦ Thị Trường Đấu Giá"
+clip_text = true
 
 [node name="BtnTabSell" type="Button" parent="MainWindow/VBox/TabBar" unique_id=987114411]
-custom_minimum_size = Vector2(170, 34)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
 text = "✦ Treo Bán Vật Phẩm"
+clip_text = true
 
 [node name="BtnTabMyListings" type="Button" parent="MainWindow/VBox/TabBar" unique_id=987114412]
-custom_minimum_size = Vector2(170, 34)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
+size_flags_horizontal = 3
 focus_mode = 0
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
 text = "✦ Gian Hàng Của Tôi"
+clip_text = true
 
-[node name="ContentStack" type="Control" parent="MainWindow/VBox" unique_id=987114413]
+[node name="ContentStack" type="MarginContainer" parent="MainWindow/VBox" unique_id=987114413]
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 
 [node name="MarketPanel" type="VBoxContainer" parent="MainWindow/VBox/ContentStack" unique_id=987114414]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 theme_override_constants/separation = 8
 
 [node name="FilterBar" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/MarketPanel" unique_id=987114415]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="SearchInput" type="LineEdit" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114416]
-custom_minimum_size = Vector2(200, 30)
+custom_minimum_size = Vector2(140, 30)
 layout_mode = 2
-placeholder_text = "🔍 Tìm kiếm vật phẩm..."
+size_flags_horizontal = 3
+placeholder_text = "🔍 Tìm vật phẩm..."
 
 [node name="TypeFilterOption" type="OptionButton" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114417]
-custom_minimum_size = Vector2(130, 30)
+custom_minimum_size = Vector2(115, 30)
 layout_mode = 2
 
 [node name="QualityFilterOption" type="OptionButton" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114418]
-custom_minimum_size = Vector2(130, 30)
+custom_minimum_size = Vector2(115, 30)
 layout_mode = 2
 
 [node name="BtnRefreshMarket" type="Button" parent="MainWindow/VBox/ContentStack/MarketPanel/FilterBar" unique_id=987114419]
-custom_minimum_size = Vector2(90, 30)
+custom_minimum_size = Vector2(84, 30)
 layout_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_btn_blue")
 text = "Làm Mới"
 
 [node name="ScrollMarket" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/MarketPanel" unique_id=987114420]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -233,13 +234,10 @@ theme_override_constants/separation = 6
 
 [node name="SellPanel" type="HBoxContainer" parent="MainWindow/VBox/ContentStack" unique_id=987114422]
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 16
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 12
 
 [node name="InventorySide" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel" unique_id=987114423]
 layout_mode = 2
@@ -253,6 +251,7 @@ theme_override_font_sizes/font_size = 13
 text = "Chọn vật phẩm trong túi đồ để treo bán:"
 
 [node name="ScrollInv" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/SellPanel/InventorySide" unique_id=987114425]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -262,19 +261,14 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 4
 
-[node name="ConfigSide" type="Panel" parent="MainWindow/VBox/ContentStack/SellPanel" unique_id=987114427]
-custom_minimum_size = Vector2(340, 0)
+[node name="ConfigSide" type="PanelContainer" parent="MainWindow/VBox/ContentStack/SellPanel" unique_id=987114427]
+custom_minimum_size = Vector2(290, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
 [node name="VBoxConfig" type="VBoxContainer" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide" unique_id=987114428]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 12
+layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="LblConfigTitle" type="Label" parent="MainWindow/VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig" unique_id=987114429]
 layout_mode = 2
@@ -356,19 +350,17 @@ text = "✦ Đăng Bán Lên Sàn Đấu Giá ✦"
 
 [node name="MyListingsPanel" type="VBoxContainer" parent="MainWindow/VBox/ContentStack" unique_id=987114440]
 visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 10
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
 
 [node name="RevenueBox" type="HBoxContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel" unique_id=987114441]
 layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="LblPendingRevenue" type="Label" parent="MainWindow/VBox/ContentStack/MyListingsPanel/RevenueBox" unique_id=987114442]
+custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.4, 1, 0.6, 1)
@@ -384,6 +376,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_btn_gold")
 text = "✦ Nhận Linh Thạch ✦"
 
 [node name="ScrollMyListings" type="ScrollContainer" parent="MainWindow/VBox/ContentStack/MyListingsPanel" unique_id=987114444]
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -398,6 +391,7 @@ layout_mode = 2
 theme_override_constants/separation = 2
 
 [node name="LblStatus" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114448]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
@@ -406,6 +400,7 @@ text = "Sẵn sàng"
 autowrap_mode = 3
 
 [node name="LblRuleNote" type="Label" parent="MainWindow/VBox/FooterBar" unique_id=987114447]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.8, 0.65, 0.45, 1)
