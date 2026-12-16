@@ -4125,11 +4125,16 @@ func _suite_37_clean_naming_and_localization() -> void:
 
 	var chat_src: String = FileAccess.get_file_as_string("res://core/chat_system.gd")
 	var vfx_src: String = FileAccess.get_file_as_string("res://combat/skill_vfx_3d.gd")
-	var chat_vfx_wired: bool = ("WORLD_RUMORS_EN" in chat_src) and ("WORLD_RUMORS_ZHTW" in chat_src) and ("Loc.tx" in vfx_src or "call(\"tx\"" in vfx_src)
+	var exp_src: String = FileAccess.get_file_as_string("res://export_presets.cfg")
+	var json_sync_ok: bool = false
+	if FileAccess.file_exists("res://localization/translations_data.json"):
+		var jp = JSON.parse_string(FileAccess.get_file_as_string("res://localization/translations_data.json"))
+		json_sync_ok = (jp is Array) and (jp as Array).size() == int(loc.call("get_entry_count")) and ("localization/*.json" in exp_src)
+	var chat_vfx_wired: bool = ("WORLD_RUMORS_EN" in chat_src) and ("WORLD_RUMORS_ZHTW" in chat_src) and ("Loc.tx" in vfx_src or "call(\"tx\"" in vfx_src) and json_sync_ok
 	loc.call("set_language", saved_lang)
 	_check(dlg_en_ok and dlg_tw_ok and kl_en_ok and kl_tw_ok and chat_vfx_wired,
-		"Đồng bộ 3 ngôn ngữ gốc cho Đối Thoại NPC, Khí Linh Hướng Dẫn, Kênh Thế Giới & Chữ Nổi 3D (FloatingText)",
-		"dlg=%s/%s kl=%s/%s cv=%s" % [dlg_en_ok, dlg_tw_ok, kl_en_ok, kl_tw_ok, chat_vfx_wired])
+		"Đồng bộ 3 ngôn ngữ gốc cho Đối Thoại NPC, Khí Linh, Kênh Thế Giới, Chữ Nổi 3D & JSON đóng gói APK/EXE",
+		"dlg=%s/%s kl=%s/%s cv=%s json=%s" % [dlg_en_ok, dlg_tw_ok, kl_en_ok, kl_tw_ok, chat_vfx_wired, json_sync_ok])
 
 	_cleanup_host(host)
 	_end_suite()

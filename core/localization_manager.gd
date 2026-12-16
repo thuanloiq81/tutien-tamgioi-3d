@@ -15,6 +15,7 @@ extends Node
 signal language_changed(lang_code: String)
 
 const CSV_PATH: String = "res://localization/translations.csv"
+const JSON_FALLBACK_PATH: String = "res://localization/translations_data.json"
 const LANG_CFG_PATH: String = "user://language_settings.cfg"
 const SUPPORTED_LANGS: Array[String] = ["vi", "en", "zh_TW"]
 const LANG_LABELS: Dictionary = {
@@ -136,39 +137,51 @@ func _replace_word_safe(text: String, needle: String, replacement: String) -> St
 			cursor = pos + 1
 	return out
 
+func _register_entry(k: String, vi_s: String, en_s: String, tw_s: String, seen_phrase: Dictionary) -> void:
+	_entries[k] = {"vi": vi_s, "en": en_s, "zh_TW": tw_s}
+	if not vi_s.is_empty() and not _vi_to_key.has(vi_s):
+		_vi_to_key[vi_s] = k
+	# Bỏ qua từ đơn ngắn nằm trong EXACT_ONLY_UI_TERMS để không bao giờ dịch cắt ngang câu!
+	if not vi_s.is_empty() and not ("{" in vi_s) and vi_s.length() >= 4 and not EXACT_ONLY_UI_TERMS.has(vi_s) and not k.begins_with("STORE_") and not k.begins_with("UI_LANG_") and not seen_phrase.has(vi_s):
+		seen_phrase[vi_s] = true
+		_phrase_pairs.append({"vi": vi_s, "en": en_s, "zh_TW": tw_s})
+
 func _load_csv() -> void:
 	_entries.clear()
 	_vi_to_key.clear()
 	_phrase_pairs.clear()
 	_tx_cache.clear()
-	if not FileAccess.file_exists(CSV_PATH):
-		return
-	var f := FileAccess.open(CSV_PATH, FileAccess.READ)
-	if not f:
-		return
-	var header: PackedStringArray = f.get_csv_line()
-	if header.size() < 4:
-		f.close()
-		return
 	var seen_phrase: Dictionary = {}
-	while not f.eof_reached():
-		var cols: PackedStringArray = f.get_csv_line()
-		if cols.size() < 4:
-			continue
-		var k: String = cols[0].strip_edges()
-		if k.is_empty() or k.begins_with("#"):
-			continue
-		var vi_s: String = cols[1]
-		var en_s: String = cols[2]
-		var tw_s: String = cols[3]
-		_entries[k] = {"vi": vi_s, "en": en_s, "zh_TW": tw_s}
-		if not vi_s.is_empty() and not _vi_to_key.has(vi_s):
-			_vi_to_key[vi_s] = k
-		# Bỏ qua từ đơn ngắn nằm trong EXACT_ONLY_UI_TERMS để không bao giờ dịch cắt ngang câu!
-		if not vi_s.is_empty() and not ("{" in vi_s) and vi_s.length() >= 4 and not EXACT_ONLY_UI_TERMS.has(vi_s) and not k.begins_with("STORE_") and not k.begins_with("UI_LANG_") and not seen_phrase.has(vi_s):
-			seen_phrase[vi_s] = true
-			_phrase_pairs.append({"vi": vi_s, "en": en_s, "zh_TW": tw_s})
-	f.close()
+	var loaded_any: bool = false
+	if FileAccess.file_exists(CSV_PATH):
+		var f := FileAccess.open(CSV_PATH, FileAccess.READ)
+		if f:
+			var header: PackedStringArray = f.get_csv_line()
+			if header.size() >= 4:
+				while not f.eof_reached():
+					var cols: PackedStringArray = f.get_csv_line()
+					if cols.size() < 4:
+						continue
+					var k: String = cols[0].strip_edges()
+					if k.is_empty() or k.begins_with("#"):
+						continue
+					_register_entry(k, cols[1], cols[2], cols[3], seen_phrase)
+					loaded_any = true
+			f.close()
+	# Bản xuất APK/EXE: Godot tự chuyển translations.csv -> *.translation và bỏ file .csv thô,
+	# nên fallback sang translations_data.json (được đóng gói nguyên vẹn vào PCK/APK)!
+	if not loaded_any and FileAccess.file_exists(JSON_FALLBACK_PATH):
+		var jf := FileAccess.open(JSON_FALLBACK_PATH, FileAccess.READ)
+		if jf:
+			var parsed = JSON.parse_string(jf.get_as_text())
+			jf.close()
+			if parsed is Array:
+				for row in parsed:
+					if row is Dictionary:
+						var rk: String = str(row.get("k", "")).strip_edges()
+						if not rk.is_empty():
+							_register_entry(rk, str(row.get("vi", "")), str(row.get("en", "")), str(row.get("zh_TW", "")), seen_phrase)
+							loaded_any = true
 
 	# Cụm từ phân biệt ngữ cảnh & từ ghép giao diện phổ biến (chỉ gồm cụm đa từ hoặc ngữ cảnh rõ ràng!)
 	var extra_phrases: Array[Array] = [
