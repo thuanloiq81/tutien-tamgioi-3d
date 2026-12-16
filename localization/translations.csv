@@ -149,3 +149,171 @@ MSG_LANG_CHANGED,"🌐 Đã chuyển ngôn ngữ sang: {0}","🌐 Language switc
 MSG_ONLINE_ONLY,"Yêu cầu kết nối Internet để vào Tiên Giới Online!","Internet connection required for Online Cultivation!","需要網路連線才能進入線上修仙世界！"
 STORE_TITLE,"Tu Tiên Tam Giới 3D — Ngự Kiếm Phi Thăng","Immortal Cultivation 3D: Sword Flight & Realms","修仙三界 3D：御劍飛升"
 STORE_SHORT_DESC,"Xuyên không vào Tiên Thành 3D, Ngự Khí phi hành xuyên mây, luyện đan rèn giáp, săn 12 Yêu Vương thu Mảnh Thiên Đạo và độ Lôi Kiếp chứng Thánh!","Transmigrate into a 3D Xianxia world! Ride your Weapon Spirit through clouds, craft Elixirs & Artifacts, hunt 12 Beast Kings for Heavenly Dao Shards, and ascend through Lightning Tribulation!","穿越 3D 仙城世界！御器飛行穿梭雲海、煉丹煉器、獵殺十二妖王收集天道碎片、渡九重雷劫證道成聖！"
+HUD_LOCK_NA,N.Anh,N.Soul,元嬰
+HUD_BASIC_ATK,Đánh Thường,Basic Attack,普通攻擊
+HUD_SKILL_INSPECT_DMG,Sát thương,Damage,傷害
+HUD_SKILL_INSPECT_MP,Tiêu hao,MP Cost,消耗靈力
+HUD_SKILL_INSPECT_CD,Hồi chiêu,Cooldown,冷卻時間
+HUD_SKILL_EVO,Bậc tiến hóa,Evolution Tier,進階階位
+HUD_SKILL_HOLD_TIP,Giữ nút chiêu để xem chi tiết,Hold skill button to inspect,長按技能查看詳情
+GEAR_MU_KIM_LONG,Mũ Kim Long,Golden Dragon Helm,金龍頭冠
+GEAR_GIAP_KIM_LONG,Giáp Kim Long,Golden Dragon Armor,金龍戰甲
+GEAR_GIAY_KIM_LONG,Giày Kim Long,Golden Dragon Boots,金龍戰靴
+GEAR_BOI_KIM_LONG,Ngọc Bội Kim Long,Golden Dragon Jade Pendant,金龍玉佩
+GEAR_MU_HUYET_LONG,Mũ Huyết Long,Blood Dragon Helm,血龍頭冠
+GEAR_GIAP_HUYET_LONG,Giáp Huyết Long,Blood Dragon Armor,血龍戰甲
+GEAR_GIAY_HUYET_LONG,Giày Huyết Long,Blood Dragon Boots,血龍戰靴
+GEAR_BOI_HUYET_LONG,Ngọc Bội Huyết Long,Blood Dragon Jade Pendant,血龍玉佩
+GEAR_MU_HUYEN_VU,Mũ Huyền Vũ,Black Tortoise Helm,玄武頭冠
+GEAR_GIAP_HUYEN_VU,Giáp Huyền Vũ,Black Tortoise Armor,玄武戰甲
+GEAR_GIAY_HUYEN_VU,Giày Huyền Vũ,Black Tortoise Boots,玄武戰靴
+GEAR_BOI_HUYEN_VU,Ngọc Bội Huyền Vũ,Black Tortoise Jade Pendant,玄武玉佩
+GEAR_MU_CHU_TUOC,Mũ Chu Tước,Vermilion Bird Helm,朱雀頭冠
+GEAR_GIAP_CHU_TUOC,Giáp Chu Tước,Vermilion Bird Armor,朱雀戰甲
+GEAR_GIAY_CHU_TUOC,Giày Chu Tước,Vermilion Bird Boots,朱雀戰靴
+GEAR_VONG_CHU_TUOC,Vòng Tay Chu Tước,Vermilion Bird Bracelet,朱雀護腕
+GEAR_MU_TU_LOI,Mũ Tử Lôi,Purple Thunder Helm,紫雷頭冠
+GEAR_GIAP_TU_LOI,Giáp Tử Lôi,Purple Thunder Armor,紫雷戰甲
+GEAR_GIAY_TU_LOI,Giày Tử Lôi,Purple Thunder Boots,紫雷戰靴
+GEAR_VONG_TU_LOI,Vòng Tay Tử Lôi,Purple Thunder Bracelet,紫雷護腕
+GEAR_MU_THANH_PHONG,Mũ Thanh Phong,Azure Wind Helm,青風頭冠
+GEAR_GIAP_THANH_PHONG,Giáp Thanh Phong,Azure Wind Armor,青風戰甲
+GEAR_GIAY_THANH_PHONG,Giày Thanh Phong,Azure Wind Boots,青風戰靴
+GEAR_VONG_THANH_PHONG,Vòng Tay Thanh Phong,Azure Wind Bracelet,青風護腕
+WP_TU_LOI_KIEM,Tử Lôi Kiếm,Purple Thunder Sword,紫雷劍
+WP_HAN_BANG_TRAN,Hàn Băng Phất Trần,Frost Spirit Whisk,寒冰拂塵
+WP_THANH_PHONG_TRAN,Thanh Phong Phất Trần,Azure Wind Whisk,青風拂塵
+WP_XICH_HUYET_CON,Xích Huyết Thần Côn,Crimson Blood Staff,赤血神棍
+WP_KIM_CANG_CON,Kim Cang Thần Côn,Vajra Divine Staff,金剛神棍
+WP_LIET_DIEM_BUA,Liệt Diễm Thần Búa,Blazing Flame Hammer,烈焰神錘
+WP_TINH_HA_BUA,Tinh Hà Thần Búa,Starlight River Hammer,星河神錘
+PILL_TU_NGUYEN,Tụ Nguyên Đan,Origin-Gathering Elixir,聚元丹
+PILL_BO_LINH,Bổ Linh Đan,Qi-Replenishing Elixir,補靈丹
+PILL_CUONG_LUC,Cuồng Lực Đan,Fury Strength Elixir,狂力丹
+PILL_KIM_CANG,Kim Cang Đan,Vajra Body Elixir,金剛丹
+PILL_TU_KHI,Tụ Khí Đan,Qi-Condensing Elixir,聚氣丹
+PILL_THAN_HANH,Thần Hành Đan,Windstride Elixir,神行丹
+PILL_BAO_KICH,Bạo Kích Đan,Critical Edge Elixir,暴擊丹
+PILL_CUONG_BAO,Cuồng Bạo Đan,Berserk Fury Elixir,狂暴丹
+ARRAY_SAT_THAN,Sát Thần Trận Bàn,Godslayer Formation Disk,殺神陣盤
+ARRAY_BAT_HOANG,Bát Hoang Trận Bàn,Eight-Wastes Formation Disk,八荒陣盤
+ARRAY_BAT_QUAI,Bát Quái Trận Bàn,Bagua Formation Disk,八卦陣盤
+ARRAY_TU_LINH,Tụ Linh Trận Bàn,Spirit-Gathering Formation Disk,聚靈陣盤
+ARRAY_CUU_CUNG,Cửu Cung Trận Bàn,Nine-Palace Formation Disk,九宮陣盤
+ARRAY_PHONG_SUONG,Phong Sương Trận Bàn,Windfrost Formation Disk,風霜陣盤
+ARRAY_THIEN_CO,Thiên Cơ Trận Bàn,Celestial Secret Formation Disk,天機陣盤
+ARRAY_TRU_TIEN,Tru Tiên Trận Bàn,Immortal-Slaying Formation Disk,誅仙陣盤
+SECT_THANH_VAN,Thanh Vân Tiên Tông,Azure Cloud Immortal Sect,青雲仙宗
+SECT_TU_TIEU,Tử Tiêu Pháp Điện,Purple Empyrean Hall,紫霄法殿
+SECT_HUYET_SAT,Huyết Sát Chiến Đường,Bloodfiend War Hall,血煞戰堂
+SECT_TIEU_DAO,Tiêu Dao Đan Các,Carefree Alchemy Pavilion,逍遙丹閣
+SECT_THIEN_CONG,Thiên Công Luyện Khí Đường,Heavenly Forge Hall,天工煉器堂
+SECT_HUYEN_CO,Huyền Cơ Trận Pháp Điện,Arcane Array Hall,玄機陣法殿
+SHARD_01,Mảnh Thiên Đạo · Thanh Phong,Heavenly Dao Shard · Azure Wind,天道碎片·青風
+SHARD_02,Mảnh Thiên Đạo · Hậu Thổ,Heavenly Dao Shard · Sovereign Earth,天道碎片·厚土
+SHARD_03,Mảnh Thiên Đạo · Xích Sa,Heavenly Dao Shard · Crimson Sand,天道碎片·赤沙
+SHARD_04,Mảnh Thiên Đạo · Huyền Thủy,Heavenly Dao Shard · Mystic Water,天道碎片·玄水
+SHARD_05,Mảnh Thiên Đạo · Lôi Đình,Heavenly Dao Shard · Heavenly Thunder,天道碎片·雷霆
+SHARD_06,Mảnh Thiên Đạo · Băng Phách,Heavenly Dao Shard · Frost Soul,天道碎片·冰魄
+SHARD_07,Mảnh Thiên Đạo · Liệt Diễm,Heavenly Dao Shard · Blazing Flame,天道碎片·烈焰
+SHARD_08,Mảnh Thiên Đạo · Hư Không,Heavenly Dao Shard · Void Rift,天道碎片·虛空
+SHARD_09,Mảnh Thiên Đạo · Kim Cang,Heavenly Dao Shard · Indestructible Vajra,天道碎片·金剛
+SHARD_10,Mảnh Thiên Đạo · Sinh Mệnh,Heavenly Dao Shard · Primordial Life,天道碎片·生命
+SHARD_11,Mảnh Thiên Đạo · Thời Gian,Heavenly Dao Shard · River of Time,天道碎片·時間
+SHARD_12,Mảnh Thiên Đạo · Hỗn Độn,Heavenly Dao Shard · Primordial Chaos,天道碎片·混沌
+SK_KT_1A,Phi Kiếm,Flying Sword,飛劍
+SK_KT_1B,Hồi Phong Kiếm,Whirlwind Sword,迴風劍
+SK_KT_1C,Vạn Đạo Kiếm Mang,Myriad Dao Sword Radiance,萬道劍芒
+SK_KT_2A,Đa Trọng Phi Kiếm,Multi-Flying Swords,多重飛劍
+SK_KT_2B,Thất Tinh Long Uyên,Seven-Star Dragon Abyss,七星龍淵
+SK_KT_2C,Thiên Cương Kiếm Vũ,Celestial Sword Rain,天罡劍雨
+SK_KT_3A,Kiếm Trận,Sword Array,劍陣
+SK_KT_3B,Lưỡng Nghi Kiếm Trận,Dual-Polarity Sword Array,兩儀劍陣
+SK_KT_3C,Cửu Cung Tru Vô Trận,Nine-Palace Void-Slaying Array,九宮誅無陣
+SK_KT_4A,Khai Thiên Môn,Heaven-Opening Gate,開天門
+SK_KT_4B,Phá Toái Hư Không,Shatter the Void,破碎虛空
+SK_KT_4C,Kiếm Khai Thương Khung,Firmament-Cleaving Sword,劍開蒼穹
+SK_PT_1A,Phất Trần Dẫn Lôi,Thunder-Guiding Whisk,拂塵引雷
+SK_PT_1B,Tử Tiêu Thần Lôi,Purple Empyrean Divine Lightning,紫霄神雷
+SK_PT_1C,Cửu Tiêu Lôi Đình,Nine-Heavens Thunderclap,九霄雷霆
+SK_PT_2A,Băng Sương Cực Địa,Polar Frost Domain,冰霜極地
+SK_PT_2B,Vạn Dặm Băng Phong,Ten-Thousand-Mile Freeze,萬里冰封
+SK_PT_2C,Cực Hàn Băng Phách,Absolute Zero Frost Soul,極寒冰魄
+SK_PT_3A,Bát Quái Hỏa Quang,Bagua Flame Radiance,八卦火光
+SK_PT_3B,Tam Muội Hỏa Trận,Samadhi Fire Array,三昧火陣
+SK_PT_3C,Hồng Mông Chân Hỏa,Primordial True Flame,鴻蒙真火
+SK_PT_4A,Thái Cổ Thần Lôi,Primordial Divine Lightning,太古神雷
+SK_PT_4B,Diệt Thế Thần Lôi,World-Ender Lightning,滅世神雷
+SK_PT_4C,Hạo Kiếp Thiên Lôi,Cataclysmic Heavenly Lightning,浩劫天雷
+SK_TT_1A,Phách Sơn Côn,Mountain-Splitting Staff,劈山棍
+SK_TT_1B,Khai Sơn Kích,Peak-Cleaving Strike,開山擊
+SK_TT_1C,Long Xà Phá Trấn,Dragon-Serpent Rampage,龍蛇破鎮
+SK_TT_2A,Kim Cang Thần Thể,Vajra Divine Body,金剛神體
+SK_TT_2B,Bất Hủ Kim Thân,Immortal Golden Body,不朽金身
+SK_TT_2C,Hồng Mông Bá Thể,Primordial Tyrant Body,鴻蒙霸體
+SK_TT_3A,Man Hoang Xung Kích,Wildland Charge,蠻荒衝擊
+SK_TT_3B,Bá Vương Kích,Overlord Smash,霸王擊
+SK_TT_3C,Cuồng Long Phá Trận,Frenzied Dragon Breaker,狂龍破陣
+SK_TT_4A,Định Hải Thần Châm,Sea-Calming Divine Pillar,定海神針
+SK_TT_4B,Như Ý Bổng Pháp,As-You-Will Staff Art,如意棒法
+SK_TT_4C,Khuấy Động Càn Khôn,Heaven-Earth Shaker,攪動乾坤
+SK_LD_1A,Tam Muội Chân Hỏa,Samadhi True Flame,三昧真火
+SK_LD_1B,Lục Dực Hỏa Linh,Six-Winged Flame Spirit,六翼火靈
+SK_LD_1C,Thần Hỏa Phần Thiên,Sky-Burning Divine Flame,神火焚天
+SK_LD_2A,Liệt Hỏa Báo Đỉnh,Blazing Pill Cauldron,烈火爆鼎
+SK_LD_2B,Huyền Minh Đan Lô,Mystic Alchemy Furnace,玄冥丹爐
+SK_LD_2C,Càn Khôn Luyện Đỉnh,Cosmos Refining Cauldron,乾坤煉鼎
+SK_LD_3A,Cuồng Báo Đan Ấn,Fury Elixir Seal,狂暴丹印
+SK_LD_3B,Thiên Cương Đan Khí,Celestial Elixir Aura,天罡丹氣
+SK_LD_3C,Thần Đan Hộ Thể,Divine Elixir Ward,神丹護體
+SK_LD_4A,Dược Hương Vạn Linh,Myriad-Spirit Medicinal Lotus,藥香萬靈
+SK_LD_4B,Hồi Xuân Vạn Vật,Spring-Rebirth Blossom,回春萬物
+SK_LD_4C,Khô Mộc Phùng Xuân,Withered Wood Reborn,枯木逢春
+SK_LK_1A,Phi Chùy Trấn Kích,Flying Hammer Strike,飛錘鎮擊
+SK_LK_1B,Phá Giáp Chùy,Armor-Shattering Hammer,破甲錘
+SK_LK_1C,Chấn Thiên Búa,Heaven-Quaking Hammer,震天錘
+SK_LK_2A,Lôi Đình Thần Búa,Thunderclap Divine Hammer,雷霆神錘
+SK_LK_2B,Phong Lôi Trấn Đỉnh,Wind-Thunder Peak Smash,風雷鎮頂
+SK_LK_2C,Càn Khôn Lôi Chùy,Cosmos Thunder Hammer,乾坤雷錘
+SK_LK_3A,Giáp Hộ Thân,Guardian Spirit Armor,護身靈甲
+SK_LK_3B,Kim Cương Hộ Giáp,Diamond Aegis Armor,金剛護甲
+SK_LK_3C,Huyền Thiết Linh Giáp,Black-Iron Spirit Armor,玄鐵靈甲
+SK_LK_4A,Vạn Binh Triều Tông,Myriad Weapons Homage,萬兵朝宗
+SK_LK_4B,Bách Luyện Thần Binh,Hundred-Forged Arsenal,百煉神兵
+SK_LK_4C,Thần Khí Tụ Hội,Convergence of Divine Artifacts,神器聚會
+SK_TP_1A,Linh Lực Trận Ấn,Spirit Array Seal,靈力陣印
+SK_TP_1B,Lưỡng Nghi Trận Ấn,Dual-Polarity Seal,兩儀陣印
+SK_TP_1C,Tứ Tượng Phù Trận,Four-Symbols Talisman Array,四象符陣
+SK_TP_2A,Định Thân Trận,Immobilizing Array,定身陣
+SK_TP_2B,Hư Không Tỏa Trận,Void-Locking Array,虛空鎖陣
+SK_TP_2C,Càn Khôn Cố Định Trận,Cosmos-Binding Array,乾坤固定陣
+SK_TP_3A,Tụ Linh Trận,Spirit-Gathering Array,聚靈陣
+SK_TP_3B,Hội Linh Đại Trận,Grand Qi Convergence Array,會靈大陣
+SK_TP_3C,Thần Tụ Linh Khư,Divine Spirit Sanctuary,神聚靈墟
+SK_TP_4A,Cửu Cung Sát Trận,Nine-Palace Slaying Array,九宮殺陣
+SK_TP_4B,Thập Phương Diệt Thế,Ten-Directions Annihilation,十方滅世
+SK_TP_4C,Chu Tước Hủy Diệt Trận,Vermilion Annihilation Array,朱雀毀滅陣
+SPIRIT_KIEM,Thanh Vân Kiếm Linh,Azure Cloud Sword Spirit,青雲劍靈
+SPIRIT_PHAP,Cửu Tiêu Trần Linh,Nine-Heavens Whisk Spirit,九霄塵靈
+SPIRIT_THE,Định Hải Côn Linh,Sea-Calming Staff Spirit,定海棍靈
+SPIRIT_DAN,Đan Hỏa Kiếm Linh,Pillflame Sword Spirit,丹火劍靈
+SPIRIT_KHI,Khai Thiên Chùy Linh,Sky-Splitting Hammer Spirit,開天錘靈
+SPIRIT_TRAN,Thiên Cơ Kiếm Linh,Celestial Array Sword Spirit,天機劍靈
+STORY_01,[Hồi 1] Xuyên Không Giáng Thế — Khí Linh Thức Tỉnh,[Ch. 1] Transmigration — Awakening the Weapon Spirit,[第一回] 穿越降世——器靈覺醒
+STORY_02,[Hồi 2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương,[Ch. 2] Gathering Spirit Herbs & Ores,[第二回] 尋靈採藥——四方開採
+STORY_03,[Hồi 3] Cửu Thiên Dẫn Lôi — Trúc Cơ Nhập Đạo,[Ch. 3] Summoning Lightning — Foundation Establishment,[第三回] 九天引雷——築基入道
+STORY_04,[Hồi 4] Bách Nghệ Tiên Thành — Khai Lò Luyện Chế,[Ch. 4] Immortal City Crafts — Igniting the Furnace,[第四回] 仙城百藝——開爐煉製
+STORY_05,[Hồi 5] Kim Đan Đại Đạo — Khai Mở Lôi Đài & Ngự Thú,[Ch. 5] Core Formation — Unlocking Arena & Beast Taming,[第五回] 金丹大道——開啟擂台與御獸
+STORY_06,[Hồi 6] Liệp Sát Yêu Vương — Thu Phục Linh Thú,[Ch. 6] Hunting Beast Kings — Taming Spirit Mounts,[第六回] 獵殺妖王——收服靈獸
+STORY_07,[Hồi 7] Đầm Lầy Trừ Tà — Quét Sạch Độc Yêu,[Ch. 7] Purging the Mystic Swamp,[第七回] 幽澤除邪——掃蕩毒妖
+STORY_08,[Hồi 8] Nguyên Anh Xuất Khiếu — Quyết Chiến Thiên Ma Đảo,[Ch. 8] Nascent Soul — Battle of Demon Island,[第八回] 元嬰出竅——決戰天魔島
+STORY_09,[Hồi 9] Hóa Thần Pháp Tướng — Phi Thăng Thượng Giới,[Ch. 9] Soul Formation Avatar — Ascending to Upper Realm,[第九回] 化神法相——飛升上界
+STORY_10,[Hồi 10] Uy Áp Thượng Giới — Trảm Yêu Luyện Hư,[Ch. 10] Upper Realm Trial — Void Refinement,[第十回] 威壓上界——煉虛斬妖
+STORY_11,[Hồi 11] Tầm Bảo Thượng Giới — Khai Thác Tiên Mạch,[Ch. 11] Upper Realm Treasures — Mining Immortal Veins,[第十一回] 上界尋寶——開採仙脈
+STORY_12,[Hồi 12] Hợp Luyện Tiên Phẩm — Rèn Bảo Định Đạo,[Ch. 12] Forging Immortal-Grade Artifacts,[第十二回] 合煉仙品——鑄寶定道
+STORY_13,[Hồi 13] Thập Nhị Yêu Vương — Thu Thập Mảnh Thiên Đạo,[Ch. 13] Twelve Beast Kings — Gathering Heavenly Dao Shards,[第十三回] 十二妖王——收集天道碎片
+STORY_14,[Hồi 14] Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới,[Ch. 14] Chaos Immortal Tribulation — Ascending to Immortal Realm,[第十四回] 混沌仙劫——飛升仙界
+STORY_15,[Hồi 15] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giới,[Ch. 15] Conquering the Nine Heavens,[第十五回] 征伐九重——斬殺仙界神獸
+STORY_16,[Hồi 16] Thái Cổ Tiên Mạch — Thu Thập Thần Tài,[Ch. 16] Primordial Immortal Veins,[第十六回] 太古仙脈——採集神材
+STORY_17,[Hồi 17] Vạn Cổ Ma Vương — Quy Tụ Thập Nhị Thiên Đạo,[Ch. 17] Eternal Demon Lord — Uniting the Twelve Dao Shards,[第十七回] 萬古魔王——齊聚十二天道
+STORY_18,[Hồi 18] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt,[Ch. 18] Dao Saint Ascension — Eternal Immortality,[第十八回] 證道聖人——萬劫不滅

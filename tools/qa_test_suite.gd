@@ -4050,5 +4050,23 @@ func _suite_37_clean_naming_and_localization() -> void:
 		"Font Fallback đa ký tự (Việt + CJK zh_TW) & đủ 3 nút đổi ngôn ngữ (Tiếng Việt / English / 繁體中文) trong Cài Đặt",
 		"font=%s settings=%s" % [font_ok, settings_lang_ok])
 
+	# 6. Đồng bộ Vòng Trận Cổ Ngữ 3D (3 ảnh vi/en/zh_TW), 72 tên kỹ năng, 24 món giáp chuẩn ngữ pháp & RichTextLabel
+	var rtl_t := RichTextLabel.new()
+	rtl_t.text = "[b]Khai Thiên Môn[/b] · Giáp Kim Long · Tụ Nguyên Đan · N.Anh"
+	host.add_child(rtl_t)
+	loc.call("set_language", "vi")
+	var r_vi: Texture2D = SkillVFX3D._get_localized_rune_texture()
+	loc.call("set_language", "en")
+	var r_en: Texture2D = SkillVFX3D._get_localized_rune_texture()
+	var rtl_en_ok: bool = ("Heaven-Opening Gate" in rtl_t.text) and ("Golden Dragon Armor" in rtl_t.text) and ("Origin-Gathering Elixir" in rtl_t.text) and ("N.Soul" in rtl_t.text)
+	loc.call("set_language", "zh_TW")
+	var r_tw: Texture2D = SkillVFX3D._get_localized_rune_texture()
+	var rtl_tw_ok: bool = ("開天門" in rtl_t.text) and ("金龍戰甲" in rtl_t.text) and ("聚元丹" in rtl_t.text) and ("元嬰" in rtl_t.text)
+	loc.call("set_language", saved_lang)
+	var rune_3lang_ok: bool = r_vi != null and r_en != null and r_tw != null and r_vi != r_en and r_en != r_tw and r_vi != r_tw
+	_check(rune_3lang_ok and rtl_en_ok and rtl_tw_ok and int(loc.call("get_entry_count")) >= 300,
+		"Đồng bộ Vòng Trận 3D (3 ảnh riêng vi/en/zh_TW), 72 kỹ năng + 24 giáp chuẩn Tu Tiên & RichTextLabel (%d khóa CSV)" % int(loc.call("get_entry_count")),
+		"rune=%s rtl_en=%s rtl_tw=%s entries=%d" % [rune_3lang_ok, rtl_en_ok, rtl_tw_ok, int(loc.call("get_entry_count"))])
+
 	_cleanup_host(host)
 	_end_suite()

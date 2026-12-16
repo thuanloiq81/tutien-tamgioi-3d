@@ -1284,24 +1284,25 @@ func _show_skill_detail_popup(slot: int) -> void:
 	if btns[s_idx] and btns[s_idx].icon:
 		skill_detail_icon.texture = btns[s_idx].icon
 
-	var keys_hint: Array[String] = ["J", "1", "2", "3", "4"]
 	var unlocked: bool = bool(info.get("unlocked", true))
 	var evo_lvl: int = clampi(int(info.get("evo_lvl", 0)), 0, 2)
 	var roman: Array[String] = ["I", "II", "III"]
 	var title_txt: String = str(info.get("title", "Kỹ Năng"))
 	var cls_txt: String = str(info.get("class_name", "Kiếm Tu"))
+	var loc_sk := get_node_or_null("/root/Loc")
 
-	skill_detail_title_lbl.text = "%s [%s]" % [title_txt, keys_hint[s_idx]]
+	var raw_title: String = title_txt
+	var raw_tier: String = ""
 	if s_idx == 0:
-		skill_detail_tier_lbl.text = "✦ Đánh Thường · %s" % cls_txt
+		raw_tier = "✦ Đánh Thường · %s" % cls_txt
 		skill_detail_tier_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	elif not unlocked:
-		skill_detail_tier_lbl.text = "🔒 Chưa mở khóa · Cần đạt [%s]" % str(info.get("unlock_req", "Trúc Cơ"))
+		raw_tier = "🔒 Chưa mở khóa · Cần đạt %s" % str(info.get("unlock_req", "Trúc Cơ"))
 		skill_detail_tier_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 	else:
 		var evo_bonus: int = int(info.get("evo_bonus_pct", 0))
 		var bonus_tag := (" (+%d%% ST Tiến Hóa)" % evo_bonus) if evo_bonus > 0 else " (Cơ Bản)"
-		skill_detail_tier_lbl.text = "✦ %s · Bậc %s%s" % [cls_txt, roman[evo_lvl], bonus_tag]
+		raw_tier = "✦ %s · Bậc %s%s" % [cls_txt, roman[evo_lvl], bonus_tag]
 		var tier_cols := [Color(0.70, 0.94, 1.0), Color(1.0, 0.88, 0.34), Color(1.0, 0.48, 0.30)]
 		skill_detail_tier_lbl.add_theme_color_override("font_color", tier_cols[evo_lvl])
 
@@ -1311,15 +1312,32 @@ func _show_skill_detail_popup(slot: int) -> void:
 	var cd_sec: float = float(info.get("cd_sec", 1.0))
 	var range_txt: String = str(info.get("range_text", ""))
 
-	skill_detail_stats_lbl.text = (
+	var raw_stats: String = (
 		"[color=#ff8a65]⚔ Sát thương:[/color] [color=#fff3c4]~%d[/color] [color=#b0c4de](%d%% Công)[/color]   " +
 		"[color=#4fc3f7]💧 MP:[/color] [color=#e1f5fe]%d[/color]\n" +
 		"[color=#ffd54f]⏱ Hồi chiêu:[/color] [color=#fff8e1]%.1fs[/color]   " +
 		"[color=#80cbc4]🎯 Phạm vi:[/color] [color=#e0f2f1]%s[/color]"
 	) % [est_dmg, atk_pct, mp_cost, cd_sec, range_txt]
+	var raw_desc: String = "[color=#e8edf5]%s[/color]" % str(info.get("effect_text", ""))
+	var raw_evo: String = "⬆ " + str(info.get("next_evo_text", ""))
 
-	skill_detail_desc_lbl.text = "[color=#e8edf5]%s[/color]" % str(info.get("effect_text", ""))
-	skill_detail_evo_lbl.text = "⬆ " + str(info.get("next_evo_text", ""))
+	if loc_sk and loc_sk.has_method("tx"):
+		skill_detail_title_lbl.set_meta("_loc_orig_vi", raw_title)
+		skill_detail_title_lbl.text = str(loc_sk.call("tx", raw_title))
+		skill_detail_tier_lbl.set_meta("_loc_orig_vi", raw_tier)
+		skill_detail_tier_lbl.text = str(loc_sk.call("tx", raw_tier))
+		skill_detail_stats_lbl.set_meta("_loc_orig_vi", raw_stats)
+		skill_detail_stats_lbl.text = str(loc_sk.call("tx", raw_stats))
+		skill_detail_desc_lbl.set_meta("_loc_orig_vi", raw_desc)
+		skill_detail_desc_lbl.text = str(loc_sk.call("tx", raw_desc))
+		skill_detail_evo_lbl.set_meta("_loc_orig_vi", raw_evo)
+		skill_detail_evo_lbl.text = str(loc_sk.call("tx", raw_evo))
+	else:
+		skill_detail_title_lbl.text = raw_title
+		skill_detail_tier_lbl.text = raw_tier
+		skill_detail_stats_lbl.text = raw_stats
+		skill_detail_desc_lbl.text = raw_desc
+		skill_detail_evo_lbl.text = raw_evo
 	skill_detail_panel.visible = true
 
 func _build_mount_stable_panel(root: Control) -> void:

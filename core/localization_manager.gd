@@ -120,11 +120,6 @@ func _load_csv() -> void:
 		["Quà", "Gifts", "福利"],
 		["Danh", "Titles", "稱號"],
 		["Cài", "Config", "設定"],
-		["Mũ ", "Helm of ", "頭冠·"],
-		["Giáp ", "Armor of ", "戰甲·"],
-		["Giày ", "Boots of ", "戰靴·"],
-		["Ngọc Bội ", "Jade Pendant of ", "玉佩·"],
-		["Vòng Tay ", "Bracelet of ", "護腕·"],
 		["Thanh Phong Yêu Lang", "Azure Wind Wolf", "青風妖狼"],
 		["Huyền Phong Lang Vương", "Gale Wolf King", "玄風狼王"],
 		["Hoàng Thổ Cự Hùng", "Earth Giant Bear", "黃土巨熊"],
@@ -266,10 +261,26 @@ func _translate_single_node(node: Node) -> void:
 	if node.has_meta("loc_skip"):
 		return
 	# Giữ nguyên nút hiển thị tên ngôn ngữ (Tiếng Việt / English / 繁體中文)
-	if node is Control and _fallback_font != null and not (node is RichTextLabel):
-		if not (node as Control).has_theme_font_override("font"):
+	if node is Control and _fallback_font != null:
+		if node is RichTextLabel:
+			var rtl_f := node as RichTextLabel
+			if not rtl_f.has_theme_font_override("normal_font"):
+				rtl_f.add_theme_font_override("normal_font", _fallback_font)
+			if not rtl_f.has_theme_font_override("bold_font"):
+				rtl_f.add_theme_font_override("bold_font", _fallback_font)
+		elif not (node as Control).has_theme_font_override("font"):
 			(node as Control).add_theme_font_override("font", _fallback_font)
-	if node is Label:
+	if node is RichTextLabel:
+		var rtl := node as RichTextLabel
+		if not rtl.has_meta("_loc_orig_vi"):
+			if not rtl.text.is_empty():
+				rtl.set_meta("_loc_orig_vi", rtl.text)
+		if rtl.has_meta("_loc_orig_vi"):
+			var orig_r: String = str(rtl.get_meta("_loc_orig_vi"))
+			var next_r: String = orig_r if current_lang == "vi" else tx(orig_r)
+			if rtl.text != next_r:
+				rtl.text = next_r
+	elif node is Label:
 		var lbl := node as Label
 		if not lbl.has_meta("_loc_orig_vi"):
 			if not lbl.text.is_empty():
@@ -325,7 +336,7 @@ func apply_to_scene_tree(root_node: Node = null) -> int:
 	var stack: Array[Node] = [start]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
-		if cur is Label or cur is Button or cur is LineEdit or cur is Label3D:
+		if cur is Label or cur is Button or cur is LineEdit or cur is Label3D or cur is RichTextLabel:
 			_translate_single_node(cur)
 			count += 1
 		for ch in cur.get_children():
@@ -335,7 +346,7 @@ func apply_to_scene_tree(root_node: Node = null) -> int:
 func _on_tree_node_added(node: Node) -> void:
 	if current_lang == "vi":
 		return
-	if node is Label or node is Button or node is LineEdit or node is Label3D:
+	if node is Label or node is Button or node is LineEdit or node is Label3D or node is RichTextLabel:
 		call_deferred("_translate_single_node", node)
 
 func get_entry_count() -> int:

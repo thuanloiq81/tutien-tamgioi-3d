@@ -68,6 +68,7 @@ static var _shader_hit_impact: Shader = null
 
 static var _noise_tex: ImageTexture = null
 static var _tex_rune_formation: Texture2D = null
+static var _tex_rune_by_lang: Dictionary = {}
 static var _tex_impact_flare: Texture2D = null
 static var _mesh_curved_slash: ArrayMesh = null
 static var _mesh_temple_bell: ArrayMesh = null
@@ -647,9 +648,32 @@ static func _get_palette(base_col: Color) -> Dictionary:
 	var edge := Color.from_hsv(fmod(base_col.h + 0.085, 1.0), clampf(base_col.s * 1.15, 0.45, 1.0), clampf(base_col.v * 0.72, 0.25, 1.0), base_col.a)
 	return {"core": core, "mid": base_col, "edge": edge}
 
+static func _get_localized_rune_texture() -> Texture2D:
+	var lang: String = "vi"
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc := (ml as SceneTree).root.get_node_or_null("Loc")
+		if loc and loc.has_method("get_language"):
+			lang = str(loc.call("get_language"))
+	if _tex_rune_by_lang.has(lang) and _tex_rune_by_lang[lang] != null:
+		return _tex_rune_by_lang[lang] as Texture2D
+	var path: String = "res://Assets/vfx/rune_formation_1024.png"
+	if lang == "en" and ResourceLoader.exists("res://Assets/vfx/rune_formation_en_1024.png"):
+		path = "res://Assets/vfx/rune_formation_en_1024.png"
+	elif lang == "zh_TW" and ResourceLoader.exists("res://Assets/vfx/rune_formation_zh_tw_1024.png"):
+		path = "res://Assets/vfx/rune_formation_zh_tw_1024.png"
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			_tex_rune_by_lang[lang] = tex
+			return tex
+	return _tex_rune_formation
+
 static func _ensure_vfx_textures() -> void:
 	if _tex_rune_formation == null and ResourceLoader.exists("res://Assets/vfx/rune_formation_1024.png"):
 		_tex_rune_formation = load("res://Assets/vfx/rune_formation_1024.png") as Texture2D
+		if _tex_rune_formation != null:
+			_tex_rune_by_lang["vi"] = _tex_rune_formation
 	if _tex_impact_flare == null and ResourceLoader.exists("res://Assets/vfx/impact_flare_512.png"):
 		_tex_impact_flare = load("res://Assets/vfx/impact_flare_512.png") as Texture2D
 
@@ -1752,8 +1776,9 @@ static func create_rune_disk(radius: float, color: Color, intensity: float = 1.8
 	mi.rotation_degrees.x = -90.0
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader_rune
-	if _tex_rune_formation != null:
-		mat.set_shader_parameter("rune_tex", _tex_rune_formation)
+	var active_rune_tex := _get_localized_rune_texture()
+	if active_rune_tex != null:
+		mat.set_shader_parameter("rune_tex", active_rune_tex)
 		mat.set_shader_parameter("has_rune_tex", true)
 	mat.set_shader_parameter("core_color", pal["core"])
 	mat.set_shader_parameter("mid_color", pal["mid"])
@@ -4539,8 +4564,9 @@ static func spawn_jump_ring(parent: Node, pos: Vector3, is_double_jump: bool = f
 		inner.rotation_degrees.x = -90.0
 		var mat2 := ShaderMaterial.new()
 		mat2.shader = _shader_rune
-		if _tex_rune_formation != null:
-			mat2.set_shader_parameter("rune_tex", _tex_rune_formation)
+		var active_rune_tex2 := _get_localized_rune_texture()
+		if active_rune_tex2 != null:
+			mat2.set_shader_parameter("rune_tex", active_rune_tex2)
 			mat2.set_shader_parameter("has_rune_tex", true)
 		mat2.set_shader_parameter("core_color", Color(1.0, 0.95, 0.65, 1.0))
 		mat2.set_shader_parameter("mid_color", Color(0.35, 0.92, 1.0, 0.9))
