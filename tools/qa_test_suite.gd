@@ -1,7 +1,7 @@
 extends Node
 
 # ==============================================================================
-# PROFESSIONAL GAME QA AUTOMATED INTEGRATION TEST SUITE (30 SUITES — FULL DEEP QA)
+# PROFESSIONAL GAME QA AUTOMATED INTEGRATION TEST SUITE (32 SUITES — FULL DEEP QA)
 # Chạy bằng:
 #   godot --headless --path "d:\Games\game-3d" "res://tools/qa_runner.tscn"
 # ==============================================================================
@@ -166,6 +166,10 @@ func _ready() -> void:
 	_suite_28_rpc_ratelimit_account_isolation_sfx()
 	_suite_29_fullset_transform_congphap_death_resources()
 	_suite_30_online_multiscreen_parity_crowd_and_robe()
+	_suite_31_stateful_e2e_json_roundtrip_and_isolation()
+	_suite_32_economy_arbitrage_mobile_and_balance_matrix()
+	await _suite_33_damage_accuracy_and_daily_resets()
+	await _suite_34_exp_autobattle_economy_party_coop()
 
 	# Khôi phục trạng thái Global sạch (không ghi đè save thật của người chơi)
 	if g and not orig_save.is_empty():
@@ -295,8 +299,10 @@ func _suite_2_quests_bounties_autopath() -> void:
 	_check(claimed_1 and not claimed_dup, "Nhận thưởng story_1 thành công và chặn double-claim")
 	_check(g.count_all_linh_thach() >= before_lt + 65, "Cộng đủ Linh Thạch thưởng story_1 (+65)")
 
-	# Bounty realm gating
+	# Bounty realm gating (kèm khóa metadata _daily_date String & _daily_count float từ JSON save để chống crash!)
 	g.set_meta("bounty_state", {
+		"_daily_date": "2026-12-16",
+		"_daily_count": 3.0,
 		"ha_1": {"status": "active", "kills": 0},
 		"thuong_1": {"status": "active", "kills": 0},
 		"tien_1": {"status": "active", "kills": 0},
@@ -349,16 +355,26 @@ func _suite_3_save_load_integrity() -> void:
 	qm.quest_progress["story_2"]["current"] = 3
 	qm.quest_progress["story_5"]["current"] = 2
 	qm.call("_save_quest_data")
-	g.set_meta("bounty_state", {"ha_1": {"status": "active", "kills": 4}})
+	g.set_meta("bounty_state", {"_daily_date": "2026-12-16", "_daily_count": 2, "ha_1": {"status": "active", "kills": 4}})
+	g.unlock_or_upgrade_mount("bach_ho")
+	g.mount_upgrade_levels["bach_ho"] = 7
 
-	var exported: Dictionary = g.export_save_data()
+	# Ép đi qua JSON.stringify -> JSON.parse_string giống hệt dữ liệu Cloud/Local thật (mọi int -> float!)
+	var exported_json: String = JSON.stringify(g.export_save_data())
+	var parsed_save: Dictionary = JSON.parse_string(exported_json)
 	_reset_clean_state()
-	g.import_save_data(exported)
+	g.import_save_data(parsed_save)
 
-	_check(g.player_name == "Lâm Thanh Vân" and g.realm_index == 4 and g.tien_ngoc == 123, "Save/Load giữ nguyên chỉ số nhân vật & Tiên Ngọc")
-	_check(int(qm.quest_progress.get("story_5", {}).get("current", 0)) == 2 and int(qm.quest_progress.get("story_2", {}).get("current", 0)) == 4, "Save/Load bảo toàn tiến độ QuestManager & tự đồng bộ Thảo Dược có sẵn")
-	_check(int(g.get_meta("bounty_state", {}).get("ha_1", {}).get("kills", 0)) == 4, "Save/Load bảo toàn bounty_state")
+	_check(g.player_name == "Lâm Thanh Vân" and g.realm_index == 4 and g.tien_ngoc == 123, "Save/Load JSON thật giữ nguyên chỉ số nhân vật & Tiên Ngọc")
+	_check(int(qm.quest_progress.get("story_5", {}).get("current", 0)) == 2 and int(qm.quest_progress.get("story_2", {}).get("current", 0)) == 4, "Save/Load JSON bảo toàn tiến độ QuestManager & tự đồng bộ Thảo Dược có sẵn")
+	_check(int(g.get_meta("bounty_state", {}).get("ha_1", {}).get("kills", 0)) == 4 and typeof(g.mount_upgrade_levels.get("bach_ho", 0)) == TYPE_INT, "Save/Load JSON bảo toàn bounty_state & chuẩn hóa mount_upgrade_levels về int")
 	_check(ui.inventory_slots == g.inventory_slots, "CharacterUI.inventory_slots giữ nguyên tham chiếu đồng bộ sau import_save_data")
+
+	# Kiểm tra cô lập hoàn toàn khi chuyển sang tài khoản mới (không rò rỉ bounty_state / sect_data / mounts)
+	g.import_save_data({"account_id": "fresh_acc_qa", "stats": {"name": "Tân Thủ QA", "realm_index": 0, "sub_layer": 1}})
+	var sect_clean_3: bool = (not g.has_meta("sect_data")) or str((g.get_meta("sect_data", {}) as Dictionary).get("sect_id", "")).is_empty()
+	var isolated_ok: bool = (not g.has_meta("bounty_state")) and sect_clean_3 and g.unlocked_mounts.is_empty() and g.mount_upgrade_levels.is_empty()
+	_check(isolated_ok, "Đổi sang tài khoản mới xóa sạch bounty_state, sect_data & thú cưỡi của tài khoản cũ")
 
 	_cleanup_host(host)
 	_end_suite()
@@ -2686,7 +2702,7 @@ func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
 						bad_trees += 1
 						break
 	tt_node.free()
-	var mob_shadow_ok: bool = (int(proj_cfg.get_value("rendering", "lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile", 9)) == 0)
+	var mob_shadow_ok: bool = (int(proj_cfg.get_value("rendering", "lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile", 0)) == 0 and int(proj_cfg.get_value("rendering", "lights_and_shadows/directional_shadow/size.mobile", 2048)) <= 1024)
 	_check(hud_v16_ok and chat_v16_ok and cloud_v16_ok and bad_trees == 0 and mob_shadow_ok,
 		"HUD 1.5x (Auto vị trí 1 · Shift vị trí 2), Chat vị trí 3 sát thanh EXP, Mây gọn bán trong suốt, 0 cây đâm tường/công trình & tối ưu shadow Mobile",
 		"hud=%s chat=%s cloud=%s bad_trees=%d mob_sh=%s" % [hud_v16_ok, chat_v16_ok, cloud_v16_ok, bad_trees, mob_shadow_ok])
@@ -2799,5 +2815,814 @@ func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
 		"Bấm ô trang bị đang mặc xem thuộc tính + chọn Tháo/Đóng, đủ 4 RGB Mask 1024px bộ Giáp & Gói Đa Sắc áp dụng mọi bộ Hóa Thân",
 		"inspect=%s masks=%s chroma=%s" % [eq_inspect_ok, masks_4_ok, chroma_catalog_ok])
 
+	# 19. Kiểm tra UITheme v3 Cổ Phong & chống nổ/giãn khung cho toàn bộ Popup/Cửa sổ/HUD cột trái
+	var vp_sz_19: Vector2 = get_tree().root.get_visible_rect().size
+	var ui_v3_bounds_ok: bool = true
+	var ui_v3_fail_reason: String = ""
+	var _check_box_19 := func(lbl: String, ctrl: Control, max_sz: Vector2) -> void:
+		if not is_instance_valid(ctrl):
+			ui_v3_bounds_ok = false
+			ui_v3_fail_reason += "%s(null) " % lbl
+			return
+		var r := ctrl.get_global_rect()
+		if r.position.x < -2.0 or r.position.y < -2.0 or r.end.x > vp_sz_19.x + 2.0 or r.end.y > vp_sz_19.y + 2.0:
+			ui_v3_bounds_ok = false
+			ui_v3_fail_reason += "%s(out_vp=%s) " % [lbl, str(r)]
+		if max_sz.x > 0.0 and (r.size.x > max_sz.x + 8.0 or r.size.y > max_sz.y + 8.0):
+			ui_v3_bounds_ok = false
+			ui_v3_fail_reason += "%s(stretch=%dx%d>%dx%d) " % [lbl, int(r.size.x), int(r.size.y), int(max_sz.x), int(max_sz.y)]
+
+	var div_v3 := UITheme.make_header_divider()
+	var theme_v3_ok: bool = (div_v3 != null and UITheme.make_ancient_panel_style().shadow_size >= 12)
+	if is_instance_valid(div_v3):
+		div_v3.free()
+
+	var portal_19 := Node3D.new()
+	portal_19.set_script(load("res://world/cong_dich_chuyen_3d.gd"))
+	host.add_child(portal_19)
+	portal_19.call("open_portal_ui")
+	var p_panel := portal_19.get("portal_panel") as Control
+	_check_box_19.call("PortalPanel", p_panel, Vector2(780, 520))
+
+	var cel_19 = load("res://ui/celebration_popup_ui.gd").new()
+	host.add_child(cel_19)
+	cel_19.call("_build_mount_captured", {"mount_id": "bach_ho", "name": "Bạch Hổ", "level": 5, "is_new": true, "can_fly": false}, "Bạch Hổ Vương", "Hạ Giới")
+	_check_box_19.call("CelebrationMount", cel_19.get("panel") as Control, Vector2(520, 390))
+	cel_19.free()
+
+	var hub_19 = load("res://ui/online_hub_ui.gd").new()
+	host.add_child(hub_19)
+	hub_19.call("open_modal", "settings")
+	_check_box_19.call("OnlineHubSettings", hub_19.get("modal_panel") as Control, Vector2(720, 510))
+	hub_19.call("open_modal", "guild")
+	_check_box_19.call("OnlineHubGuild", hub_19.get("modal_panel") as Control, Vector2(720, 510))
+	hub_19.free()
+
+	var pty_19 = load("res://ui/party_ui.gd").new()
+	host.add_child(pty_19)
+	var pty_p := pty_19.get("panel") as Control
+	if pty_p:
+		pty_p.visible = true
+	_check_box_19.call("PartyUI", pty_p, Vector2(440, 320))
+	var party_centered_ok: bool = (pty_p != null and pty_p.get_global_rect().position.x > 320.0)
+	pty_19.free()
+
+	_check(theme_v3_ok and ui_v3_bounds_ok and party_centered_ok,
+		"UITheme v3 Cổ Phong (Hồi Văn, Kim Liên Ấn, đổ bóng sâu) & chống giãn/tràn khung + không chồng HUD cột trái",
+		"v3=%s bounds=%s party_ctr=%s detail=%s" % [theme_v3_ok, ui_v3_bounds_ok, party_centered_ok, ui_v3_fail_reason])
+
+	# 20. Xác minh xóa hoàn toàn hiệu ứng ô vuông chớp vàng (trigger_hit_flash) trên NPC Lôi Đài, Quái, Boss & Người Chơi
+	var m_src_20: String = FileAccess.get_file_as_string("res://combat/monster_3d.gd")
+	var no_flash_code: bool = (m_src_20.find("trigger_hit_flash") == -1 and m_src_20.find("_hit_flash_mat_crit") == -1)
+	var arena_m20 := (load("res://combat/Monster3D.tscn") as PackedScene).instantiate()
+	host.add_child(arena_m20)
+	arena_m20.call("setup_as_arena_opponent", {"name": "Thủ Đài QA", "class": "Kiếm Tu", "realm_index": 3, "sub_layer": 5, "realm_text": "Kim Đan Tầng 5"})
+	arena_m20.call("take_damage", 25, p, false, true)
+	var ring_20 := arena_m20.get("king_aura_ring") as MeshInstance3D
+	var ring_clean_20: bool = (ring_20 == null or ring_20.material_overlay == null)
+	arena_m20.free()
+	_check(no_flash_code and ring_clean_20,
+		"Xóa hoàn toàn hiệu ứng ô vuông chớp vàng khi dính đòn trên NPC Lôi Đài, Quái, Boss & bảo vệ QuadMesh X-Ray",
+		"no_flash=%s ring_clean=%s" % [no_flash_code, ring_clean_20])
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 31: CHUỖI CHƠI LIÊN HOÀN KHÔNG RESET + ÉP JSON ROUNDTRIP & CHỐNG EXPLOIT CHÉO
+# ==============================================================================
+func _suite_31_stateful_e2e_json_roundtrip_and_isolation() -> void:
+	_begin_suite("Suite 31: Stateful E2E & JSON Roundtrip")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var g := _get_autoload("Global")
+	var qm := _get_autoload("QuestManager")
+	var sm := _get_autoload("SocialManager")
+	var am := _get_autoload("AuctionManager")
+	var ui := host.get_node_or_null("CharacterUI")
+	var p := host.get_node_or_null("Player") as Node3D
+
+	# 1. Chuỗi thật: Nhận Ủy Thác -> Nhận thưởng (tạo _daily_date/_daily_count) -> Nhận tiếp Ủy Thác -> Lưu JSON thật -> Nạp lại -> Đánh chết quái thật!
+	var shop_ui := (load("res://ui/phuong_thi_ui.tscn") as PackedScene).instantiate()
+	host.add_child(shop_ui)
+	var today_s: String = Time.get_date_string_from_system()
+	g.set_meta("bounty_state", {
+		"_daily_date": today_s,
+		"_daily_count": 1,
+		"ha_1": {"status": "active", "kills": 10}
+	})
+	var ha1_q: Dictionary = {}
+	for bq in shop_ui.BOUNTY_QUESTS:
+		if str(bq.get("id", "")) == "ha_1":
+			ha1_q = bq
+			break
+	if not ha1_q.is_empty():
+		shop_ui.call("_claim_bounty_reward", ha1_q)
+	var bs_mid: Dictionary = g.get_meta("bounty_state", {})
+	bs_mid["ha_1"] = {"status": "active", "kills": 0}
+	g.set_meta("bounty_state", bs_mid)
+
+	# Ép JSON thật -> mọi int thành float, sau đó đánh chết Monster3D thật!
+	var json_str: String = JSON.stringify(g.export_save_data())
+	var reloaded: Dictionary = JSON.parse_string(json_str)
+	g.import_save_data(reloaded)
+	var m31 := (load("res://combat/Monster3D.tscn") as PackedScene).instantiate()
+	host.add_child(m31)
+	m31.set("max_hp", 10)
+	m31.set("current_hp", 10)
+	m31.call("take_damage", 999, p, false, false)
+	var bs_after: Dictionary = g.get_meta("bounty_state", {})
+	var kill_ok_31: bool = int((bs_after.get("ha_1", {}) as Dictionary).get("kills", 0)) >= 1
+	m31.free()
+	_check(kill_ok_31, "Chuỗi Nhận Ủy Thác -> Nhận Thưởng -> Save/Load JSON (float) -> Giết quái thật không crash & cộng đúng kill")
+
+	# 2. Chống gian lận nhiệm vụ thu thập qua Kho Bang (cất & rút Linh Thảo) và Sàn Đấu Giá (đăng & hủy Linh Thảo)
+	var orig_guild: Dictionary = sm.guild_data.duplicate(true)
+	sm.guild_data = {"name": "QA Minh", "tag": "QA", "level": 1, "exp": 0, "max_exp": 1000, "fund": 0, "my_contribution": 100, "vault": [], "members": []}
+	qm.quest_progress["story_2"]["current"] = 0
+	var herb_31 := VatPham.create_herb("Hạ phẩm", "Thanh Linh Thảo", 1, "Hạ Giới")
+	herb_31["_skip_gather_quest"] = true
+	g.add_item_to_inventory(herb_31)
+	var h_slot: int = -1
+	for i in range(g.inventory_slots.size()):
+		if g.inventory_slots[i] is Dictionary and str(g.inventory_slots[i].get("name", "")) == "Thanh Linh Thảo":
+			h_slot = i
+			break
+	if h_slot >= 0:
+		sm.call("deposit_to_vault", h_slot)
+		sm.call("withdraw_from_vault", 0)
+	var vault_clean_ok: bool = int(qm.quest_progress.get("story_2", {}).get("current", 0)) == 0
+	sm.guild_data = orig_guild
+
+	# Đăng bán & hủy bán Thảo Dược trên Sàn Đấu Giá không cộng giả gather quest
+	g.add_linh_thach(500, "Hạ phẩm", false)
+	var ah_list_res: Dictionary = am.call("list_item", VatPham.create_herb("Hạ phẩm", "Huyết Thảo QA", 1, "Hạ Giới"), 1, 20, 30, g.player_name, true)
+	var ah_lid: String = str((ah_list_res.get("listing", {}) as Dictionary).get("id", ""))
+	if not ah_lid.is_empty():
+		am.call("cancel_listing", ah_lid, g.player_name)
+	var ah_clean_ok: bool = int(qm.quest_progress.get("story_2", {}).get("current", 0)) == 0
+	_check(vault_clean_ok and ah_clean_ok, "Rút Thảo Dược từ Kho Bang & hủy đơn Sàn Đấu Giá KHÔNG cộng giả nhiệm vụ thu thập",
+		"vault=%s ah=%s" % [vault_clean_ok, ah_clean_ok])
+
+	# 3. Nhận thư khi túi gần đầy (kích hoạt nhánh mô phỏng slot) giữ nguyên tham chiếu CharacterUI.inventory_slots
+	var orig_mails_31: Array = sm.mails.duplicate(true)
+	var empty_keep := 1
+	for i in range(g.inventory_slots.size()):
+		if g.inventory_slots[i] == null:
+			if empty_keep > 0:
+				empty_keep -= 1
+			else:
+				g.inventory_slots[i] = VatPham.create_equipment("Pháp Bảo", "Hạ phẩm")
+	sm.call("add_mail", "QA Mail", "Test Ref", "2 vật phẩm", 0, [
+		VatPham.create_equipment("Y Phục", "Hạ phẩm"),
+		VatPham.create_equipment("Giày", "Hạ phẩm")
+	], true)
+	var latest_mid: int = int(sm.mails[0].get("id", -1))
+	sm.call("claim_mail", latest_mid)
+	var ref_intact_ok: bool = (ui.inventory_slots == g.inventory_slots)
+	sm.mails = orig_mails_31
+	sm.call("save_data", false)
+	_check(ref_intact_ok, "Nhận thư lúc túi gần đầy giữ nguyên tham chiếu đồng bộ CharacterUI.inventory_slots")
+
+	# 4. AuctionManager.load_auction_data() nạp lại file .dat an toàn không lỗi kiểu Array[Dictionary]
+	am.call("save_auction_data")
+	am.call("load_auction_data")
+	_check(am.listings is Array and am.listings.size() >= 0, "AuctionManager save/load .dat bảo toàn đúng kiểu Array[Dictionary]")
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 32: MA TRẬN KINH TẾ CHỐNG ĐẦU CƠ, ĐỘ NÉT MOBILE & CÂN BẰNG CHIẾN ĐẤU
+# ==============================================================================
+func _suite_32_economy_arbitrage_mobile_and_balance_matrix() -> void:
+	_begin_suite("Suite 32: Economy Matrix, Mobile & Balance")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var g := _get_autoload("Global")
+	var am := _get_autoload("AuctionManager")
+	var shop_ui := (load("res://ui/phuong_thi_ui.tscn") as PackedScene).instantiate()
+	host.add_child(shop_ui)
+	var lk_ui := (load("res://ui/luyen_khi_ui.tscn") as PackedScene).instantiate()
+	host.add_child(lk_ui)
+
+	# 1. Quét toàn bộ SHOP_ITEMS Phường Thị: giá bán lại NPC luôn < giá mua
+	var shop_arb_bad: int = 0
+	for entry in VatPham.SHOP_ITEMS:
+		var buy_p: int = int(entry.get("price", 0))
+		if buy_p <= 0:
+			continue
+		var t: String = str(entry.get("type", ""))
+		var q: String = str(entry.get("quality", "Hạ phẩm"))
+		var sample_it: Dictionary = entry.duplicate(true)
+		if t == "Đan Dược":
+			sample_it = VatPham.create_pill(q, {"name": entry.get("name", "Đan"), "hp_restore": entry.get("hp_restore", 0), "mp_restore": entry.get("mp_restore", 0)})
+		elif t == "Công Pháp":
+			sample_it = VatPham.create_cong_phap(q, str(entry.get("name", "")))
+		elif t in VatPham.WORN_EQUIP_SLOTS:
+			sample_it = VatPham.create_equipment(t, q, VatPham.EQUIP_SUBTYPES_DB[t][0])
+		if int(shop_ui.call("get_item_sell_price", sample_it)) >= buy_p:
+			shop_arb_bad += 1
+
+	# 2. Quét toàn bộ lô NPC Sàn Đấu Giá: KHÔNG có lô nào giá khởi điểm < giá bán NPC Phường Thị
+	am.listings.clear()
+	am.call("ensure_npc_market_stock", 8)
+	var ah_arb_bad: int = 0
+	for l in am.call("get_listings"):
+		if not bool(l.get("seller_is_player", false)):
+			var it_l: Dictionary = l.get("item", {})
+			var sp_l: int = int(l.get("starting_price", 0))
+			var sell_l: int = int(shop_ui.call("get_item_sell_price", it_l))
+			if sp_l > 0 and sell_l >= sp_l:
+				ah_arb_bad += 1
+	_check(shop_arb_bad == 0 and ah_arb_bad == 0,
+		"Ma trận kinh tế Phường Thị & Sàn Đấu Giá: 0 lỗ hổng mua/bid rẻ bán lại NPC ăn chênh lệch",
+		"shop_bad=%d ah_bad=%d" % [shop_arb_bad, ah_arb_bad])
+
+	# 3. Hoàn tác Phân Giải khi túi đầy (khác bậc với dropdown Tab Rèn) không được trừ nhầm khoáng bậc khác
+	g.inventory_slots.clear()
+	g.inventory_slots.resize(g.MAX_INVENTORY_SLOTS)
+	var ha_ore_32 := VatPham.create_ore("Hạ phẩm", "Hạ phẩm Thiết", 5)
+	g.inventory_slots[0] = ha_ore_32
+	var tien_sw_32 := VatPham.create_equipment("Pháp Bảo", "Tiên phẩm")
+	g.inventory_slots[1] = tien_sw_32
+	for i in range(2, g.MAX_INVENTORY_SLOTS):
+		g.inventory_slots[i] = VatPham.create_equipment("Giày", "Hạ phẩm")
+	lk_ui.set("selected_tier_idx", 0)
+	var dis_full: Dictionary = lk_ui.call("dismantle_bag_slot", 1)
+	var rollback_ok: bool = (not bool(dis_full.get("success", true))) and int((g.inventory_slots[0] as Dictionary).get("count", 0)) == 5 and (g.inventory_slots[1] is Dictionary)
+	_check(rollback_ok, "Phân giải đồ Tiên phẩm khi túi đầy hoàn tác an toàn, không trừ nhầm khoáng Hạ phẩm")
+
+	# 4. Độ Kiếp 9 Đạo Lôi Phi Thăng (Hóa Thần / Tán Tiên) cân bằng: Đạo thứ 9 không 1-shot nhân vật đầy máu
+	var lkd_32 := LoiKiepDai3D.new()
+	host.add_child(lkd_32)
+	var p32 := host.get_node_or_null("Player") as Node3D
+	var asc_ok: bool = true
+	for r_asc in [4, 9]:
+		var cfg32: Dictionary = lkd_32.call("_build_tribulation_config", r_asc)
+		lkd_32.current_cfg = cfg32
+		var steps9: int = r_asc * 9 + 8
+		var base_hp9: float = 100.0 + float(steps9) * 35.0 + pow(float(r_asc), 1.65) * 140.0
+		p32.set("realm_index", r_asc)
+		p32.set("sub_layer", 9)
+		p32.call("recalculate_stats")
+		var s9_dmg: int = int(lkd_32.call("_calc_net_lightning_damage_for_strike", p32, 9))
+		if float(s9_dmg) >= base_hp9 * 0.80:
+			asc_ok = false
+	lkd_32.free()
+	_check(asc_ok, "Cân bằng 9 Đạo Lôi Phi Thăng (Hóa Thần & Tán Tiên): Đạo 9 không 1-shot nhân vật đầy máu")
+
+	# 5. Cân bằng Linh Thú Đồng Hành Lv 32 & bảo vệ cấu hình Mobile rõ nét (không bị ép về 0.60 / scale 1.28)
+	var p_src_32: String = FileAccess.get_file_as_string("res://player/player_3d.gd")
+	var osm_src_32: String = FileAccess.get_file_as_string("res://core/online_systems_manager.gd")
+	var pet_bal_ok: bool = (p_src_32.find("* 0.045") == -1 and p_src_32.find("* 0.015") != -1 and p_src_32.find("* 0.010") != -1)
+	var mob_clarity_ok: bool = (osm_src_32.find("scaling_3d_scale = 0.60") == -1 and osm_src_32.find("content_scale_factor = 1.28") == -1)
+	_check(pet_bal_ok and mob_clarity_ok,
+		"Cân bằng sát thương Linh Thú Lv 32 (không vượt chủ nhân) & khóa độ nét Mobile (0.88, scale 1.0)",
+		"pet_bal=%s mob_clarity=%s" % [pet_bal_ok, mob_clarity_ok])
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 33: ĐỘ CHÍNH XÁC SÁT THƯƠNG 6 HỆ PHÁI & BẢO MẬT 9 HỆ THỐNG LÀM MỚI NGÀY
+# ==============================================================================
+func _suite_33_damage_accuracy_and_daily_resets() -> void:
+	_begin_suite("Suite 33: Damage Accuracy & Daily Resets")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var g := _get_autoload("Global")
+	var osm := _get_autoload("OnlineSystemsManager")
+	var sm := _get_autoload("SocialManager")
+	var sect := _get_autoload("SectManager")
+	var qm := _get_autoload("QuestManager")
+	var p33 := host.get_node_or_null("Player") as CharacterBody3D
+
+	# 1. Early-game progression: mặc vũ khí Hạ phẩm ở Luyện Khí Tầng 1 PHẢI tăng sát thương Chiêu 1 ngay (không bị kẹt sàn cứng 75)
+	p33.set("realm_index", 0)
+	p33.set("sub_layer", 1)
+	p33.set("equipped_phap_bao", {})
+	p33.call("recalculate_stats")
+	var s1_low: int = int((p33.call("get_skill_detail_info", 1) as Dictionary).get("damage", 0))
+	var test_wep := VatPham.create_equipment("Pháp Bảo", "Hạ phẩm", VatPham.EQUIP_SUBTYPES_DB["Pháp Bảo"][0])
+	test_wep["atk_bonus"] = maxi(15, int(test_wep.get("atk_bonus", 15)))
+	p33.set("equipped_phap_bao", test_wep)
+	p33.call("recalculate_stats")
+	var s1_hi: int = int((p33.call("get_skill_detail_info", 1) as Dictionary).get("damage", 0))
+	_check(s1_hi > s1_low, "Sát thương Chiêu 1 ở Luyện Khí Tầng 1 tăng ngay khi mặc vũ khí (+ATK), không kẹt sàn cứng",
+		"before=%d after=%d" % [s1_low, s1_hi])
+
+	# 2. Multi-hit DEF share: chia 1000 ST thành 5 đợt (def_share=0.2) trừ đúng tổng DEF như 1 đợt (không bị ăn mòn về 1 HP)
+	var mon_ps := load("res://combat/Monster3D.tscn") as PackedScene
+	var mon33 := mon_ps.instantiate() as CharacterBody3D
+	host.add_child(mon33)
+	await get_tree().process_frame
+	mon33.set_physics_process(false)
+	mon33.set_process(false)
+	mon33.set("max_hp", 50000)
+	mon33.set("current_hp", 50000)
+	mon33.set("defense_value", 600) # def_reduce = 270
+	mon33.set("combat_speed_override", 1.0)
+	mon33.set("is_evading", false)
+	mon33.set("current_state", 0)
+	mon33.call("take_damage", 1000, p33, true, false, 1.0)
+	var single_loss: int = 50000 - int(mon33.get("current_hp"))
+	mon33.set("current_hp", 50000)
+	for _k in range(5):
+		mon33.call("take_damage", 200, p33, true, false, 0.2)
+	var multi_loss: int = 50000 - int(mon33.get("current_hp"))
+	_check(absi(single_loss - multi_loss) <= 5 and multi_loss >= 720,
+		"Kỹ năng đa đòn (def_share=1/N) chịu tổng trừ giáp công bằng như đòn đơn, không bị Boss DEF ép về 1 HP",
+		"single=%d multi=%d" % [single_loss, multi_loss])
+
+	# 3. Remote/Visual-only VFX (damage=0) TUYỆT ĐỐI không gây sát thương ảo lên quái
+	mon33.set("current_hp", 50000)
+	mon33.global_position = Vector3(0.0, 0.0, 2.0)
+	SkillVFX3D.spawn_ancient_thunder(host, mon33.global_position, 0, 2)
+	SkillVFX3D.spawn_thousand_weapons(host, mon33.global_position, 0, 2)
+	SkillVFX3D.spawn_nine_pillars(host, mon33.global_position, 0, 2)
+	SkillVFX3D.spawn_fire_ring(host, p33, 1.0, 0, 2)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var phantom_loss: int = 50000 - int(mon33.get("current_hp"))
+	_check(phantom_loss == 0, "VFX hiệu ứng người chơi khác (damage=0) không gây sát thương ảo lên quái",
+		"phantom_loss=%d" % phantom_loss)
+
+	# 4. Điểm danh 7 ngày: sau ngày 7 sang ngày mới PHẢI mở lại chu kỳ ngày 1 (không khóa vĩnh viễn) + chặn tua ngược đồng hồ
+	var today_s: String = Time.get_date_string_from_system()
+	var bak_cd: String = str(osm.last_checkin_date)
+	var bak_cnt: int = int(osm.checkin_days_claimed)
+	var bak_od: String = str(osm.online_date)
+	var bak_osec: float = float(osm.online_seconds_today)
+	var bak_oms: Array = osm.online_milestones_claimed.duplicate()
+	osm.last_checkin_date = "2020-01-01"
+	osm.checkin_days_claimed = 7
+	var day8_can_claim: bool = bool(osm.call("can_claim_daily_checkin"))
+	var day8_disp: int = int(osm.call("get_display_checkin_days"))
+	g.inventory_slots.clear()
+	g.inventory_slots.resize(g.MAX_INVENTORY_SLOTS)
+	osm.call("claim_daily_checkin")
+	var cycled_to_1: bool = (int(osm.checkin_days_claimed) == 1 and str(osm.last_checkin_date) == today_s)
+	osm.last_checkin_date = "2099-12-31"
+	var rollback_blocked: bool = not bool(osm.call("can_claim_daily_checkin"))
+	_check(day8_can_claim and day8_disp == 0 and cycled_to_1 and rollback_blocked,
+		"Điểm danh 7 ngày xoay vòng mượt sang ngày 1 (không kẹt vĩnh viễn) & chặn tua ngược đồng hồ",
+		"can=%s disp=%d cyc=%s anti_rb=%s" % [day8_can_claim, day8_disp, cycled_to_1, rollback_blocked])
+
+	# 5. Chống mất quà khi túi đầy 49/49 ô cho Điểm danh, Quà Online & Nhiệm vụ Tông Môn
+	for i in range(g.MAX_INVENTORY_SLOTS):
+		g.inventory_slots[i] = VatPham.create_equipment("Giày", "Hạ phẩm")
+	osm.last_checkin_date = "2020-01-01"
+	osm.checkin_days_claimed = 2
+	osm.call("claim_daily_checkin")
+	var ci_fullbag_safe: bool = (int(osm.checkin_days_claimed) == 2 and str(osm.last_checkin_date) == "2020-01-01")
+	osm.online_date = today_s
+	osm.online_seconds_today = 3600.0
+	osm.online_milestones_claimed.clear()
+	osm.call("claim_online_milestone", 5)
+	var onl_fullbag_safe: bool = not osm.online_milestones_claimed.has(5)
+	var sd_33: Dictionary = sect.call("_data")
+	sd_33["sect_id"] = "kiem_tong"
+	sd_33["daily_date"] = today_s
+	sd_33["daily"] = {"sm_kill": {"current": 999, "claimed": false}}
+	sect.call("claim_mission", "sm_kill")
+	var sect_fullbag_safe: bool = not bool((sd_33["daily"]["sm_kill"] as Dictionary).get("claimed", true))
+	_check(ci_fullbag_safe and onl_fullbag_safe and sect_fullbag_safe,
+		"Túi đầy 49/49 chặn nhận quà Điểm danh / Online / Tông Môn an toàn, không đánh dấu mất quà",
+		"ci=%s onl=%s sect=%s" % [ci_fullbag_safe, onl_fullbag_safe, sect_fullbag_safe])
+
+	# 6. Buff Bang (+10% ATK) tự hết hạn khi sang ngày mới + chặn tua ngược đồng hồ cho Lôi Đài, Tông Môn & Treo Thưởng
+	var bak_gd: Dictionary = sm.guild_data.duplicate(true)
+	var bak_gp: String = str(sm.last_guild_perk_date)
+	var bak_tw: String = str(sm.last_territory_war_date)
+	sm.guild_data = {"name": "QA Bang", "level": 2, "buff_active": true, "daily_checkin_date": "2020-01-01"}
+	sm.last_guild_perk_date = "2020-01-01"
+	var guild_buff_expired: bool = not bool(sm.call("is_guild_daily_buff_active"))
+	sm.last_guild_perk_date = "2099-12-31"
+	var guild_rb_blocked: bool = ("đã nhận" in str(sm.call("claim_guild_daily_perk")))
+	var ld_mgr := LoiDaiManager.new()
+	host.add_child(ld_mgr)
+	g.pvp_daily_top100_claimed_date = "2099-12-31"
+	g.arena_last_reset_date = "2099-12-31"
+	g.arena_daily_attempts = 0
+	var arena_rb_blocked: bool = (not bool(ld_mgr.call("can_claim_daily_top100_reward"))) and int(ld_mgr.call("get_daily_attempts")) == 0
+	ld_mgr.free()
+	var b_st33: Dictionary = {"_daily_date": "2099-12-31", "_daily_count": 10, "ha_1": {"status": "active", "kills": 99}}
+	g.set_meta("bounty_state", b_st33)
+	g.inventory_slots.clear()
+	g.inventory_slots.resize(g.MAX_INVENTORY_SLOTS)
+	qm.call("_claim_bounty_from_manager", {"id": "ha_1", "target_kills": 10, "reward_stones": 20, "reward_exp": 100})
+	var bounty_rb_blocked: bool = int(b_st33.get("_daily_count", 0)) == 10 and str((b_st33["ha_1"] as Dictionary).get("status", "")) == "active"
+	_check(guild_buff_expired and guild_rb_blocked and arena_rb_blocked and bounty_rb_blocked,
+		"Buff Bang hết hạn đúng sang ngày mới & toàn bộ Bang/Lôi Đài/Treo Thưởng chặn tua ngược đồng hồ",
+		"gb_exp=%s gb_rb=%s ar_rb=%s bt_rb=%s" % [guild_buff_expired, guild_rb_blocked, arena_rb_blocked, bounty_rb_blocked])
+
+	# Khôi phục trạng thái OSM & SocialManager
+	osm.last_checkin_date = bak_cd
+	osm.checkin_days_claimed = bak_cnt
+	osm.online_date = bak_od
+	osm.online_seconds_today = bak_osec
+	osm.online_milestones_claimed = bak_oms
+	sm.guild_data = bak_gd
+	sm.last_guild_perk_date = bak_gp
+	sm.last_territory_war_date = bak_tw
+
+	# 7. Cân bằng sát thương Boss Thế Giới / Vương Thú (KHÔNG 1-shot) & NPC Lôi Đài (KHÔNG bị ép 1 HP)
+	var wbm33 := _get_autoload("WorldBossManager")
+	var wb_cfg33: Dictionary = wbm33.get("WORLD_BOSS_TIER_CONFIG") if wbm33 else {}
+	g.set("is_in_safe_zone", false)
+	g.set("active_realm_suppression", "")
+	p33.set("realm_index", 13)
+	p33.set("sub_layer", 9)
+	p33.set("equipped_phap_bao", VatPham.create_equipment("Pháp Bảo", "Thánh Khí"))
+	p33.set("equipped_y_phuc", VatPham.create_equipment("Y Phục", "Thánh Khí"))
+	p33.set("equipped_non_mao", VatPham.create_equipment("Nón Mão", "Thánh Khí"))
+	p33.set("equipped_phu_kien", VatPham.create_equipment("Phụ Kiện", "Thánh Khí"))
+	p33.set("equipped_giay", VatPham.create_equipment("Giày", "Thánh Khí"))
+	p33.call("recalculate_stats")
+	var p33_mhp: int = int(p33.get("MAX_HP"))
+	var wb_tien_atk: int = int((wb_cfg33.get("Tiên Giới", {}) as Dictionary).get("atk", 28000))
+	var wb_tien_ap: float = float((wb_cfg33.get("Tiên Giới", {}) as Dictionary).get("ap", 0.35))
+	mon33.set("is_world_boss", true)
+	mon33.set("attack_damage", wb_tien_atk)
+	mon33.set("armor_pierce_value", wb_tien_ap)
+	mon33.set("combat_speed", float(p33.call("get_combat_speed")))
+	p33.set("current_hp", p33_mhp)
+	p33.set("shield_hp", 0)
+	p33.set("dodge_iframe_timer", 0.0)
+	p33.call("take_damage", wb_tien_atk, mon33)
+	var wb_hit_loss: int = p33_mhp - int(p33.get("current_hp"))
+	var wb_no_oneshot: bool = wb_hit_loss > 50 and wb_hit_loss < int(float(p33_mhp) * 0.50)
+
+	var npc33 := mon_ps.instantiate() as CharacterBody3D
+	host.add_child(npc33)
+	npc33.set_physics_process(false)
+	npc33.call("setup_as_arena_opponent", {"class": "Pháp Tu", "realm_index": 13, "sub_layer": 9, "diff_mult": 1.0, "name": "QA NPC"})
+	npc33.set("combat_speed", float(p33.call("get_combat_speed")))
+	p33.set("current_hp", p33_mhp)
+	p33.set("is_in_arena", true)
+	p33.call("take_damage", int(npc33.get("attack_damage")), npc33)
+	var npc_hit_loss: int = p33_mhp - int(p33.get("current_hp"))
+	var npc_ranged_ok: bool = float(npc33.get("attack_range")) >= 8.0 and npc_hit_loss > 50 and npc_hit_loss < int(float(p33_mhp) * 0.35)
+	npc33.free()
+	_check(wb_no_oneshot and npc_ranged_ok,
+		"Boss Thế Giới Tiên Giới không 1-shot Thánh Nhân & NPC Lôi Đài cùng tầng gây ST thật (không bị ép 1 HP)",
+		"wb_loss=%d/%d npc_loss=%d" % [wb_hit_loss, p33_mhp, npc_hit_loss])
+
+	# 8. Player3D.take_damage chặn amount <= 0 và chặn quái ngoài đánh trong khu An Toàn Tiên Thành
+	p33.set("is_in_arena", false)
+	p33.set("current_hp", p33_mhp)
+	var zero_ret: bool = bool(p33.call("take_damage", 0, mon33))
+	g.set("is_in_safe_zone", true)
+	var safe_ret: bool = bool(p33.call("take_damage", 500, mon33))
+	g.set("is_in_safe_zone", false)
+	_check((not zero_ret) and (not safe_ret) and int(p33.get("current_hp")) == p33_mhp,
+		"Player3D.take_damage() chặn đòn 0 sát thương & chặn quái dã ngoại gây sát thương trong Khu An Toàn")
+
+	# 9. Hiệu ứng kỹ năng 2 chiều (Quái/Boss/NPC -> Player3D): Choáng + Chống Stunlock + Làm Chậm + Thiêu Đốt + Đẩy Lùi + i-frame Né
+	p33.set("is_in_arena", false)
+	p33.set("current_hp", p33_mhp)
+	p33.set("current_state", 0)
+	p33.set("stun_timer", 0.0)
+	p33.set("_cc_immune_timer", 0.0)
+	p33.set("slow_timer", 0.0)
+	p33.set("slow_mult", 1.0)
+	p33.set("burn_timer", 0.0)
+	p33.set("burn_dmg_per_sec", 0)
+	p33.set("dodge_iframe_timer", 0.0)
+	var st1_ok: bool = bool(p33.call("apply_stun", 1.2, "Choáng!", mon33))
+	var cast_blocked_when_stunned: bool = not bool(p33.call("_check_can_cast_slot", 0))
+	var st2_immune_ok: bool = not bool(p33.call("apply_stun", 1.2, "Choáng 2!", mon33))
+	var sl_ok: bool = bool(p33.call("apply_slow", 2.5, 0.50, mon33)) and float(p33.get("slow_mult")) <= 0.51
+	var br_ok: bool = bool(p33.call("apply_burn", 3.0, 200, mon33)) and float(p33.get("burn_timer")) >= 2.5
+	var pos_before_kb: Vector3 = p33.global_position
+	var kb_ok: bool = bool(p33.call("apply_knockback", Vector3(0.0, 0.0, 1.0), 2.5, mon33)) and p33.global_position.distance_to(pos_before_kb) >= 0.5
+	p33.set("stun_timer", 0.0)
+	p33.set("_cc_immune_timer", 0.0)
+	p33.set("dodge_iframe_timer", 0.35)
+	var iframe_dodged_cc: bool = not bool(p33.call("apply_stun", 1.2, "Né!", mon33))
+	p33.set("dodge_iframe_timer", 0.0)
+	_check(st1_ok and cast_blocked_when_stunned and st2_immune_ok and sl_ok and br_ok and kb_ok and iframe_dodged_cc,
+		"Hiệu ứng 2 chiều Quái/Boss/NPC -> Player3D: Choáng chặn xuất chiêu, Kháng Stunlock, Làm Chậm, Thiêu Đốt, Đẩy Lùi & Né i-frame",
+		"st=%s blk=%s imm=%s sl=%s br=%s kb=%s ifr=%s" % [st1_ok, cast_blocked_when_stunned, st2_immune_ok, sl_ok, br_ok, kb_ok, iframe_dodged_cc])
+
+	# 10. Hiệu ứng 2 chiều PvP Online (RemotePlayer3D + NetworkManager) & Khiên/Buff NPC Lôi Đài
+	var rp33 := RemotePlayer3D.new()
+	host.add_child(rp33)
+	var rp_methods_ok: bool = rp33.has_method("apply_stun") and rp33.has_method("apply_slow") and rp33.has_method("apply_burn") and rp33.has_method("apply_knockback")
+	var nm33 := _get_autoload("NetworkManager")
+	var nm_pvp_status_ok: bool = nm33 != null and nm33.has_method("send_pvp_status") and nm33.has_method("rpc_apply_pvp_status")
+	mon33.set("is_world_boss", false)
+	mon33.set("current_hp", 10000)
+	mon33.set("max_hp", 10000)
+	mon33.set("defense_value", 0)
+	mon33.set("npc_shield_hp", 500)
+	mon33.set("npc_shield_timer", 5.0)
+	mon33.call("take_damage", 300, p33, true, false, 1.0)
+	var npc_shield_absorbed: bool = int(mon33.get("current_hp")) == 10000 and int(mon33.get("npc_shield_hp")) == 200
+	rp33.free()
+	_check(rp_methods_ok and nm_pvp_status_ok and npc_shield_absorbed,
+		"Hiệu ứng 2 chiều PvP Online (RemotePlayer3D + NetworkManager RPC) & Khiên Hộ Giáp NPC hoạt động chuẩn",
+		"rp=%s nm=%s npc_sh=%s" % [rp_methods_ok, nm_pvp_status_ok, npc_shield_absorbed])
+
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 34: EXP 14 CẢNH GIỚI, AUTO-BATTLE, KINH TẾ CHẾ TẠO & TỔ ĐỘI / BOSS CO-OP
+# ==============================================================================
+func _suite_34_exp_autobattle_economy_party_coop() -> void:
+	_begin_suite("Suite 34: EXP Pacing, Auto-Battle & Co-op")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var g := _get_autoload("Global")
+	var qm := _get_autoload("QuestManager")
+	var pm := _get_autoload("PartyManager")
+	var wbm := _get_autoload("WorldBossManager")
+	var p34 := host.get_node_or_null("Player") as CharacterBody3D
+	var mon_ps := load("res://combat/Monster3D.tscn") as PackedScene
+	await get_tree().process_frame
+
+	# 1. Đường cong EXP 14 Cảnh Giới không dựng tường & Tán Tiên (index 9) mở khóa Tiên Giới đồng bộ
+	var prev_b: int = 0
+	var monotonic_ok: bool = true
+	for r_i in range(14):
+		var req_1: int = int(p34.call("get_required_exp_for_level", r_i, 1))
+		if req_1 <= prev_b:
+			monotonic_ok = false
+		prev_b = req_1
+	var sum_lk: int = 0
+	var sum_tn: int = 0
+	for lv in range(1, 10):
+		sum_lk += int(p34.call("get_required_exp_for_level", 0, lv))
+		sum_tn += int(p34.call("get_required_exp_for_level", 13, lv))
+	g.current_bi_canh_realm = "Tiên Giới"
+	var mob_tn := mon_ps.instantiate() as CharacterBody3D
+	mob_tn.set("monster_type", "Quái Đầm Lầy")
+	mob_tn.set("realm_tier", "Tiên Giới")
+	host.add_child(mob_tn)
+	mob_tn.set_physics_process(false)
+	var tn_mob_exp: int = int(mob_tn.get("exp_reward"))
+	var tn_kills: float = float(sum_tn) / maxf(1.0, float(tn_mob_exp))
+	var tien_min_r: int = int(BiCanhConfig.REALM_RULES["Tiên Giới"]["min_realm"])
+	var s14_target: int = -1
+	if qm:
+		for sq in qm.STORY_QUESTS:
+			if str(sq.get("id", "")) == "story_14":
+				s14_target = int(sq.get("target", -1))
+				break
+	_check(monotonic_ok and tn_kills <= 6000.0 and tn_kills >= 1000.0 and tien_min_r == 9 and s14_target == 9,
+		"Đường cong EXP 14 cảnh giới mượt (Thánh Nhân ~%.0f quái, không 288k tường) & Tán Tiên (idx 9) mở Tiên Giới" % tn_kills,
+		"mono=%s kills=%.0f tien_min=%d s14=%d" % [monotonic_ok, tn_kills, tien_min_r, s14_target])
+
+	# 2. Tọa Thiền scale hợp lý theo Cảnh Giới + Công Pháp (không mất 123 ngày ở Thánh Nhân)
+	p34.set("realm_index", 13)
+	p34.set("sub_layer", 1)
+	p34.set("max_exp", int(p34.call("get_required_exp_for_level", 13, 1)))
+	p34.set("current_exp", 0)
+	p34.set("active_cong_phap", VatPham.create_cong_phap("Thánh Khí"))
+	p34.call("_apply_meditation_tick")
+	var med_gain_tn: int = int(p34.get("current_exp"))
+	_check(med_gain_tn >= 1000 and med_gain_tn < 10000,
+		"Tọa Thiền Thánh Nhân + Công Pháp Thánh Khí hồi Tu Vi có ý nghĩa (%d EXP/s) nhưng vẫn chậm hơn đánh quái" % med_gain_tn,
+		"med_gain=%d" % med_gain_tn)
+
+	# 3. Auto-Battle tự hạ cánh khi đang bay (không đứng đơ trên không)
+	g.is_in_safe_zone = false
+	p34.set("realm_index", 3)
+	p34.set("sub_layer", 5)
+	p34.call("recalculate_stats")
+	p34.set("current_mp", int(p34.get("MAX_MP")))
+	p34.set("is_flying", true)
+	p34.set("auto_battle_enabled", false)
+	p34.call("toggle_auto_battle")
+	var landed_on_toggle: bool = (not bool(p34.get("is_flying"))) and bool(p34.get("auto_battle_enabled"))
+	p34.set("is_flying", true)
+	p34._physics_process(0.05)
+	var landed_on_tick: bool = not bool(p34.get("is_flying"))
+	p34.set("auto_battle_enabled", false)
+	_check(landed_on_toggle and landed_on_tick,
+		"Auto-Battle tự động hạ cánh khi đang Đằng Vân (không bị đứng đơ trên không trung)",
+		"toggle=%s tick=%s" % [landed_on_toggle, landed_on_tick])
+
+	# 4. Auto-Battle không lãng phí Chiêu 3 hồi MP (Trận Pháp) khi MP > 85% ở chế độ solo
+	p34.set("character_class", "Trận Tu (Nam)")
+	p34.set("selected_class", "Trận Pháp")
+	p34.call("recalculate_stats")
+	p34.set("current_hp", int(p34.get("MAX_HP")))
+	p34.set("current_mp", int(p34.get("MAX_MP")))
+	p34.set("cd_skill4_timer", 10.0)
+	p34.set("cd_skill3_timer", 0.0)
+	p34.set("cd_skill2_timer", 10.0)
+	p34.set("cd_skill1_timer", 10.0)
+	p34.set("cd_attack_timer", 10.0)
+	p34.set("global_cast_cd", 0.0)
+	p34.set("_auto_cast_cd", 0.0)
+	p34.set("is_busy", false)
+	p34.global_position = Vector3.ZERO
+	mob_tn.global_position = Vector3(5.0, 0.0, 0.0)
+	p34.set("current_target", mob_tn)
+	p34.call("_compute_auto_battle_move_and_cast", 0.05)
+	var skipped_full_mp: bool = float(p34.get("cd_skill3_timer")) <= 0.0
+	p34.set("current_mp", int(float(p34.get("MAX_MP")) * 0.50))
+	p34.set("_auto_cast_cd", 0.0)
+	p34.set("is_busy", false)
+	p34.call("_compute_auto_battle_move_and_cast", 0.05)
+	var casted_low_mp: bool = float(p34.get("cd_skill3_timer")) > 0.0
+	_check(skipped_full_mp and casted_low_mp,
+		"Auto-Battle Trận Pháp bỏ qua Chiêu 3 hồi MP khi MP > 85% và tự xả khi MP giảm xuống 50%",
+		"skip_full=%s cast_low=%s" % [skipped_full_mp, casted_low_mp])
+
+	# 5. Phủ đủ 8 bậc nguyên liệu khai thác (gồm Cực phẩm ở Hạ Giới & Hậu Thiên ở Thượng Giới) + chống dupe phân giải
+	var all_8_gathered := {}
+	var ha_has_cuc: bool = false
+	var thuong_has_ht: bool = false
+	for r_k in GatherNode3D.REALM_QUALITIES.keys():
+		for q_ent in GatherNode3D.REALM_QUALITIES[r_k]:
+			var qn: String = str(q_ent["name"])
+			all_8_gathered[qn] = true
+			if r_k == "Hạ Giới" and qn == "Cực phẩm":
+				ha_has_cuc = true
+			if r_k == "Thượng Giới" and qn == "Hậu Thiên Linh Bảo":
+				thuong_has_ht = true
+	var lk_s = load("res://ui/luyen_khi_ui.gd").new()
+	var anti_dupe_all8: bool = true
+	for qi in range(VatPham.QUALITY_TIERS.size()):
+		var qn2: String = VatPham.QUALITY_TIERS[qi]
+		var eq_q := VatPham.create_equipment("Pháp Bảo", qn2)
+		var dis_q := VatPham.get_dismantle_yield(eq_q)
+		if int(dis_q.get("ore_qty", 0)) >= int(lk_s.call("get_required_ore_qty", qi)):
+			anti_dupe_all8 = false
+	lk_s.free()
+	_check(all_8_gathered.size() == 8 and ha_has_cuc and thuong_has_ht and anti_dupe_all8,
+		"Mỏ tài nguyên phủ trọn 8 bậc (có Cực phẩm Hạ Giới & Hậu Thiên Thượng Giới) + Phân giải 8 bậc chống nhân bản",
+		"tiers=%d ha_cuc=%s th_ht=%s antid=%s" % [all_8_gathered.size(), ha_has_cuc, thuong_has_ht, anti_dupe_all8])
+
+	# 6. Chi phí sửa chữa trang bị cân bằng (<40% thu nhập quái) & bảng Cường Hóa +1..+15 hợp lệ
+	var repair_sane: bool = true
+	for qi in range(VatPham.QUALITY_TIERS.size()):
+		var qn3: String = VatPham.QUALITY_TIERS[qi]
+		var eq_r := VatPham.create_equipment("Pháp Bảo", qn3)
+		var md: int = int(eq_r.get("max_durability", 100))
+		eq_r["durability"] = 0
+		var rep_lt: int = VatPham.get_repair_cost(eq_r)
+		var est_inc: float = (float(md) * 2.0) * (1.5 if qi <= 3 else (15.0 if qi <= 5 else 150.0))
+		if float(rep_lt) / maxf(1.0, est_inc) >= 0.40:
+			repair_sane = false
+	var enh_rates_ok: bool = VatPham.ENHANCE_SUCCESS_RATES.size() == 16 and float(VatPham.ENHANCE_SUCCESS_RATES[15]) >= 0.05
+	_check(repair_sane and enh_rates_ok,
+		"Chi phí Sửa Chữa 8 bậc cân bằng (<40% thu nhập đánh quái) & bảng Cường Hóa +1..+15 hợp lệ")
+
+	# 7. Tổ Đội: từ chối group 'monster', áp hệ số Party EXP (+10%/đồng đội) khi hạ quái & không chia sẻ EXP phi chiến đấu
+	var party_ok: bool = false
+	if pm:
+		pm.call("create_party")
+		pm.members.append({"id": "qa_ally", "name": mob_tn.name, "class": "Kiếm Tu", "realm": "Luyện Khí", "is_online": true, "peer_id": 77})
+		var mob_rejected: bool = not bool(pm.call("is_party_member", mob_tn))
+		p34.set("realm_index", 2)
+		p34.set("sub_layer", 1)
+		p34.set("max_exp", int(p34.call("get_required_exp_for_level", 2, 1)))
+		p34.set("current_exp", 0)
+		mob_tn.set("exp_reward", 1000)
+		mob_tn.set("target_player", p34)
+		mob_tn.call("_grant_kill_rewards")
+		var got_party_exp: int = int(p34.get("current_exp"))
+		pm.call("leave_party")
+		var p3d_src: String = FileAccess.get_file_as_string("res://player/player_3d.gd")
+		var combat_only_share: bool = p3d_src.find("share_with_party: bool = false") != -1 and p3d_src.find("if share_with_party and not from_party_share") != -1
+		party_ok = mob_rejected and got_party_exp == 1100 and combat_only_share
+	_check(party_ok,
+		"Tổ Đội: chặn nhận nhầm group 'monster', cộng đúng +10%/đồng đội khi hạ quái & chặn dupe EXP phi chiến đấu")
+
+	# 8. Boss Thế Giới Co-op: sát thương đồng đội kích hoạt đủ Giai Đoạn II/III + triệu hồi 50% & nâng trần RPC
+	var wb_coop_ok: bool = false
+	if wbm:
+		var wb34 := mon_ps.instantiate() as CharacterBody3D
+		wb34.set("is_world_boss", true)
+		wb34.set("realm_tier", "Hạ Giới")
+		wb34.set("max_hp", 100000)
+		wb34.set("current_hp", 100000)
+		host.add_child(wb34)
+		wb34.set_physics_process(false)
+		wbm.set("active_world_boss", wb34)
+		wbm.set("active_boss_tier", "Hạ Giới")
+		wbm.damage_records.clear()
+		wbm.call("apply_remote_boss_damage", "Đồng Đội A", 75000)
+		var ph_ok: bool = int(wb34.get("_wb_phase_tier")) == 3 and bool(wb34.get("_wb_summon_triggered_below_50"))
+		wbm.set("active_world_boss", null)
+		wbm.damage_records.clear()
+		wb34.call("_clear_world_boss_minions")
+		wb34.free()
+		var nm_src: String = FileAccess.get_file_as_string("res://core/network_manager.gd")
+		var rpc_caps_ok: bool = nm_src.find("clampi(damage, 1, 500000)") != -1 and nm_src.find("clampi(exp_amount, 1, 2000000)") != -1
+		wb_coop_ok = ph_ok and rpc_caps_ok
+	_check(wb_coop_ok,
+		"Boss Thế Giới Co-op: đồng bộ đủ Giai Đoạn II/III + 50% triệu hồi từ ST đồng đội & trần RPC đạt chuẩn Tiên Giới")
+
+	# 9. Sàn Đấu Giá bền vững qua restart Server: tạo đơn, bid, chống double-buy, chốt hết hạn offline & claim
+	var ws_script := load("res://core/world_state_relay.gd") as GDScript
+	var ws1: Node = Node.new()
+	ws1.set_script(ws_script)
+	host.add_child(ws1)
+	var now_s: int = int(Time.get_unix_time_from_system())
+	var eq_l1 := VatPham.create_equipment("Pháp Bảo", "Cực phẩm")
+	var eq_l2 := VatPham.create_equipment("Y Phục", "Thượng phẩm")
+	var c1: bool = bool(ws1.call("handle_server_auction_event", "Kiếm Thần", "create", {
+		"listing": {"id": "qa_auc_1", "item": eq_l1, "buyout_price": 1000, "current_bid": 400, "end_time": now_s + 3600}
+	}))
+	var b1: bool = bool(ws1.call("handle_server_auction_event", "Huyền Nữ", "bid", {"id": "qa_auc_1", "amount": 500}))
+	var buy_ok1: bool = bool(ws1.call("handle_server_auction_event", "Lão Tổ", "buyout", {"id": "qa_auc_1"}))
+	var buy_dup_blocked: bool = not bool(ws1.call("handle_server_auction_event", "Khách Lạ", "buyout", {"id": "qa_auc_1"}))
+	var c2: bool = bool(ws1.call("handle_server_auction_event", "Kiếm Thần", "create", {
+		"listing": {"id": "qa_auc_2", "item": eq_l2, "buyout_price": 800, "current_bid": 300, "current_bidder": "Bạch Đế", "end_time": now_s + 120}
+	}))
+	var qa_ws_path: String = "res://.godot/qa_world_state_test.json"
+	var saved_ws: bool = bool(ws1.call("save_world_state_to_disk", qa_ws_path))
+	ws1.free()
+
+	# Giả lập Server Render tắt hoàn toàn và khởi động lại từ file lưu
+	var ws2: Node = Node.new()
+	ws2.set_script(ws_script)
+	host.add_child(ws2)
+	var loaded_ws: bool = bool(ws2.call("load_world_state_from_disk", qa_ws_path))
+	var settled_exp: bool = bool(ws2.call("settle_server_expired_auctions", now_s + 500))
+	var rev_dict: Dictionary = ws2.get("auction_pending_revenues")
+	var items_dict: Dictionary = ws2.get("auction_pending_items")
+	# Kiếm Thần nhận: (1000 - 80 = 920) từ đơn 1 + (300 - 24 = 276) từ đơn 2 = 1196 LT; Huyền Nữ hoàn 500 LT; Bạch Đế nhận 1 Y Phục
+	var seller_rev_ok: bool = int(rev_dict.get("Kiếm Thần", 0)) == 1196
+	var outbid_ref_ok: bool = int(rev_dict.get("Huyền Nữ", 0)) == 500
+	var winner_item_ok: bool = items_dict.has("Bạch Đế") and (items_dict["Bạch Đế"] is Array) and (items_dict["Bạch Đế"] as Array).size() == 1
+	ws2.call("handle_server_auction_event", "Kiếm Thần", "claim", {"claimed_lt": 1196, "claimed_items": 0})
+	ws2.call("handle_server_auction_event", "Bạch Đế", "claim", {"claimed_lt": 0, "claimed_items": 1})
+	var claim_cleared: bool = int((ws2.get("auction_pending_revenues") as Dictionary).get("Kiếm Thần", 0)) == 0 and not (ws2.get("auction_pending_items") as Dictionary).has("Bạch Đế")
+	_check(c1 and b1 and buy_ok1 and buy_dup_blocked and c2 and saved_ws and loaded_ws and settled_exp and seller_rev_ok and outbid_ref_ok and winner_item_ok and claim_cleared,
+		"Sàn Đấu Giá bền vững sau restart Server: chống mua trùng, hoàn tiền outbid, chốt hết hạn offline & xóa sau claim",
+		"s=%s l=%s exp=%s rev=%d ref=%d win=%s clr=%s" % [saved_ws, loaded_ws, settled_exp, int(rev_dict.get("Kiếm Thần", 0)), int(rev_dict.get("Huyền Nữ", 0)), winner_item_ok, claim_cleared])
+
+	# 10. BXH Top 100 Lôi Đài đồng bộ toàn Server: chống giả tên/chỉ số, xóa hạng cũ khi leo cao & bảo toàn sau restart
+	ws2.call("apply_server_pvp_top100_record", 12, "Hàn Lập", {"holder_name": "Hacker", "realm_index": 8, "snapshot_atk": 9999999})
+	ws2.call("apply_server_pvp_top100_record", 3, "Hàn Lập", {"holder_name": "FakeName", "realm_index": 13, "snapshot_atk": 9999999, "snapshot_max_hp": 12000})
+	ws2.call("save_world_state_to_disk", qa_ws_path)
+	ws2.free()
+
+	var ws3: Node = Node.new()
+	ws3.set_script(ws_script)
+	host.add_child(ws3)
+	ws3.call("load_world_state_from_disk", qa_ws_path)
+	var top_map: Dictionary = ws3.get("pvp_top100_records")
+	var old_rank_removed: bool = not top_map.has("12")
+	var r3: Dictionary = top_map.get("3", {})
+	var anti_spoof_ok: bool = str(r3.get("holder_name", "")) == "Hàn Lập" and int(r3.get("snapshot_atk", 0)) <= 80000
+	var peer_snap: Dictionary = ws3.call("build_peer_world_snapshot", "Hàn Lập")
+	var orig_pvp_bak: Dictionary = g.pvp_top100_records.duplicate(true)
+	g.call("apply_server_pvp_top100", peer_snap.get("pvp_top100", {}))
+	var synced_to_global: bool = str((g.pvp_top100_records.get("3", {}) as Dictionary).get("holder_name", "")) == "Hàn Lập"
+	g.pvp_top100_records = orig_pvp_bak
+	g.call("save_pvp_top100_shared")
+	ws3.free()
+	if FileAccess.file_exists(qa_ws_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(qa_ws_path))
+	_check(old_rank_removed and anti_spoof_ok and synced_to_global,
+		"BXH Top 100 Lôi Đài bền vững sau restart Server: chống giả tên/ATK, xóa hạng cũ khi leo hạng & đẩy đủ khi đăng nhập",
+		"dedup=%s spoof=%s sync=%s" % [old_rank_removed, anti_spoof_ok, synced_to_global])
+
+	# 11. Chống quay ngược cảnh giới khi Độ Kiếp Nguyên Anh 9 -> Hóa Thần 1 rồi Lưu & Thoát / Đăng Xuất
+	g.set_meta("has_authenticated", true)
+	g.current_account_id = "qa_breakthrough_acc"
+	p34.set("_has_loaded_authenticated_data", true)
+	p34.set("realm_index", 3)
+	p34.set("sub_layer", 9)
+	p34.set("is_ready_for_tribulation", true)
+	p34.set("max_exp", int(p34.call("get_required_exp_for_level", 3, 9)))
+	p34.set("current_exp", int(p34.get("max_exp")))
+	p34.call("save_data_to_global", true)
+	var snap_na9: Dictionary = g.export_save_data()
+	var lk_dai: Node = (load("res://systems/loi_kiep_dai_3d.gd") as GDScript).new()
+	host.add_child(lk_dai)
+	lk_dai.set("target_player", p34)
+	lk_dai.set("current_cfg", {"next_realm_idx": 4, "next_realm_name": "Hóa Thần", "is_ascension": false})
+	lk_dai.call("_finish_tribulation", true)
+	var snap_ht1: Dictionary = g.export_save_data()
+	var exact_ht1_max: int = int(p34.call("get_required_exp_for_level", 4, 1))
+	var bt_state_ok: bool = (
+		g.realm_index == 4 and g.sub_layer == 1 and int(p34.get("max_exp")) == exact_ht1_max
+		and not g.is_ready_for_tribulation
+		and bool(g.call("is_snapshot_newer_than", snap_ht1, snap_na9))
+	)
+	var nm_src_s: String = FileAccess.get_file_as_string("res://core/network_manager.gd")
+	var auth_src_s: String = FileAccess.get_file_as_string("res://systems/auth_character_creation.gd")
+	var cloud_ack_ok: bool = (
+		nm_src_s.find("_flush_firestore_ack_peers") != -1
+		and nm_src_s.find("and not req_higher_progress:") != -1
+		and nm_src_s.find("func flush_and_logout_gracefully(") != -1
+		and auth_src_s.find("flush_and_logout_gracefully") != -1
+	)
+	lk_dai.free()
+	_check(bt_state_ok and cloud_ack_ok,
+		"Độ Kiếp Nguyên Anh 9 -> Hóa Thần 1 lưu đúng max_exp, không bị rev cũ chặn & chờ xác nhận Cloud trước khi Thoát/Đăng Xuất",
+		"bt=%s ack=%s r=%d/%d max=%d/%d" % [bt_state_ok, cloud_ack_ok, g.realm_index, g.sub_layer, int(p34.get("max_exp")), exact_ht1_max])
+
+	mob_tn.free()
+	g.current_bi_canh_realm = "Hạ Giới"
 	_cleanup_host(host)
 	_end_suite()

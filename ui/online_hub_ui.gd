@@ -755,12 +755,14 @@ func _build_modal_shell() -> void:
 	btn_close.tooltip_text = "Đóng [ESC]"
 	btn_close.pressed.connect(close_modal)
 	hdr.add_child(btn_close)
+	main_vb.add_child(UITheme.make_header_divider())
 	_relayout_modal_shell.call_deferred()
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(scroll)
 	main_vb.add_child(scroll)
 
 	modal_body = VBoxContainer.new()
@@ -989,12 +991,14 @@ func _render_guild() -> void:
 		var cvb := VBoxContainer.new(); cvb.add_theme_constant_override("separation", 6); create_card.add_child(cvb)
 		var lbl := Label.new()
 		lbl.text = "✦ KHAI SƠN LẬP PHÁI (Phí: %d Linh Thạch · Hiện có: %d LT)" % [sm.GUILD_CREATE_COST, Global.count_all_linh_thach()]
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl.custom_minimum_size = Vector2(240, 0)
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 		cvb.add_child(lbl)
 
 		var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 6); cvb.add_child(hb)
-		var le_name := LineEdit.new(); le_name.placeholder_text = "Tên Thế Lực (vd: Thanh Vân Minh)..."; le_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(le_name)
-		var le_tag := LineEdit.new(); le_tag.placeholder_text = "Ký hiệu"; le_tag.custom_minimum_size = Vector2(95, 0); hb.add_child(le_tag)
+		var le_name := LineEdit.new(); le_name.placeholder_text = "Tên Thế Lực (vd: Thanh Vân Minh)..."; le_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL; UITheme.apply_input_style(le_name); hb.add_child(le_name)
+		var le_tag := LineEdit.new(); le_tag.placeholder_text = "Ký hiệu"; le_tag.custom_minimum_size = Vector2(95, 0); UITheme.apply_input_style(le_tag); hb.add_child(le_tag)
 		var btn_c := Button.new(); btn_c.text = "Lập Thế Lực"; UITheme.apply_gold_button(btn_c, true)
 		btn_c.pressed.connect(func(): _set_feedback(sm.create_guild(le_name.text, le_tag.text)))
 		hb.add_child(btn_c)
@@ -1007,6 +1011,8 @@ func _render_guild() -> void:
 			var rl := Label.new()
 			rl.text = "🏯 [%s] %s  |  Cấp %d · %d TV · Lãnh địa: %s" % [rg["tag"], rg["name"], int(rg["level"]), int(rg["members"]), rg["territory"]]
 			rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			rl.clip_text = true
+			rl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			rhb.add_child(rl)
 			var idx := i
 			var bj := Button.new(); bj.text = "Gia Nhập"; UITheme.apply_gold_button(bj, false)
@@ -1022,10 +1028,15 @@ func _render_guild() -> void:
 		var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", 6); card.add_child(vb)
 		var head := Label.new()
 		head.text = "🏯 [%s] %s  —  Cấp %d  |  Kinh nghiệm: %d/%d  |  Quỹ Bang: %d LT" % [gd["tag"], gd["name"], int(gd["level"]), int(gd["exp"]), int(gd["max_exp"]), int(gd["fund"])]
+		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		head.custom_minimum_size = Vector2(240, 0)
 		head.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
 		vb.add_child(head)
 		var sub := Label.new()
-		sub.text = "Lãnh địa chiếm giữ: %s  |  Cống hiến cá nhân: %d  |  Buff Bang: %s" % [str(gd.get("territory", "Chưa có")), int(gd.get("my_contribution", 0)), ("Đang kích hoạt (+10% ATK)" if bool(gd.get("buff_active", false)) else "Chưa nhận hôm nay")]
+		var guild_buff_on: bool = bool(sm.call("is_guild_daily_buff_active")) if sm.has_method("is_guild_daily_buff_active") else bool(gd.get("buff_active", false))
+		sub.text = "Lãnh địa chiếm giữ: %s  |  Cống hiến cá nhân: %d  |  Buff Bang: %s" % [str(gd.get("territory", "Chưa có")), int(gd.get("my_contribution", 0)), ("Đang kích hoạt (+10% ATK)" if guild_buff_on else "Chưa nhận hôm nay")]
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub.custom_minimum_size = Vector2(240, 0)
 		vb.add_child(sub)
 
 		var nhb := HBoxContainer.new(); nhb.add_theme_constant_override("separation", 6); vb.add_child(nhb)
@@ -1312,8 +1323,9 @@ func _render_welfare() -> void:
 	_add_subtabs([["checkin", "Điểm Danh 7 Ngày"], ["online", "Quà Online"], ["newbie", "Mục Tiêu Tân Thủ"]])
 
 	if active_subtab == "checkin":
+		var disp_days: int = int(osm.call("get_display_checkin_days")) if osm.has_method("get_display_checkin_days") else int(osm.checkin_days_claimed)
 		var b_ci := Button.new()
-		b_ci.text = "✨ ĐIỂM DANH HÔM NAY (Đã điểm danh %d/7 ngày)" % osm.checkin_days_claimed
+		b_ci.text = "✨ ĐIỂM DANH HÔM NAY (Đã điểm danh %d/7 ngày)" % disp_days
 		b_ci.disabled = not osm.can_claim_daily_checkin()
 		UITheme.apply_gold_button(b_ci, osm.can_claim_daily_checkin())
 		b_ci.pressed.connect(func(): _set_feedback(osm.claim_daily_checkin()))
@@ -1325,9 +1337,9 @@ func _render_welfare() -> void:
 			var hb := HBoxContainer.new(); card.add_child(hb)
 			var l := Label.new(); l.text = str(r["label"]); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(l)
 			var st_l := Label.new()
-			if i < osm.checkin_days_claimed:
+			if i < disp_days:
 				st_l.text = "✓ Đã nhận"; st_l.add_theme_color_override("font_color", Color(0.45, 0.95, 0.55))
-			elif i == osm.checkin_days_claimed and osm.can_claim_daily_checkin():
+			elif i == disp_days and osm.can_claim_daily_checkin():
 				st_l.text = "★ Có thể nhận"; st_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
 			else:
 				st_l.text = "Chưa mở"
@@ -1501,7 +1513,7 @@ func _render_settings() -> void:
 
 	# BGM slider
 	var bhb := HBoxContainer.new(); vb.add_child(bhb)
-	var bl := Label.new(); bl.text = "🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(osm.bgm_volume * 100); bl.custom_minimum_size = Vector2(260, 0); bhb.add_child(bl)
+	var bl := Label.new(); bl.text = "🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(osm.bgm_volume * 100); bl.custom_minimum_size = Vector2(235, 0); bhb.add_child(bl)
 	var bsl := HSlider.new(); bsl.min_value = 0.0; bsl.max_value = 1.0; bsl.step = 0.05; bsl.value = osm.bgm_volume; bsl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bsl.value_changed.connect(func(v):
 		osm.bgm_volume = v; bl.text = "🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(v * 100); osm.apply_settings(); osm.save_data()
@@ -1510,7 +1522,7 @@ func _render_settings() -> void:
 
 	# SFX slider
 	var shb := HBoxContainer.new(); vb.add_child(shb)
-	var sl := Label.new(); sl.text = "🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(osm.sfx_volume * 100); sl.custom_minimum_size = Vector2(260, 0); shb.add_child(sl)
+	var sl := Label.new(); sl.text = "🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(osm.sfx_volume * 100); sl.custom_minimum_size = Vector2(235, 0); shb.add_child(sl)
 	var ssl := HSlider.new(); ssl.min_value = 0.0; ssl.max_value = 1.0; ssl.step = 0.05; ssl.value = osm.sfx_volume; ssl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ssl.value_changed.connect(func(v):
 		osm.sfx_volume = v; sl.text = "🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(v * 100); osm.apply_settings(); osm.save_data()
@@ -1528,11 +1540,11 @@ func _render_settings() -> void:
 
 	# Giới hạn hiển thị người chơi khác (5 / 10 / Toàn bộ) — tối ưu FPS khi đông người
 	var vis_hb := HBoxContainer.new()
-	vis_hb.add_theme_constant_override("separation", 8)
+	vis_hb.add_theme_constant_override("separation", 6)
 	vb.add_child(vis_hb)
 	var vis_lbl := Label.new()
-	vis_lbl.text = "👥 Hiển thị số lượng người chơi khác:"
-	vis_lbl.custom_minimum_size = Vector2(260, 0)
+	vis_lbl.text = "👥 Hiện số người chơi khác:"
+	vis_lbl.custom_minimum_size = Vector2(215, 0)
 	vis_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	vis_hb.add_child(vis_lbl)
 
@@ -1547,7 +1559,8 @@ func _render_settings() -> void:
 		var b_vis := Button.new()
 		b_vis.text = str(opt[1])
 		b_vis.tooltip_text = str(opt[2])
-		b_vis.custom_minimum_size = Vector2(96, 32)
+		b_vis.custom_minimum_size = Vector2(88, 34)
+		b_vis.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b_vis.focus_mode = Control.FOCUS_NONE
 		UITheme.apply_gold_button(b_vis, int(osm.max_visible_players) == lim)
 		vis_btns[lim] = b_vis
@@ -1562,8 +1575,8 @@ func _render_settings() -> void:
 		)
 		vis_hb.add_child(b_vis)
 
-	var ahb := HBoxContainer.new(); ahb.add_theme_constant_override("separation", 10); modal_body.add_child(ahb)
-	var b_save := Button.new(); b_save.text = "💾 Lưu & Thoát Game"; UITheme.apply_gold_button(b_save, true)
+	var ahb := HBoxContainer.new(); ahb.add_theme_constant_override("separation", 8); modal_body.add_child(ahb)
+	var b_save := Button.new(); b_save.text = "💾 Lưu & Thoát"; b_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b_save.clip_text = true; b_save.custom_minimum_size = Vector2(0, 38); UITheme.apply_gold_button(b_save, true)
 	b_save.pressed.connect(func():
 		b_save.disabled = true
 		_set_feedback("⏳ Đang lưu & đồng bộ dữ liệu lên Cloud trước khi thoát...")
@@ -1577,7 +1590,7 @@ func _render_settings() -> void:
 	)
 	ahb.add_child(b_save)
 
-	var b_preview := Button.new(); b_preview.text = "✨ Xem Trước 3D & Test Hiệu Ứng"; UITheme.apply_gold_button(b_preview, false, Color(0.42, 0.90, 1.0))
+	var b_preview := Button.new(); b_preview.text = "✨ Phòng Thử 3D"; b_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b_preview.clip_text = true; b_preview.custom_minimum_size = Vector2(0, 38); UITheme.apply_gold_button(b_preview, false, Color(0.42, 0.90, 1.0))
 	b_preview.pressed.connect(func():
 		close_modal()
 		var auth := get_node_or_null("/root/AuthCharacterCreation")
@@ -1586,7 +1599,7 @@ func _render_settings() -> void:
 	)
 	ahb.add_child(b_preview)
 
-	var b_char := Button.new(); b_char.text = "🔄 Đổi Đạo Hiệu / Chọn Nhân Vật"; UITheme.apply_gold_button(b_char, false)
+	var b_char := Button.new(); b_char.text = "🔄 Đổi Nhân Vật"; b_char.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b_char.clip_text = true; b_char.custom_minimum_size = Vector2(0, 38); UITheme.apply_gold_button(b_char, false)
 	b_char.pressed.connect(func():
 		close_modal()
 		var auth := get_node_or_null("/root/AuthCharacterCreation")

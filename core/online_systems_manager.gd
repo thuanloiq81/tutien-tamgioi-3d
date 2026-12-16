@@ -164,11 +164,7 @@ func _ready() -> void:
 	if is_mobile_device() and not FileAccess.file_exists(SAVE_FILE):
 		shadows_enabled = false
 		max_visible_players = 5
-	var today := Time.get_date_string_from_system()
-	if online_date != today:
-		online_date = today
-		online_seconds_today = 0.0
-		online_milestones_claimed.clear()
+	_ensure_online_date_fresh()
 	apply_settings()
 	if get_tree() and not get_tree().node_added.is_connected(_on_tree_node_added):
 		get_tree().node_added.connect(_on_tree_node_added)
@@ -218,11 +214,7 @@ func _process(delta: float) -> void:
 	_online_autosave_timer -= delta
 	if _online_autosave_timer <= 0.0:
 		_online_autosave_timer = 20.0
-		var today := Time.get_date_string_from_system()
-		if online_date != today:
-			online_date = today
-			online_seconds_today = 0.0
-			online_milestones_claimed.clear()
+		_ensure_online_date_fresh()
 		save_data(false)
 	_ach_check_timer -= delta
 	if _ach_check_timer <= 0.0:
@@ -449,23 +441,76 @@ func _on_duel_opponent_defeated() -> void:
 # ==============================================================================
 # 3. PHÚC LỢI & ĐIỂM DANH
 # ==============================================================================
+static func _is_new_day(prev_date: String, today: String) -> bool:
+	return prev_date.is_empty() or today > prev_date
+
+func _ensure_online_date_fresh() -> void:
+	var today := Time.get_date_string_from_system()
+	if _is_new_day(online_date, today):
+		online_date = today
+		online_seconds_today = 0.0
+		online_milestones_claimed.clear()
+
+func _can_fit_welfare_reward(lt_val: int, item_dict: Dictionary = {}) -> bool:
+	if lt_val > 0 and not Global.can_fit_linh_thach_value(lt_val, true):
+		return false
+	if item_dict.is_empty():
+		return true
+	var need_extra_slot: bool = false
+	var free_slots: int = 0
+	var it_name: String = str(item_dict.get("name", ""))
+	var it_type: String = str(item_dict.get("type", ""))
+	var it_qual: String = Global.normalize_quality(str(item_dict.get("quality", "Hạ phẩm")))
+	var it_bound: bool = bool(item_dict.get("is_bound", false))
+	var it_cnt: int = maxi(1, int(item_dict.get("count", 1)))
+	var stackable: bool = item_dict.get("stackable", true) != false and (it_type in Global.STACKABLE_TYPES)
+	var stack_cap: int = 0
+	for s_it in Global.inventory_slots:
+		if s_it == null:
+			free_slots += 1
+		elif stackable and s_it is Dictionary and str(s_it.get("name", "")) == it_name and str(s_it.get("type", "")) == it_type and bool(s_it.get("is_bound", false)) == it_bound and Global.normalize_quality(str(s_it.get("quality", "Hạ phẩm"))) == it_qual:
+			stack_cap += maxi(0, Global.MAX_STACK - int(s_it.get("count", 1)))
+	var lt_needs_slot: int = 0
+	if lt_val > 0:
+		# Nếu túi đang đúng 1 ô trống duy nhất và cả Linh Thạch lẫn vật phẩm đều cần ô mới thì cần ít nhất 2 ô
+		var has_bound_stone_stack: bool = false
+		for s_it in Global.inventory_slots:
+			if s_it is Dictionary and str(s_it.get("type", "")) == "Linh Thạch" and bool(s_it.get("is_bound", false)) and int(s_it.get("count", 1)) < Global.MAX_STACK:
+				has_bound_stone_stack = true
+				break
+		if not has_bound_stone_stack:
+			lt_needs_slot = 1
+	if stackable:
+		if stack_cap >= it_cnt:
+			return true
+		need_extra_slot = true
+	else:
+		need_extra_slot = true
+	return free_slots >= (lt_needs_slot + (1 if need_extra_slot else 0))
+
 func can_claim_daily_checkin() -> bool:
 	var today := Time.get_date_string_from_system()
-	return last_checkin_date != today and checkin_days_claimed < 7
+	return _is_new_day(last_checkin_date, today)
+
+func get_display_checkin_days() -> int:
+	if checkin_days_claimed >= 7 and can_claim_daily_checkin():
+		return 0
+	return clampi(checkin_days_claimed, 0, 7)
 
 func claim_daily_checkin() -> String:
 	var today := Time.get_date_string_from_system()
-	if last_checkin_date == today:
+	if not last_checkin_date.is_empty() and today <= last_checkin_date:
 		return "Hôm nay bạn đã điểm danh rồi!"
-	if checkin_days_claimed >= 7:
-		checkin_days_claimed = 0
-	var r: Dictionary = CHECKIN_7_REWARDS[checkin_days_claimed]
-	checkin_days_claimed += 1
-	last_checkin_date = today
+	var next_idx: int = 0 if checkin_days_claimed >= 7 else clampi(checkin_days_claimed, 0, 6)
+	var r: Dictionary = CHECKIN_7_REWARDS[next_idx]
 	var lt: int = int(r.get("lt", 0))
-	if lt > 0:
-		Global.add_linh_thach(lt, "Hạ phẩm", true)
 	var it: Dictionary = r.get("item", {})
+	if not _can_fit_welfare_reward(lt, it):
+		return "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi điểm danh nhận quà."
+	checkin_days_claimed = next_idx + 1
+	last_checkin_date = today
+	if lt > 0:
+		Global.add_linh_thach_value(lt, true)
 	if not it.is_empty():
 		var it_gift: Dictionary = it.duplicate(true)
 		it_gift["_skip_gather_quest"] = true
@@ -475,20 +520,25 @@ func claim_daily_checkin() -> String:
 	return "Điểm danh thành công! Nhận %s" % str(r["label"])
 
 func can_claim_online_milestone(mins: int) -> bool:
+	_ensure_online_date_fresh()
 	return (online_seconds_today >= float(mins * 60)) and not online_milestones_claimed.has(mins)
 
 func claim_online_milestone(mins: int) -> String:
+	_ensure_online_date_fresh()
 	if online_milestones_claimed.has(mins):
 		return "Đã nhận mốc này rồi!"
 	if online_seconds_today < float(mins * 60):
 		return "Chưa đủ thời gian online (%d phút)!" % mins
 	for m in ONLINE_MILESTONES:
 		if int(m["mins"]) == mins:
+			var lt: int = int(m["lt"])
+			if not _can_fit_welfare_reward(lt):
+				return "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận quà Online."
 			online_milestones_claimed.append(mins)
-			Global.add_linh_thach(int(m["lt"]), "Hạ phẩm", true)
+			Global.add_linh_thach_value(lt, true)
 			save_data()
 			welfare_updated.emit()
-			return "Nhận quà Online %d phút: +%d Linh Thạch!" % [mins, int(m["lt"])]
+			return "Nhận quà Online %d phút: +%d Linh Thạch!" % [mins, lt]
 	return "Mốc không hợp lệ."
 
 func get_newbie_goals() -> Array[Dictionary]:
@@ -507,14 +557,18 @@ func claim_newbie_goal(goal_id: String) -> String:
 		if str(g["id"]) == goal_id:
 			if bool(g["claimed"]): return "Đã nhận thưởng mục tiêu này!"
 			if not bool(g["done"]): return "Chưa hoàn thành mục tiêu!"
+			var lt: int = int(g["lt"])
+			if not _can_fit_welfare_reward(lt):
+				return "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận thưởng."
 			newbie_goals_claimed.append(goal_id)
-			Global.add_linh_thach(int(g["lt"]), "Hạ phẩm", true)
+			Global.add_linh_thach_value(lt, true)
 			save_data()
 			welfare_updated.emit()
-			return "Hoàn thành [%s]! Nhận +%d Linh Thạch!" % [str(g["title"]), int(g["lt"])]
+			return "Hoàn thành [%s]! Nhận +%d Linh Thạch!" % [str(g["title"]), lt]
 	return "Không tìm thấy mục tiêu."
 
 func get_claimable_welfare_count() -> int:
+	_ensure_online_date_fresh()
 	var c := 0
 	if can_claim_daily_checkin(): c += 1
 	for m in ONLINE_MILESTONES:
@@ -609,9 +663,11 @@ func apply_settings() -> void:
 	if mobile:
 		Engine.physics_ticks_per_second = 30
 		if get_tree() and get_tree().root:
-			get_tree().root.content_scale_factor = 1.28
+			# Giữ content_scale_factor = 1.0 để khớp đúng thiết kế Mobile-First 1600x720 (nút 1.5x & UITheme.fs đã chuẩn mobile, không bị bóp khung tràn mép!)
+			get_tree().root.content_scale_factor = 1.0
 		if vp:
-			vp.scaling_3d_scale = 0.60
+			# Giữ độ nét nhân vật Mobile (0.88) thay vì bị kéo mờ về 0.60, đồng thời tắt MSAA/SSAA để giữ mượt FPS
+			vp.scaling_3d_scale = 0.88
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		SkillVFX3D.vfx_quality_level = 0

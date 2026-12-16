@@ -398,7 +398,10 @@ func get_total_atk() -> int:
 	var party_bonus = _get_party_stat_bonus()
 	var guild_atk_mult: float = 1.0
 	var sm = p.get_node_or_null("/root/SocialManager")
-	if sm and sm.has_method("has_guild") and sm.has_guild():
+	if sm and sm.has_method("is_guild_daily_buff_active"):
+		if bool(sm.call("is_guild_daily_buff_active")):
+			guild_atk_mult = 1.10
+	elif sm and sm.has_method("has_guild") and sm.has_guild():
 		var gd: Dictionary = sm.get("guild_data")
 		if bool(gd.get("buff_active", false)):
 			guild_atk_mult = 1.10

@@ -53,6 +53,7 @@ var active_duels: Dictionary = {}
 var pending_duel_invites: Dictionary = {}
 var _duel_relay: Node = null
 var _coop_relay: Node = null
+var _world_state_relay: Node = null
 
 # Lưu trữ vĩnh viễn trên Cloud qua Firebase Firestore REST API (đọc từ biến môi trường Server)
 var firebase_project_id: String = ""
@@ -64,8 +65,10 @@ var _snapshot_cooldown: float = 0.0
 var _snapshot_periodic_timer: float = 15.0
 var _manual_exit_synced: bool = false
 var _is_quitting_gracefully: bool = false
+var _pending_logout_callback: Callable = Callable()
 var _firestore_in_flight: Dictionary = {}
 var _firestore_pending: Dictionary = {}
+var _firestore_ack_peers: Dictionary = {} # clean_acc -> Array[{"peer_id": int, "rev": int}]
 var _target_server_url: String = ""
 var _auto_retry_enabled: bool = false
 var _retry_attempt: int = 0
@@ -109,6 +112,12 @@ func _ready() -> void:
 		_coop_relay.name = "CoopRpcRelay"
 		_coop_relay.set_script(coop_script)
 		add_child(_coop_relay)
+	var ws_script := load("res://core/world_state_relay.gd")
+	if ws_script:
+		_world_state_relay = Node.new()
+		_world_state_relay.name = "WorldStateRelay"
+		_world_state_relay.set_script(ws_script)
+		add_child(_world_state_relay)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -174,6 +183,8 @@ func start_server(port: int = DEFAULT_PORT) -> void:
 	print("[SERVER] WebSocket Server đang lắng nghe tại cổng %d - Sẵn sàng đón đạo hữu!" % port)
 	if _is_firestore_enabled():
 		print("[SERVER] Đã bật lưu dữ liệu vĩnh viễn Firebase Firestore (project=%s)" % firebase_project_id)
+	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("on_server_started"):
+		_world_state_relay.call("on_server_started")
 
 func _process(delta: float) -> void:
 	if is_server:
@@ -256,13 +267,33 @@ func save_and_quit_gracefully() -> void:
 		if is_online_connected() and not _manual_exit_synced:
 			_manual_exit_synced = true
 			rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data(), true)
-			# Chờ Server xác nhận (rpc_sync_player_snapshot_ack) hoặc tối đa 1.6s nếu mạng chậm rồi mới đóng game
-			get_tree().create_timer(1.6).timeout.connect(func():
+			# Chờ Server xác nhận đã ghi xong Cloud Firestore (rpc_sync_player_snapshot_ack) hoặc tối đa 4.5s nếu mạng 4G chậm rồi mới đóng game
+			get_tree().create_timer(4.5).timeout.connect(func():
 				if _is_quitting_gracefully:
 					get_tree().quit()
 			, CONNECT_ONE_SHOT)
 			return
 	get_tree().quit()
+
+## Đồng bộ & chờ Server xác nhận đã lưu xong Cloud Firestore trước khi đóng WebSocket lúc Đăng Xuất!
+func flush_and_logout_gracefully(on_done: Callable) -> void:
+	if is_server or not Global.get_meta("has_authenticated", false):
+		if on_done.is_valid():
+			on_done.call()
+		return
+	flush_all_local_progress_to_global()
+	if is_online_connected():
+		_pending_logout_callback = on_done
+		rpc_id(1, "rpc_sync_player_snapshot", Global.export_save_data(), true)
+		get_tree().create_timer(3.5).timeout.connect(func():
+			if _pending_logout_callback.is_valid():
+				var cb := _pending_logout_callback
+				_pending_logout_callback = Callable()
+				cb.call()
+		, CONNECT_ONE_SHOT)
+		return
+	if on_done.is_valid():
+		on_done.call()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -467,6 +498,8 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 	var client_payload: Dictionary = save_data.duplicate(true)
 	client_payload.erase("_auth_hash")
 	rpc_id(sender_id, "rpc_login_result", true, client_payload, "Đăng nhập thành công!")
+	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("push_world_state_to_peer"):
+		_world_state_relay.call("push_world_state_to_peer", sender_id, p_name)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void:
@@ -540,6 +573,14 @@ func _count_non_empty_inv_slots(data: Dictionary) -> int:
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_sync_player_snapshot_ack(_saved_rev: int) -> void:
+	if _pending_logout_callback.is_valid():
+		var cb := _pending_logout_callback
+		_pending_logout_callback = Callable()
+		get_tree().create_timer(0.05).timeout.connect(func():
+			if cb.is_valid():
+				cb.call()
+		, CONNECT_ONE_SHOT)
+		return
 	if _is_quitting_gracefully:
 		get_tree().create_timer(0.08).timeout.connect(func():
 			get_tree().quit()
@@ -567,19 +608,19 @@ func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) ->
 	var cur_data: Dictionary = entry.get("data", {})
 	var cur_rev: int = int(cur_data.get("save_revision", 0))
 	var req_rev: int = int(snapshot.get("save_revision", 0))
-	# Chặn gói snapshot cũ đến muộn ghi đè ngược tiến độ mới hơn
-	if req_rev > 0 and cur_rev > 0 and req_rev < cur_rev:
-		if expect_ack:
-			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", cur_rev)
-		return
-
 	var cur_stats: Dictionary = cur_data.get("stats", {}) if cur_data.get("stats") is Dictionary else {}
 	var new_stats: Dictionary = snapshot.get("stats", {}) if snapshot.get("stats") is Dictionary else {}
-
 	var old_realm: int = int(cur_stats.get("realm_index", 0))
 	var old_sub_layer: int = clampi(int(cur_stats.get("sub_layer", 1)), 1, 9)
 	var req_realm: int = int(new_stats.get("realm_index", old_realm))
 	var req_sub_layer: int = clampi(int(new_stats.get("sub_layer", old_sub_layer)), 1, 9)
+	var req_higher_progress: bool = (req_realm > old_realm) or (req_realm == old_realm and req_sub_layer > old_sub_layer)
+	# Chặn gói snapshot cũ đến muộn ghi đè ngược tiến độ mới hơn — NHƯNG KHÔNG BAO GIỜ từ chối gói vừa đột phá cảnh giới/tầng cao hơn!
+	if req_rev > 0 and cur_rev > 0 and req_rev < cur_rev and not req_higher_progress:
+		if expect_ack:
+			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", cur_rev)
+		return
+
 	var old_eq_cnt: int = Global._count_equipped_slots_in_dict(cur_data)
 	var req_eq_cnt: int = Global._count_equipped_slots_in_dict(snapshot)
 	var old_inv_cnt: int = _count_non_empty_inv_slots(cur_data)
@@ -653,9 +694,17 @@ func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) ->
 	entry["data"] = merged
 	entry["dye_index"] = safe_dye_idx
 	entry["weapon_class"] = EquipmentVisual3D.encode_network_appearance_from_save_dict(merged, str(entry.get("class", "Kiếm Tu")), str(entry.get("gender", "Nam")))
-	_save_player_to_disk(sender_id, true)
-	if expect_ack:
-		rpc_id(sender_id, "rpc_sync_player_snapshot_ack", int(merged["save_revision"]))
+	if expect_ack and _is_firestore_enabled():
+		var acc_ack_key: String = str(entry.get("account_id", "")).validate_filename()
+		if not acc_ack_key.is_empty():
+			if not _firestore_ack_peers.has(acc_ack_key):
+				_firestore_ack_peers[acc_ack_key] = []
+			(_firestore_ack_peers[acc_ack_key] as Array).append({"peer_id": sender_id, "rev": int(merged["save_revision"])})
+		_save_player_to_disk(sender_id, true)
+	else:
+		_save_player_to_disk(sender_id, true)
+		if expect_ack:
+			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", int(merged["save_revision"]))
 
 func _merge_online_systems_server(old_os: Dictionary, new_os: Dictionary) -> Dictionary:
 	var out: Dictionary = new_os.duplicate(true) if not new_os.is_empty() else old_os.duplicate(true)
@@ -1075,7 +1124,7 @@ func rpc_share_party_exp(exp_amount: int) -> void:
 	var party_id: String = _get_peer_party_id(sender_id)
 	if party_id.is_empty() or not active_parties.has(party_id):
 		return
-	var safe_exp: int = clampi(exp_amount, 1, 50000)
+	var safe_exp: int = clampi(exp_amount, 1, 2000000)
 	var sender_info: Dictionary = connected_players.get(sender_id, {})
 	var sender_name: String = str(sender_info.get("name", "Đồng Đội"))
 	var sender_ch: String = str(sender_info.get("channel", ""))
@@ -1240,6 +1289,8 @@ func _firestore_save_account(account_id: String, save_dict: Dictionary, retry_le
 			var next_dict: Dictionary = _firestore_pending[clean_acc]
 			_firestore_pending.erase(clean_acc)
 			_firestore_save_account(clean_acc, next_dict, 2)
+		else:
+			_flush_firestore_ack_peers(clean_acc)
 	, CONNECT_ONE_SHOT)
 	var err := http.request(_firestore_doc_url(clean_acc), ["Content-Type: application/json"], HTTPClient.METHOD_PATCH, JSON.stringify(payload))
 	if err != OK:
@@ -1249,6 +1300,20 @@ func _firestore_save_account(account_id: String, save_dict: Dictionary, retry_le
 			var next_dict: Dictionary = _firestore_pending[clean_acc]
 			_firestore_pending.erase(clean_acc)
 			_firestore_save_account(clean_acc, next_dict, 1)
+		else:
+			_flush_firestore_ack_peers(clean_acc)
+
+func _flush_firestore_ack_peers(clean_acc: String) -> void:
+	if not _firestore_ack_peers.has(clean_acc):
+		return
+	var waiters: Array = _firestore_ack_peers[clean_acc]
+	_firestore_ack_peers.erase(clean_acc)
+	for w in waiters:
+		if w is Dictionary:
+			var pid: int = int(w.get("peer_id", -1))
+			var rev: int = int(w.get("rev", 0))
+			if pid > 1 and connected_players.has(pid):
+				rpc_id(pid, "rpc_sync_player_snapshot_ack", rev)
 
 # ================= QUẢN LÝ KÊNH PHÒNG CHƠI 3 GIỚI & AVATAR TỪ XA =================
 func set_map_channel(channel_id: String) -> void:
@@ -1574,6 +1639,66 @@ func rpc_apply_pvp_damage(attacker_peer_id: int, damage: int) -> void:
 		var attacker_node: Node = _get_remote_player_node(attacker_peer_id)
 		players[0].call("take_damage", damage, attacker_node, is_duel_attacker)
 
+func send_pvp_status(target_peer_id: int, status_type: String, duration: float, value: float = 0.0, label_text: String = "") -> void:
+	if target_peer_id <= 0 or status_type.is_empty():
+		return
+	if is_online_connected() and not is_server and multiplayer.get_unique_id() != 1:
+		rpc_id(1, "rpc_pvp_status", target_peer_id, status_type, duration, value, label_text)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_pvp_status(target_peer_id: int, status_type: String, duration: float, value: float, label_text: String) -> void:
+	if not is_server:
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	if sender_id == target_peer_id or not connected_players.has(target_peer_id) or not connected_players.has(sender_id):
+		return
+	if not (status_type in ["stun", "slow", "burn", "knockback"]):
+		return
+	var s_ch: String = str(connected_players.get(sender_id, {}).get("channel", ""))
+	var t_ch: String = str(connected_players.get(target_peer_id, {}).get("channel", ""))
+	var is_duel_match: bool = _are_peers_dueling(sender_id, target_peer_id)
+	if is_duel_match:
+		if s_ch != t_ch:
+			return
+	else:
+		if s_ch == "tien_thanh_tam_gioi" or s_ch != t_ch or _are_peers_in_same_party(sender_id, target_peer_id):
+			return
+	var now_ms: int = Time.get_ticks_msec()
+	var last_ms: int = int(connected_players[sender_id].get("last_pvp_status_ms", 0))
+	if now_ms - last_ms < 250:
+		return
+	connected_players[sender_id]["last_pvp_status_ms"] = now_ms
+	var safe_dur: float = clampf(duration, 0.25, 5.0)
+	var safe_val: float = clampf(value, -10.0, 10000.0)
+	var safe_lbl: String = label_text.left(32)
+	rpc_id(target_peer_id, "rpc_apply_pvp_status", sender_id, status_type, safe_dur, safe_val, safe_lbl)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_apply_pvp_status(attacker_peer_id: int, status_type: String, duration: float, value: float, label_text: String) -> void:
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	var is_duel_attacker: bool = (osm != null and osm.has_method("is_dueling_peer") and bool(osm.call("is_dueling_peer", attacker_peer_id)))
+	if Global.is_in_safe_zone and not is_duel_attacker:
+		return
+	var players := get_tree().get_nodes_in_group("player")
+	if players.is_empty() or not is_instance_valid(players[0]):
+		return
+	var p := players[0]
+	var attacker_node: Node = _get_remote_player_node(attacker_peer_id)
+	match status_type:
+		"stun":
+			if p.has_method("apply_stun"):
+				p.call("apply_stun", duration, label_text if not label_text.is_empty() else "Choáng!", attacker_node, is_duel_attacker)
+		"slow":
+			if p.has_method("apply_slow"):
+				p.call("apply_slow", duration, value if value > 0.0 else 0.50, attacker_node, is_duel_attacker)
+		"burn":
+			if p.has_method("apply_burn"):
+				p.call("apply_burn", duration, maxi(1, int(round(value))), attacker_node, is_duel_attacker)
+		"knockback":
+			if p.has_method("apply_knockback"):
+				var dir_v := Vector3(sin(value), 0.0, cos(value))
+				p.call("apply_knockback", dir_v, duration, attacker_node, is_duel_attacker)
+
 func remove_remote_player(peer_id: int) -> void:
 	if is_instance_valid(_coop_relay) and _coop_relay.has_method("clear_peer_cache"):
 		_coop_relay.call("clear_peer_cache", peer_id)
@@ -1646,7 +1771,12 @@ func rpc_receive_mail(sender_name: String, subject: String, body: String, attach
 	if sm and sm.has_method("add_mail"):
 		sm.call("add_mail", sender_name, subject, body, attach_lt, [])
 
-# 2. ĐỒNG BỘ SÀN ĐẤU GIÁ LIÊN SERVER (ĐĂNG BÁN / ĐẤU GIÁ / MUA NGAY)
+# 2. ĐỒNG BỘ SÀN ĐẤU GIÁ LIÊN SERVER (ĐĂNG BÁN / ĐẤU GIÁ / MUA NGAY / NHẬN THƯỞNG)
+func send_pvp_top100_occupation(rank_num: int, snapshot: Dictionary) -> bool:
+	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("send_pvp_top100_occupation"):
+		return bool(_world_state_relay.call("send_pvp_top100_occupation", rank_num, snapshot))
+	return false
+
 func send_auction_event(action: String, payload: Dictionary) -> bool:
 	if not is_online_connected() or is_server:
 		return false
@@ -1657,14 +1787,14 @@ func send_auction_event(action: String, payload: Dictionary) -> bool:
 func rpc_server_auction_event(action: String, payload: Dictionary) -> void:
 	if not is_server:
 		return
-	if not (action in ["create", "list", "bid", "buyout", "cancel"]):
+	if not (action in ["create", "list", "bid", "buyout", "cancel", "claim"]):
 		return
 	var sender_id: int = multiplayer.get_remote_sender_id()
 	if not connected_players.has(sender_id):
 		return
 	var now_ms: int = Time.get_ticks_msec()
 	var last_ms: int = int(connected_players[sender_id].get("last_auction_ms", 0))
-	if now_ms - last_ms < 300:
+	if action != "claim" and now_ms - last_ms < 300:
 		return
 	connected_players[sender_id]["last_auction_ms"] = now_ms
 
@@ -1677,6 +1807,11 @@ func rpc_server_auction_event(action: String, payload: Dictionary) -> void:
 	elif action == "buyout":
 		clean_payload["buyer"] = real_name
 	clean_payload["actor_name"] = real_name
+
+	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("handle_server_auction_event"):
+		var should_broadcast: bool = bool(_world_state_relay.call("handle_server_auction_event", real_name, action, clean_payload))
+		if not should_broadcast:
+			return
 
 	for pid in connected_players.keys():
 		if int(pid) != sender_id:
@@ -1708,7 +1843,7 @@ func rpc_server_world_boss_damage(_player_name: String, damage: int) -> void:
 		return
 	connected_players[sender_id]["last_boss_ms"] = now_ms
 	var real_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu"))
-	var safe_dmg: int = clampi(damage, 1, 50000)
+	var safe_dmg: int = clampi(damage, 1, 500000)
 	for pid in connected_players.keys():
 		if int(pid) != sender_id:
 			rpc_id(int(pid), "rpc_client_world_boss_damage", real_name, safe_dmg)

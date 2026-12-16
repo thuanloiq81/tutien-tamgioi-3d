@@ -157,10 +157,21 @@ func _ready() -> void:
 		UITheme.apply_ancient_window(window, Vector2(760, 500))
 		UITheme.ensure_modal_backdrop(self, window)
 		Global.register_focusable_ui(self, window)
+		var smv := window.get_node_or_null("MainVBox") as VBoxContainer
+		if smv and not smv.get_node_or_null("XianxiaHeaderDivider"):
+			var div := UITheme.make_header_divider()
+			smv.add_child(div)
+			var shb := smv.get_node_or_null("HeaderHBox")
+			if shb:
+				smv.move_child(div, shb.get_index() + 1)
 	if is_instance_valid(confirm_panel):
-		UITheme.attach_responsive_window(confirm_panel, Vector2(440, 200), 0.88, 0.72)
-		confirm_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 14))
-		UITheme.decorate_xianxia_panel(confirm_panel, UITheme.GOLD_BRIGHT, 10.0, false)
+		UITheme.attach_responsive_window(confirm_panel, Vector2(440, 220), 0.88, 0.72)
+		confirm_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 16))
+		UITheme.decorate_xianxia_panel(confirm_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+		if is_instance_valid(btn_confirm_yes):
+			UITheme.apply_gold_button(btn_confirm_yes, true, Color(0.35, 0.96, 0.65))
+		if is_instance_valid(btn_confirm_no):
+			UITheme.apply_gold_button(btn_confirm_no, false, Color(1.0, 0.45, 0.40))
 	if is_instance_valid(btn_close):
 		UITheme.apply_close_button(btn_close)
 	var th: float = 40.0 if UITheme.is_mobile() else 34.0
@@ -216,7 +227,8 @@ func _data() -> Dictionary:
 
 func _check_daily_reset(d: Dictionary) -> void:
 	var today: String = Time.get_date_string_from_system()
-	if str(d["daily_date"]) != today:
+	var prev_date: String = str(d.get("daily_date", ""))
+	if prev_date.is_empty() or today > prev_date:
 		d["daily_date"] = today
 		d["daily"] = {}
 
@@ -603,17 +615,23 @@ func claim_mission(m_id: String) -> void:
 		var st: Dictionary = _mission_state(d, m_id)
 		if bool(st["claimed"]) or int(st["current"]) < int(m["target"]):
 			return
+		var m_exp: int = get_mission_exp(m)
+		var m_stone: int = get_mission_stone_count(m)
+		var m_qual: String = get_mission_stone_quality()
+		var st_item: Dictionary = VatPham.create_spirit_stone(m_qual, m_stone, "", true) if m_stone > 0 else {}
+		if m_stone > 0 and not Global.can_add_item_to_inventory(st_item):
+			GameSFX.play("slam", -6.0)
+			_toast("Túi đồ đã đầy (49/49 ô), hãy dọn túi trước khi nhận thưởng Tông Môn!", Color(1.0, 0.38, 0.35))
+			return
 		st["claimed"] = true
 		var old_rank: int = get_rank_index()
 		add_contribution(int(m["contribution"]))
 		var p: Node = _get_player()
-		var m_exp: int = get_mission_exp(m)
-		var m_stone: int = get_mission_stone_count(m)
-		var m_qual: String = get_mission_stone_quality()
 		if p != null and p.has_method("add_exp"):
 			p.add_exp(m_exp)
 		if m_stone > 0:
-			_give_item(VatPham.create_spirit_stone(m_qual, m_stone, "", true))
+			st_item["_skip_gather_quest"] = true
+			_give_item(st_item)
 		GameSFX.play("heal", -2.0)
 		_toast("✦ +%d Cống Hiến, +%d Tu Vi, +%d %s Linh Thạch (Khóa)" % [int(m["contribution"]), m_exp, m_stone, m_qual], Color(0.5, 1.0, 0.7))
 		if get_rank_index() > old_rank:

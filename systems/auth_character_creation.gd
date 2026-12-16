@@ -194,12 +194,19 @@ func _apply_xianxia_auth_styling() -> void:
 
 	# 1. Cửa sổ Đăng Nhập
 	if is_instance_valid(login_panel):
+		login_panel.clip_contents = true
 		login_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 12, 20))
-		UITheme.decorate_xianxia_panel(login_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+		UITheme.decorate_xianxia_panel(login_panel, UITheme.GOLD_BRIGHT, 16.0, true)
 
 	var login_vbox := find_child("LoginVBox", true, false) as VBoxContainer
 	if login_vbox:
-		login_vbox.add_theme_constant_override("separation", 8 if is_mob else 10)
+		login_vbox.add_theme_constant_override("separation", 8 if is_mob else 9)
+		if not login_vbox.get_node_or_null("XianxiaHeaderDivider"):
+			var div_l := UITheme.make_header_divider()
+			login_vbox.add_child(div_l)
+			var sub_t := find_child("SubTitle", true, false)
+			if sub_t and sub_t.get_parent() == login_vbox:
+				login_vbox.move_child(div_l, sub_t.get_index() + 1)
 
 	var game_title := find_child("GameTitle", true, false) as Label
 	if game_title:
@@ -250,12 +257,19 @@ func _apply_xianxia_auth_styling() -> void:
 
 	# 2. Cửa sổ Tạo Nhân Vật
 	if is_instance_valid(creation_panel):
+		creation_panel.clip_contents = true
 		creation_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 12, 20))
-		UITheme.decorate_xianxia_panel(creation_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+		UITheme.decorate_xianxia_panel(creation_panel, UITheme.GOLD_BRIGHT, 16.0, true)
 
 	var creation_vbox := find_child("CreationVBox", true, false) as VBoxContainer
 	if creation_vbox:
-		creation_vbox.add_theme_constant_override("separation", 8 if is_mob else 10)
+		creation_vbox.add_theme_constant_override("separation", 8 if is_mob else 9)
+		if not creation_vbox.get_node_or_null("XianxiaHeaderDivider"):
+			var div_c := UITheme.make_header_divider()
+			creation_vbox.add_child(div_c)
+			var ct_n := find_child("CreationTitle", true, false)
+			if ct_n and ct_n.get_parent() == creation_vbox:
+				creation_vbox.move_child(div_c, ct_n.get_index() + 1)
 
 	var c_title := find_child("CreationTitle", true, false) as Label
 	if c_title:
@@ -318,7 +332,7 @@ func _relayout_responsive() -> void:
 
 	if is_instance_valid(login_panel):
 		var lw: float = clampf(sz.x * 0.44, 380.0, minf(480.0, sz.x - 24.0))
-		var lh: float = minf(505.0, sz.y - 24.0)
+		var lh: float = minf(530.0, sz.y - 24.0)
 		login_panel.offset_left = -lw * 0.5
 		login_panel.offset_right = lw * 0.5
 		login_panel.offset_top = -lh * 0.5
@@ -726,11 +740,17 @@ func open_auth_screen() -> void:
 	if is_instance_valid(_preview_studio):
 		_preview_studio.close_preview()
 	var nm := get_node_or_null("/root/NetworkManager")
+	if Global.get_meta("has_authenticated", false) and nm and nm.has_method("flush_and_logout_gracefully"):
+		# Chờ gói đồng bộ cuối cùng được Server & Cloud Firestore xác nhận trước khi đóng kết nối WebSocket!
+		nm.call("flush_and_logout_gracefully", Callable(self, "_complete_logout_and_show_login"))
+		return
+	_complete_logout_and_show_login()
+
+func _complete_logout_and_show_login() -> void:
+	var nm := get_node_or_null("/root/NetworkManager")
 	if Global.get_meta("has_authenticated", false):
 		if nm and nm.has_method("flush_all_local_progress_to_global"):
 			nm.call("flush_all_local_progress_to_global")
-		if nm and nm.has_method("request_sync_player_snapshot"):
-			nm.call("request_sync_player_snapshot")
 	Global.set_meta("has_authenticated", false)
 	for p in get_tree().get_nodes_in_group("player"):
 		if is_instance_valid(p):

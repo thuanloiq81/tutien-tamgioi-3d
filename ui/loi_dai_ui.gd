@@ -102,6 +102,8 @@ func _build_ui() -> void:
 		top_bar.add_child(btn_close)
 	UITheme.apply_close_button(btn_close)
 	btn_close.pressed.connect(close_ui)
+	if not root_vbox.get_node_or_null("XianxiaHeaderDivider"):
+		root_vbox.add_child(UITheme.make_header_divider())
 
 	header_info_label = root_vbox.get_node_or_null("HeaderInfoLabel") as Label
 	if not header_info_label:
@@ -372,7 +374,7 @@ func _render_pvp_list(mgr: LoiDaiManager) -> void:
 			info_vbox.add_child(lbl_snap)
 
 		var lbl_rank := Label.new()
-		var daily_st: int = int(opp.get("daily_stone_reward", int(round(float(opp["stone_reward"]) * 1.5))))
+		var daily_st: int = int(opp.get("daily_stone_reward", int(opp["stone_reward"]) * 2))
 		lbl_rank.text = "%s  |  Thắng chiếm Hạng #%d: +%d Linh Thạch [%s]  |  Lộc Hạng #%d: +%d LT/ngày" % [
 			opp["floor_name"], opp_rank, int(opp["stone_reward"]), opp["reward_quality"], opp_rank, daily_st
 		]

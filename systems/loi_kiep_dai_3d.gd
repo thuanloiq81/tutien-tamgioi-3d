@@ -103,17 +103,9 @@ func _setup_hud_and_timer() -> void:
 func _build_lethal_heal_prompt_ui() -> void:
 	heal_prompt_panel = PanelContainer.new()
 	heal_prompt_panel.name = "TribulationHealPrompt"
-	heal_prompt_panel.anchor_left = 0.5
-	heal_prompt_panel.anchor_right = 0.5
-	heal_prompt_panel.anchor_top = 0.5
-	heal_prompt_panel.anchor_bottom = 0.5
-	heal_prompt_panel.offset_left = -245.0
-	heal_prompt_panel.offset_right = 245.0
-	heal_prompt_panel.offset_top = -125.0
-	heal_prompt_panel.offset_bottom = 125.0
 	heal_prompt_panel.visible = false
-	heal_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(1.0, 0.35, 0.28), Color(0.08, 0.05, 0.11, 0.96), 3, 12, 14))
-	UITheme.decorate_xianxia_panel(heal_prompt_panel, Color(1.0, 0.45, 0.30), 14.0, true)
+	heal_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(1.0, 0.38, 0.28), Color(0.06, 0.04, 0.09, 0.97), 3, 12, 16))
+	UITheme.decorate_xianxia_panel(heal_prompt_panel, Color(1.0, 0.48, 0.30), 15.0, true)
 	hud_layer.add_child(heal_prompt_panel)
 
 	var vb := VBoxContainer.new()
@@ -122,26 +114,31 @@ func _build_lethal_heal_prompt_ui() -> void:
 
 	heal_prompt_title = Label.new()
 	heal_prompt_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heal_prompt_title.clip_text = true
+	heal_prompt_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	heal_prompt_title.add_theme_font_size_override("font_size", 16)
-	heal_prompt_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32))
+	heal_prompt_title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.34))
 	vb.add_child(heal_prompt_title)
+	vb.add_child(UITheme.make_header_divider(Color(1.0, 0.45, 0.30)))
 
 	heal_prompt_body = Label.new()
 	heal_prompt_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heal_prompt_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heal_prompt_body.custom_minimum_size = Vector2(410, 0)
+	heal_prompt_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	heal_prompt_body.add_theme_font_size_override("font_size", 13)
 	heal_prompt_body.add_theme_color_override("font_color", Color(0.95, 0.94, 0.98))
 	vb.add_child(heal_prompt_body)
 
 	var btn_hb := HBoxContainer.new()
 	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	btn_hb.add_theme_constant_override("separation", 14)
+	btn_hb.add_theme_constant_override("separation", 12)
 	vb.add_child(btn_hb)
 
 	btn_heal_yes = Button.new()
 	btn_heal_yes.name = "BtnTribHealYes"
 	btn_heal_yes.text = "💊 Dùng Đan Hồi Máu"
-	btn_heal_yes.custom_minimum_size = Vector2(215, 42)
+	btn_heal_yes.custom_minimum_size = Vector2(210, 42)
 	btn_heal_yes.focus_mode = Control.FOCUS_NONE
 	btn_heal_yes.add_theme_font_size_override("font_size", 13)
 	UITheme.apply_gold_button(btn_heal_yes, true, Color(0.35, 0.96, 0.58))
@@ -157,6 +154,7 @@ func _build_lethal_heal_prompt_ui() -> void:
 	UITheme.apply_gold_button(btn_heal_no, false, Color(1.0, 0.36, 0.32))
 	btn_heal_no.pressed.connect(decline_heal_during_tribulation)
 	btn_hb.add_child(btn_heal_no)
+	UITheme.attach_responsive_window(heal_prompt_panel, Vector2(490, 260), 0.90, 0.80)
 
 var _prox_timer: float = 0.0
 var _prompt_refresh_timer: float = 0.0
@@ -197,8 +195,9 @@ func _build_tribulation_config(r_idx: int) -> Dictionary:
 
 	var steps9: int = r_idx * 9 + 8
 	var expected_realm_hp: float = 100.0 + float(steps9) * 35.0 + pow(float(r_idx), 1.65) * 140.0
-	# Thiên Lôi đủ mạnh để người chơi KHÔNG trang bị & KHÔNG đan hồi máu chắc chắn thất bại
-	var total_raw_dmg: float = expected_realm_hp * (4.20 if is_ascension else 2.25)
+	# Thiên Lôi đủ mạnh để người chơi KHÔNG trang bị & KHÔNG đan hồi máu chắc chắn thất bại,
+	# nhưng 9 Đạo Lôi Phi Thăng được cân bằng hệ số tăng tiến (1.07x) để Đạo thứ 9 không 1-shot người chơi đầy máu!
+	var total_raw_dmg: float = expected_realm_hp * (3.60 if is_ascension else 2.25)
 	var base_strike_dmg: float = total_raw_dmg / float(strikes)
 	var stone_cost: int = (120 if r_idx == 4 else 450) if is_ascension else (15 * (r_idx + 1))
 
@@ -219,7 +218,7 @@ func _build_tribulation_config(r_idx: int) -> Dictionary:
 		"strikes": strikes,
 		"interval": 1.15 if is_ascension else 0.95,
 		"base_damage": base_strike_dmg,
-		"damage_scale": 1.16 if is_ascension else 1.22,
+		"damage_scale": 1.07 if is_ascension else 1.22,
 		"stone_cost": stone_cost,
 		"lightning_color": bolt_col
 	}
@@ -419,6 +418,8 @@ func use_hp_pill_during_tribulation() -> bool:
 	var heal_amt: int = int(pill_info["heal"])
 	var new_hp: int = mini(max_hp, int(target_player.get("current_hp")) + heal_amt)
 	target_player.set("current_hp", new_hp)
+	if target_player.has_method("update_player_overhead_ui"):
+		target_player.call("update_player_overhead_ui")
 	GameSFX.play("heal", -2.0)
 	if target_player.has_method("show_floating_text"):
 		target_player.call("show_floating_text", target_player.global_position + Vector3(0, 2.5, 0), "💊 +%d HP (%s)" % [heal_amt, str(pill_info["name"])], Color(0.35, 1.0, 0.55))
@@ -506,12 +507,14 @@ func _finish_tribulation(success: bool) -> void:
 	_set_tribulation_sky(false)
 
 	if success and is_instance_valid(target_player):
+		var next_r_idx: int = int(current_cfg["next_realm_idx"])
 		target_player.set("is_ready_for_tribulation", false)
 		Global.is_ready_for_tribulation = false
 		target_player.set("current_exp", 0)
 		target_player.set("sub_layer", 1)
-		target_player.set("realm_index", int(current_cfg["next_realm_idx"]))
-		target_player.set("max_exp", int(float(target_player.get("max_exp")) * 1.65))
+		target_player.set("realm_index", next_r_idx)
+		var exact_next_max_exp: int = int(target_player.call("get_required_exp_for_level", next_r_idx, 1)) if target_player.has_method("get_required_exp_for_level") else maxi(500, int(float(target_player.get("max_exp")) * 1.65))
+		target_player.set("max_exp", exact_next_max_exp)
 		if target_player.has_method("update_canh_gioi_name"):
 			target_player.call("update_canh_gioi_name")
 		if target_player.has_method("recalculate_stats"):
@@ -519,7 +522,13 @@ func _finish_tribulation(success: bool) -> void:
 		target_player.set("current_hp", target_player.get("MAX_HP"))
 		target_player.set("current_mp", target_player.get("MAX_MP"))
 		if target_player.has_method("save_data_to_global"):
-			target_player.call("save_data_to_global")
+			target_player.call("save_data_to_global", true)
+		var nm_tb := get_node_or_null("/root/NetworkManager")
+		if nm_tb:
+			if nm_tb.has_method("flush_all_local_progress_to_global"):
+				nm_tb.call("flush_all_local_progress_to_global")
+			if nm_tb.has_method("request_sync_player_snapshot"):
+				nm_tb.call("request_sync_player_snapshot", false)
 
 		var sc := get_tree().current_scene
 		if sc:
@@ -528,7 +537,7 @@ func _finish_tribulation(success: bool) -> void:
 
 		var qm = get_node_or_null("/root/QuestManager")
 		if qm and qm.has_method("record_realm_breakthrough"):
-			qm.call("record_realm_breakthrough", int(current_cfg["next_realm_idx"]))
+			qm.call("record_realm_breakthrough", next_r_idx)
 
 		var next_r_name: String = str(current_cfg["next_realm_name"]).to_upper()
 		var title_msg: String = ("✦ PHI THĂNG THÀNH CÔNG — %s! ✦" % next_r_name) if bool(current_cfg["is_ascension"]) else ("✦ ĐỘ KIẾP THÀNH CÔNG — TẤN THĂNG %s! ✦" % next_r_name)
@@ -540,7 +549,7 @@ func _finish_tribulation(success: bool) -> void:
 		target_player.set("current_exp", int(float(target_player.get("max_exp")) * 0.7))
 		target_player.set("current_hp", maxi(15, int(float(target_player.get("MAX_HP")) * 0.25)))
 		if target_player.has_method("save_data_to_global"):
-			target_player.call("save_data_to_global")
+			target_player.call("save_data_to_global", true)
 		_show_banner("ĐỘ KIẾP THẤT BẠI!", "Tổn hao 30% Tu Vi. Hãy luyện thêm Đan Hồi Máu & Trận Bàn trước khi thử lại!", 5.0)
 
 	_update_prompt_text()

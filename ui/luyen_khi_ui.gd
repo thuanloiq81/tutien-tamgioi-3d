@@ -81,6 +81,11 @@ func apply_ancient_ui_styling() -> void:
 		title_lbl.position = Vector2(22, 16)
 		title_lbl.add_theme_font_size_override("font_size", UITheme.fs(15, 16))
 		title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	if not panel.get_node_or_null("XianxiaHeaderDivider"):
+		var div := UITheme.make_header_divider()
+		div.position = Vector2(22, 40)
+		div.size = Vector2(650, 10)
+		panel.add_child(div)
 
 	var btn_close := panel.get_node_or_null("BtnClose") as Button
 	if not btn_close:
@@ -950,20 +955,29 @@ func dismantle_bag_slot(slot_idx: int) -> Dictionary:
 	var saved_item: Dictionary = item
 	inv[slot_idx] = null
 	var ore_ok: bool = true
+	var ore_item: Dictionary = {}
 	if out_ore_qty > 0 and not out_ore_qual.is_empty():
-		var ore_item := VatPham.create_ore(out_ore_qual, "Tinh Thiết (Khóa)", out_ore_qty)
+		ore_item = VatPham.create_ore(out_ore_qual, "Tinh Thiết (Khóa)", out_ore_qty)
 		ore_item["is_bound"] = true
 		ore_item["_skip_gather_quest"] = true
-		ore_ok = Global.add_item_to_inventory(ore_item)
+		ore_ok = Global.can_add_item_to_inventory(ore_item)
+	# Kiểm tra đồng thời sức chứa Khoáng + Linh Thạch TRƯỚC khi cộng đồ để hoàn tác 100% nguyên vẹn
 	if not ore_ok or not Global.can_fit_linh_thach_value(int(yld["lt"]), true):
-		# Rollback sạch sẽ nếu túi quá đầy không chứa đủ cả Khoáng Thạch & Linh Thạch thu hồi
-		if ore_ok and out_ore_qty > 0:
-			_consume_ores(out_ore_qty)
 		inv[slot_idx] = saved_item
 		if is_instance_valid(dismantle_feedback_label):
 			dismantle_feedback_label.text = "❌ Túi đồ quá đầy, cần thêm ô trống để chứa tài nguyên thu hồi!"
 			dismantle_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
 		return {"success": false, "reason": "bag_full"}
+	if out_ore_qty > 0 and not ore_item.is_empty():
+		ore_ok = Global.add_item_to_inventory(ore_item)
+		if not ore_ok or not Global.can_fit_linh_thach_value(int(yld["lt"]), true):
+			if ore_ok:
+				_consume_material_by_quality("Khoáng Thạch", out_ore_qual, out_ore_qty)
+			inv[slot_idx] = saved_item
+			if is_instance_valid(dismantle_feedback_label):
+				dismantle_feedback_label.text = "❌ Túi đồ quá đầy, cần thêm ô trống để chứa tài nguyên thu hồi!"
+				dismantle_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
+			return {"success": false, "reason": "bag_full"}
 	Global.add_linh_thach_value(int(yld["lt"]), true)
 	GameSFX.play("craft", -3.0)
 	if is_instance_valid(dismantle_feedback_label):
@@ -1267,6 +1281,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_T:
+			if panel.visible and is_crafting:
+				get_viewport().set_input_as_handled()
+				return
 			panel.visible = not panel.visible
 			if panel.visible:
 				Global.bring_ui_to_front(self)

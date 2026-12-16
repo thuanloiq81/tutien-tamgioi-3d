@@ -41,7 +41,7 @@ const REALM_RULES: Dictionary = {
 		"desc": "4 Bí Cảnh Thượng Giới (Cần Phi Thăng Luyện Hư+). Yêu Thú + Tà Tu, Áp chế ≤ Độ Kiếp Tầng 9, Boss Vương Thú rơi Thú Cưỡi 5%."
 	},
 	"Tiên Giới": {
-		"min_realm": 10,        # Phi Thăng Chân Tiên trở lên
+		"min_realm": 9,         # Phi Thăng Tán Tiên trở lên (khớp REALM_TIER_MAX_INDEX["Thượng Giới"] = 8)
 		"cap_realm": 13,        # Không áp chế (Thánh Nhân)
 		"tame_rate": 0.01,      # 1% thu phục Thần Thú Bay khi hạ Boss Vương Thú
 		"has_ta_tu": true,      # Tiên Giới: Thần Thú Bay + Tà Tu Tiên Giới
@@ -52,7 +52,7 @@ const REALM_RULES: Dictionary = {
 		"fog_color": Color(0.62, 0.76, 0.92, 1.0),
 		"sun_color": Color(1.0, 0.98, 0.92, 1.0),
 		"badge_color": Color(1.0, 0.86, 0.28),
-		"desc": "4 Bí Cảnh Tiên Giới (Cần Phi Thăng Chân Tiên+). Tứ Đại Thần Thú Bay + Tà Tu, Không áp chế, Boss Vương Thú rơi Thú Cưỡi 1%."
+		"desc": "4 Bí Cảnh Tiên Giới (Cần Phi Thăng Tán Tiên+). Tứ Đại Thần Thú Bay + Tà Tu, Không áp chế, Boss Vương Thú rơi Thú Cưỡi 1%."
 	}
 }
 

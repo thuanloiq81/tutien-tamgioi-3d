@@ -274,7 +274,8 @@ func start_top100_rank_challenge(rank_num: int) -> void:
 
 func can_claim_daily_top100_reward() -> bool:
 	var today: String = Time.get_date_string_from_system()
-	return Global.pvp_daily_top100_claimed_date != today
+	var last_d: String = str(Global.pvp_daily_top100_claimed_date)
+	return last_d.is_empty() or today > last_d
 
 func claim_daily_top100_reward() -> Dictionary:
 	if not can_claim_daily_top100_reward():
@@ -317,7 +318,8 @@ func get_highest_cleared() -> int:
 
 func get_daily_attempts() -> int:
 	var today: String = Time.get_date_string_from_system()
-	if Global.arena_last_reset_date != today:
+	var last_d: String = str(Global.arena_last_reset_date)
+	if last_d.is_empty() or today > last_d:
 		Global.arena_last_reset_date = today
 		Global.arena_daily_attempts = 3
 	return Global.arena_daily_attempts
@@ -505,6 +507,12 @@ func _finish_3d_arena_match(won: bool) -> void:
 
 	if is_instance_valid(player3d):
 		player3d.set("is_in_arena", false)
+		player3d.set("stun_timer", 0.0)
+		player3d.set("_cc_immune_timer", 0.0)
+		player3d.set("slow_timer", 0.0)
+		player3d.set("slow_mult", 1.0)
+		player3d.set("burn_timer", 0.0)
+		player3d.set("burn_dmg_per_sec", 0)
 		if not won:
 			player3d.set("current_state", 0)
 			player3d.set("current_hp", maxi(1, int(player3d.get("MAX_HP"))))
@@ -530,6 +538,9 @@ func _finish_3d_arena_match(won: bool) -> void:
 			# Lưu chỉ số sức mạnh tại thời điểm chiến thắng và thay thế vào đúng Hạng vừa đánh bại (VD: Hạng 50)
 			var snap_record: Dictionary = _capture_player_combat_snapshot(player3d, opp_rank)
 			Global.record_pvp_top100_occupation(opp_rank, snap_record)
+			var nm_pvp := get_node_or_null("/root/NetworkManager")
+			if nm_pvp and nm_pvp.has_method("send_pvp_top100_occupation"):
+				nm_pvp.call("send_pvp_top100_occupation", opp_rank, snap_record)
 
 			var rank_reward: Dictionary = Global.get_top100_rank_reward(Global.pvp_top_rank)
 			var stones: int = int(rank_reward["match_stones"])

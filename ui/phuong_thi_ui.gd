@@ -138,6 +138,12 @@ func apply_ancient_ui_styling() -> void:
 	var vbox = panel.get_node_or_null("VBoxContainer") as VBoxContainer
 	if vbox:
 		vbox.add_theme_constant_override("separation", 8)
+		if not vbox.get_node_or_null("XianxiaHeaderDivider"):
+			var div := UITheme.make_header_divider()
+			vbox.add_child(div)
+			var hdr_node := vbox.get_node_or_null("Header")
+			if hdr_node:
+				vbox.move_child(div, hdr_node.get_index() + 1)
 
 	if title_label:
 		title_label.text = "✦ THIÊN CƠ PHƯỜNG THỊ ✦"
@@ -589,7 +595,8 @@ func _claim_bounty_reward(q: Dictionary) -> void:
 		refresh_ui()
 		return
 	var today_str: String = Time.get_date_string_from_system()
-	if str(state.get("_daily_date", "")) != today_str:
+	var prev_date: String = str(state.get("_daily_date", ""))
+	if prev_date.is_empty() or today_str > prev_date:
 		state["_daily_date"] = today_str
 		state["_daily_count"] = 0
 	var used_today: int = int(state.get("_daily_count", 0))
@@ -610,6 +617,9 @@ func _claim_bounty_reward(q: Dictionary) -> void:
 	var players := get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and players[0].has_method("add_exp"):
 		players[0].add_exp(int(q["reward_exp"]))
+	var sm_b := get_node_or_null("/root/SectManager")
+	if sm_b and sm_b.has_method("add_contribution"):
+		sm_b.call("add_contribution", int(q.get("reward_contrib", 25)))
 	GameSFX.play("craft", -3.0)
 	refresh_ui()
 	var qm = get_node_or_null("/root/QuestManager")

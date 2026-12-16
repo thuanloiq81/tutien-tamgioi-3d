@@ -465,6 +465,21 @@ func record_pvp_top100_occupation(rank_num: int, snapshot: Dictionary) -> void:
 	pvp_top100_records[str(r)] = clean_snap
 	save_pvp_top100_shared()
 
+## Đồng bộ BXH Top 100 chuẩn từ Server (khi đăng nhập hoặc sau khi Server khôi phục từ Firestore)
+func apply_server_pvp_top100(records: Dictionary) -> void:
+	if records.is_empty():
+		return
+	pvp_top100_records.clear()
+	for k in records.keys():
+		var rk: int = int(str(k))
+		var rec = records[k]
+		if rk >= 1 and rk <= 100 and rec is Dictionary:
+			var copy_r: Dictionary = (rec as Dictionary).duplicate(true)
+			copy_r["rank"] = rk
+			copy_r["is_player_snapshot"] = true
+			pvp_top100_records[str(rk)] = copy_r
+	save_pvp_top100_shared()
+
 func get_pvp_rank_name(pts: int = -1) -> String:
 	var score: int = pvp_points if pts < 0 else pts
 	if score >= 2200: return "Đấu Thánh"
@@ -579,16 +594,25 @@ func record_monster_kill() -> void:
 		qm.record_monster_kill()
 	if not has_meta("bounty_state"):
 		return
-	var state: Dictionary = get_meta("bounty_state")
+	var raw_state = get_meta("bounty_state")
+	if not (raw_state is Dictionary):
+		return
+	var state: Dictionary = raw_state as Dictionary
 	var bounty_changed = false
 	for q_id in state.keys():
-		if state[q_id].get("status", "") == "active":
-			var q_str: String = str(q_id)
+		var q_str: String = str(q_id)
+		if q_str.begins_with("_"):
+			continue
+		var entry = state[q_id]
+		if not (entry is Dictionary):
+			continue
+		var entry_dict: Dictionary = entry as Dictionary
+		if str(entry_dict.get("status", "")) == "active":
 			if q_str.begins_with("thuong_") and not (current_bi_canh_realm in ["Thượng Giới", "Tiên Giới"]):
 				continue
 			if q_str.begins_with("tien_") and current_bi_canh_realm != "Tiên Giới":
 				continue
-			state[q_id]["kills"] = int(state[q_id].get("kills", 0)) + 1
+			entry_dict["kills"] = int(entry_dict.get("kills", 0)) + 1
 			bounty_changed = true
 	if bounty_changed and qm and qm.has_method("refresh_bounty_tracker"):
 		qm.refresh_bounty_tracker()
@@ -1240,7 +1264,9 @@ func import_save_data(data: Dictionary) -> void:
 	pvp_daily_top100_claimed_date = str(ar.get("pvp_daily_top100_claimed_date", ""))
 	if ar.has("pvp_top100_records") and ar["pvp_top100_records"] is Dictionary:
 		for k in (ar["pvp_top100_records"] as Dictionary).keys():
-			pvp_top100_records[str(k)] = ar["pvp_top100_records"][k]
+			var rec_v = ar["pvp_top100_records"][k]
+			if rec_v is Dictionary:
+				pvp_top100_records[str(k)] = (rec_v as Dictionary).duplicate(true)
 	load_pvp_top100_shared()
 
 	if data.has("perm_pill_data") and data["perm_pill_data"] is Dictionary:
@@ -1272,26 +1298,36 @@ func import_save_data(data: Dictionary) -> void:
 
 	if data.has("bounty_state") and data["bounty_state"] is Dictionary:
 		set_meta("bounty_state", (data["bounty_state"] as Dictionary).duplicate(true))
+	else:
+		remove_meta("bounty_state")
 	if data.has("quest_data") and data["quest_data"] is Dictionary:
 		set_meta("quest_data", (data["quest_data"] as Dictionary).duplicate(true))
 	else:
 		remove_meta("quest_data")
 	if data.has("sect_data") and data["sect_data"] is Dictionary:
 		set_meta("sect_data", (data["sect_data"] as Dictionary).duplicate(true))
+	else:
+		remove_meta("sect_data")
 	if data.has("tien_ngoc"):
 		tien_ngoc = int(data.get("tien_ngoc", 0))
 	if data.has("current_bi_canh_realm"):
 		current_bi_canh_realm = str(data.get("current_bi_canh_realm", "Hạ Giới"))
+	unlocked_mounts.clear()
+	mount_upgrade_levels.clear()
+	active_mount_id = ""
+	active_companion_pet_id = ""
 	if data.has("mounts") and data["mounts"] is Dictionary:
 		var md: Dictionary = data["mounts"]
-		unlocked_mounts.clear()
 		var u_arr = md.get("unlocked", [])
 		if u_arr is Array:
 			for mid in u_arr:
-				unlocked_mounts.append(str(mid))
+				var s_mid := str(mid)
+				if not s_mid.is_empty() and not (s_mid in unlocked_mounts):
+					unlocked_mounts.append(s_mid)
 		var lv_dict = md.get("levels", {})
 		if lv_dict is Dictionary:
-			mount_upgrade_levels = lv_dict.duplicate(true)
+			for mk in (lv_dict as Dictionary).keys():
+				mount_upgrade_levels[str(mk)] = clampi(int(lv_dict[mk]), 1, MAX_MOUNT_LEVEL)
 		active_mount_id = str(md.get("active", ""))
 		active_companion_pet_id = str(md.get("companion_pet", ""))
 	unlocked_outfits.clear()

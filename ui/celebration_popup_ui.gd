@@ -68,14 +68,15 @@ func _make_base_window(win_size: Vector2, border_col: Color) -> VBoxContainer:
 	UITheme.ensure_modal_backdrop(self, panel)
 	Global.register_focusable_ui(self, panel)
 
-	var outer_style := UITheme.make_xianxia_panel_style(border_col, Color(0.06, 0.09, 0.16, 0.97), 2, 10, 14)
+	var outer_style := UITheme.make_xianxia_panel_style(border_col, UITheme.BG_INK_DARK, 3, 10, 16)
 	panel.add_theme_stylebox_override("panel", outer_style)
+	UITheme.decorate_xianxia_panel(panel, border_col, 16.0, true)
 
 	var vb := VBoxContainer.new()
 	vb.name = "ContentVBox"
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 	return vb
 
@@ -106,6 +107,7 @@ func _add_reward_row(parent_vb: VBoxContainer, icon_tex: Texture2D, title_txt: S
 	lbl_t.add_theme_font_size_override("font_size", 13)
 	lbl_t.add_theme_color_override("font_color", accent_col)
 	lbl_t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl_t.custom_minimum_size = Vector2(220, 0)
 	info.add_child(lbl_t)
 
 	if not sub_txt.is_empty():
@@ -114,6 +116,7 @@ func _add_reward_row(parent_vb: VBoxContainer, icon_tex: Texture2D, title_txt: S
 		lbl_s.add_theme_font_size_override("font_size", 11)
 		lbl_s.add_theme_color_override("font_color", Color(0.84, 0.90, 0.96))
 		lbl_s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl_s.custom_minimum_size = Vector2(220, 0)
 		info.add_child(lbl_s)
 
 func _build_loi_dai_victory(payload: Dictionary) -> void:
@@ -128,7 +131,9 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	var title := Label.new()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 17)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", accent)
 	if is_pvp:
 		title.text = "👑 CHIẾN THẮNG ĐẤU PHÁP ĐÀI TOP 100 👑"
@@ -142,10 +147,12 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	UITheme.apply_close_button(btn_x)
 	btn_x.pressed.connect(_close_popup)
 	hdr.add_child(btn_x)
+	vb.add_child(UITheme.make_header_divider(accent))
 
 	var sub := Label.new()
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.custom_minimum_size = Vector2(440, 0)
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color(0.88, 0.94, 1.0))
 	if is_pvp:
@@ -263,6 +270,7 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	UITheme.apply_gold_button(btn_ok, true, accent)
 	btn_ok.pressed.connect(_close_popup)
 	foot.add_child(btn_ok)
+	UITheme.fit_centered_window(panel, Vector2(540, 410), 0.90, 0.86)
 
 func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier: String) -> void:
 	var mount_id: String = str(mount_res.get("mount_id", ""))
@@ -279,7 +287,9 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	var title := Label.new()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 17)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", accent)
 	title.text = "🐉 THU PHỤC THÚ CƯỠI THÀNH CÔNG! 🐉" if is_new else "✦ ĐỘT PHÁ TINH HỒN THÚ CƯỠI! ✦"
 	hdr.add_child(title)
@@ -288,31 +298,44 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	UITheme.apply_close_button(btn_x)
 	btn_x.pressed.connect(_close_popup)
 	hdr.add_child(btn_x)
+	vb.add_child(UITheme.make_header_divider(accent))
 
 	var src_lbl := Label.new()
 	src_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	src_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	src_lbl.custom_minimum_size = Vector2(440, 0)
 	src_lbl.add_theme_font_size_override("font_size", 12)
 	src_lbl.add_theme_color_override("font_color", Color(0.86, 0.93, 1.0))
 	var source_title := king_name if not king_name.is_empty() else "Vương Thú 20x"
 	src_lbl.text = "Nguồn thu phục: %s [%s]" % [source_title, realm_tier]
 	vb.add_child(src_lbl)
 
+	var m_scroll := ScrollContainer.new()
+	m_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	m_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(m_scroll)
+	vb.add_child(m_scroll)
+
+	var m_vb := VBoxContainer.new()
+	m_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m_vb.add_theme_constant_override("separation", 8)
+	m_scroll.add_child(m_vb)
+
 	var stats: Dictionary = BiCanhConfig.get_mount_stat_bonuses(mount_id, m_lv, Global.active_realm_suppression)
 	var spd_mult: float = Global.get_mount_speed_bonus(mount_id)
 	var fly_txt: String = "✦ Có thể Phi Hành & Không Chiến" if can_fly else "🐾 Linh Thú Chạy Bộ Mặt Đất"
-	var state_txt: String = "Trạng thái: Đã mở khóa vĩnh viễn trong Kho Thú Cưỡi — Sẵn sàng triệu hồi cưỡi ngay!" if is_new else ("Trạng thái: Đã tăng lên Cấp %d / 10 — Toàn bộ chỉ số khi cưỡi đã được nâng cấp!" % m_lv)
+	var state_txt: String = "Trạng thái: Đã mở khóa vĩnh viễn trong Kho Thú Cưỡi — Sẵn sàng triệu hồi cưỡi ngay!" if is_new else ("Trạng thái: Đã tăng lên Cấp %d / %d — Toàn bộ chỉ số khi cưỡi đã được nâng cấp!" % [m_lv, Global.MAX_MOUNT_LEVEL])
 
 	_add_reward_row(
-		vb,
+		m_vb,
 		null,
-		"🐎 %s  (Cấp %d / 10 · %s)" % [m_name, m_lv, realm_tier],
+		"🐎 %s  (Cấp %d / %d · %s)" % [m_name, m_lv, Global.MAX_MOUNT_LEVEL, realm_tier],
 		"%s\n%s" % [fly_txt, state_txt],
 		accent
 	)
 
 	_add_reward_row(
-		vb,
+		m_vb,
 		null,
 		"⚡ Chỉ Số Cộng Thêm Khi Cưỡi:",
 		"+%d HP  |  +%d MP  |  +%d ATK  |  +%d DEF  |  +%d Tốc Chạy  (Hệ số tốc độ x%.2f)" % [
@@ -328,6 +351,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	tip.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94))
 	tip.text = "💡 Bạn có thể bấm [Cưỡi Ngay] bên dưới hoặc mở bảng Thú Cưỡi trên HUD để đổi/nâng cấp bất kỳ lúc nào."
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size = Vector2(440, 0)
 	vb.add_child(tip)
 
 	var foot := HBoxContainer.new()
@@ -361,6 +385,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	UITheme.apply_gold_button(btn_ok, false, accent)
 	btn_ok.pressed.connect(_close_popup)
 	foot.add_child(btn_ok)
+	UITheme.fit_centered_window(panel, Vector2(520, 390), 0.90, 0.86)
 
 func _build_world_boss_victory(payload: Dictionary) -> void:
 	var accent := Color(1.0, 0.62, 0.24)
@@ -372,7 +397,9 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	var title := Label.new()
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 17)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", accent)
 	title.text = "🔥 TRẢM SÁT BOSS THẾ GIỚI THÀNH CÔNG! 🔥"
 	hdr.add_child(title)
@@ -381,10 +408,12 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	UITheme.apply_close_button(btn_x)
 	btn_x.pressed.connect(_close_popup)
 	hdr.add_child(btn_x)
+	vb.add_child(UITheme.make_header_divider(accent))
 
 	var sub := Label.new()
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.custom_minimum_size = Vector2(440, 0)
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color(0.92, 0.94, 1.0))
 	sub.text = "%s [%s] — Thứ hạng sát thương của bạn: Hạng #%d" % [
@@ -394,10 +423,21 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	]
 	vb.add_child(sub)
 
+	var b_scroll := ScrollContainer.new()
+	b_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(b_scroll)
+	vb.add_child(b_scroll)
+
+	var b_vb := VBoxContainer.new()
+	b_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_vb.add_theme_constant_override("separation", 8)
+	b_scroll.add_child(b_vb)
+
 	var exp_gain: int = int(payload.get("exp_reward", 0))
 	var stones: int = int(payload.get("stone_reward", 0))
 	_add_reward_row(
-		vb,
+		b_vb,
 		null,
 		"✨ Tu Vi & Linh Thạch Thưởng Hạng",
 		"+%d Tu Vi  |  +%d Thượng phẩm Linh Thạch" % [exp_gain, stones],
@@ -412,7 +452,7 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 		if not bool(eq_chk.get("ok", true)):
 			note += "\n(Lệch hệ phái — có thể giữ trong túi để bán Phường Thị hoặc đăng Đấu Giá!)"
 		_add_reward_row(
-			vb,
+			b_vb,
 			null,
 			"⚔ Trang Bị Thưởng: %s [%s]" % [str(eq.get("name", "Pháp Bảo")), eq_q],
 			note,
@@ -422,6 +462,7 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	var tip := Label.new()
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.custom_minimum_size = Vector2(440, 0)
 	tip.add_theme_font_size_override("font_size", 11)
 	tip.add_theme_color_override("font_color", Color(0.80, 0.88, 0.96))
 	tip.text = "💡 Nhớ nhặt vật phẩm/Nguyên Liệu Boss rơi trên đất để dùng tại Luyện Đan [R], Luyện Khí [T], Luyện Trận [Y]!"
@@ -438,3 +479,4 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	UITheme.apply_gold_button(btn_ok, true, accent)
 	btn_ok.pressed.connect(_close_popup)
 	foot.add_child(btn_ok)
+	UITheme.fit_centered_window(panel, Vector2(540, 390), 0.90, 0.86)

@@ -203,9 +203,9 @@ const REALMS: Array[String] = [
 ]
 
 const REALM_BASE_EXP: Array[int] = [
-	500, 1_600, 4_500, 12_000, 30_000,
-	75_000, 180_000, 420_000, 950_000, 2_100_000,
-	4_500_000, 9_500_000, 20_000_000, 45_000_000
+	350, 850, 1_900, 4_000, 8_000,
+	18_000, 35_000, 65_000, 115_000, 220_000,
+	380_000, 650_000, 1_100_000, 1_850_000
 ]
 
 const MAX_REALM_CRIT_CHANCE: float = 0.14
@@ -268,7 +268,7 @@ const FLY_MP_COST_PER_SEC: int = 5
 var fly_mp_drain_timer: float = 0.0
 const SKILL_BASE_DMG: Array[int] = [4, 14, 34, 48, 165]
 const SKILL_ATK_RATIOS: Array[float] = [1.0, 1.35, 1.85, 2.2, 3.4]
-const SKILL_MIN_FLOORS: Array[int] = [25, 75, 85, 95, 280]
+const SKILL_MIN_FLOORS: Array[int] = [8, 22, 42, 60, 140]
 var _last_roll_was_crit: bool = false
 
 var BASE_MAX_HP: int = 100
@@ -337,6 +337,17 @@ var buff_atk_spd_timer: float = 0.0
 var shield_hp: int = 0
 var shield_timer: float = 0.0
 var shield_orbit_node: Node = null
+
+# Trạng thái hiệu ứng khống chế & thiêu đốt 2 chiều (từ Quái, Boss, NPC Lôi Đài & PvP Online)
+var stun_timer: float = 0.0
+var _cc_immune_timer: float = 0.0
+var slow_timer: float = 0.0
+var slow_mult: float = 1.0
+var burn_timer: float = 0.0
+var burn_tick_accum: float = 0.0
+var burn_dmg_per_sec: int = 0
+var _burn_attacker_ref: WeakRef = null
+var _burn_force_duel: bool = false
 
 var cong_phap_timer: float = 0.0
 var is_meditating: bool = false
@@ -1173,6 +1184,8 @@ func _apply_xray_overlay_recursive(node: Node, ov: Material, skip_bone_attachmen
 		return
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
+		if mi.mesh is QuadMesh or mi.mesh is PlaneMesh:
+			return
 		if ov != null:
 			if not mi.has_meta("_xray_applied"):
 				mi.set_meta("_xray_prev_overlay", mi.material_overlay)
@@ -1296,6 +1309,10 @@ func _physics_process(delta: float):
 
 	var eff_move_spd: float = move_speed * (get_total_move_speed() / maxf(1.0, BASE_NORMAL_SPEED))
 	var eff_fly_spd: float = fly_speed * (get_total_fly_speed() / maxf(1.0, FLY_SPEED))
+	if slow_timer > 0.0:
+		var eff_slow: float = clampf(slow_mult, 0.40, 1.0)
+		eff_move_spd *= eff_slow
+		eff_fly_spd *= eff_slow
 	if is_mounted_beast and not beast_mount_cfg.is_empty():
 		var lv_bonus: float = Global.get_mount_speed_bonus(active_mount_id)
 		eff_move_spd *= float(beast_mount_cfg.get("ground_speed_mult", 1.45)) * lv_bonus
@@ -1303,6 +1320,10 @@ func _physics_process(delta: float):
 		_update_beast_mount_rider_pose()
 
 	if is_flying:
+		# Nếu đang bật Auto-Battle mà nhân vật đang bay -> tự hạ cánh để chiến đấu ngay thay vì đứng yên trên không!
+		if auto_battle_enabled:
+			toggle_flight()
+			return
 		jumps_used = 0
 		coyote_timer = 0.0
 		jump_buffer_timer = 0.0
@@ -1448,6 +1469,13 @@ func _physics_process(delta: float):
 		move_and_slide()
 		_sync_network_transform(delta)
 		return
+	elif stun_timer > 0.0:
+		velocity.x = move_toward(velocity.x, 0, eff_move_spd * delta * 10.0)
+		velocity.z = move_toward(velocity.z, 0, eff_move_spd * delta * 10.0)
+		floor_snap_length = 0.25
+		move_and_slide()
+		_sync_network_transform(delta)
+		return
 
 	if _dodge_active_timer > 0.0:
 		_dodge_active_timer = maxf(0.0, _dodge_active_timer - delta)
@@ -1562,6 +1590,27 @@ func _process_active_buffs(delta: float) -> void:
 		shield_timer -= delta
 		if shield_timer <= 0.0:
 			shield_hp = 0
+	if stun_timer > 0.0:
+		stun_timer = maxf(0.0, stun_timer - delta)
+	if _cc_immune_timer > 0.0:
+		_cc_immune_timer = maxf(0.0, _cc_immune_timer - delta)
+	if slow_timer > 0.0:
+		slow_timer = maxf(0.0, slow_timer - delta)
+		if slow_timer <= 0.0:
+			slow_mult = 1.0
+	if burn_timer > 0.0:
+		burn_timer = maxf(0.0, burn_timer - delta)
+		burn_tick_accum += delta
+		if burn_tick_accum >= 1.0:
+			burn_tick_accum -= 1.0
+			if current_state != State.DEAD and burn_dmg_per_sec > 0:
+				var b_atk: Node = (_burn_attacker_ref.get_ref() as Node) if _burn_attacker_ref else null
+				take_damage(burn_dmg_per_sec, b_atk, _burn_force_duel, 0.25)
+		if burn_timer <= 0.0:
+			burn_dmg_per_sec = 0
+			burn_tick_accum = 0.0
+			_burn_attacker_ref = null
+			_burn_force_duel = false
 
 func _apply_meditation_tick() -> void:
 	var cp_hp: int = maxi(int(_get_suppressed_gear_stat(active_cong_phap, "hp_regen", 0)), int(_get_suppressed_gear_stat(active_cong_phap, "hp_reg", 0)))
@@ -1570,8 +1619,11 @@ func _apply_meditation_tick() -> void:
 
 	var hp_gain: int = max(1, int(round(MAX_HP * MEDITATE_HP_PCT))) + cp_hp
 	var mp_gain: int = max(1, int(round(MAX_MP * MEDITATE_MP_PCT))) + cp_mp
-	# Tu Vi khi ngồi thiền tính thuần theo Công Pháp đang trang bị (chưa có Công Pháp chỉ +1/s cơ bản)
-	var exp_gain: int = cp_exp if cp_exp > 0 else 1
+	# Tu Vi tọa thiền kết hợp nền cảnh giới (~0.055%/s) + Công Pháp đang trang bị nhân theo cảnh giới
+	# để Tọa Thiền vẫn có ý nghĩa từ Luyện Khí đến Thánh Nhân nhưng đánh quái/Boss luôn nhanh hơn 3-5 lần!
+	var realm_med_base: int = maxi(1, int(round(float(max_exp) * 0.00055)))
+	var cp_scaled_exp: int = int(round(float(maxi(1, cp_exp)) * (1.0 + float(realm_index) * 0.65)))
+	var exp_gain: int = (realm_med_base + cp_scaled_exp) if cp_exp > 0 else maxi(1, int(round(float(realm_med_base) * 0.45)))
 
 	# Tụ Linh Tiên Trận Cộng Đồng: CHỈ kích hoạt tại Quảng Trường Tiên Thành (map_tien_thanh.tscn)
 	var cur_sc := get_tree().current_scene
@@ -2369,7 +2421,7 @@ func save_data_to_global(force_immediate_persist: bool = false) -> void:
 	if not Global.get_meta("has_authenticated", false) or not _has_loaded_authenticated_data:
 		return
 
-	var realm_changed: bool = (Global.realm_index != realm_index) or (Global.sub_layer != sub_layer)
+	var realm_changed: bool = (Global.realm_index != realm_index) or (Global.sub_layer != sub_layer) or (Global.is_ready_for_tribulation != is_ready_for_tribulation)
 	var gear_changed: bool = (
 		Global.equipped_phap_bao != equipped_phap_bao
 		or Global.equipped_y_phuc != equipped_y_phuc
@@ -2684,8 +2736,8 @@ func heal_mp(amount: int) -> void:
 	current_mp = min(MAX_MP, current_mp + amount)
 	update_player_overhead_ui()
 
-func add_exp(amount: int, from_party_share: bool = false) -> void:
-	if not from_party_share and amount > 0:
+func add_exp(amount: int, from_party_share: bool = false, share_with_party: bool = false) -> void:
+	if share_with_party and not from_party_share and amount > 0:
 		var pm := get_node_or_null("/root/PartyManager")
 		var nm := get_node_or_null("/root/NetworkManager")
 		var receiving_net: bool = bool(pm.get("_receiving_network_exp")) if pm else false
@@ -2720,10 +2772,12 @@ func add_exp(amount: int, from_party_share: bool = false) -> void:
 
 var _last_player_hit_vfx_ms: int = 0
 
-func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -> bool:
-	if current_state == State.DEAD:
+func take_damage(amount: int, attacker: Node = null, force_duel: bool = false, def_share: float = 1.0) -> bool:
+	if current_state == State.DEAD or amount <= 0:
 		return false
 	var is_duel_hit: bool = force_duel or (is_instance_valid(attacker) and _is_active_duel_opponent(attacker))
+	if not is_duel_hit and not is_in_arena and Global.is_in_safe_zone and is_instance_valid(attacker):
+		return false
 	if not is_duel_hit:
 		var pm = get_node_or_null("/root/PartyManager")
 		if is_instance_valid(attacker) and pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
@@ -2758,7 +2812,8 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -
 		# Tránh Auto ngồi xuống ngay giữa lúc quái đang vung đòn trực diện
 		_auto_meditate_hit_cd = maxf(_auto_meditate_hit_cd, 2.2)
 	var atk_pierce: float = VatPham.get_entity_armor_pierce(attacker) if is_instance_valid(attacker) else 0.0
-	var def_mit: int = int(round(float(get_total_def()) * 0.5 * (1.0 - atk_pierce)))
+	var eff_share: float = clampf(def_share, 0.05, 1.0)
+	var def_mit: int = int(round(float(get_total_def()) * 0.5 * eff_share * (1.0 - atk_pierce)))
 	var mitigated: int = max(1, amount - def_mit)
 	if shield_hp > 0:
 		if shield_hp >= mitigated:
@@ -2807,6 +2862,73 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false) -
 		die()
 	return true
 
+func _can_receive_status_effect(attacker: Node = null, force_duel: bool = false) -> bool:
+	if current_state == State.DEAD:
+		return false
+	if dodge_iframe_timer > 0.0 and not force_duel:
+		return false
+	var is_duel_hit: bool = force_duel or (is_instance_valid(attacker) and _is_active_duel_opponent(attacker))
+	if not is_duel_hit and not is_in_arena and Global.is_in_safe_zone:
+		return false
+	if not is_duel_hit and is_instance_valid(attacker):
+		var pm = get_node_or_null("/root/PartyManager")
+		if pm and pm.has_method("are_allies") and pm.call("are_allies", self, attacker):
+			return false
+	return true
+
+func apply_stun(duration: float, label_text: String = "Choáng!", attacker: Node = null, force_duel: bool = false) -> bool:
+	if not _can_receive_status_effect(attacker, force_duel):
+		return false
+	if _cc_immune_timer > 0.0:
+		SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "🛡 Kháng Khống Chế!", "shield")
+		return false
+	var actual_dur: float = clampf(duration, 0.25, 2.2)
+	stun_timer = maxf(stun_timer, actual_dur)
+	_cc_immune_timer = actual_dur + 4.5
+	_dodge_active_timer = 0.0
+	if is_meditating:
+		stop_meditation(true)
+	if auto_path_active:
+		stop_auto_path()
+	if current_state in [State.MINE, State.GATHER]:
+		is_busy = false
+		_set_mining_tool_active(false)
+		current_state = State.IDLE
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "⚡ %s (%.1fs)" % [label_text, actual_dur], "info", Color(0.35, 0.95, 0.95))
+	return true
+
+func apply_slow(duration: float, mult: float = 0.50, attacker: Node = null, force_duel: bool = false) -> bool:
+	if not _can_receive_status_effect(attacker, force_duel):
+		return false
+	var actual_dur: float = clampf(duration, 0.5, 4.0)
+	slow_timer = maxf(slow_timer, actual_dur)
+	slow_mult = minf(slow_mult, clampf(mult, 0.40, 0.90))
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "❄ Làm Chậm!", "info", Color(0.42, 0.88, 1.0))
+	return true
+
+func apply_burn(duration: float, tick_dmg: int = 12, attacker: Node = null, force_duel: bool = false) -> bool:
+	if not _can_receive_status_effect(attacker, force_duel) or tick_dmg <= 0:
+		return false
+	var actual_dur: float = clampf(duration, 1.0, 5.0)
+	burn_timer = maxf(burn_timer, actual_dur)
+	burn_dmg_per_sec = maxi(burn_dmg_per_sec, tick_dmg)
+	_burn_attacker_ref = weakref(attacker) if is_instance_valid(attacker) else null
+	_burn_force_duel = force_duel or (is_instance_valid(attacker) and _is_active_duel_opponent(attacker))
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "🔥 Thiêu Đốt!", "info", Color(1.0, 0.48, 0.16))
+	return true
+
+func apply_knockback(dir_vec: Vector3, distance: float = 2.5, attacker: Node = null, force_duel: bool = false) -> bool:
+	if not _can_receive_status_effect(attacker, force_duel):
+		return false
+	var flat_dir: Vector3 = Vector3(dir_vec.x, 0.0, dir_vec.z)
+	if flat_dir.length_squared() < 0.0001:
+		return false
+	flat_dir = flat_dir.normalized()
+	var dist: float = clampf(distance, 0.5, 4.0)
+	move_and_collide(flat_dir * dist)
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "💨 Đẩy Lùi!", "info", Color(1.0, 0.72, 0.25))
+	return true
+
 func _get_death_anim_duration() -> float:
 	if is_instance_valid(anim_player):
 		var raw: String = MESHY_ANIM_NAMES.get("death", "death")
@@ -2827,6 +2949,15 @@ func die() -> void:
 	var my_token: int = _death_seq_token
 	_dodge_active_timer = 0.0
 	dodge_iframe_timer = 0.0
+	stun_timer = 0.0
+	_cc_immune_timer = 0.0
+	slow_timer = 0.0
+	slow_mult = 1.0
+	burn_timer = 0.0
+	burn_dmg_per_sec = 0
+	burn_tick_accum = 0.0
+	_burn_attacker_ref = null
+	_burn_force_duel = false
 	_buffered_action_slot = -1
 	_buffered_action_timer = 0.0
 	_busy_watchdog_timer = 0.0
@@ -3043,6 +3174,10 @@ func cast_skill(slot: int) -> void:
 		_: perform_attack()
 
 func _check_can_cast_slot(slot: int) -> bool:
+	if stun_timer > 0.0:
+		if not auto_battle_enabled:
+			show_floating_text(global_position, "⚡ Đang bị khống chế (%.1fs)!" % stun_timer, Color(0.45, 0.92, 1.0))
+		return false
 	# Thành Chính Tam Giới: Khóa cứng Hòa Bình — cấm rút kiếm / xuất chiêu đánh nhau (trừ khi đấu trong Lôi Đài hoặc Tỷ Thí đã đồng ý!)
 	if Global.is_in_safe_zone and not is_in_arena and not _is_in_active_duel():
 		show_floating_text(global_position, "🛡 Tiên Thành Hòa Bình — Cấm động võ! (Hãy vào 12 Bí Cảnh hoặc mời Tỷ Thí)", Color(0.45, 0.95, 0.72))
@@ -3417,6 +3552,7 @@ func perform_attack():
 		anim_player.speed_scale = attack_speed_scale * get_total_atk_speed()
 
 	var dmg: int = _calc_skill_dmg(0)
+	var is_crit: bool = _last_roll_was_crit
 	match b_class:
 		"Kiếm Tu":
 			_play_anim("slash", 0.04, true)
@@ -3424,7 +3560,7 @@ func perform_attack():
 			GameSFX.play("sfx_sword_slash", -4.0)
 		"Pháp Tu":
 			_play_anim("palm_push", 0.05, true)
-			SkillVFX3D.spawn_magic_bullet(get_parent(), global_position, shoot_dir, Color(0.75, 0.35, 1.0), self, dmg, target)
+			SkillVFX3D.spawn_magic_bullet(get_parent(), global_position, shoot_dir, Color(0.75, 0.35, 1.0), self, dmg, target, is_crit)
 			GameSFX.play("sfx_palm_cast", -4.0)
 		"Thể Tu":
 			_play_anim("spin_sweep", 0.05, true)
@@ -3432,7 +3568,7 @@ func perform_attack():
 			GameSFX.play("sfx_staff_swing", -4.0)
 		"Luyện Đan":
 			_play_anim("palm_push", 0.05, true)
-			SkillVFX3D.spawn_fire_spark(get_parent(), global_position, shoot_dir, self, dmg, target)
+			SkillVFX3D.spawn_fire_spark(get_parent(), global_position, shoot_dir, self, dmg, target, is_crit)
 			GameSFX.play("sfx_palm_cast", -4.0)
 		"Luyện Khí":
 			_play_anim("overhead_slam", 0.05, true)
@@ -3440,7 +3576,7 @@ func perform_attack():
 			GameSFX.play("sfx_sword_slash", -3.0)
 		"Trận Pháp":
 			_play_anim("palm_push", 0.05, true)
-			SkillVFX3D.spawn_formation_sigil(get_parent(), global_position, shoot_dir, self, dmg, target)
+			SkillVFX3D.spawn_formation_sigil(get_parent(), global_position, shoot_dir, self, dmg, target, is_crit)
 			GameSFX.play("sfx_palm_cast", -4.0)
 	_broadcast_skill_vfx(0, b_class, global_position, shoot_dir, target.global_position if target else (global_position + forward * 3.5))
 
@@ -3501,32 +3637,33 @@ func cast_skill_1():
 	var forward = get_player_forward()
 	var shoot_dir = (target.global_position + Vector3(0, 0.9, 0) - (global_position + Vector3(0, 1.0, 0))).normalized() if target else forward
 
-	var dmg: int = max(75, _calc_skill_dmg(1))
+	var dmg: int = _calc_skill_dmg(1)
+	var is_crit: bool = _last_roll_was_crit
 	match b_class:
 		"Kiếm Tu":
 			_play_anim("sword_point", 0.05, true)
-			SkillVFX3D.spawn_flying_sword(get_parent(), global_position, shoot_dir, Color(0.2, 0.8, 1.0), 14.0, 10.0, dmg, self, target, evo)
+			SkillVFX3D.spawn_flying_sword(get_parent(), global_position, shoot_dir, Color(0.2, 0.8, 1.0), 14.0, 10.0, dmg, self, target, evo, is_crit)
 			GameSFX.play("sfx_phi_kiem", -2.5)
 		"Pháp Tu":
 			_play_anim("sky_summon_ult", 0.05, true)
 			var t_pos = _get_directional_impact_pos(4.2, 8.0)
-			SkillVFX3D.spawn_lightning_strike(get_parent(), t_pos, dmg, null, 1.0, evo)
+			SkillVFX3D.spawn_lightning_strike(get_parent(), t_pos, dmg, null, 1.0, evo, self, is_crit)
 			GameSFX.play("sfx_dan_loi", -1.5)
 		"Thể Tu":
 			_play_anim("overhead_slam", 0.05, true)
-			SkillVFX3D.spawn_ground_slam(get_parent(), global_position, forward, dmg, evo)
+			SkillVFX3D.spawn_ground_slam(get_parent(), global_position, forward, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_phach_son_con", -1.5)
 		"Luyện Đan":
 			_play_anim("sword_point", 0.05, true)
-			SkillVFX3D.spawn_fire_orb(get_parent(), global_position, shoot_dir, self, dmg, target, evo)
+			SkillVFX3D.spawn_fire_orb(get_parent(), global_position, shoot_dir, self, dmg, target, evo, is_crit)
 			GameSFX.play("sfx_chan_hoa", -2.0)
 		"Luyện Khí":
 			_play_anim("spin_sweep", 0.05, true)
-			SkillVFX3D.spawn_flying_hammer(get_parent(), global_position, shoot_dir, self, dmg, target, 9.0, 13.5, evo)
+			SkillVFX3D.spawn_flying_hammer(get_parent(), global_position, shoot_dir, self, dmg, target, 9.0, 13.5, evo, is_crit)
 			GameSFX.play("sfx_phi_chuy", -2.0)
 		"Trận Pháp":
 			_play_anim("sword_point", 0.05, true)
-			SkillVFX3D.spawn_formation_disk(get_parent(), global_position, shoot_dir, self, dmg, target, Color(0.2, 0.95, 0.75), evo)
+			SkillVFX3D.spawn_formation_disk(get_parent(), global_position, shoot_dir, self, dmg, target, Color(0.2, 0.95, 0.75), evo, is_crit)
 			GameSFX.play("sfx_tran_an", -2.0)
 	_broadcast_skill_vfx(1, b_class, global_position, shoot_dir, target.global_position if target else (global_position + forward * 5.0))
 
@@ -3561,37 +3698,38 @@ func cast_skill_2():
 	var forward = get_player_forward()
 	var shoot_dir = (target.global_position + Vector3(0, 0.9, 0) - (global_position + Vector3(0, 1.0, 0))).normalized() if target else forward
 
-	var dmg: int = max(85, _calc_skill_dmg(2))
+	var dmg: int = _calc_skill_dmg(2)
+	var is_crit: bool = _last_roll_was_crit
 	match b_class:
 		"Kiếm Tu":
 			_play_anim("sword_point", 0.05, true)
-			SkillVFX3D.spawn_fan_swords(get_parent(), global_position, shoot_dir, Color(1.0, 0.85, 0.25), self, dmg, target, evo)
+			SkillVFX3D.spawn_fan_swords(get_parent(), global_position, shoot_dir, Color(1.0, 0.85, 0.25), self, dmg, target, evo, is_crit)
 			GameSFX.play("sfx_da_trong_kiem", -1.5)
 		"Pháp Tu":
 			_play_anim("sky_summon_ult", 0.05, true)
 			var t_pos = _get_directional_impact_pos(4.0, 7.8)
-			SkillVFX3D.spawn_frost_burst(get_parent(), t_pos, dmg, evo)
+			SkillVFX3D.spawn_frost_burst(get_parent(), t_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_bang_suong", -1.5)
 		"Thể Tu":
 			_play_anim("power_up_buff", 0.06, true)
 			buff_def_mult = 1.50 + float(evo) * 0.15
 			buff_def_timer = 6.0 + float(evo) * 1.0
-			SkillVFX3D.spawn_golden_body_buff(get_parent(), self, dmg, buff_def_timer, evo)
+			SkillVFX3D.spawn_golden_body_buff(get_parent(), self, dmg, buff_def_timer, evo, is_crit)
 			_apply_party_buff("def", buff_def_mult, buff_def_timer, "Kim Cang Thể")
 			GameSFX.play("sfx_kim_cang_the", -1.5)
 		"Luyện Đan":
 			_play_anim("sky_summon_ult", 0.05, true)
 			var t_pos = _get_directional_impact_pos(4.0, 7.8)
-			SkillVFX3D.spawn_exploding_cauldron(get_parent(), t_pos, dmg, evo)
+			SkillVFX3D.spawn_exploding_cauldron(get_parent(), t_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_bao_dinh", -1.0)
 		"Luyện Khí":
 			_play_anim("overhead_slam", 0.05, true)
-			SkillVFX3D.spawn_lightning_anvil(get_parent(), global_position, forward, dmg, evo)
+			SkillVFX3D.spawn_lightning_anvil(get_parent(), global_position, forward, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_loi_bua", -1.5)
 		"Trận Pháp":
 			_play_anim("sky_summon_ult", 0.05, true)
 			var t_pos = _get_directional_impact_pos(4.0, 7.8)
-			SkillVFX3D.spawn_binding_cage(get_parent(), t_pos, dmg, evo)
+			SkillVFX3D.spawn_binding_cage(get_parent(), t_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_dinh_than_tran", -1.5)
 	_broadcast_skill_vfx(2, b_class, global_position, shoot_dir, target.global_position if target else (global_position + forward * 4.2))
 
@@ -3620,26 +3758,28 @@ func cast_skill_3():
 		face_target_pos(current_target.global_position)
 	var forward = get_player_forward()
 	var evo: int = get_skill_evolution_level(3)
-	var dmg: int = max(95, _calc_skill_dmg(3))
+	var dmg: int = _calc_skill_dmg(3)
+	var is_crit: bool = _last_roll_was_crit
+	var aura_tick_dmg: int = maxi(10, int(round(float(dmg) * 0.10)))
 	match b_class:
 		"Kiếm Tu":
 			_play_anim("sky_summon_ult", 0.05, true)
-			SkillVFX3D.spawn_sword_array(get_parent(), global_position, 3.2, 4.5, max(22, int(float(dmg) / 4.0)), Color(0.2, 0.85, 0.7), evo, self)
+			SkillVFX3D.spawn_sword_array(get_parent(), global_position, 3.2, 4.5, maxi(12, int(round(float(dmg) / 8.0))), Color(0.2, 0.85, 0.7), evo, self, is_crit)
 			GameSFX.play("sfx_kiem_tran", -1.5)
 		"Pháp Tu":
 			_play_anim("power_up_buff", 0.06, true)
-			SkillVFX3D.spawn_fire_ring(get_parent(), self, 4.0, max(24, int(float(dmg) / 4.0)), evo)
+			SkillVFX3D.spawn_fire_ring(get_parent(), self, 2.2, dmg, evo, is_crit)
 			GameSFX.play("sfx_bat_quai_hoa", -1.5)
 		"Thể Tu":
 			_play_anim("savage_charge", 0.05, true)
-			SkillVFX3D.spawn_savage_dash(get_parent(), global_position, forward, dmg, evo)
+			SkillVFX3D.spawn_savage_dash(get_parent(), global_position, forward, dmg, evo, self, is_crit)
 			velocity += forward * (move_speed * 1.35)
 			GameSFX.play("sfx_man_hoang_xung", -1.5)
 		"Luyện Đan":
 			_play_anim("power_up_buff", 0.06, true)
 			buff_atk_mult = 1.40 + float(evo) * 0.10
 			buff_atk_timer = 7.0 + float(evo) * 1.0
-			SkillVFX3D.spawn_alchemy_buff(get_parent(), self, buff_atk_timer, evo)
+			SkillVFX3D.spawn_alchemy_buff(get_parent(), self, buff_atk_timer, evo, aura_tick_dmg, is_crit)
 			_apply_party_buff("atk", buff_atk_mult, buff_atk_timer, "Cuồng Bạo Ấn")
 			GameSFX.play("sfx_cuong_bao_an", -1.5)
 		"Luyện Khí":
@@ -3647,7 +3787,7 @@ func cast_skill_3():
 			var sh_pct: float = 0.30 + float(evo) * 0.08
 			shield_hp = int(MAX_HP * sh_pct)
 			shield_timer = 7.0 + float(evo) * 1.0
-			SkillVFX3D.spawn_shield_barrier(get_parent(), self, shield_timer, evo)
+			SkillVFX3D.spawn_shield_barrier(get_parent(), self, shield_timer, evo, aura_tick_dmg, is_crit)
 			show_floating_text(global_position, "Giáp Hộ Thân (+%d Giáp)" % shield_hp, Color(0.35, 0.9, 1.0))
 			_apply_party_buff("shield", sh_pct, shield_timer, "Giáp Hộ Thân")
 			GameSFX.play("sfx_giap_ho_than", -1.0)
@@ -3655,7 +3795,7 @@ func cast_skill_3():
 			_play_anim("power_up_buff", 0.06, true)
 			var mp_pct: float = 0.25 + float(evo) * 0.075
 			heal_mp(int(MAX_MP * mp_pct))
-			SkillVFX3D.spawn_spirit_gathering(get_parent(), self, 5.0, evo)
+			SkillVFX3D.spawn_spirit_gathering(get_parent(), self, 5.0, evo, maxi(12, int(round(float(dmg) * 0.12))), is_crit)
 			_apply_party_buff("mp", mp_pct, 0.0, "Tụ Linh Trận")
 			GameSFX.play("sfx_tu_linh_tran", -1.5)
 	_broadcast_skill_vfx(3, b_class, global_position, forward, global_position + forward * 3.5)
@@ -3683,29 +3823,30 @@ func cast_skill_4():
 
 	var evo: int = get_skill_evolution_level(4)
 	var impact_pos = _get_directional_impact_pos(4.0, 7.5)
-	var dmg: int = max(280, _calc_skill_dmg(4))
+	var dmg: int = _calc_skill_dmg(4)
+	var is_crit: bool = _last_roll_was_crit
 	var b_class = get_base_class()
 	match b_class:
 		"Kiếm Tu":
-			SkillVFX3D.spawn_colossal_greatsword(get_parent(), impact_pos, 4.0, dmg, Color(1.0, 0.45, 0.15), evo)
+			SkillVFX3D.spawn_colossal_greatsword(get_parent(), impact_pos, 4.0, dmg, Color(1.0, 0.45, 0.15), evo, self, is_crit)
 			GameSFX.play("sfx_khai_thien_mon", -0.5)
 		"Pháp Tu":
-			SkillVFX3D.spawn_ancient_thunder(get_parent(), impact_pos, dmg, evo)
+			SkillVFX3D.spawn_ancient_thunder(get_parent(), impact_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_thai_co_loi", -0.5)
 		"Thể Tu":
-			SkillVFX3D.spawn_colossal_staff(get_parent(), impact_pos, dmg, evo)
+			SkillVFX3D.spawn_colossal_staff(get_parent(), impact_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_dinh_hai_cham", 0.0)
 		"Luyện Đan":
 			var hp_pct: float = 0.35 + float(evo) * 0.075
 			heal_hp(int(MAX_HP * hp_pct), false)
 			_apply_party_buff("hp", hp_pct, 0.0, "Vạn Linh Sen")
-			SkillVFX3D.spawn_medicine_lotus(get_parent(), impact_pos, dmg, evo)
+			SkillVFX3D.spawn_medicine_lotus(get_parent(), impact_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_van_linh_sen", -1.0)
 		"Luyện Khí":
-			SkillVFX3D.spawn_thousand_weapons(get_parent(), impact_pos, dmg, evo)
+			SkillVFX3D.spawn_thousand_weapons(get_parent(), impact_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_van_binh", -0.5)
 		"Trận Pháp":
-			SkillVFX3D.spawn_nine_pillars(get_parent(), impact_pos, dmg, evo)
+			SkillVFX3D.spawn_nine_pillars(get_parent(), impact_pos, dmg, evo, self, is_crit)
 			GameSFX.play("sfx_cuu_cung_sat", -0.5)
 	_broadcast_skill_vfx(4, b_class, global_position, get_player_forward(), impact_pos)
 
@@ -4052,6 +4193,8 @@ func toggle_auto_battle() -> void:
 	auto_battle_enabled = not auto_battle_enabled
 	_auto_meditate_recovering = false
 	if auto_battle_enabled:
+		if is_flying:
+			toggle_flight()
 		if is_meditating:
 			stop_meditation()
 		if auto_path_active:
@@ -4179,7 +4322,15 @@ func _compute_auto_battle_move_and_cast(delta: float) -> Vector3:
 		var tried_cast: bool = false
 		var slot_cds: Array[float] = [cd_attack_timer, cd_skill1_timer, cd_skill2_timer, cd_skill3_timer, cd_skill4_timer]
 		if global_cast_cd <= 0.0:
+			var pm_ab := get_node_or_null("/root/PartyManager")
+			var in_party_ab: bool = pm_ab != null and pm_ab.has_method("is_in_party") and bool(pm_ab.call("is_in_party"))
 			for slot in [4, 3, 2, 1]:
+				# Tránh lãng phí chiêu hồi MP thuần (Trận Pháp Chiêu 3) khi MP còn >85% lúc đánh đơn
+				if slot == 3 and b_class == "Trận Pháp" and mp_ratio > 0.85 and not in_party_ab:
+					continue
+				# Tránh xả đè Kim Cang Thần Thể (Thể Tu Chiêu 2) khi giáp buff vẫn còn hiệu lực
+				if slot == 2 and b_class == "Thể Tu" and buff_def_timer > 1.0:
+					continue
 				if is_skill_unlocked(slot) and slot_cds[slot] <= 0.0 and current_mp >= get_skill_mp_cost(slot):
 					cast_skill(slot)
 					tried_cast = true
@@ -4494,8 +4645,8 @@ func _cast_companion_pet_skill(enemy: Node3D) -> void:
 	var fwd: Vector3 = (enemy.global_position - pet_pos)
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.FORWARD
-	var pet_lv: int = int(Global.mount_upgrade_levels.get(companion_pet_id, 1))
-	var skill_dmg: int = maxi(40, int(round(float(get_total_atk()) * (0.45 + float(pet_lv - 1) * 0.045))))
+	var pet_lv: int = clampi(int(Global.mount_upgrade_levels.get(companion_pet_id, 1)), 1, Global.MAX_MOUNT_LEVEL)
+	var skill_dmg: int = maxi(40, int(round(float(get_total_atk()) * (0.45 + float(pet_lv - 1) * 0.015))))
 	var bid: String = companion_pet_id
 	var sc: Node = get_parent()
 
@@ -4568,10 +4719,9 @@ func _tick_companion_pet(delta: float) -> void:
 				_companion_pet_skill_cd = 5.5
 				_companion_pet_atk_cd = 1.4
 			elif _companion_pet_atk_cd <= 0.0 and enemy.has_method("take_damage"):
-				var pet_lv: int = int(Global.mount_upgrade_levels.get(companion_pet_id, 1))
-				var pet_dmg: int = maxi(22, int(round(float(get_total_atk()) * (0.25 + float(pet_lv - 1) * 0.03))))
-				enemy.call("take_damage", pet_dmg)
-				SkillVFX3D.spawn_damage_text(get_parent(), enemy.global_position + Vector3(0.0, 1.35, 0.0), pet_dmg, false)
+				var pet_lv: int = clampi(int(Global.mount_upgrade_levels.get(companion_pet_id, 1)), 1, Global.MAX_MOUNT_LEVEL)
+				var pet_dmg: int = maxi(22, int(round(float(get_total_atk()) * (0.25 + float(pet_lv - 1) * 0.010))))
+				enemy.call("take_damage", pet_dmg, self)
 				SkillVFX3D.spawn_explosion(get_parent(), enemy.global_position + Vector3(0.0, 0.8, 0.0), Color(0.45, 1.0, 0.78), 1.3)
 				_companion_pet_anim_lock = 0.55
 				_play_companion_pet_anim("attack", 0.06)

@@ -1241,7 +1241,7 @@ static func create_range_indicator_ring(aoe_radius: float, color: Color) -> Mesh
 	return mi
 
 # Hàm dùng chung tạo Hình Cầu Màn Sáng Mờ Bao Quanh Nhân Vật (gắn trực tiếp vào player_node -> 60fps siêu mượt)
-static func spawn_buff_aura_dome(tree_root: Node, player_node: Node3D, color: Color, duration: float = 4.5, dome_radius: float = 1.38, tick_dmg: int = 0, aoe_radius: float = 3.2, with_ground_rune: bool = true) -> VFXArea3D:
+static func spawn_buff_aura_dome(tree_root: Node, player_node: Node3D, color: Color, duration: float = 4.5, dome_radius: float = 1.38, tick_dmg: int = 0, aoe_radius: float = 3.2, with_ground_rune: bool = true, is_crit: bool = false, def_share: float = 0.15) -> VFXArea3D:
 	if not is_instance_valid(player_node):
 		return null
 	_ensure_shaders()
@@ -1365,10 +1365,10 @@ static func spawn_buff_aura_dome(tree_root: Node, player_node: Node3D, color: Co
 		aura.on_tick = func():
 			var pn: Node3D = (p_ref.get_ref() as Node3D) if p_ref else null
 			if not is_instance_valid(pn): return
-			for m in _get_combat_targets(tree_root):
-				if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(pn.global_position) <= aoe_radius:
+			for m in _get_targets_for_caster(tree_root, pn):
+				if is_instance_valid(m) and m is Node3D and m != pn and m.get("current_state") != 6 and m.global_position.distance_to(pn.global_position) <= aoe_radius:
 					if m.has_method("take_damage"):
-						_deal_damage_and_text(tree_root, m, tick_dmg, m.global_position + Vector3(0, 1.1, 0), false)
+						_deal_damage_and_text(tree_root, m, tick_dmg, m.global_position + Vector3(0, 1.1, 0), is_crit, pn, def_share)
 	return aura
 
 static func _get_combat_targets(tree_root: Node) -> Array:
@@ -1991,12 +1991,12 @@ static func _next_combat_lane_offset() -> Vector3:
 	var ly: float = float(_combat_text_lane % 3) * 0.12
 	return Vector3(lx, ly, lz)
 
-static func _deal_damage_and_text(tree_root: Node, target: Node, damage: int, text_pos: Vector3, is_crit: bool = false, caster: Node = null) -> bool:
-	if not is_instance_valid(target) or not target.has_method("take_damage"):
+static func _deal_damage_and_text(tree_root: Node, target: Node, damage: int, text_pos: Vector3, is_crit: bool = false, caster: Node = null, def_share: float = 1.0) -> bool:
+	if damage <= 0 or not is_instance_valid(target) or not target.has_method("take_damage"):
 		return false
 	var res: Variant
 	if target.is_in_group("monster"):
-		res = target.call("take_damage", damage, caster, false, is_crit)
+		res = target.call("take_damage", damage, caster, false, is_crit, def_share)
 	elif is_instance_valid(caster):
 		res = target.call("take_damage", damage, caster)
 	else:
@@ -2393,7 +2393,7 @@ static func _get_targets_for_caster(tree_root: Node, caster: Node3D) -> Array:
 		return tree_root.get_tree().get_nodes_in_group("player").duplicate()
 	return _get_combat_targets(tree_root)
 
-static func _spawn_boomerang_sword(tree_root: Node, spawn_pos: Vector3, launch_dir: Vector3, color: Color, speed: float = 14.0, max_dist: float = 10.0, damage: int = 75, caster: Node3D = null, target: Node3D = null, hover_dur: float = 0.22, arc_side: float = 1.0) -> void:
+static func _spawn_boomerang_sword(tree_root: Node, spawn_pos: Vector3, launch_dir: Vector3, color: Color, speed: float = 14.0, max_dist: float = 10.0, damage: int = 75, caster: Node3D = null, target: Node3D = null, hover_dur: float = 0.22, arc_side: float = 1.0, is_crit: bool = false, def_share: float = 0.5) -> void:
 	if not is_instance_valid(tree_root) or not tree_root.is_inside_tree():
 		return
 	_ensure_shaders()
@@ -2460,7 +2460,7 @@ static func _spawn_boomerang_sword(tree_root: Node, spawn_pos: Vector3, launch_d
 			if dxz <= 1.38 and dy <= 2.3:
 				hit_dict[mid] = true
 				if m.has_method("take_damage"):
-					_deal_damage_and_text(tree_root, m, hit_dmg, mp + Vector3(0, 0.45, 0), not is_return)
+					_deal_damage_and_text(tree_root, m, hit_dmg, mp + Vector3(0, 0.45, 0), is_crit, cur_caster, def_share)
 				spawn_burst_particles(tree_root, mp, color, 8, 4.5, 0.10)
 
 	ctrl.on_frame = func(elapsed_t: float, dt: float):
@@ -2490,7 +2490,8 @@ static func _spawn_boomerang_sword(tree_root: Node, spawn_pos: Vector3, launch_d
 				var mn: Vector3 = move_v.normalized()
 				ctrl.rotation.y = atan2(mn.x, mn.z)
 				ctrl.rotation.x = -asin(clampf(mn.y, -0.98, 0.98))
-			check_pierce.call(false, damage)
+			if damage > 0:
+				check_pierce.call(false, maxi(6, int(round(float(damage) * 0.60))))
 			if elapsed_t >= hover_dur + out_dur:
 				state["phase"] = 2
 				state["ret_start"] = ctrl.global_position
@@ -2511,7 +2512,8 @@ static func _spawn_boomerang_sword(tree_root: Node, spawn_pos: Vector3, launch_d
 				var tn: Vector3 = tan_v.normalized()
 				ctrl.rotation.y = atan2(tn.x, tn.z)
 				ctrl.rotation.x = -asin(clampf(tn.y, -0.98, 0.98))
-			check_pierce.call(true, maxi(18, int(round(float(damage) * 0.75))))
+			if damage > 0:
+				check_pierce.call(true, maxi(4, int(round(float(damage) * 0.40))))
 			if u >= 1.0:
 				state["finished"] = true
 				ctrl.is_active = false
@@ -2595,7 +2597,7 @@ static func spawn_sword_slash(tree_root: Node, origin: Vector3, forward: Vector3
 	s_tw.tween_callback(func(): scar_node.queue_free())
 
 # Chiêu 1: Phi Kiếm (Lơ lửng tụ lực -> phóng xuyên mục tiêu -> vòng boomerang hồi quy! Bậc I: 1 · II: 2 · III: 3 kiếm)
-static func spawn_flying_sword(tree_root: Node, start_pos: Vector3, forward: Vector3, color: Color, speed: float = 14.0, max_dist: float = 10.0, damage: int = 75, caster: Node3D = null, target: Node3D = null, evo_lvl: int = 0):
+static func spawn_flying_sword(tree_root: Node, start_pos: Vector3, forward: Vector3, color: Color, speed: float = 14.0, max_dist: float = 10.0, damage: int = 75, caster: Node3D = null, target: Node3D = null, evo_lvl: int = 0, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var final_col: Color = get_evolved_color(color, lv)
@@ -2610,27 +2612,28 @@ static func spawn_flying_sword(tree_root: Node, start_pos: Vector3, forward: Vec
 	if lv == 1:
 		offsets = [-0.55, 0.55]
 		sides = [-1.0, 1.0]
-		dmg_mult = 0.62
+		dmg_mult = 0.52
 	elif lv >= 2:
 		offsets = [-0.75, 0.0, 0.75]
 		sides = [-1.2, 0.85, 1.2]
-		dmg_mult = 0.46
+		dmg_mult = 0.35
 
-	var per_dmg: int = maxi(28, int(round(float(damage) * dmg_mult)))
+	var per_dmg: int = maxi(10, int(round(float(damage) * dmg_mult))) if damage > 0 else 0
+	var per_hit_def_share: float = 1.0 / float(offsets.size() * 2)
 	for i in range(offsets.size()):
 		var off_x: float = float(offsets[i])
 		var sp_pos: Vector3 = start_pos + flat_f * 1.05 + right_v * off_x + Vector3(0.0, 1.08, 0.0)
 		var s_dir: Vector3 = dir_n.rotated(Vector3.UP, deg_to_rad(off_x * 9.0)).normalized()
-		_spawn_boomerang_sword(tree_root, sp_pos, s_dir, final_col, speed + float(lv) * 1.0, max_dist, per_dmg, caster, target, 0.22, float(sides[i]))
+		_spawn_boomerang_sword(tree_root, sp_pos, s_dir, final_col, speed + float(lv) * 1.0, max_dist, per_dmg, caster, target, 0.22, float(sides[i]), is_crit, per_hit_def_share)
 
 # Chiêu 2: Đa Trọng Phi Kiếm (Xếp thành vòng tròn trước mặt -> phóng liên hoàn nhiều góc -> hồi quy boomerang! Bậc I: 4 · II: 6 · III: 8 kiếm)
-static func spawn_fan_swords(tree_root: Node, start_pos: Vector3, forward: Vector3, color: Color, caster: Node3D, damage: int = 90, target: Node3D = null, evo_lvl: int = 0):
+static func spawn_fan_swords(tree_root: Node, start_pos: Vector3, forward: Vector3, color: Color, caster: Node3D, damage: int = 90, target: Node3D = null, evo_lvl: int = 0, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var final_col: Color = get_evolved_color(color, lv)
 	var count: int = 4 + lv * 2
-	var dmg_ratio: float = 0.44 if lv == 0 else (0.34 if lv == 1 else 0.28)
-	var per_sword_dmg: int = maxi(24, int(round(float(damage) * dmg_ratio)))
+	var per_sword_dmg: int = maxi(10, int(round(float(damage) / float(count)))) if damage > 0 else 0
+	var per_hit_def_share: float = 1.0 / float(count * 2)
 
 	var dir_n: Vector3 = forward.normalized() if forward.length_squared() > 0.001 else Vector3(0.0, 0.0, 1.0)
 	var flat_f: Vector3 = Vector3(dir_n.x, 0.0, dir_n.z)
@@ -2647,7 +2650,7 @@ static func spawn_fan_swords(tree_root: Node, start_pos: Vector3, forward: Vecto
 		var s_dir: Vector3 = dir_n.rotated(Vector3.UP, spread_yaw).normalized()
 		var hover_d: float = 0.24 + float(i) * 0.055
 		var side_s: float = -1.0 if cos(ang) < 0.0 else 1.0
-		_spawn_boomerang_sword(tree_root, sp_pos, s_dir, final_col, 14.0 + float(lv) * 0.9, 9.0, per_sword_dmg, caster, target, hover_d, side_s)
+		_spawn_boomerang_sword(tree_root, sp_pos, s_dir, final_col, 14.0 + float(lv) * 0.9, 9.0, per_sword_dmg, caster, target, hover_d, side_s, is_crit, per_hit_def_share)
 
 static func create_sword_model(_glow_color: Color = Color(0.25, 0.9, 0.95), scale_val: float = 1.6) -> Node3D:
 	var root = Node3D.new()
@@ -2662,7 +2665,7 @@ static func create_sword_model(_glow_color: Color = Color(0.25, 0.9, 0.95), scal
 	return root
 
 # Chiêu 3: Kiếm Trận Bát Quái (Bậc I: 3 kiếm · Bậc II: 5 kiếm · Bậc III: 7 kiếm quay quanh người, mũi chĩa ra ngoài & phóng kiếm khí)
-static func spawn_sword_array(tree_root: Node, center: Vector3, radius: float = 3.2, duration: float = 4.5, tick_dmg: int = 22, color: Color = Color(0.2, 0.85, 0.7), evo_lvl: int = 0, caster: Node3D = null):
+static func spawn_sword_array(tree_root: Node, center: Vector3, radius: float = 3.2, duration: float = 4.5, tick_dmg: int = 22, color: Color = Color(0.2, 0.85, 0.7), evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -2724,10 +2727,11 @@ static func spawn_sword_array(tree_root: Node, center: Vector3, radius: float = 
 
 	# Gây sát thương xoay vòng quanh thân + định kỳ phóng tia kiếm khí hoàng kim vào mục tiêu trong 4.8m
 	var arr_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
+	var arr_def_share: float = clampf(arr.tick_interval / maxf(1.0, arr.duration), 0.08, 0.25)
 	arr.on_tick = func():
 		var cur_caster: Node3D = (arr_caster_ref.get_ref() as Node3D) if arr_caster_ref else null
 		var arr_pos: Vector3 = arr.global_position
-		var targets := _get_combat_targets(tree_root)
+		var targets := _get_targets_for_caster(tree_root, cur_caster)
 		var shot_count: int = 0
 		var max_shots: int = 1 + lv
 		for m in targets:
@@ -2735,16 +2739,16 @@ static func spawn_sword_array(tree_root: Node, center: Vector3, radius: float = 
 				continue
 			var d: float = (m as Node3D).global_position.distance_to(arr_pos)
 			if d <= eff_radius and m.has_method("take_damage"):
-				_deal_damage_and_text(tree_root, m, tick_dmg, (m as Node3D).global_position + Vector3(0, 1.1, 0), false)
+				_deal_damage_and_text(tree_root, m, tick_dmg, (m as Node3D).global_position + Vector3(0, 1.1, 0), is_crit, cur_caster, arr_def_share)
 			elif d <= 4.8 and shot_count < max_shots and m.has_method("take_damage"):
 				shot_count += 1
 				var m_pos := (m as Node3D).global_position + Vector3(0, 0.95, 0)
 				var s_dir := (m_pos - (arr_pos + Vector3(0, 1.0, 0))).normalized()
 				spawn_sword_slash(tree_root, arr_pos, s_dir, Color(1.0, 0.88, 0.25), 1.55)
-				_deal_damage_and_text(tree_root, m, tick_dmg, m_pos + Vector3(0, 0.35, 0), true)
+				_deal_damage_and_text(tree_root, m, tick_dmg, m_pos + Vector3(0, 0.35, 0), is_crit, cur_caster, arr_def_share)
 
 # Chiêu 4: Khai Thiên Môn (Tụ lực rung trên không -> giáng cắm ngập nửa thanh kiếm vào đất + sóng nứt mặt đất + hitstop)
-static func spawn_colossal_greatsword(tree_root: Node, target_pos: Vector3, radius: float = 4.0, damage: int = 300, color: Color = Color(1.0, 0.45, 0.15), evo_lvl: int = 0):
+static func spawn_colossal_greatsword(tree_root: Node, target_pos: Vector3, radius: float = 4.0, damage: int = 300, color: Color = Color(1.0, 0.45, 0.15), evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -2791,6 +2795,7 @@ static func spawn_colossal_greatsword(tree_root: Node, target_pos: Vector3, radi
 	tween.tween_property(greatsword, "position:x", 0.0, 0.08)
 	# Pha 2: Giáng thẳng cắm ngập nửa thanh kiếm vào đất (y = -2.2)
 	tween.tween_property(greatsword, "position:y", -2.2, 0.22).set_ease(Tween.EASE_IN)
+	var cg_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	tween.tween_callback(func():
 		trigger_hitstop(tree_root, 0.045, 0.18)
 		_shake_camera(tree_root, 0.35, 0.28)
@@ -2800,10 +2805,11 @@ static func spawn_colossal_greatsword(tree_root: Node, target_pos: Vector3, radi
 		spawn_dust_ring(tree_root, target_pos, eff_radius * 1.15, Color(0.32, 0.27, 0.22, 0.78), 8)
 		_play_sfx(tree_root, "sfx_thunder_strike", -2.5)
 
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
+		var cur_cg: Node3D = (cg_caster_ref.get_ref() as Node3D) if cg_caster_ref else null
+		for m in _get_targets_for_caster(tree_root, cur_cg):
+			if is_instance_valid(m) and m is Node3D and m != cur_cg and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
 				if m.has_method("take_damage"):
-					_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.6, 0), true)
+					_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.6, 0), is_crit, cur_cg, 1.0)
 	)
 	# Pha 3: Cự kiếm cắm lưu lại trên mặt đất 1.25s rồi tan biến
 	tween.tween_interval(1.25)
@@ -2859,11 +2865,11 @@ static func create_palm_strike_model(color: Color) -> Node3D:
 	return palm_root
 
 # Đánh thường tầm xa: Chưởng Ấn Linh Lực (tầm 9.0m gọn trong khung hình điện thoại)
-static func spawn_magic_bullet(tree_root: Node, start_pos: Vector3, forward: Vector3, color: Color = Color(0.75, 0.35, 1.0), caster: Node3D = null, damage: int = 35, target: Node3D = null):
+static func spawn_magic_bullet(tree_root: Node, start_pos: Vector3, forward: Vector3, color: Color = Color(0.75, 0.35, 1.0), caster: Node3D = null, damage: int = 35, target: Node3D = null, is_crit: bool = false, max_dist: float = 9.0):
 	if not tree_root: return
 	var proj = Projectile3D.new()
 	proj.velocity = forward.normalized() * 14.0
-	proj.max_dist = 9.0
+	proj.max_dist = max_dist
 	proj.damage = damage
 	proj.caster = caster
 	proj.homing_target = target
@@ -2884,7 +2890,7 @@ static func spawn_magic_bullet(tree_root: Node, start_pos: Vector3, forward: Vec
 	var mb_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	proj.on_hit_callback = func(hit_pos: Vector3, hit_target: Node3D):
 		var cur_c: Node = mb_caster_ref.get_ref() as Node if mb_caster_ref else null
-		_deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.1, 0), false, cur_c)
+		_deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.1, 0), is_crit, cur_c, 1.0)
 		spawn_explosion(tree_root, hit_pos, color, 1.45)
 
 	tree_root.add_child(proj)
@@ -2911,7 +2917,7 @@ static func _add_bolt_segment(parent: Node3D, p_from: Vector3, p_to: Vector3, ra
 		seg_holder.add_child(mi)
 
 # Chiêu 1: Phất Trần Dẫn Lôi (Lôi Điện Lõi Trắng Viền Xám Bạc! Bậc I: 1 tia · Bậc II: 2 tia · Bậc III: 3 tia thần lôi)
-static func spawn_lightning_strike(tree_root: Node, target_pos: Vector3, damage_or_color: Variant = 85, color_or_scale: Variant = null, scale_mult: float = 1.0, evo_lvl: int = 0):
+static func spawn_lightning_strike(tree_root: Node, target_pos: Vector3, damage_or_color: Variant = 85, color_or_scale: Variant = null, scale_mult: float = 1.0, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false, def_share: float = 1.0):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -2937,9 +2943,14 @@ static func spawn_lightning_strike(tree_root: Node, target_pos: Vector3, damage_
 
 	if not use_silver:
 		bolt_color = get_evolved_color(bolt_color, lv)
-	if lv > 0:
+	var main_def_share: float = def_share
+	if lv > 0 and damage > 0:
 		var extra_count: int = lv
-		var sub_dmg: int = maxi(18, int(round(float(damage) * 0.35)))
+		var main_ratio: float = 0.65 if lv == 1 else 0.50
+		var sub_ratio: float = 0.38 if lv == 1 else 0.27
+		var sub_dmg: int = maxi(10, int(round(float(damage) * sub_ratio)))
+		damage = maxi(12, int(round(float(damage) * main_ratio)))
+		main_def_share = 1.0 / float(1 + extra_count)
 		var sub_rad: float = 1.25 if lv == 1 else 1.55
 		var sub_col: Variant = null
 		if not use_silver:
@@ -2947,7 +2958,7 @@ static func spawn_lightning_strike(tree_root: Node, target_pos: Vector3, damage_
 		for k in range(extra_count):
 			var ang: float = (float(k) / float(extra_count)) * TAU + randf_range(-0.3, 0.3)
 			var off: Vector3 = Vector3(cos(ang) * sub_rad, 0.0, sin(ang) * sub_rad)
-			spawn_lightning_strike(tree_root, target_pos + off, sub_dmg, sub_col, final_scale * 0.85, 0)
+			spawn_lightning_strike(tree_root, target_pos + off, sub_dmg, sub_col, final_scale * 0.85, 0, caster, is_crit, main_def_share)
 
 	var eff_scale: float = clampf(final_scale * (1.0 + float(lv) * 0.10), 0.7, 1.35)
 	var hit_radius: float = clampf(2.4 * eff_scale, 2.0, 3.4)
@@ -3005,9 +3016,9 @@ static func spawn_lightning_strike(tree_root: Node, target_pos: Vector3, damage_
 			spawn_dust_ring(tree_root, target_pos, hit_radius * 0.85, Color(0.26, 0.24, 0.26, 0.65), 5)
 
 	if damage > 0:
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(target_pos) <= hit_radius:
-				_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), true)
+		for m in _get_targets_for_caster(tree_root, caster):
+			if is_instance_valid(m) and m is Node3D and m != caster and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= hit_radius:
+				_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), is_crit, caster, main_def_share)
 
 	var tween = light_node.create_tween().set_parallel(true)
 	tween.tween_method(func(a: float): core_mat.set_shader_parameter("alpha_mult", a), 1.0, 0.0, 0.95)
@@ -3015,7 +3026,7 @@ static func spawn_lightning_strike(tree_root: Node, target_pos: Vector3, damage_
 	tween.chain().tween_callback(func(): light_node.queue_free())
 
 # Chiêu 2: Băng Sương Cực Địa (Tinh thể băng Voronoi trong suốt + sương lạnh + mảnh băng 3D vỡ văng tung tóe!)
-static func spawn_frost_burst(tree_root: Node, target_pos: Vector3, damage: int = 65, evo_lvl: int = 0):
+static func spawn_frost_burst(tree_root: Node, target_pos: Vector3, damage: int = 65, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var n_tex := _ensure_noise_texture()
@@ -3078,9 +3089,9 @@ static func spawn_frost_burst(tree_root: Node, target_pos: Vector3, damage: int 
 	spawn_dust_ring(tree_root, target_pos, eff_radius, Color(0.68, 0.90, 0.98, 0.68), 7)
 	_play_sfx(tree_root, "sfx_bang_suong", -3.0)
 
-	for m in _get_combat_targets(tree_root):
-		if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(target_pos) <= eff_radius:
-			if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.1, 0), lv >= 2) and m.has_method("apply_slow"):
+	for m in _get_targets_for_caster(tree_root, caster):
+		if is_instance_valid(m) and m is Node3D and m != caster and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
+			if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.1, 0), is_crit, caster, 1.0) and m.has_method("apply_slow"):
 				m.call("apply_slow", slow_dur, 0.45 - float(lv) * 0.06)
 
 	var r_mat := rune.material_override as ShaderMaterial
@@ -3107,7 +3118,7 @@ static func _get_caster_forward(caster: Node3D) -> Vector3:
 	return f.normalized() if f.length_squared() > 0.001 else Vector3(0.0, 0.0, 1.0)
 
 # Chiêu 3: Bát Quái Hỏa Quang (Phun sóng lửa hình quạt ra phía trước! Lõi đỏ rực, viền vàng, 75/95/115 độ, tầm 6.5m)
-static func spawn_fire_ring(tree_root: Node, player_node: Node3D, duration: float = 4.0, tick_dmg: int = 24, evo_lvl: int = 0):
+static func spawn_fire_ring(tree_root: Node, player_node: Node3D, duration: float = 4.0, total_or_tick_dmg: int = 95, evo_lvl: int = 0, is_crit: bool = false):
 	if not tree_root or not is_instance_valid(player_node): return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -3115,13 +3126,15 @@ static func spawn_fire_ring(tree_root: Node, player_node: Node3D, duration: floa
 	var cone_deg: float = 75.0 + float(lv) * 20.0
 	var cos_half: float = cos(deg_to_rad(cone_deg * 0.5))
 	var wave_count: int = 3 + lv
+	var wave_dmg: int = maxi(10, int(round(float(total_or_tick_dmg) / float(wave_count)))) if total_or_tick_dmg > 0 else 0
+	var wave_def_share: float = 1.0 / float(wave_count)
 
 	var cast_fwd: Vector3 = _get_caster_forward(player_node)
 
 	var ctrl := VFXArea3D.new()
 	_track_vfx_node(ctrl)
 	ctrl.duration = minf(maxf(duration, 1.6), 2.2)
-	ctrl.tick_interval = 0.42
+	ctrl.tick_interval = 99.0
 	tree_root.add_child(ctrl)
 	ctrl.global_position = player_node.global_position
 
@@ -3189,48 +3202,34 @@ static func spawn_fire_ring(tree_root: Node, player_node: Node3D, duration: floa
 			spawn_ground_scorch(tree_root, orig + fwd * 3.4, 2.2, Color(1.0, 0.42, 0.08), 2.2)
 			spawn_dust_ring(tree_root, orig + fwd * 3.6, 2.1, Color(0.18, 0.15, 0.14, 0.72), 5)
 
-		# Gây sát thương đợt phun lửa lên toàn bộ mục tiêu trong hình quạt 6.5m
-		var burst_dmg: int = maxi(18, tick_dmg)
-		for m in _get_targets_for_caster(tree_root, pn):
-			if not is_instance_valid(m) or not (m is Node3D) or m == pn or m.get("current_state") == 6:
-				continue
-			var to_m: Vector3 = (m as Node3D).global_position - orig
-			to_m.y = 0.0
-			var dist: float = to_m.length()
-			if dist <= max_range and (dist < 0.25 or fwd.dot(to_m.normalized()) >= cos_half):
-				if m.has_method("take_damage"):
-					_deal_damage_and_text(tree_root, m, burst_dmg, (m as Node3D).global_position + Vector3(0, 1.15, 0), w_idx == wave_count - 1)
+		# Gây sát thương đợt phun lửa lên toàn bộ mục tiêu trong hình quạt 6.5m (khớp 100% tổng sát thương qua wave_count đợt)
+		if wave_dmg > 0:
+			for m in _get_targets_for_caster(tree_root, pn):
+				if not is_instance_valid(m) or not (m is Node3D) or m == pn or m.get("current_state") == 6:
+					continue
+				var to_m: Vector3 = (m as Node3D).global_position - orig
+				to_m.y = 0.0
+				var dist: float = to_m.length()
+				if dist <= max_range and (dist < 0.25 or fwd.dot(to_m.normalized()) >= cos_half):
+					if m.has_method("take_damage"):
+						_deal_damage_and_text(tree_root, m, wave_dmg, (m as Node3D).global_position + Vector3(0, 1.15, 0), is_crit, pn, wave_def_share)
 
 	var wave_tw := ctrl.create_tween()
 	for i in range(wave_count):
 		var wi: int = i
 		if i > 0:
-			wave_tw.tween_interval(0.20)
+			wave_tw.tween_interval(0.28)
 		wave_tw.tween_callback(func(): spawn_flame_wave.call(wi))
 
-	ctrl.on_tick = func():
-		var pn: Node3D = (fr_p_ref.get_ref() as Node3D) if fr_p_ref else null
-		if not is_instance_valid(pn): return
-		var orig: Vector3 = pn.global_position
-		var fwd: Vector3 = _get_caster_forward(pn)
-		for m in _get_targets_for_caster(tree_root, pn):
-			if not is_instance_valid(m) or not (m is Node3D) or m == pn or m.get("current_state") == 6:
-				continue
-			var to_m: Vector3 = (m as Node3D).global_position - orig
-			to_m.y = 0.0
-			var dist: float = to_m.length()
-			if dist <= max_range and (dist < 0.25 or fwd.dot(to_m.normalized()) >= cos_half):
-				if m.has_method("take_damage"):
-					_deal_damage_and_text(tree_root, m, tick_dmg, (m as Node3D).global_position + Vector3(0, 1.1, 0), false)
-
 # Chiêu 4: Thái Cổ Thần Lôi (Giáng Lôi Nhiều Đợt Liên Tiếp: 3 / 4 / 5 đợt, lõi trắng viền bạc + đại trụ lôi kết thúc)
-static func spawn_ancient_thunder(tree_root: Node, center_pos: Vector3, damage: int = 340, evo_lvl: int = 0):
+static func spawn_ancient_thunder(tree_root: Node, center_pos: Vector3, damage: int = 340, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var wave_count: int = 3 + lv
 	var bolts_per_wave: int = 3 + lv
 	var spread_r: float = 2.4 + float(lv) * 0.45
+	var eff_radius: float = spread_r + 1.5
 	var silver_col: Color = Color(0.86, 0.90, 0.96)
 
 	var ult := Node3D.new()
@@ -3242,8 +3241,11 @@ static func spawn_ancient_thunder(tree_root: Node, center_pos: Vector3, damage: 
 	rune.position.y = 0.07
 	ult.add_child(rune)
 
-	var per_wave_total: int = maxi(60, int(round(float(damage) / float(wave_count))))
-	var per_bolt_dmg: int = maxi(24, int(round(float(per_wave_total) / float(bolts_per_wave))))
+	# Chuẩn hóa tổng sát thương đúng 100% qua wave_count đợt (đợt cuối mạnh 1.35x, chống chia vụn bị DEF trừ 9..25 lần!)
+	var total_weight: float = float(wave_count - 1) + 1.35
+	var base_wave_dmg: float = float(damage) / maxf(1.0, total_weight)
+	var wave_def_share: float = 1.0 / float(wave_count)
+	var at_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 
 	var tw := ult.create_tween()
 	for w in range(wave_count):
@@ -3258,8 +3260,15 @@ static func spawn_ancient_thunder(tree_root: Node, center_pos: Vector3, damage: 
 				var dist: float = 0.0 if (is_final and b == 0) else randf_range(spread_r * 0.35, spread_r)
 				var offset := Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
 				var b_scale: float = (1.28 if (is_final and b == 0) else 0.92) + float(lv) * 0.06
-				var b_dmg: int = int(round(float(per_bolt_dmg) * (1.45 if is_final else 1.0)))
-				spawn_lightning_strike(tree_root, center_pos + offset, b_dmg, null, b_scale, 0)
+				# Hiệu ứng tia sét đẹp mắt (sát thương tính gọn 1 lần/đợt lên toàn vùng để không hụt hoặc bị DEF ăn mòn!)
+				spawn_lightning_strike(tree_root, center_pos + offset, 0, null, b_scale, 0)
+			var cur_at: Node3D = (at_caster_ref.get_ref() as Node3D) if at_caster_ref else null
+			var w_dmg: int = maxi(15, int(round(base_wave_dmg * (1.35 if is_final else 1.0)))) if damage > 0 else 0
+			if w_dmg > 0:
+				for m in _get_targets_for_caster(tree_root, cur_at):
+					if is_instance_valid(m) and m is Node3D and m != cur_at and m.get("current_state") != 6 and (m as Node3D).global_position.distance_to(center_pos) <= eff_radius:
+						if m.has_method("take_damage"):
+							_deal_damage_and_text(tree_root, m, w_dmg, (m as Node3D).global_position + Vector3(0, 1.35, 0), is_crit, cur_at, wave_def_share)
 			_play_sfx(tree_root, "sfx_dan_loi", -2.0)
 			if is_final:
 				trigger_hitstop(tree_root, 0.045, 0.18)
@@ -3333,7 +3342,7 @@ static func spawn_heavy_swing(tree_root: Node, origin: Vector3, _forward: Vector
 	tween.chain().tween_callback(func(): ring_node.queue_free())
 
 # Chiêu 1: Phách Sơn Côn (Bậc I: 2.8m · Bậc II: 3.2m + sóng chấn phụ · Bậc III: 3.6m + song chấn hoàng kim)
-static func spawn_ground_slam(tree_root: Node, origin: Vector3, forward: Vector3, damage: int = 78, evo_lvl: int = 0):
+static func spawn_ground_slam(tree_root: Node, origin: Vector3, forward: Vector3, damage: int = 78, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 2.8 + float(lv) * 0.4
@@ -3354,22 +3363,24 @@ static func spawn_ground_slam(tree_root: Node, origin: Vector3, forward: Vector3
 		con_inst.position = Vector3(0, 1.25, 0)
 		pivot.add_child(con_inst)
 
+	var gs_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	var tw = pivot.create_tween()
 	tw.tween_property(pivot, "rotation_degrees:x", 85.0, 0.18).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		spawn_explosion(tree_root, hit_pos, col, eff_radius)
 		if lv >= 1:
 			spawn_explosion(tree_root, hit_pos + forward * 1.3, col, eff_radius * 0.72, false)
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(hit_pos) <= eff_radius:
-				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), true) and m.has_method("apply_stun"):
+		var cur_gs: Node3D = (gs_caster_ref.get_ref() as Node3D) if gs_caster_ref else null
+		for m in _get_targets_for_caster(tree_root, cur_gs):
+			if is_instance_valid(m) and m is Node3D and m != cur_gs and m.get("current_state") != 6 and m.global_position.distance_to(hit_pos) <= eff_radius:
+				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), is_crit, cur_gs, 1.0) and m.has_method("apply_stun"):
 					m.call("apply_stun", stun_dur, "Choáng!")
 	)
 	tw.tween_interval(0.28)
 	tw.chain().tween_callback(func(): pivot.queue_free())
 
 # Chiêu 2: Kim Cang Thần Thể (Chuông Vàng 3D Kim Chung Tráo Trong Suốt Úp Quanh Người! Bậc I/II/III)
-static func spawn_golden_body_buff(tree_root: Node, player_node: Node3D, damage: int = 50, duration: float = 6.0, evo_lvl: int = 0):
+static func spawn_golden_body_buff(tree_root: Node, player_node: Node3D, damage: int = 50, duration: float = 6.0, evo_lvl: int = 0, is_crit: bool = false):
 	if not is_instance_valid(player_node): return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -3378,11 +3389,11 @@ static func spawn_golden_body_buff(tree_root: Node, player_node: Node3D, damage:
 	spawn_burst_particles(tree_root, player_node.global_position + Vector3(0, 0.6, 0), col, 20 + lv * 4, 5.2, 0.14)
 	spawn_dust_ring(tree_root, player_node.global_position, eff_rad * 0.85, Color(0.95, 0.80, 0.35, 0.55), 5)
 	if lv >= 1 and damage > 0:
-		var pulse_dmg: int = maxi(25, int(round(float(damage) * (0.55 if lv == 1 else 0.75))))
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(player_node.global_position) <= eff_rad:
+		var pulse_dmg: int = maxi(15, int(round(float(damage) * (0.55 if lv == 1 else 0.75))))
+		for m in _get_targets_for_caster(tree_root, player_node):
+			if is_instance_valid(m) and m is Node3D and m != player_node and m.get("current_state") != 6 and m.global_position.distance_to(player_node.global_position) <= eff_rad:
 				if m.has_method("take_damage"):
-					_deal_damage_and_text(tree_root, m, pulse_dmg, m.global_position + Vector3(0, 1.2, 0), true)
+					_deal_damage_and_text(tree_root, m, pulse_dmg, m.global_position + Vector3(0, 1.2, 0), is_crit, player_node, 0.6)
 
 	# Xóa aura cũ nếu có để tránh chồng lấn
 	var old_aura := player_node.get_node_or_null("ActiveBuffAuraDome3D")
@@ -3450,19 +3461,19 @@ static func spawn_golden_body_buff(tree_root: Node, player_node: Node3D, damage:
 	if lv > 0:
 		_attach_orbit_orbs(bell_aura, 3 if lv == 1 else 5, 1.80, col, 2.2)
 
-	var tick_d: int = maxi(16, int(round(float(damage) * 0.22))) if lv >= 2 else 0
+	var tick_d: int = maxi(12, int(round(float(damage) * 0.16))) if lv >= 2 else 0
 	if tick_d > 0 and tree_root:
 		var bell_p_ref: WeakRef = weakref(player_node) if is_instance_valid(player_node) else null
 		bell_aura.on_tick = func():
 			var pn: Node3D = (bell_p_ref.get_ref() as Node3D) if bell_p_ref else null
 			if not is_instance_valid(pn): return
-			for m in _get_combat_targets(tree_root):
-				if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(pn.global_position) <= eff_rad:
+			for m in _get_targets_for_caster(tree_root, pn):
+				if is_instance_valid(m) and m is Node3D and m != pn and m.get("current_state") != 6 and m.global_position.distance_to(pn.global_position) <= eff_rad:
 					if m.has_method("take_damage"):
-						_deal_damage_and_text(tree_root, m, tick_d, m.global_position + Vector3(0, 1.1, 0), false)
+						_deal_damage_and_text(tree_root, m, tick_d, m.global_position + Vector3(0, 1.1, 0), is_crit, pn, 0.16)
 
 # Chiêu 3: Man Hoang Xung Kích (Lướt tông húc tới trước 5.5m + hào quang vàng cam + ĐẨY LÙI kẻ địch 3.5m!)
-static func spawn_savage_dash(tree_root: Node, origin: Vector3, forward: Vector3, damage: int = 95, evo_lvl: int = 0):
+static func spawn_savage_dash(tree_root: Node, origin: Vector3, forward: Vector3, damage: int = 95, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -3500,12 +3511,14 @@ static func spawn_savage_dash(tree_root: Node, origin: Vector3, forward: Vector3
 
 	var hit_ids: Dictionary = {}
 	var dash_dur: float = 0.28
+	var sd_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	dash_fx.on_frame = func(el: float, _dt: float):
 		var t: float = clampf(el / dash_dur, 0.0, 1.0)
 		dash_fx.global_position = origin + Vector3(0.0, 1.0, 0.0) + flat_f * (dash_dist * t)
 		c_mat.set_shader_parameter("alpha_mult", 1.0 - t * 0.85)
-		for m in _get_combat_targets(tree_root):
-			if not is_instance_valid(m) or not (m is Node3D) or m.get("current_state") == 6:
+		var cur_sd: Node3D = (sd_caster_ref.get_ref() as Node3D) if sd_caster_ref else null
+		for m in _get_targets_for_caster(tree_root, cur_sd):
+			if not is_instance_valid(m) or not (m is Node3D) or m == cur_sd or m.get("current_state") == 6:
 				continue
 			var mid: int = m.get_instance_id()
 			if hit_ids.has(mid):
@@ -3514,9 +3527,11 @@ static func spawn_savage_dash(tree_root: Node, origin: Vector3, forward: Vector3
 			var dxz: float = Vector2(m_node.global_position.x - dash_fx.global_position.x, m_node.global_position.z - dash_fx.global_position.z).length()
 			if dxz <= eff_radius:
 				hit_ids[mid] = true
-				if _deal_damage_and_text(tree_root, m, damage, m_node.global_position + Vector3(0, 1.2, 0), true):
-					# Đẩy lùi kẻ địch 3.5m theo hướng húc
-					if m_node is CharacterBody3D:
+				if _deal_damage_and_text(tree_root, m, damage, m_node.global_position + Vector3(0, 1.2, 0), is_crit, cur_sd, 1.0):
+					# Đẩy lùi kẻ địch 3.5m theo hướng húc (đồng bộ 2 chiều cả PvE & PvP Online!)
+					if m.has_method("apply_knockback"):
+						m.call("apply_knockback", flat_f, 3.5)
+					elif m_node is CharacterBody3D:
 						(m_node as CharacterBody3D).move_and_collide(flat_f * 3.5)
 					else:
 						m_node.global_position += flat_f * 3.5
@@ -3530,7 +3545,7 @@ static func spawn_savage_dash(tree_root: Node, origin: Vector3, forward: Vector3
 			dash_fx.queue_free()
 
 # Chiêu 4: Định Hải Thần Châm (Bậc I: 4.0m · Bậc II: 4.5m + pháp trận & choáng 1.4s · Bậc III: 5.0m + song chấn & choáng 1.8s)
-static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: int = 310, evo_lvl: int = 0):
+static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: int = 310, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 4.0 + float(lv) * 0.5
@@ -3558,6 +3573,7 @@ static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: i
 	staff_node.global_position = target_pos
 
 	var r_mat := rune.material_override as ShaderMaterial
+	var cs_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	var tween = staff_holder.create_tween()
 	tween.tween_property(staff_holder, "position:y", 0.0, 0.32).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func():
@@ -3570,9 +3586,10 @@ static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: i
 		_play_sfx(tree_root, "sfx_thunder_strike", -2.5)
 		if lv >= 2:
 			spawn_explosion(tree_root, target_pos + Vector3(0, 0.3, 0), Color(1.0, 0.96, 0.65), eff_radius * 0.72, false)
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
-				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.5, 0), true) and lv >= 1 and m.has_method("apply_stun"):
+		var cur_cs: Node3D = (cs_caster_ref.get_ref() as Node3D) if cs_caster_ref else null
+		for m in _get_targets_for_caster(tree_root, cur_cs):
+			if is_instance_valid(m) and m is Node3D and m != cur_cs and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
+				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.5, 0), is_crit, cur_cs, 1.0) and lv >= 1 and m.has_method("apply_stun"):
 					m.call("apply_stun", 1.4 if lv == 1 else 1.8, "Trấn Áp!")
 	)
 	tween.tween_interval(1.75)
@@ -3585,20 +3602,21 @@ static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: i
 # ==============================================================================
 
 # Đánh thường: Hỏa Tinh
-static func spawn_fire_spark(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 35, target: Node3D = null):
-	spawn_magic_bullet(tree_root, start_pos, forward, Color(1.0, 0.5, 0.1), caster, damage, target)
+static func spawn_fire_spark(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 35, target: Node3D = null, is_crit: bool = false):
+	spawn_magic_bullet(tree_root, start_pos, forward, Color(1.0, 0.5, 0.1), caster, damage, target, is_crit)
 
 # Chiêu 1: Tam Muội Chân Hỏa (Bậc I: 1 cầu · Bậc II: 2 cầu · Bậc III: 3 cầu chân hỏa, tầm 9.0m gọn trong mobile)
-static func spawn_fire_orb(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 80, target: Node3D = null, evo_lvl: int = 0):
+static func spawn_fire_orb(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 80, target: Node3D = null, evo_lvl: int = 0, is_crit: bool = false, def_share: float = 1.0):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var col: Color = get_evolved_color(Color(1.0, 0.35, 0.08), lv)
 	if lv > 0:
 		var angles: Array = [-8.0, 8.0] if lv == 1 else [-13.0, 0.0, 13.0]
-		var per_dmg: int = maxi(28, int(round(float(damage) * (0.62 if lv == 1 else 0.46))))
+		var per_dmg: int = maxi(12, int(round(float(damage) * (0.52 if lv == 1 else 0.35)))) if damage > 0 else 0
+		var sub_share: float = 1.0 / float(angles.size())
 		for a in angles:
 			var f_dir: Vector3 = forward.rotated(Vector3.UP, deg_to_rad(a)).normalized()
-			spawn_fire_orb(tree_root, start_pos, f_dir, caster, per_dmg, target, 0)
+			spawn_fire_orb(tree_root, start_pos, f_dir, caster, per_dmg, target, 0, is_crit, sub_share)
 		return
 
 	var proj = Projectile3D.new()
@@ -3629,7 +3647,7 @@ static func spawn_fire_orb(tree_root: Node, start_pos: Vector3, forward: Vector3
 	var fo_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	proj.on_hit_callback = func(hit_pos: Vector3, hit_target: Node3D):
 		var cur_fo: Node = fo_caster_ref.get_ref() as Node if fo_caster_ref else null
-		if _deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.2, 0), true, cur_fo) and hit_target.has_method("apply_burn"):
+		if _deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.2, 0), is_crit, cur_fo, def_share) and hit_target.has_method("apply_burn"):
 			hit_target.call("apply_burn", 3.0, maxi(8, int(float(damage) * 0.15)))
 		spawn_explosion(tree_root, hit_pos, col, 2.15)
 
@@ -3637,7 +3655,7 @@ static func spawn_fire_orb(tree_root: Node, start_pos: Vector3, forward: Vector3
 	proj.global_position = start_pos + Vector3(0, 1.0, 0)
 
 # Chiêu 2: Liệt Hỏa Báo Đỉnh (Bậc I: 3.0m · Bậc II: 3.4m + 3 vòng phù văn · Bậc III: 3.8m + 4 vòng & nổ phụ)
-static func spawn_exploding_cauldron(tree_root: Node, target_pos: Vector3, damage: int = 110, evo_lvl: int = 0):
+static func spawn_exploding_cauldron(tree_root: Node, target_pos: Vector3, damage: int = 110, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 3.0 + float(lv) * 0.4
@@ -3678,6 +3696,7 @@ static func spawn_exploding_cauldron(tree_root: Node, target_pos: Vector3, damag
 	aura_ring.position.y = 0.10
 	orb_pivot.add_child(aura_ring)
 
+	var ec_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	var tween = root.create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(orb_pivot, "position:y", 0.95, 0.34).set_ease(Tween.EASE_IN)
@@ -3688,9 +3707,10 @@ static func spawn_exploding_cauldron(tree_root: Node, target_pos: Vector3, damag
 		spawn_ground_scorch(tree_root, target_pos, eff_radius * 0.92, col, 2.4)
 		if lv >= 2:
 			spawn_explosion(tree_root, target_pos + Vector3(0, 0.35, 0), Color(1.0, 0.88, 0.32), eff_radius * 0.72)
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(target_pos) <= eff_radius:
-				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), true) and m.has_method("apply_burn"):
+		var cur_ec: Node3D = (ec_caster_ref.get_ref() as Node3D) if ec_caster_ref else null
+		for m in _get_targets_for_caster(tree_root, cur_ec):
+			if is_instance_valid(m) and m is Node3D and m != cur_ec and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
+				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), is_crit, cur_ec, 1.0) and m.has_method("apply_burn"):
 					m.call("apply_burn", burn_dur, maxi(10, int(float(damage) * (0.15 + float(lv) * 0.04))))
 	)
 	var r_mat := g_rune.material_override as ShaderMaterial
@@ -3699,17 +3719,18 @@ static func spawn_exploding_cauldron(tree_root: Node, target_pos: Vector3, damag
 	tween.chain().tween_callback(func(): root.queue_free())
 
 # Chiêu 3: Cuồng Bạo Đan Ấn (Bậc I: 2.8m · Bậc II: 3.2m + 3 đan châu · Bậc III: 3.6m + 5 đan châu hoàng kim)
-static func spawn_alchemy_buff(tree_root: Node, player_node: Node3D, duration: float = 7.0, evo_lvl: int = 0):
+static func spawn_alchemy_buff(tree_root: Node, player_node: Node3D, duration: float = 7.0, evo_lvl: int = 0, tick_dmg: int = 0, is_crit: bool = false):
 	if not is_instance_valid(player_node): return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var col: Color = get_evolved_color(Color(0.25, 0.95, 0.52), lv)
 	var eff_rad: float = 2.8 + float(lv) * 0.4
-	var aura := spawn_buff_aura_dome(tree_root, player_node, col, duration, 1.36 + float(lv) * 0.08, 22 + lv * 10, eff_rad, true)
+	var eff_tick: int = maxi(0, tick_dmg)
+	var aura := spawn_buff_aura_dome(tree_root, player_node, col, duration, 1.36 + float(lv) * 0.08, eff_tick, eff_rad, true, is_crit, 0.10)
 	if aura and lv > 0:
 		_attach_orbit_orbs(aura, 3 if lv == 1 else 5, 1.75, col, 2.4)
 
 # Chiêu 4: Dược Hương Vạn Linh (Bậc I: 4.0m · 12 cánh | Bậc II: 4.5m · 16 cánh | Bậc III: 5.0m · 24 cánh 3 tầng)
-static func spawn_medicine_lotus(tree_root: Node, center_pos: Vector3, damage: int = 260, evo_lvl: int = 0):
+static func spawn_medicine_lotus(tree_root: Node, center_pos: Vector3, damage: int = 260, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 4.0 + float(lv) * 0.5
@@ -3743,10 +3764,10 @@ static func spawn_medicine_lotus(tree_root: Node, center_pos: Vector3, damage: i
 		lotus_mi.scale = Vector3(target_sc * 0.22, target_sc * 0.12, target_sc * 0.22)
 		lotus_root.add_child(lotus_mi)
 		spawn_explosion(tree_root, center_pos, col, eff_radius)
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(center_pos) <= eff_radius:
+		for m in _get_targets_for_caster(tree_root, caster):
+			if is_instance_valid(m) and m is Node3D and m != caster and m.get("current_state") != 6 and m.global_position.distance_to(center_pos) <= eff_radius:
 				if m.has_method("take_damage"):
-					_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), true)
+					_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), is_crit, caster, 1.0)
 		var lr_mat := rune.material_override as ShaderMaterial
 		var l_tw := lotus_root.create_tween()
 		l_tw.set_parallel(true)
@@ -3797,10 +3818,10 @@ static func spawn_medicine_lotus(tree_root: Node, center_pos: Vector3, damage: i
 
 	spawn_explosion(tree_root, center_pos, col, eff_radius)
 
-	for m in _get_combat_targets(tree_root):
-		if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(center_pos) <= eff_radius:
+	for m in _get_targets_for_caster(tree_root, caster):
+		if is_instance_valid(m) and m is Node3D and m != caster and m.get("current_state") != 6 and m.global_position.distance_to(center_pos) <= eff_radius:
 			if m.has_method("take_damage"):
-				_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), true)
+				_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.3, 0), is_crit, caster, 1.0)
 
 	var r_mat := rune.material_override as ShaderMaterial
 	var tween = lotus_root.create_tween()
@@ -3826,16 +3847,17 @@ static func spawn_hammer_strike(tree_root: Node, origin: Vector3, forward: Vecto
 	spawn_sword_slash(tree_root, origin, forward, Color(1.0, 0.75, 0.25), 2.2)
 
 # Chiêu 1: Phi Chùy Trấn Kích (Bậc I: 1 chùy · Bậc II: 2 song chùy · Bậc III: 3 tam chùy, tầm 9.0m gọn trong mobile)
-static func spawn_flying_hammer(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 75, target: Node3D = null, max_d: float = 9.0, spd: float = 13.5, evo_lvl: int = 0):
+static func spawn_flying_hammer(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 75, target: Node3D = null, max_d: float = 9.0, spd: float = 13.5, evo_lvl: int = 0, is_crit: bool = false, def_share: float = 1.0):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var col: Color = get_evolved_color(Color(1.0, 0.75, 0.25), lv)
 	if lv > 0:
 		var angles: Array = [-9.0, 9.0] if lv == 1 else [-14.0, 0.0, 14.0]
-		var per_dmg: int = maxi(28, int(round(float(damage) * (0.62 if lv == 1 else 0.46))))
+		var per_dmg: int = maxi(12, int(round(float(damage) * (0.52 if lv == 1 else 0.35)))) if damage > 0 else 0
+		var sub_share: float = 1.0 / float(angles.size())
 		for a in angles:
 			var h_dir: Vector3 = forward.rotated(Vector3.UP, deg_to_rad(a)).normalized()
-			spawn_flying_hammer(tree_root, start_pos, h_dir, caster, per_dmg, target, max_d, spd + float(lv) * 0.8, 0)
+			spawn_flying_hammer(tree_root, start_pos, h_dir, caster, per_dmg, target, max_d, spd + float(lv) * 0.8, 0, is_crit, sub_share)
 		return
 
 	var proj = Projectile3D.new()
@@ -3869,21 +3891,22 @@ static func spawn_flying_hammer(tree_root: Node, start_pos: Vector3, forward: Ve
 	var fh_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	proj.on_hit_callback = func(hit_pos: Vector3, hit_target: Node3D):
 		var cur_caster: Node3D = (fh_caster_ref.get_ref() as Node3D) if fh_caster_ref else null
-		if is_instance_valid(hit_target) and hit_target.has_method("take_damage"):
-			_deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.2, 0), true, cur_caster)
-		else:
-			for m in _get_combat_targets(tree_root):
-				if is_instance_valid(m) and m is Node3D and m != cur_caster and m.get("current_state") != 6:
-					if m.global_position.distance_to(hit_pos) <= 2.1 and m.has_method("take_damage"):
-						_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), true, cur_caster)
-						break
+		if damage > 0:
+			if is_instance_valid(hit_target) and hit_target.has_method("take_damage"):
+				_deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.2, 0), is_crit, cur_caster, def_share)
+			else:
+				for m in _get_targets_for_caster(tree_root, cur_caster):
+					if is_instance_valid(m) and m is Node3D and m != cur_caster and m.get("current_state") != 6:
+						if m.global_position.distance_to(hit_pos) <= 2.1 and m.has_method("take_damage"):
+							_deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), is_crit, cur_caster, def_share)
+							break
 		spawn_explosion(tree_root, hit_pos, col, 2.0)
 
 	tree_root.add_child(proj)
 	proj.global_position = start_pos + Vector3(0, 1.0, 0)
 
 # Chiêu 2: Lôi Đình Thần Búa (Bậc I: 3.0m · Bậc II: 3.4m + 1 tia lôi · Bậc III: 3.8m + 2 tia thiên lôi)
-static func spawn_lightning_anvil(tree_root: Node, origin: Vector3, forward: Vector3, damage: int = 90, evo_lvl: int = 0):
+static func spawn_lightning_anvil(tree_root: Node, origin: Vector3, forward: Vector3, damage: int = 90, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 3.0 + float(lv) * 0.4
@@ -3905,31 +3928,39 @@ static func spawn_lightning_anvil(tree_root: Node, origin: Vector3, forward: Vec
 		bua_inst.position = Vector3(0, 1.3, 0)
 		pivot.add_child(bua_inst)
 
+	var la_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	var tw = pivot.create_tween()
 	tw.tween_property(pivot, "rotation_degrees:x", 85.0, 0.20).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
+		var cur_la: Node3D = (la_caster_ref.get_ref() as Node3D) if la_caster_ref else null
 		spawn_explosion(tree_root, hit_pos, col, eff_radius)
+		var main_dmg: int = damage
+		var main_share: float = 1.0
 		if lv >= 1:
 			spawn_lightning_strike(tree_root, hit_pos, 0, col, 0.85, 0)
 		if lv >= 2:
-			spawn_lightning_strike(tree_root, hit_pos + forward * 1.4, maxi(25, int(float(damage) * 0.35)), col, 0.80, 0)
-		for m in _get_combat_targets(tree_root):
-			if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and m.global_position.distance_to(hit_pos) <= eff_radius:
-				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), true) and m.has_method("apply_stun"):
+			main_dmg = maxi(15, int(round(float(damage) * 0.76))) if damage > 0 else 0
+			main_share = 0.75
+			var sub_la_dmg: int = maxi(12, int(round(float(damage) * 0.28))) if damage > 0 else 0
+			spawn_lightning_strike(tree_root, hit_pos + forward * 1.4, sub_la_dmg, col, 0.80, 0, cur_la, is_crit, 0.25)
+		for m in _get_targets_for_caster(tree_root, cur_la):
+			if is_instance_valid(m) and m is Node3D and m != cur_la and m.get("current_state") != 6 and m.global_position.distance_to(hit_pos) <= eff_radius:
+				if _deal_damage_and_text(tree_root, m, main_dmg, m.global_position + Vector3(0, 1.2, 0), is_crit, cur_la, main_share) and m.has_method("apply_stun"):
 					m.call("apply_stun", stun_dur, "Tê Liệt!")
 	)
 	tw.tween_interval(0.28)
 	tw.chain().tween_callback(func(): pivot.queue_free())
 
 # Chiêu 3: Giáp Hộ Thân (Bậc I: 4 phù giáp 2.8m · Bậc II: 6 phù giáp 3.2m · Bậc III: 8 phù giáp hoàng kim 3.6m)
-static func spawn_shield_barrier(tree_root: Node, player_node: Node3D, duration: float = 7.0, evo_lvl: int = 0):
+static func spawn_shield_barrier(tree_root: Node, player_node: Node3D, duration: float = 7.0, evo_lvl: int = 0, tick_dmg: int = 0, is_crit: bool = false):
 	if not is_instance_valid(player_node): return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var col: Color = get_evolved_color(Color(0.35, 0.78, 1.0), lv)
 	var eff_rad: float = 2.8 + float(lv) * 0.4
 	var plate_count: int = 4 + lv * 2
-	var aura := spawn_buff_aura_dome(tree_root, player_node, col, duration, 1.40 + float(lv) * 0.08, 18 + lv * 10, eff_rad, true)
+	var eff_tick: int = maxi(0, tick_dmg)
+	var aura := spawn_buff_aura_dome(tree_root, player_node, col, duration, 1.40 + float(lv) * 0.08, eff_tick, eff_rad, true, is_crit, 0.10)
 	if not aura: return
 	var orbit := Node3D.new()
 	orbit.position = Vector3(0, 1.05, 0)
@@ -3954,13 +3985,14 @@ static func spawn_shield_barrier(tree_root: Node, player_node: Node3D, duration:
 			orbit.rotate_y((2.4 + float(lv) * 0.4) * dt)
 
 # Chiêu 4: Vạn Binh Triều Tông (Mưa Thần Binh Nhiều Đợt Liên Tiếp: 3 / 4 / 5 đợt, đợt cuối Cự Chùy giáng tâm + hitstop)
-static func spawn_thousand_weapons(tree_root: Node, target_pos: Vector3, damage: int = 330, evo_lvl: int = 0):
+static func spawn_thousand_weapons(tree_root: Node, target_pos: Vector3, damage: int = 330, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var wave_count: int = 3 + lv
 	var weapons_per_wave: int = 4 + lv
 	var spread_r: float = 2.6 + float(lv) * 0.45
+	var eff_radius: float = spread_r + 1.4
 	var col: Color = get_evolved_color(Color(1.0, 0.75, 0.25), lv)
 
 	var ult := Node3D.new()
@@ -3972,8 +4004,11 @@ static func spawn_thousand_weapons(tree_root: Node, target_pos: Vector3, damage:
 	rune.position.y = 0.07
 	ult.add_child(rune)
 
-	var per_wave_total: int = maxi(60, int(round(float(damage) / float(wave_count))))
-	var per_wep_dmg: int = maxi(22, int(round(float(per_wave_total) / float(weapons_per_wave))))
+	# Chuẩn hóa tổng sát thương đúng 100% qua wave_count đợt chấn động (khắc phục lỗi chùy rơi hụt/chia 30 mảnh bị DEF ăn mòn còn 12%!)
+	var total_weight: float = float(wave_count - 1) + 1.35
+	var base_wave_dmg: float = float(damage) / maxf(1.0, total_weight)
+	var wave_def_share: float = 1.0 / float(wave_count)
+	var tw_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 
 	var tw := ult.create_tween()
 	for w in range(wave_count):
@@ -3988,8 +4023,15 @@ static func spawn_thousand_weapons(tree_root: Node, target_pos: Vector3, damage:
 				var dist: float = 0.0 if (is_final and i == 0) else randf_range(0.45, spread_r)
 				var offset := Vector3(cos(ang) * dist, 0.0, sin(ang) * dist)
 				var drop_start := target_pos + offset + Vector3(0.0, 7.2 + float(i) * 0.22, 0.0)
-				var w_dmg: int = int(round(float(per_wep_dmg) * (1.45 if is_final else 1.0)))
-				spawn_flying_hammer(tree_root, drop_start, Vector3.DOWN, null, w_dmg, null, 9.5, 18.5, 0)
+				# Mưa Thần Binh hiệu ứng 3D (damage = 0); sát thương đợt giáng chuẩn xác lên toàn vùng AoE
+				spawn_flying_hammer(tree_root, drop_start, Vector3.DOWN, caster, 0, null, 9.5, 18.5, 0)
+			var cur_tw: Node3D = (tw_caster_ref.get_ref() as Node3D) if tw_caster_ref else null
+			var w_dmg: int = maxi(15, int(round(base_wave_dmg * (1.35 if is_final else 1.0)))) if damage > 0 else 0
+			if w_dmg > 0:
+				for m in _get_targets_for_caster(tree_root, cur_tw):
+					if is_instance_valid(m) and m is Node3D and m != cur_tw and m.get("current_state") != 6 and (m as Node3D).global_position.distance_to(target_pos) <= eff_radius:
+						if m.has_method("take_damage"):
+							_deal_damage_and_text(tree_root, m, w_dmg, (m as Node3D).global_position + Vector3(0, 1.35, 0), is_crit, cur_tw, wave_def_share)
 			_play_sfx(tree_root, "sfx_phi_chuy", -2.0)
 			if is_final:
 				spawn_explosion(tree_root, target_pos, col, spread_r + 1.2, false)
@@ -4014,20 +4056,21 @@ static func spawn_thousand_weapons(tree_root: Node, target_pos: Vector3, damage:
 # ==============================================================================
 
 # Đánh thường: Phù Ấn Bát Quái
-static func spawn_formation_sigil(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 35, target: Node3D = null):
-	spawn_magic_bullet(tree_root, start_pos, forward, Color(0.25, 0.9, 0.8), caster, damage, target)
+static func spawn_formation_sigil(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 35, target: Node3D = null, is_crit: bool = false):
+	spawn_magic_bullet(tree_root, start_pos, forward, Color(0.25, 0.9, 0.8), caster, damage, target, is_crit)
 
 # Chiêu 1: Linh Lực Trận Ấn (Bậc I: 1 trận bàn · Bậc II: 2 song trận · Bậc III: 3 tam tinh trận, tầm 9.0m gọn trong mobile)
-static func spawn_formation_disk(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 75, target: Node3D = null, color_disk: Color = Color(0.2, 0.95, 0.75), evo_lvl: int = 0):
+static func spawn_formation_disk(tree_root: Node, start_pos: Vector3, forward: Vector3, caster: Node3D = null, damage: int = 75, target: Node3D = null, color_disk: Color = Color(0.2, 0.95, 0.75), evo_lvl: int = 0, is_crit: bool = false, def_share: float = 1.0):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var final_col: Color = get_evolved_color(color_disk, lv)
 	if lv > 0:
 		var angles: Array = [-8.0, 8.0] if lv == 1 else [-13.0, 0.0, 13.0]
-		var per_dmg: int = maxi(28, int(round(float(damage) * (0.62 if lv == 1 else 0.46))))
+		var per_dmg: int = maxi(12, int(round(float(damage) * (0.52 if lv == 1 else 0.35)))) if damage > 0 else 0
+		var sub_share: float = 1.0 / float(angles.size())
 		for a in angles:
 			var f_dir: Vector3 = forward.rotated(Vector3.UP, deg_to_rad(a)).normalized()
-			spawn_formation_disk(tree_root, start_pos, f_dir, caster, per_dmg, target, final_col, 0)
+			spawn_formation_disk(tree_root, start_pos, f_dir, caster, per_dmg, target, final_col, 0, is_crit, sub_share)
 		return
 
 	var proj = Projectile3D.new()
@@ -4060,14 +4103,14 @@ static func spawn_formation_disk(tree_root: Node, start_pos: Vector3, forward: V
 	var fd_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	proj.on_hit_callback = func(hit_pos: Vector3, hit_target: Node3D):
 		var cur_fd: Node = fd_caster_ref.get_ref() as Node if fd_caster_ref else null
-		_deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.2, 0), true, cur_fd)
+		_deal_damage_and_text(tree_root, hit_target, damage, hit_pos + Vector3(0, 1.2, 0), is_crit, cur_fd, def_share)
 		spawn_explosion(tree_root, hit_pos, final_col, 2.0)
 
 	tree_root.add_child(proj)
 	proj.global_position = start_pos + Vector3(0, 1.0, 0)
 
 # Chiêu 2: Định Thân Trận (Bậc I: 2.8m · 6 trụ | Bậc II: 3.2m · 8 trụ | Bậc III: 3.6m · 10 trụ + 3 vòng xích hoàng kim)
-static func spawn_binding_cage(tree_root: Node, target_pos: Vector3, damage: int = 65, evo_lvl: int = 0):
+static func spawn_binding_cage(tree_root: Node, target_pos: Vector3, damage: int = 65, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var eff_radius: float = 2.8 + float(lv) * 0.4
@@ -4127,19 +4170,20 @@ static func spawn_binding_cage(tree_root: Node, target_pos: Vector3, damage: int
 				chains[ci].rotate_y((2.6 if ci % 2 == 0 else -2.6) * dt)
 
 	spawn_explosion(tree_root, target_pos, col, eff_radius)
-	for m in _get_combat_targets(tree_root):
-		if is_instance_valid(m) and m is Node3D and m.global_position.distance_to(target_pos) <= eff_radius:
-			if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), lv >= 2) and m.has_method("apply_stun"):
+	for m in _get_targets_for_caster(tree_root, caster):
+		if is_instance_valid(m) and m is Node3D and m != caster and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
+			if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), is_crit, caster, 1.0) and m.has_method("apply_stun"):
 				m.call("apply_stun", stun_dur, "Định Thân!")
 
 # Chiêu 3: Tụ Linh Trận (Bậc I: 3.0m · 4 tinh thạch | Bậc II: 3.4m · 6 tinh thạch | Bậc III: 3.8m · 8 tinh thạch hoàng kim)
-static func spawn_spirit_gathering(tree_root: Node, player_node: Node3D, duration: float = 5.0, evo_lvl: int = 0):
+static func spawn_spirit_gathering(tree_root: Node, player_node: Node3D, duration: float = 5.0, evo_lvl: int = 0, tick_dmg: int = 0, is_crit: bool = false):
 	if not is_instance_valid(player_node): return
 	var lv: int = clampi(evo_lvl, 0, 2)
 	var col: Color = get_evolved_color(Color(0.18, 0.96, 0.82), lv)
 	var eff_rad: float = 3.0 + float(lv) * 0.4
 	var crys_count: int = 4 + lv * 2
-	var aura := spawn_buff_aura_dome(tree_root, player_node, col, duration + float(lv) * 0.6, 1.42 + float(lv) * 0.08, 20 + lv * 10, eff_rad, true)
+	var eff_tick: int = maxi(0, tick_dmg)
+	var aura := spawn_buff_aura_dome(tree_root, player_node, col, duration + float(lv) * 0.6, 1.42 + float(lv) * 0.08, eff_tick, eff_rad, true, is_crit, 0.12)
 	if not aura: return
 
 	var crystal_ring := Node3D.new()
@@ -4174,7 +4218,7 @@ static func spawn_spirit_gathering(tree_root: Node, player_node: Node3D, duratio
 				c.rotate_y(2.5 * dt)
 
 # Chiêu 4: Cửu Cung Sát Trận (Giáng Trụ Trận Nhiều Đợt Liên Tiếp: 3 / 4 / 5 đợt bùng nổ trong trận 4.0m–5.0m + đại nổ trung tâm)
-static func spawn_nine_pillars(tree_root: Node, center_pos: Vector3, damage: int = 350, evo_lvl: int = 0):
+static func spawn_nine_pillars(tree_root: Node, center_pos: Vector3, damage: int = 350, evo_lvl: int = 0, caster: Node3D = null, is_crit: bool = false):
 	if not tree_root: return
 	_ensure_shaders()
 	var lv: int = clampi(evo_lvl, 0, 2)
@@ -4217,7 +4261,10 @@ static func spawn_nine_pillars(tree_root: Node, center_pos: Vector3, damage: int
 		pillars_node.add_child(halo)
 		halos.append(halo)
 
-	var wave_dmg: int = maxi(48, int(round(float(damage) / float(wave_count))))
+	var total_weight: float = float(wave_count - 1) + 1.35
+	var base_wave_dmg: float = float(damage) / maxf(1.0, total_weight)
+	var wave_def_share: float = 1.0 / float(wave_count)
+	var np_caster_ref: WeakRef = weakref(caster) if is_instance_valid(caster) else null
 	var rot_tw := pillars_node.create_tween()
 	rot_tw.tween_property(pillars_node, "rotation_degrees:y", 135.0, float(wave_count) * 0.45 + 0.6)
 
@@ -4234,11 +4281,13 @@ static func spawn_nine_pillars(tree_root: Node, center_pos: Vector3, damage: int
 				var pick_off: Vector3 = pillar_offsets[wi % pillar_offsets.size()] * 0.45
 				strike_p = center_pos + pick_off
 			spawn_lightning_strike(tree_root, strike_p, 0, col, (1.22 if is_final else 0.95) + float(lv) * 0.08, 0)
-			var deal_d: int = int(round(float(wave_dmg) * (1.35 if is_final else 1.0)))
-			for m in _get_combat_targets(tree_root):
-				if is_instance_valid(m) and m is Node3D and m.get("current_state") != 6 and (m as Node3D).global_position.distance_to(center_pos) <= eff_radius:
-					if m.has_method("take_damage"):
-						_deal_damage_and_text(tree_root, m, deal_d, (m as Node3D).global_position + Vector3(0, 1.35, 0), is_final)
+			var cur_np: Node3D = (np_caster_ref.get_ref() as Node3D) if np_caster_ref else null
+			var deal_d: int = maxi(15, int(round(base_wave_dmg * (1.35 if is_final else 1.0)))) if damage > 0 else 0
+			if deal_d > 0:
+				for m in _get_targets_for_caster(tree_root, cur_np):
+					if is_instance_valid(m) and m is Node3D and m != cur_np and m.get("current_state") != 6 and (m as Node3D).global_position.distance_to(center_pos) <= eff_radius:
+						if m.has_method("take_damage"):
+							_deal_damage_and_text(tree_root, m, deal_d, (m as Node3D).global_position + Vector3(0, 1.35, 0), is_crit, cur_np, wave_def_share)
 			_play_sfx(tree_root, "sfx_tran_an", -2.0)
 			if is_final:
 				spawn_explosion(tree_root, center_pos, col, eff_radius, false)

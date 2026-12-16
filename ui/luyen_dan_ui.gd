@@ -42,6 +42,11 @@ func apply_ancient_ui_styling() -> void:
 		title_lbl.position = Vector2(22, 16)
 		title_lbl.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
 		title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	if not panel.get_node_or_null("XianxiaHeaderDivider"):
+		var div := UITheme.make_header_divider()
+		div.position = Vector2(22, 42)
+		div.size = Vector2(630, 10)
+		panel.add_child(div)
 
 	var btn_close := panel.get_node_or_null("BtnClose") as Button
 	if not btn_close:
@@ -569,6 +574,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_R:
+			if panel.visible and is_crafting:
+				get_viewport().set_input_as_handled()
+				return
 			panel.visible = not panel.visible
 			if panel.visible:
 				Global.bring_ui_to_front(self)

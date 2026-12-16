@@ -63,7 +63,7 @@ func is_party_member(node: Node) -> bool:
 		return false
 
 	# Quái vật không bao giờ là thành viên tổ đội
-	if node.is_in_group("monsters"):
+	if node.is_in_group("monster") or node.is_in_group("monsters") or node.is_in_group("enemy"):
 		return false
 
 	# 1. Đồng hành AI / Đệ tử / Phân thân thuộc nhóm party_members

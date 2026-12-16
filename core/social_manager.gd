@@ -404,10 +404,33 @@ func donate_guild(amount: int) -> String:
 	guild_updated.emit()
 	return "Cống hiến %d Linh Thạch (+%d Điểm Cống Hiến Bang)!" % [amount, amount]
 
+static func _is_new_day(prev_date: String, today: String) -> bool:
+	return prev_date.is_empty() or today > prev_date
+
+func is_guild_daily_buff_active() -> bool:
+	if not has_guild():
+		return false
+	var today := Time.get_date_string_from_system()
+	var g_date := str(guild_data.get("daily_checkin_date", ""))
+	var is_today := (last_guild_perk_date == today) or (g_date == today)
+	if not is_today:
+		if bool(guild_data.get("buff_active", false)):
+			guild_data["buff_active"] = false
+		return false
+	return bool(guild_data.get("buff_active", false))
+
+func _sync_daily_guild_buff() -> void:
+	if has_guild():
+		var today := Time.get_date_string_from_system()
+		var g_date := str(guild_data.get("daily_checkin_date", ""))
+		if last_guild_perk_date != today and g_date != today:
+			guild_data["buff_active"] = false
+
 func claim_guild_daily_perk() -> String:
 	if not has_guild(): return "Chưa có Thế Lực."
 	var today := Time.get_date_string_from_system()
-	if last_guild_perk_date == today or str(guild_data.get("daily_checkin_date", "")) == today:
+	var g_date := str(guild_data.get("daily_checkin_date", ""))
+	if (not last_guild_perk_date.is_empty() and today <= last_guild_perk_date) or (not g_date.is_empty() and today <= g_date):
 		return "Hôm nay bạn đã nhận Phúc Lợi Bang rồi!"
 	var bonus_lt: int = mini(260, 60 + int(guild_data.get("level", 1)) * 20)
 	if not Global.can_fit_linh_thach_value(bonus_lt, true):
@@ -435,7 +458,7 @@ func deposit_to_vault(inv_slot_idx: int) -> String:
 	Global.inventory_slots[inv_slot_idx] = null
 	Global._notify_character_ui_refresh()
 	var today := Time.get_date_string_from_system()
-	if vault_deposit_contrib_date != today:
+	if _is_new_day(vault_deposit_contrib_date, today):
 		vault_deposit_contrib_date = today
 		vault_deposit_contrib_count = 0
 	var contrib_msg: String = ""
@@ -453,7 +476,9 @@ func withdraw_from_vault(vault_idx: int) -> String:
 	if vault_idx < 0 or vault_idx >= vault.size():
 		return "Vật phẩm không còn trong Kho Bang."
 	var it: Dictionary = vault[vault_idx]
-	if not Global.add_item_to_inventory(it.duplicate(true)):
+	var it_withdraw: Dictionary = it.duplicate(true)
+	it_withdraw["_skip_gather_quest"] = true
+	if not Global.add_item_to_inventory(it_withdraw):
 		return "Túi đồ đã đầy!"
 	vault.remove_at(vault_idx)
 	guild_data["vault"] = vault
@@ -465,7 +490,8 @@ func withdraw_from_vault(vault_idx: int) -> String:
 func challenge_territory(rival_idx: int) -> String:
 	if not has_guild(): return "Bạn phải có Thế Lực trước khi Tranh Đoạt!"
 	var today := Time.get_date_string_from_system()
-	if last_territory_war_date == today or str(guild_data.get("territory_war_date", "")) == today:
+	var tw_date := str(guild_data.get("territory_war_date", ""))
+	if (not last_territory_war_date.is_empty() and today <= last_territory_war_date) or (not tw_date.is_empty() and today <= tw_date):
 		return "Hôm nay Thế Lực đã tham gia Bang Chiến rồi! Hãy quay lại vào ngày mai."
 	if rival_idx < 0 or rival_idx >= rival_guilds.size():
 		return "Mục tiêu không hợp lệ."
@@ -562,7 +588,9 @@ func claim_mail(mail_id: int) -> String:
 						if not Global.add_item_to_inventory(it_c):
 							all_fit = false
 							break
-				Global.inventory_slots = sim_slots
+				# Khôi phục trực tiếp từng ô thay vì gán lại mảng mới -> giữ nguyên tham chiếu CharacterUI.inventory_slots!
+				for r_i in range(mini(Global.inventory_slots.size(), sim_slots.size())):
+					Global.inventory_slots[r_i] = sim_slots[r_i]
 				Global._notify_character_ui_refresh()
 				if not all_fit:
 					return "Túi đồ không đủ ô trống để nhận toàn bộ đính kèm thư!"
@@ -751,6 +779,7 @@ func import_sync_data(parsed: Dictionary) -> void:
 	last_territory_war_date = str(parsed.get("last_territory_war_date", guild_data.get("territory_war_date", "")))
 	vault_deposit_contrib_date = str(parsed.get("vault_deposit_contrib_date", ""))
 	vault_deposit_contrib_count = int(parsed.get("vault_deposit_contrib_count", 0))
+	_sync_daily_guild_buff()
 	save_data(false)
 	social_updated.emit()
 	guild_updated.emit()
@@ -808,3 +837,4 @@ func load_data() -> void:
 	last_territory_war_date = str(parsed.get("last_territory_war_date", guild_data.get("territory_war_date", "")))
 	vault_deposit_contrib_date = str(parsed.get("vault_deposit_contrib_date", ""))
 	vault_deposit_contrib_count = int(parsed.get("vault_deposit_contrib_count", 0))
+	_sync_daily_guild_buff()

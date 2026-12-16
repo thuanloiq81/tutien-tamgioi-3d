@@ -30,14 +30,16 @@ const MODEL_PATHS: Dictionary = {
 
 const REALM_QUALITIES: Dictionary = {
 	"Hạ Giới": [
-		{"name": "Hạ phẩm", "weight": 55, "color": Color(1.0, 1.0, 1.0)},
-		{"name": "Trung phẩm", "weight": 32, "color": Color(0.18, 0.8, 0.44)},
-		{"name": "Thượng phẩm", "weight": 13, "color": Color(0.2, 0.6, 1.0)}
+		{"name": "Hạ phẩm", "weight": 50, "color": Color(1.0, 1.0, 1.0)},
+		{"name": "Trung phẩm", "weight": 30, "color": Color(0.18, 0.8, 0.44)},
+		{"name": "Thượng phẩm", "weight": 12, "color": Color(0.2, 0.6, 1.0)},
+		{"name": "Cực phẩm", "weight": 8, "color": Color(0.61, 0.35, 0.71)}
 	],
 	"Thượng Giới": [
-		{"name": "Thượng phẩm", "weight": 45, "color": Color(0.2, 0.6, 1.0)},
-		{"name": "Cực phẩm", "weight": 40, "color": Color(0.61, 0.35, 0.71)},
-		{"name": "Tiên phẩm", "weight": 15, "color": Color(1.0, 0.84, 0.0)}
+		{"name": "Thượng phẩm", "weight": 40, "color": Color(0.2, 0.6, 1.0)},
+		{"name": "Cực phẩm", "weight": 35, "color": Color(0.61, 0.35, 0.71)},
+		{"name": "Tiên phẩm", "weight": 15, "color": Color(1.0, 0.84, 0.0)},
+		{"name": "Hậu Thiên Linh Bảo", "weight": 10, "color": Color(1.0, 0.50, 0.12)}
 	],
 	"Tiên Giới": [
 		{"name": "Tiên phẩm", "weight": 45, "color": Color(1.0, 0.84, 0.0)},

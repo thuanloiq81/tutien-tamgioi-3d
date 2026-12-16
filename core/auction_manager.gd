@@ -322,19 +322,37 @@ func apply_remote_auction_event(action: String, payload: Dictionary) -> void:
 	if action == "bid" and not lid.is_empty():
 		for l in listings:
 			if str(l.get("id", "")) == lid:
-				l["current_bid"] = int(payload.get("amount", l.get("current_bid", 0)))
-				l["current_bidder"] = str(payload.get("bidder", ""))
+				var prev_bidder: String = str(l.get("current_bidder", "")).strip_edges()
+				var prev_bid: int = int(l.get("current_bid", 0))
+				var new_bidder: String = str(payload.get("bidder", "")).strip_edges()
+				var new_amt: int = int(payload.get("amount", prev_bid))
+				if not prev_bidder.is_empty() and prev_bid > 0 and prev_bidder != new_bidder:
+					pending_revenues[prev_bidder] = int(pending_revenues.get(prev_bidder, 0)) + prev_bid
+				l["current_bid"] = new_amt
+				l["current_bidder"] = new_bidder
 				l["bid_count"] = int(l.get("bid_count", 0)) + 1
-				listing_bid_placed.emit(l, str(l["current_bidder"]), int(l["current_bid"]))
+				save_auction_data()
+				listing_bid_placed.emit(l, new_bidder, new_amt)
 				break
 	elif action == "buyout" and not lid.is_empty():
 		for i in range(listings.size() - 1, -1, -1):
 			if str(listings[i].get("id", "")) == lid:
 				var removed: Dictionary = listings[i]
+				var seller_n: String = str(removed.get("seller", "")).strip_edges()
+				var prev_b: String = str(removed.get("current_bidder", "")).strip_edges()
+				var prev_amt: int = int(removed.get("current_bid", 0))
+				var total_p: int = maxi(1, int(removed.get("buyout_price", removed.get("current_bid", 1))))
+				if not prev_b.is_empty() and prev_amt > 0:
+					pending_revenues[prev_b] = int(pending_revenues.get(prev_b, 0)) + prev_amt
+				if bool(removed.get("seller_is_player", false)) and not seller_n.is_empty():
+					var tax_r: int = int(ceil(float(total_p) * TAX_RATE))
+					var pay_r: int = maxi(1, total_p - tax_r)
+					pending_revenues[seller_n] = int(pending_revenues.get(seller_n, 0)) + pay_r
 				listings.remove_at(i)
+				save_auction_data()
 				listing_bought.emit(removed, str(payload.get("buyer", "")))
 				break
-	elif action == "create" and payload.has("listing"):
+	elif action in ["create", "list"] and payload.has("listing"):
 		var new_l = payload["listing"]
 		if new_l is Dictionary:
 			var new_id := str(new_l.get("id", ""))
@@ -344,15 +362,69 @@ func apply_remote_auction_event(action: String, payload: Dictionary) -> void:
 					exists = true
 					break
 			if not exists:
-				listings.insert(0, new_l)
-				listing_created.emit(new_l)
+				var norm_l: Dictionary = (new_l as Dictionary).duplicate(true)
+				if norm_l.get("item") is Dictionary:
+					norm_l["item"] = VatPham.normalize_equipment_item(norm_l["item"])
+				listings.insert(0, norm_l)
+				save_auction_data()
+				listing_created.emit(norm_l)
 	elif action == "cancel" and not lid.is_empty():
 		for i in range(listings.size() - 1, -1, -1):
 			if str(listings[i].get("id", "")) == lid:
 				var cancelled: Dictionary = listings[i]
 				listings.remove_at(i)
+				save_auction_data()
 				listing_cancelled.emit(cancelled)
 				break
+
+## Đồng bộ toàn bộ trạng thái Sàn Đấu Giá chuẩn từ Server (khi vừa đăng nhập hoặc sau khi Server khôi phục từ Firestore)
+func apply_server_snapshot(server_auc: Dictionary) -> void:
+	if server_auc.is_empty():
+		return
+	# Giữ lại các đơn hàng NPC đang có trên client, thay thế toàn bộ đơn người chơi bằng bản chuẩn của Server
+	var npc_only: Array[Dictionary] = []
+	for l in listings:
+		if not bool(l.get("seller_is_player", false)):
+			npc_only.append(l)
+
+	var merged: Array[Dictionary] = []
+	var seen_ids: Dictionary = {}
+	var raw_srv_list = server_auc.get("listings", [])
+	if raw_srv_list is Array:
+		for rl in raw_srv_list:
+			if rl is Dictionary:
+				var ld: Dictionary = (rl as Dictionary).duplicate(true)
+				var lid: String = str(ld.get("id", ""))
+				if not lid.is_empty() and seen_ids.has(lid):
+					continue
+				if not lid.is_empty():
+					seen_ids[lid] = true
+				if ld.get("item") is Dictionary:
+					ld["item"] = VatPham.normalize_equipment_item(ld["item"])
+				merged.append(ld)
+	for nl in npc_only:
+		merged.append(nl)
+	listings = merged
+
+	var pname: String = str(Global.player_name).strip_edges()
+	if not pname.is_empty():
+		var srv_rev: int = maxi(0, int(server_auc.get("my_revenue", 0)))
+		if srv_rev > 0:
+			pending_revenues[pname] = maxi(int(pending_revenues.get(pname, 0)), srv_rev)
+		var srv_items = server_auc.get("my_items", [])
+		if srv_items is Array and not (srv_items as Array).is_empty():
+			var cur_pi: Array = pending_items.get(pname, []) if (pending_items.get(pname) is Array) else []
+			# Ghi đè hàng chờ đồng bộ chuẩn theo Server nếu server có nhiều/khác vật phẩm chờ nhận
+			var srv_clean: Array = []
+			for it in srv_items:
+				if it is Dictionary:
+					srv_clean.append(VatPham.normalize_equipment_item(it))
+			if srv_clean.size() >= cur_pi.size():
+				pending_items[pname] = srv_clean
+
+	ensure_npc_market_stock()
+	save_auction_data()
+	listing_created.emit({})
 
 # ================= MUA NGAY (BUYOUT) =================
 func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
@@ -384,6 +456,7 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 
 	# Kiểm tra chỗ trống túi đồ TRƯỚC KHI trừ tiền hay hoàn tiền người bid cũ (chống nhân bản tiền tệ!)
 	var item_to_give: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
+	item_to_give["_skip_gather_quest"] = true
 	if not Global.can_add_item_to_inventory(item_to_give):
 		return {"success": false, "message": "Túi đồ đã đầy, không thể nhận thêm vật phẩm!"}
 
@@ -445,6 +518,7 @@ func settle_expired_auctions() -> void:
 		var winning_bid: int = int(l.get("current_bid", 0))
 		var seller: String = str(l.get("seller", ""))
 		var item: Dictionary = l.get("item", {}).duplicate(true)
+		item["_skip_gather_quest"] = true
 
 		if winner.is_empty():
 			# Không ai trả giá -> hoàn trả vật phẩm cho người bán (nếu túi đầy, lưu vào kho chờ nhận để 0% mất đồ!)
@@ -513,6 +587,7 @@ func cancel_listing(listing_id: String, player_name: String) -> Dictionary:
 		return {"success": false, "message": "Đã có tu sĩ trả giá cho vật phẩm này, không thể tự ý hủy đơn!"}
 
 	var item_to_return: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
+	item_to_return["_skip_gather_quest"] = true
 	var add_ok: bool = Global.add_item_to_inventory(item_to_return)
 	if not add_ok:
 		return {"success": false, "message": "Túi đồ đã đầy, không thể thu hồi vật phẩm!"}
@@ -544,16 +619,22 @@ func claim_pending_revenue(player_name: String) -> Dictionary:
 	if not p_items.is_empty():
 		var remaining_items: Array = []
 		for it in p_items:
-			if it is Dictionary and Global.add_item_to_inventory(it):
-				claimed_items += 1
-			elif it is Dictionary:
-				remaining_items.append(it)
+			if it is Dictionary:
+				var it_c: Dictionary = (it as Dictionary).duplicate(true)
+				it_c["_skip_gather_quest"] = true
+				if Global.add_item_to_inventory(it_c):
+					claimed_items += 1
+				else:
+					remaining_items.append(it)
 		pending_items[player_name] = remaining_items
 
 	if claimed_lt <= 0 and claimed_items <= 0:
 		return {"success": false, "amount": 0, "claimed_items": 0, "message": "Túi đồ đã đầy (49/49 ô), hãy dọn trống ô trước khi nhận!"}
 
 	save_auction_data()
+	var nm_cl := get_node_or_null("/root/NetworkManager")
+	if nm_cl and nm_cl.has_method("send_auction_event"):
+		nm_cl.call("send_auction_event", "claim", {"claimed_lt": claimed_lt, "claimed_items": claimed_items})
 	revenue_claimed.emit(claimed_lt)
 	var parts: Array[String] = []
 	if claimed_lt > 0:
@@ -585,11 +666,17 @@ func load_auction_data() -> void:
 		var data = fa.get_var()
 		fa.close()
 		if typeof(data) == TYPE_DICTIONARY:
-			listings = data.get("listings", [])
-			for i in range(listings.size()):
-				if listings[i] is Dictionary and listings[i].has("item") and listings[i]["item"] is Dictionary:
-					listings[i]["item"] = VatPham.normalize_equipment_item(listings[i]["item"])
-			pending_revenues = data.get("pending_revenues", {})
+			listings.clear()
+			var raw_list = data.get("listings", [])
+			if raw_list is Array:
+				for raw_l in raw_list:
+					if raw_l is Dictionary:
+						var ld: Dictionary = (raw_l as Dictionary).duplicate(true)
+						if ld.has("item") and ld["item"] is Dictionary:
+							ld["item"] = VatPham.normalize_equipment_item(ld["item"])
+						listings.append(ld)
+			var raw_rev = data.get("pending_revenues", {})
+			pending_revenues = raw_rev if raw_rev is Dictionary else {}
 			var loaded_pi = data.get("pending_items", {})
 			if loaded_pi is Dictionary:
 				pending_items = loaded_pi
@@ -627,10 +714,10 @@ func _init_initial_market() -> void:
 	list_item(p2, 3, 150, 60, sellers[3], false)
 	list_item(p3, 1, 500, 90, sellers[2], false)
 
-	# Khoáng thạch & Thảo dược chuẩn (luyện đan / luyện khí được ngay)
+	# Khoáng thạch & Thảo dược chuẩn (luyện đan / luyện khí được ngay — giá luôn > giá bán NPC Phường Thị để chặn đầu cơ)
 	var o1 = VatPham.create_ore("Trung phẩm", "Huyền Thiết", 1, "Hạ Giới")
 	var h1 = VatPham.create_herb("Thượng phẩm", "Ngàn Năm Linh Chi", 1, "Thượng Giới")
 	var o2 = VatPham.create_ore("Cực phẩm", "Thiên Ngoại Vẫn Thiết", 1, "Thượng Giới")
-	list_item(o1, 10, 15, 30, sellers[5], false)
+	list_item(o1, 10, 35, 30, sellers[5], false)
 	list_item(h1, 4, 60, 60, sellers[3], false)
 	list_item(o2, 2, 220, 120, sellers[7], false)

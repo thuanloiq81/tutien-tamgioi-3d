@@ -1111,3 +1111,48 @@ func take_damage(amount: int, attacker: Node = null) -> bool:
 	if net and net.has_method("send_pvp_damage") and peer_id > 0:
 		net.call("send_pvp_damage", peer_id, dmg)
 	return true
+
+func _can_forward_pvp_status() -> bool:
+	if current_state == 6:
+		return false
+	var osm := get_node_or_null("/root/OnlineSystemsManager")
+	var is_duel_target: bool = (osm != null and osm.has_method("is_dueling_peer") and bool(osm.call("is_dueling_peer", peer_id)))
+	if not is_duel_target and Global.is_in_safe_zone:
+		return false
+	return true
+
+func apply_stun(duration: float, label_text: String = "Choáng!") -> void:
+	if not _can_forward_pvp_status():
+		return
+	_spawn_miss_floating_text("⚡ " + label_text)
+	var net := get_node_or_null("/root/NetworkManager")
+	if net and net.has_method("send_pvp_status") and peer_id > 0:
+		net.call("send_pvp_status", peer_id, "stun", clampf(duration, 0.25, 2.2), 0.0, label_text)
+
+func apply_slow(duration: float, mult: float = 0.50) -> void:
+	if not _can_forward_pvp_status():
+		return
+	_spawn_miss_floating_text("❄ Làm Chậm!")
+	var net := get_node_or_null("/root/NetworkManager")
+	if net and net.has_method("send_pvp_status") and peer_id > 0:
+		net.call("send_pvp_status", peer_id, "slow", clampf(duration, 0.5, 4.0), clampf(mult, 0.40, 0.90), "Làm Chậm!")
+
+func apply_burn(duration: float, tick_dmg: int = 12) -> void:
+	if not _can_forward_pvp_status() or tick_dmg <= 0:
+		return
+	_spawn_miss_floating_text("🔥 Thiêu Đốt!")
+	var net := get_node_or_null("/root/NetworkManager")
+	if net and net.has_method("send_pvp_status") and peer_id > 0:
+		net.call("send_pvp_status", peer_id, "burn", clampf(duration, 1.0, 5.0), float(clampi(tick_dmg, 1, 10000)), "Thiêu Đốt!")
+
+func apply_knockback(dir_vec: Vector3, distance: float = 2.5) -> void:
+	if not _can_forward_pvp_status():
+		return
+	var flat_dir: Vector3 = Vector3(dir_vec.x, 0.0, dir_vec.z)
+	if flat_dir.length_squared() < 0.0001:
+		return
+	flat_dir = flat_dir.normalized()
+	_spawn_miss_floating_text("💨 Đẩy Lùi!")
+	var net := get_node_or_null("/root/NetworkManager")
+	if net and net.has_method("send_pvp_status") and peer_id > 0:
+		net.call("send_pvp_status", peer_id, "knockback", clampf(distance, 0.5, 4.0), atan2(flat_dir.x, flat_dir.z), "Đẩy Lùi!")

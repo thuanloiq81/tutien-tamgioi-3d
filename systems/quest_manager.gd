@@ -142,9 +142,9 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_14",
 		"name": "[Chương II.5] Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới",
-		"desc": "Tu luyện đạt Tán Tiên Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp tại Lôi Kiếp Đài để tấn thăng Chân Tiên Kỳ và mở khóa Tiên Giới!",
+		"desc": "Tu luyện đạt Độ Kiếp Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp tại Lôi Kiếp Đài để tấn thăng Tán Tiên Kỳ và mở khóa Tiên Giới!",
 		"type": "realm",
-		"target": 10,
+		"target": 9,
 		"exp_reward": 120000,
 		"stone_reward": 4200,
 		"item_reward": {"name": "Hậu Thiên Linh Bảo Đạo Y", "type": "Y Phục", "quality": "Hậu Thiên Linh Bảo", "stat_type": "hp_bonus", "hp_bonus": 3400, "stat_label": "+3400 MAX_HP"}
@@ -236,6 +236,13 @@ func _ready() -> void:
 		UITheme.apply_ancient_window(ui_panel, Vector2(760, 490))
 		UITheme.ensure_modal_backdrop(self, ui_panel)
 		Global.register_focusable_ui(self, ui_panel)
+		var qmv := ui_panel.get_node_or_null("MainVBox") as VBoxContainer
+		if qmv and not qmv.get_node_or_null("XianxiaHeaderDivider"):
+			var div := UITheme.make_header_divider()
+			qmv.add_child(div)
+			var qhb := qmv.get_node_or_null("HeaderHBox")
+			if qhb:
+				qmv.move_child(div, qhb.get_index() + 1)
 	if is_instance_valid(btn_close):
 		UITheme.apply_close_button(btn_close)
 	var th: float = 40.0 if UITheme.is_mobile() else 34.0
@@ -724,8 +731,14 @@ func _accept_bounty_from_manager(q: Dictionary) -> void:
 func _claim_bounty_from_manager(q: Dictionary) -> void:
 	if not Global.has_meta("bounty_state"): return
 	var state = Global.get_meta("bounty_state")
+	if not (state is Dictionary): return
+	var q_prog = state.get(q["id"], {})
+	if not (q_prog is Dictionary) or str(q_prog.get("status", "")) != "active" or int(q_prog.get("kills", 0)) < int(q["target_kills"]):
+		_refresh_quest_list()
+		return
 	var today_str: String = Time.get_date_string_from_system()
-	if str(state.get("_daily_date", "")) != today_str:
+	var prev_date: String = str(state.get("_daily_date", ""))
+	if prev_date.is_empty() or today_str > prev_date:
 		state["_daily_date"] = today_str
 		state["_daily_count"] = 0
 	var used_today: int = int(state.get("_daily_count", 0))
@@ -830,9 +843,10 @@ func _update_tracker_display() -> void:
 	var active_bounty_kills: int = 0
 	for b in BOUNTY_QUESTS:
 		var b_id = b["id"]
-		if bounty_state.has(b_id) and bounty_state[b_id].get("status") == "active":
+		var b_entry = bounty_state.get(b_id, null)
+		if b_entry is Dictionary and str((b_entry as Dictionary).get("status", "")) == "active":
 			active_bounty = b
-			active_bounty_kills = int(bounty_state[b_id].get("kills", 0))
+			active_bounty_kills = int((b_entry as Dictionary).get("kills", 0))
 			break
 
 	if is_instance_valid(bounty_track_lbl):

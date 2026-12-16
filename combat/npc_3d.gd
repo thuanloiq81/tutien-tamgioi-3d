@@ -266,28 +266,29 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	scene.add_child(layer)
 
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -240
-	panel.offset_right = 240
-	panel.offset_top = -135
-	panel.offset_bottom = 135
-	panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style())
+	panel.name = "NPCApprenticePanel"
 	layer.add_child(panel)
+	UITheme.apply_ancient_window(panel, Vector2(500, 290))
+	UITheme.ensure_modal_backdrop(layer, panel, layer.queue_free)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 
 	var lbl := Label.new()
-	lbl.text = "%s — %s" % [npc_name, npc_title]
+	lbl.text = "✦ %s — %s ✦" % [npc_name, npc_title]
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
+	lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 	vb.add_child(lbl)
+	vb.add_child(UITheme.make_header_divider())
 
 	var btn_main := Button.new()
 	btn_main.text = "✦ Mở Chức Năng Chính ✦"
 	btn_main.custom_minimum_size = Vector2(0, 38)
+	btn_main.clip_text = true
 	UITheme.apply_gold_button(btn_main, true)
 	btn_main.pressed.connect(func():
 		layer.queue_free()
@@ -299,7 +300,8 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 		var btn_join := Button.new()
 		btn_join.text = "⛩ Bái Sư Gia Nhập %s (Miễn Phí)" % hall_name
 		btn_join.custom_minimum_size = Vector2(0, 38)
-		UITheme.apply_gold_button(btn_join, false)
+		btn_join.clip_text = true
+		UITheme.apply_gold_button(btn_join, false, UITheme.JADE_ACCENT)
 		btn_join.pressed.connect(func():
 			layer.queue_free()
 			sm.join_sect(hall_id)
@@ -308,9 +310,10 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	elif cur_sect != hall_id:
 		var cost: int = sm.get_switch_hall_cost()
 		var btn_safe := Button.new()
-		btn_safe.text = "💎 Đổi Sang %s (-50%% Cống Hiến, %d LT Hộ Pháp)" % [hall_name, cost]
+		btn_safe.text = "💎 Đổi Sang %s (-50%% CH, %d LT Hộ Pháp)" % [hall_name, cost]
 		btn_safe.custom_minimum_size = Vector2(0, 38)
-		UITheme.apply_gold_button(btn_safe, false)
+		btn_safe.clip_text = true
+		UITheme.apply_gold_button(btn_safe, false, UITheme.JADE_ACCENT)
 		btn_safe.pressed.connect(func():
 			layer.queue_free()
 			sm.switch_hall(hall_id, true)
@@ -320,7 +323,8 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 		var btn_risk := Button.new()
 		btn_risk.text = "⚠ Tự Phế Công Pháp Đổi Đường (-50%% CH, -1 Đại Cảnh Giới)"
 		btn_risk.custom_minimum_size = Vector2(0, 38)
-		UITheme.apply_gold_button(btn_risk, false)
+		btn_risk.clip_text = true
+		UITheme.apply_gold_button(btn_risk, false, Color(1.0, 0.45, 0.35))
 		btn_risk.pressed.connect(func():
 			layer.queue_free()
 			sm.switch_hall(hall_id, false)
@@ -329,10 +333,11 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 
 	var btn_close := Button.new()
 	btn_close.text = "Đóng"
-	btn_close.custom_minimum_size = Vector2(0, 32)
+	btn_close.custom_minimum_size = Vector2(0, 34)
 	UITheme.apply_gold_button(btn_close, false)
 	btn_close.pressed.connect(layer.queue_free)
 	vb.add_child(btn_close)
+	UITheme.fit_centered_window(panel, Vector2(500, 290), 0.90, 0.80)
 
 func _show_dialogue_popup(title: String, msg: String):
 	var notif = Label3D.new()

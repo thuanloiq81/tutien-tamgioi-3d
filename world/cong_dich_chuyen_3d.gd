@@ -125,6 +125,8 @@ func _build_portal_ui() -> void:
 	var title := Label.new()
 	title.text = "✦ ĐẠI TRUYỀN TỐNG TRẬN — 12 BÍ CẢNH TAM GIỚI ✦"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
 	title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 	header.add_child(title)
@@ -133,8 +135,11 @@ func _build_portal_ui() -> void:
 	UITheme.apply_close_button(btn_close)
 	btn_close.pressed.connect(func(): portal_panel.visible = false)
 	header.add_child(btn_close)
+	vbox.add_child(UITheme.make_header_divider())
 
 	status_label = Label.new()
+	status_label.clip_text = true
+	status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	status_label.add_theme_font_size_override("font_size", 12)
 	status_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 	vbox.add_child(status_label)
@@ -142,18 +147,21 @@ func _build_portal_ui() -> void:
 	# Phần 1: Chọn Kênh Giới Vực cho 12 Bí Cảnh
 	var realm_section_lbl := Label.new()
 	realm_section_lbl.text = "I. CHỌN GIỚI VỰC BÍ CẢNH (4 Bí Cảnh / Giới · Áp chế Cao→Thấp · Tách Kênh Server 3 Giới):"
-	realm_section_lbl.add_theme_font_size_override("font_size", 13)
+	realm_section_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	realm_section_lbl.custom_minimum_size = Vector2(360, 0)
+	realm_section_lbl.add_theme_font_size_override("font_size", 12)
 	realm_section_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.35))
 	vbox.add_child(realm_section_lbl)
 
 	var realm_hbox := HBoxContainer.new()
-	realm_hbox.add_theme_constant_override("separation", 10)
+	realm_hbox.add_theme_constant_override("separation", 8)
 	vbox.add_child(realm_hbox)
 
 	for r_name in BiCanhConfig.REALM_ORDER:
 		var r_cfg: Dictionary = REALM_CONFIGS[r_name]
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.clip_contents = true
 		card.add_theme_stylebox_override("panel", UITheme.make_card_style(r_cfg["badge_color"], 2))
 		realm_hbox.add_child(card)
 
@@ -165,6 +173,8 @@ func _build_portal_ui() -> void:
 		var req_r_name: String = Global.REALM_NAMES[int(r_cfg["min_realm"])]
 		r_title.text = "❖ %s ❖\n(Yêu cầu: %s+)" % [r_name, req_r_name]
 		r_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		r_title.clip_text = true
+		r_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		r_title.add_theme_font_size_override("font_size", 12)
 		r_title.modulate = r_cfg["badge_color"]
 		r_vb.add_child(r_title)
@@ -172,12 +182,15 @@ func _build_portal_ui() -> void:
 		var r_desc := Label.new()
 		r_desc.text = r_cfg["desc"]
 		r_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		r_desc.custom_minimum_size = Vector2(180, 0)
 		r_desc.add_theme_font_size_override("font_size", 10)
 		r_desc.modulate = Color(0.85, 0.90, 0.96)
 		r_vb.add_child(r_desc)
 
 		var btn_switch := Button.new()
 		btn_switch.custom_minimum_size = Vector2(0, 32)
+		btn_switch.clip_text = true
+		btn_switch.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn_switch.add_theme_font_size_override("font_size", 11)
 		UITheme.apply_gold_button(btn_switch, true)
 		var captured_realm: String = r_name
@@ -188,12 +201,16 @@ func _build_portal_ui() -> void:
 	# Phần 2: Danh sách Truyền Tống động (Tiên Thành + 4 Bí Cảnh của Giới đang chọn + Đảo Boss Thế Giới)
 	var island_section_lbl := Label.new()
 	island_section_lbl.text = "II. TRUYỀN TỐNG TỚI TIÊN THÀNH · 4 BÍ CẢNH · CẤM ĐỊA BOSS THẾ GIỚI:"
-	island_section_lbl.add_theme_font_size_override("font_size", 13)
+	island_section_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	island_section_lbl.custom_minimum_size = Vector2(360, 0)
+	island_section_lbl.add_theme_font_size_override("font_size", 12)
 	island_section_lbl.add_theme_color_override("font_color", Color(0.45, 0.95, 1.0))
 	vbox.add_child(island_section_lbl)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(scroll)
 	vbox.add_child(scroll)
 
 	island_list_vbox = VBoxContainer.new()
@@ -202,6 +219,7 @@ func _build_portal_ui() -> void:
 	scroll.add_child(island_list_vbox)
 
 	_rebuild_destination_rows()
+	UITheme.fit_centered_window(portal_panel, Vector2(780, 520), 0.92, 0.88)
 
 func _rebuild_destination_rows() -> void:
 	if not island_list_vbox:

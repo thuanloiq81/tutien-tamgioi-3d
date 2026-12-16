@@ -61,11 +61,9 @@ func _build_ui() -> void:
 		panel = PanelContainer.new()
 		panel.name = "PartyPanel"
 		add_child(panel)
-	panel.position = Vector2(12, 142)
-	panel.custom_minimum_size = Vector2(330, 0)
 	panel.visible = false
-	panel.add_theme_stylebox_override("panel", UITheme.make_ancient_panel_style(3, 9, 14))
-	UITheme.decorate_xianxia_panel(panel, UITheme.GOLD_BRIGHT, 12.0, true)
+	UITheme.apply_ancient_window(panel, Vector2(440, 320))
+	UITheme.ensure_modal_backdrop(self, panel, func(): panel.visible = false)
 
 	var main_vbox := panel.get_node_or_null("MainVBox") as VBoxContainer
 	if not main_vbox:
@@ -87,8 +85,8 @@ func _build_ui() -> void:
 		header_hbox.add_child(title)
 	title.text = "✦ TỔ ĐỘI TU LUYỆN (Tối đa 4)"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 13)
-	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 
 	var close_btn := header_hbox.get_node_or_null("CloseBtn") as Button
 	if not close_btn:
@@ -97,12 +95,24 @@ func _build_ui() -> void:
 		header_hbox.add_child(close_btn)
 	UITheme.apply_close_button(close_btn)
 	close_btn.pressed.connect(func(): panel.visible = false)
+	if not main_vbox.get_node_or_null("XianxiaHeaderDivider"):
+		main_vbox.add_child(UITheme.make_header_divider())
 
-	member_list_vbox = main_vbox.get_node_or_null("MemberListVBox") as VBoxContainer
+	var member_scroll := main_vbox.get_node_or_null("MemberScroll") as ScrollContainer
+	if not member_scroll:
+		member_scroll = ScrollContainer.new()
+		member_scroll.name = "MemberScroll"
+		member_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		member_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		UITheme.style_scroll_container(member_scroll)
+		main_vbox.add_child(member_scroll)
+
+	member_list_vbox = member_scroll.get_node_or_null("MemberListVBox") as VBoxContainer
 	if not member_list_vbox:
 		member_list_vbox = VBoxContainer.new()
 		member_list_vbox.name = "MemberListVBox"
-		main_vbox.add_child(member_list_vbox)
+		member_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		member_scroll.add_child(member_list_vbox)
 	member_list_vbox.add_theme_constant_override("separation", 6)
 
 	status_label = main_vbox.get_node_or_null("StatusLabel") as Label
@@ -112,6 +122,7 @@ func _build_ui() -> void:
 		main_vbox.add_child(status_label)
 	status_label.text = "Chưa gia nhập tổ đội nào."
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.custom_minimum_size = Vector2(360, 0)
 	status_label.add_theme_font_size_override("font_size", 11)
 	status_label.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 

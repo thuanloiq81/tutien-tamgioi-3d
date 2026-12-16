@@ -232,6 +232,7 @@ func _assemble_responsive_layout() -> void:
 		title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if is_instance_valid(btn_close_panel):
 		_reparent_control(btn_close_panel, hdr_hb)
+	main_vb.add_child(UITheme.make_header_divider())
 
 	# 2. 2-Column Body (Trái: Thông tin + Trang bị + Độ Kiếp | Phải: Bộ lọc + Túi 7x7 / Ngoại Trang)
 	var body_hb := HBoxContainer.new()
@@ -379,11 +380,11 @@ func _relayout_responsive_character() -> void:
 			if child is Button:
 				(child as Button).custom_minimum_size = Vector2(slot_d, slot_d)
 	if is_instance_valid(item_detail_popup):
-		UITheme.fit_centered_window(item_detail_popup, Vector2(390, 250), 0.88, 0.80)
+		UITheme.fit_centered_window(item_detail_popup, Vector2(420, 290), 0.88, 0.82)
 	if is_instance_valid(discard_popup):
-		UITheme.fit_centered_window(discard_popup, Vector2(310, 170), 0.85, 0.72)
+		UITheme.fit_centered_window(discard_popup, Vector2(320, 175), 0.85, 0.72)
 	if is_instance_valid(cong_phap_popup):
-		UITheme.fit_centered_window(cong_phap_popup, Vector2(480, 310), 0.90, 0.84)
+		UITheme.fit_centered_window(cong_phap_popup, Vector2(510, 320), 0.90, 0.84)
 
 # --- TỰ ĐỘNG KIỂM TRA ÁP CHẾ CẢNH GIỚI KHI CAO GIỚI XUỐNG HẠ GIỚI ---
 func _sync_auto_realm_suppression() -> String:
@@ -903,9 +904,8 @@ func setup_item_detail_popup() -> void:
 		panel.add_child(item_detail_popup)
 	item_detail_popup.visible = false
 	item_detail_popup.z_index = 60
-	UITheme.fit_centered_window(item_detail_popup, Vector2(390, 250), 0.88, 0.80)
-	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 9, 14))
-	UITheme.decorate_xianxia_panel(item_detail_popup, UITheme.GOLD_BRIGHT, 10.0, false)
+	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 15))
+	UITheme.decorate_xianxia_panel(item_detail_popup, UITheme.GOLD_BRIGHT, 12.0, true)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -923,16 +923,27 @@ func setup_item_detail_popup() -> void:
 
 	item_detail_title = Label.new()
 	item_detail_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item_detail_title.custom_minimum_size = Vector2(220, 0)
 	item_detail_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item_detail_title.add_theme_font_size_override("font_size", 14)
 	top_hb.add_child(item_detail_title)
 
+	vb.add_child(UITheme.make_header_divider())
+
+	var body_scroll := ScrollContainer.new()
+	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(body_scroll)
+	vb.add_child(body_scroll)
+
 	item_detail_body = Label.new()
+	item_detail_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item_detail_body.custom_minimum_size = Vector2(320, 0)
 	item_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item_detail_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	item_detail_body.add_theme_font_size_override("font_size", 12)
 	item_detail_body.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
-	vb.add_child(item_detail_body)
+	body_scroll.add_child(item_detail_body)
 
 	var act_hb := HBoxContainer.new()
 	act_hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -986,6 +997,7 @@ func setup_item_detail_popup() -> void:
 		item_detail_equipped_slot = ""
 	)
 	act_hb.add_child(btn_close_d)
+	UITheme.attach_responsive_window(item_detail_popup, Vector2(420, 290), 0.88, 0.82)
 
 func _get_equipped_item_by_slot(slot_type: String) -> Dictionary:
 	if not is_instance_valid(player):
@@ -1747,12 +1759,10 @@ func update_player_info() -> void:
 func setup_cong_phap_cultivation_popup() -> void:
 	cong_phap_popup = PanelContainer.new()
 	cong_phap_popup.name = "CongPhapCultivationPopup"
-	cong_phap_popup.custom_minimum_size = Vector2(460, 290)
 	cong_phap_popup.z_index = 100
 	cong_phap_popup.visible = false
-	UITheme.fit_centered_window(cong_phap_popup, Vector2(480, 310), 0.90, 0.84)
 	cong_phap_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 16))
-	UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 12.0, true)
+	UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 14.0, true)
 	panel.add_child(cong_phap_popup)
 
 	var vb := VBoxContainer.new()
@@ -1765,6 +1775,8 @@ func setup_cong_phap_cultivation_popup() -> void:
 	cp_title_lbl = Label.new()
 	cp_title_lbl.text = "📖 LĨNH NGỘ & ĐỘT PHÁ CÔNG PHÁP"
 	cp_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cp_title_lbl.clip_text = true
+	cp_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cp_title_lbl.add_theme_font_size_override("font_size", UITheme.fs(14, 15))
 	cp_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	hdr.add_child(cp_title_lbl)
@@ -1773,6 +1785,7 @@ func setup_cong_phap_cultivation_popup() -> void:
 	UITheme.apply_close_button(btn_x)
 	btn_x.pressed.connect(_close_cong_phap_popup)
 	hdr.add_child(btn_x)
+	vb.add_child(UITheme.make_header_divider())
 	cong_phap_popup.visibility_changed.connect(func():
 		if is_instance_valid(cong_phap_popup) and not cong_phap_popup.visible:
 			_stop_cp_hold()
@@ -1780,6 +1793,8 @@ func setup_cong_phap_cultivation_popup() -> void:
 
 	cp_tier_lbl = Label.new()
 	cp_tier_lbl.text = "Chưa trang bị Công Pháp"
+	cp_tier_lbl.clip_text = true
+	cp_tier_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	cp_tier_lbl.add_theme_font_size_override("font_size", 12)
 	cp_tier_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 	vb.add_child(cp_tier_lbl)
@@ -1787,6 +1802,7 @@ func setup_cong_phap_cultivation_popup() -> void:
 	cp_bonus_lbl = Label.new()
 	cp_bonus_lbl.text = ""
 	cp_bonus_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cp_bonus_lbl.custom_minimum_size = Vector2(420, 0)
 	cp_bonus_lbl.add_theme_font_size_override("font_size", 11)
 	cp_bonus_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 0.88))
 	vb.add_child(cp_bonus_lbl)
@@ -1835,9 +1851,11 @@ func setup_cong_phap_cultivation_popup() -> void:
 	cp_feedback_lbl = Label.new()
 	cp_feedback_lbl.text = "Mỗi tầng Công Pháp tăng +12% toàn bộ chỉ số của Công Pháp (Tối đa Tầng 9 = +96%)."
 	cp_feedback_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cp_feedback_lbl.custom_minimum_size = Vector2(420, 0)
 	cp_feedback_lbl.add_theme_font_size_override("font_size", 10)
 	cp_feedback_lbl.add_theme_color_override("font_color", Color(0.85, 0.90, 0.98))
 	vb.add_child(cp_feedback_lbl)
+	UITheme.attach_responsive_window(cong_phap_popup, Vector2(510, 320), 0.90, 0.84)
 
 func _open_cong_phap_popup() -> void:
 	if not player:

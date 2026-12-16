@@ -13,7 +13,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Hạ Giới": {
 		"title": "★ Cửu U Ma Quân [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 1",
-		"hp": 220000, "atk": 520, "def": 450, "scale": 1.65,
+		"hp": 220000, "atk": 520, "def": 450, "ap": 0.18, "scale": 1.65,
 		"top1_exp": 12000, "top1_stone": 180, "top1_qual": "Cực phẩm",
 		"top2_exp": 7500, "top2_stone": 110, "top2_qual": "Thượng phẩm",
 		"part_exp": 4000, "part_stone": 50, "part_qual": "Trung phẩm"
@@ -21,7 +21,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Thượng Giới": {
 		"title": "★ Thái Cổ Huyết Ma Vương [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 3900000, "atk": 6500, "def": 2800, "scale": 1.85,
+		"hp": 3900000, "atk": 1950, "def": 2800, "ap": 0.25, "scale": 1.85,
 		"top1_exp": 85000, "top1_stone": 480, "top1_qual": "Hậu Thiên Linh Bảo",
 		"top2_exp": 52000, "top2_stone": 280, "top2_qual": "Tiên phẩm",
 		"part_exp": 26000, "part_stone": 120, "part_qual": "Cực phẩm"
@@ -29,7 +29,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Tiên Giới": {
 		"title": "★ Hỗn Độn Thiên Ma Hoàng [Boss Thế Giới] ★",
 		"monster_type": "Boss Thế Giới 2",
-		"hp": 20600000, "atk": 28000, "def": 11500, "scale": 2.05,
+		"hp": 20600000, "atk": 4800, "def": 11500, "ap": 0.35, "scale": 2.05,
 		"top1_exp": 450000, "top1_stone": 1000, "top1_qual": "Thánh Khí",
 		"top2_exp": 280000, "top2_stone": 600, "top2_qual": "Tiên Thiên Linh Bảo",
 		"part_exp": 140000, "part_stone": 260, "part_qual": "Hậu Thiên Linh Bảo"
@@ -62,13 +62,14 @@ func _ready() -> void:
 	layer = 28
 	if is_instance_valid(leaderboard_panel):
 		leaderboard_panel.visible = false
+		leaderboard_panel.clip_contents = true
 		leaderboard_panel.anchor_left = 0.0
 		leaderboard_panel.anchor_right = 0.0
 		leaderboard_panel.offset_left = 12.0
-		leaderboard_panel.offset_top = 228.0
-		leaderboard_panel.offset_right = 298.0
-		leaderboard_panel.offset_bottom = 418.0
-		leaderboard_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.96, 0.56, 0.24, 1.0), Color(0.06, 0.05, 0.11, 0.94), 3, 9, 12))
+		leaderboard_panel.offset_top = 236.0
+		leaderboard_panel.offset_right = 304.0
+		leaderboard_panel.offset_bottom = 426.0
+		leaderboard_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(0.96, 0.56, 0.24, 1.0), Color(0.048, 0.045, 0.098, 0.95), 3, 10, 12))
 		UITheme.decorate_xianxia_panel(leaderboard_panel, Color(1.0, 0.72, 0.32, 0.92), 12.0, false)
 		Global.register_focusable_ui(self, leaderboard_panel)
 	_build_marquee_banner()
@@ -237,6 +238,7 @@ func spawn_world_boss() -> void:
 		if is_instance_valid(m) and (m.get("is_world_boss") == true):
 			m.queue_free()
 
+	var prev_tier: String = active_boss_tier
 	active_boss_tier = get_current_boss_tier()
 	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
 	var boss_3d = packed_3d.instantiate() as CharacterBody3D
@@ -248,6 +250,7 @@ func spawn_world_boss() -> void:
 	boss_3d.set("current_hp", int(cfg["hp"]))
 	boss_3d.set("attack_damage", int(cfg["atk"]))
 	boss_3d.set("defense_value", int(cfg["def"]))
+	boss_3d.set("armor_pierce_value", float(cfg.get("ap", 0.20)))
 	boss_3d.set("is_world_boss", true)
 	var sc_f: float = float(cfg["scale"])
 	boss_3d.scale = Vector3(sc_f, sc_f, sc_f)
@@ -266,7 +269,8 @@ func spawn_world_boss() -> void:
 	boss_3d.global_position = spawn_pos
 	boss_3d.set("spawn_pos", spawn_pos)
 	active_world_boss = boss_3d
-	damage_records.clear()
+	if prev_tier != active_boss_tier:
+		damage_records.clear()
 	if is_instance_valid(boss_name_label):
 		boss_name_label.text = "%s [%s]" % [str(cfg["title"]), active_boss_tier]
 	_announce_boss_spawn(active_boss_tier)
@@ -303,6 +307,8 @@ func apply_remote_boss_damage(player_name: String, dmg: int) -> void:
 		var cur_hp: int = int(active_world_boss.get("current_hp"))
 		var next_hp: int = maxi(0, cur_hp - maxi(1, dmg))
 		active_world_boss.set("current_hp", next_hp)
+		if next_hp > 0 and active_world_boss.has_method("check_world_boss_phase_thresholds"):
+			active_world_boss.call("check_world_boss_phase_thresholds")
 		if active_world_boss.has_method("_update_overhead_hud"):
 			active_world_boss.call("_update_overhead_hud")
 		_refresh_leaderboard_display()
@@ -346,6 +352,7 @@ func on_world_boss_defeated(boss_node: Node) -> void:
 			break
 
 	_distribute_player_rewards(my_rank)
+	damage_records.clear()
 
 	# Notify QuestManager
 	var qm = get_node_or_null("/root/QuestManager")
@@ -388,13 +395,22 @@ func _distribute_player_rewards(rank: int) -> void:
 	if p and p.has_method("add_exp"):
 		p.add_exp(exp_reward)
 
-	# Phát chính xác giá trị Linh Thạch Không Khóa theo quy chuẩn Hạ phẩm LT (sửa lỗi nhân nhầm x100 Thượng phẩm!)
+	# Phát chính xác giá trị Linh Thạch Không Khóa theo quy chuẩn Hạ phẩm LT (tự quy đổi nén bậc cao, không bao giờ tràn MAX_STACK!)
 	var lt_ok: bool = Global.add_linh_thach_value(stone_reward, false)
 	if not lt_ok:
-		var fallback_stone := VatPham.create_spirit_stone("Hạ phẩm", stone_reward, "Thưởng Boss Thế Giới [Không khóa]", false)
 		var am_lt := get_node_or_null("/root/AuctionManager")
 		if am_lt and am_lt.has_method("_queue_pending_item") and not Global.player_name.is_empty():
-			am_lt.call("_queue_pending_item", Global.player_name, fallback_stone)
+			var rem_lt: int = stone_reward
+			for tier_q in ["Tiên phẩm", "Cực phẩm", "Thượng phẩm", "Trung phẩm", "Hạ phẩm"]:
+				var rate_q: int = maxi(1, int(Global.STONE_RATES.get(tier_q, 1)))
+				var cnt_q: int = int(floori(float(rem_lt) / float(rate_q)))
+				if cnt_q > 0:
+					rem_lt -= cnt_q * rate_q
+					while cnt_q > 0:
+						var chunk: int = mini(cnt_q, Global.MAX_STACK)
+						cnt_q -= chunk
+						var mail_stone := VatPham.create_spirit_stone(tier_q, chunk, "Thưởng Boss Thế Giới [Không khóa]", false)
+						am_lt.call("_queue_pending_item", Global.player_name, mail_stone)
 			am_lt.call("save_auction_data")
 
 	var equip_reward: Dictionary = VatPham.normalize_equipment_item(Global.create_crafted_equipment("Pháp Bảo", reward_tier))

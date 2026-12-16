@@ -92,6 +92,13 @@ func _ready() -> void:
 	if is_instance_valid(main_window):
 		UITheme.apply_ancient_window(main_window, Vector2(820, 520))
 		main_window.clip_contents = true
+		var mv := main_window.get_node_or_null("MainVBox") as VBoxContainer
+		if mv and not mv.get_node_or_null("XianxiaHeaderDivider"):
+			var div := UITheme.make_header_divider()
+			mv.add_child(div)
+			var hb := mv.get_node_or_null("HeaderHBox")
+			if hb:
+				mv.move_child(div, hb.get_index() + 1)
 	if is_instance_valid(lbl_status):
 		lbl_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL

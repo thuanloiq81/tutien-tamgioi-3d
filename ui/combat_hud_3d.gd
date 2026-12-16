@@ -970,7 +970,9 @@ func _build_net_invite_banner(root: Control) -> void:
 	_net_invite_panel = PanelContainer.new()
 	_net_invite_panel.name = "NetInviteBanner"
 	_net_invite_panel.visible = false
-	_net_invite_panel.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.08, 0.10, 0.18, 0.95), Color(0.35, 0.92, 1.0, 0.95), 10, 2))
+	_net_invite_panel.clip_contents = true
+	_net_invite_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.JADE_ACCENT, UITheme.BG_INK_DARK, 2, 10, 10))
+	UITheme.decorate_xianxia_panel(_net_invite_panel, UITheme.JADE_ACCENT, 10.0, false)
 	if is_instance_valid(top_center_stack):
 		top_center_stack.add_child(_net_invite_panel)
 	else:
@@ -1154,6 +1156,7 @@ func _end_hold_inspect() -> void:
 func _build_skill_detail_popup(root: Control) -> void:
 	skill_detail_panel = PanelContainer.new()
 	skill_detail_panel.name = "SkillDetailPopup"
+	skill_detail_panel.clip_contents = true
 	skill_detail_panel.anchor_left = 1.0
 	skill_detail_panel.anchor_right = 1.0
 	skill_detail_panel.anchor_top = 1.0
