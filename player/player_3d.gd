@@ -262,10 +262,15 @@ const EVOLVED_SKILL_NAMES: Dictionary = {
 	}
 }
 
-const SKILL_MP_COSTS: Array[int] = [0, 12, 22, 36, 65]
-const SKILL_MP_PCT: Array[float] = [0.0, 0.035, 0.06, 0.09, 0.16]
+const SKILL_MP_COSTS: Array[int] = [1, 12, 22, 36, 65]
+const SKILL_MP_PCT: Array[float] = [0.005, 0.035, 0.06, 0.09, 0.16]
 const FLY_MP_COST_PER_SEC: int = 5
 var fly_mp_drain_timer: float = 0.0
+const FALL_DAMAGE_SAFE_HEIGHT: float = 7.0
+const FALL_DAMAGE_LETHAL_HEIGHT: float = 28.0
+var _is_falling_airborne: bool = false
+var _fall_peak_y: float = 0.0
+var _fall_immune_grace: float = 0.8
 const SKILL_BASE_DMG: Array[int] = [4, 14, 34, 48, 165]
 const SKILL_ATK_RATIOS: Array[float] = [1.0, 1.35, 1.85, 2.2, 3.4]
 const SKILL_MIN_FLOORS: Array[int] = [8, 22, 42, 60, 140]
@@ -1330,21 +1335,29 @@ func _physics_process(delta: float):
 		jumps_used = 0
 		coyote_timer = 0.0
 		jump_buffer_timer = 0.0
-		# Tiêu hao Linh Lực (MP) mỗi giây khi Đằng Vân / Ngự Thú bay lượn
-		fly_mp_drain_timer += delta
-		if fly_mp_drain_timer >= 1.0:
-			fly_mp_drain_timer -= 1.0
-			var fly_cost: int = FLY_MP_COST_PER_SEC
-			var sect = get_node_or_null("/root/SectManager")
-			if sect and sect.has_method("get_passive_value"):
-				fly_cost = maxi(1, int(round(float(fly_cost) * (1.0 - float(sect.get_passive_value("mp_save"))))))
-			current_mp = maxi(0, current_mp - fly_cost)
-			update_player_overhead_ui()
-			save_data_to_global()
-			if current_mp <= 0:
-				show_floating_text(global_position, "Hết linh lực, hạ cánh xuống đất!", Color(0.35, 0.78, 1.0))
-				toggle_flight()
-				return
+		_is_falling_airborne = false
+		_fall_peak_y = global_position.y
+		# Chỉ tiêu hao Linh Lực (5 MP/s) khi bay bằng Khí Linh; bay bằng Thần Thú Cưỡi MIỄN PHÍ 0 MP!
+		if not is_mounted_beast:
+			fly_mp_drain_timer += delta
+			if fly_mp_drain_timer >= 1.0:
+				fly_mp_drain_timer -= 1.0
+				var fly_cost: int = FLY_MP_COST_PER_SEC
+				var sect = get_node_or_null("/root/SectManager")
+				if sect and sect.has_method("get_passive_value"):
+					fly_cost = maxi(1, int(round(float(fly_cost) * (1.0 - float(sect.get_passive_value("mp_save"))))))
+				current_mp = maxi(0, current_mp - fly_cost)
+				update_player_overhead_ui()
+				save_data_to_global()
+				if current_mp <= 0:
+					_fall_peak_y = global_position.y
+					_is_falling_airborne = true
+					_fall_immune_grace = 0.0
+					show_floating_text(global_position, "⚡ Cạn linh lực — rơi tự do khỏi Khí Linh!", Color(1.0, 0.45, 0.25))
+					toggle_flight()
+					return
+		else:
+			fly_mp_drain_timer = 0.0
 
 		var vert_speed: float = 0.0
 		if not _is_text_input_focused():
@@ -1394,7 +1407,17 @@ func _physics_process(delta: float):
 		_shift_consumed_in_flight = false
 	if _void_rescue_cd > 0.0:
 		_void_rescue_cd = maxf(0.0, _void_rescue_cd - delta)
+	if _fall_immune_grace > 0.0:
+		_fall_immune_grace = maxf(0.0, _fall_immune_grace - delta)
 	if on_floor_now:
+		if _is_falling_airborne:
+			_is_falling_airborne = false
+			var riding_flying_beast: bool = is_mounted_beast and bool(beast_mount_cfg.get("can_fly", false))
+			if _fall_immune_grace <= 0.0 and current_state != State.DEAD and not riding_flying_beast:
+				var fall_h: float = _fall_peak_y - global_position.y
+				if fall_h > FALL_DAMAGE_SAFE_HEIGHT:
+					apply_fall_damage(fall_h)
+		_fall_peak_y = global_position.y
 		if global_position.y > -8.0:
 			_last_safe_ground_pos = global_position
 		coyote_timer = 0.14
@@ -1416,9 +1439,17 @@ func _physics_process(delta: float):
 	else:
 		coyote_timer = maxf(0.0, coyote_timer - delta)
 		velocity.y = maxf(velocity.y - jump_gravity * delta, -28.0)
+		if current_state != State.DEAD:
+			if not _is_falling_airborne:
+				_is_falling_airborne = true
+				_fall_peak_y = global_position.y
+			elif global_position.y > _fall_peak_y:
+				_fall_peak_y = global_position.y
 		# Cứu hộ rơi khỏi mép đảo / xuyên bản đồ: tự đưa người chơi về vị trí đứng an toàn gần nhất
 		if not is_flying and global_position.y < -16.0 and _void_rescue_cd <= 0.0:
 			_void_rescue_cd = 1.0
+			_is_falling_airborne = false
+			_fall_immune_grace = 0.8
 			var safe_p: Vector3 = _last_safe_ground_pos if _last_safe_ground_pos.length_squared() > 0.01 else Vector3(0.0, 2.0, 0.0)
 			global_position = safe_p + Vector3(0.0, 0.85, 0.0)
 			velocity = Vector3.ZERO
@@ -2048,15 +2079,12 @@ func toggle_flight() -> void:
 	if is_busy and current_state != State.FLY:
 		return
 	if not is_flying and not test_unlock_all_skills and realm_index < 1:
-		show_floating_text(global_position, "Cần đạt Trúc Cơ Kỳ để Đằng Vân Giá Vụ!", Color(1.0, 0.55, 0.25))
-		return
-	if not is_flying and current_mp < FLY_MP_COST_PER_SEC:
-		show_floating_text(global_position, "Linh lực không đủ để Đằng Vân! (Cần %d MP/s)" % FLY_MP_COST_PER_SEC, Color(0.35, 0.78, 1.0))
+		show_floating_text(global_position, "Cần đạt Trúc Cơ Kỳ để Ngự Khí Phi Hành!", Color(1.0, 0.55, 0.25))
 		return
 	if is_meditating:
 		stop_meditation()
 
-	# Nếu đang cưỡi 1 trong 4 Thần Thú Bay (Kỳ Lân, Ứng Long, Cùng Kỳ, Chu Tước) -> Cất cánh / Hạ cánh ngay trên lưng thú!
+	# Nếu đang cưỡi 1 trong 4 Thần Thú Bay (Kỳ Lân, Ứng Long, Cùng Kỳ, Chu Tước) -> Cất cánh / Hạ cánh MIỄN PHÍ 0 MP!
 	if is_mounted_beast and bool(beast_mount_cfg.get("can_fly", false)):
 		is_flying = not is_flying
 		fly_mp_drain_timer = 0.0
@@ -2066,10 +2094,11 @@ func toggle_flight() -> void:
 		if is_flying:
 			current_state = State.FLY
 			is_busy = false
+			_is_falling_airborne = false
 			_play_beast_mount_anim("fly")
 			_play_rider_seat_anim()
 			_set_mount_hoof_clouds_scale(1.35)
-			show_floating_text(global_position, "🐉 %s Đằng Không Phi Hành!" % str(beast_mount_cfg.get("name", "Thần Thú")), Color(1.0, 0.88, 0.32))
+			show_floating_text(global_position, "🐉 %s Đằng Không Phi Hành (0 MP)!" % str(beast_mount_cfg.get("name", "Thần Thú")), Color(1.0, 0.88, 0.32))
 		else:
 			current_state = State.IDLE
 			velocity.y = 0.0
@@ -2080,7 +2109,7 @@ func toggle_flight() -> void:
 		_sync_network_showcase()
 		return
 
-	# Nếu đang cưỡi thú không bay -> xuống thú để cưỡi mây bay (hoặc nếu đã chọn sẵn Thần Thú Bay làm thú mặc định thì triệu hồi bay luôn!)
+	# Nếu đang đứng đất & đã chọn sẵn Thần Thú Bay làm thú mặc định -> triệu hồi bay miễn phí 0 MP ngay!
 	if is_mounted_beast:
 		dismount_beast(true)
 	elif not is_flying and not Global.active_mount_id.is_empty():
@@ -2088,6 +2117,11 @@ func toggle_flight() -> void:
 		if bool(m_cfg.get("can_fly", false)) and ((Global.active_mount_id in Global.unlocked_mounts) or test_unlock_all_skills):
 			mount_beast(Global.active_mount_id, true)
 			return
+
+	# Bay bằng Khí Linh bản mệnh cần đủ Linh Lực tối thiểu 5 MP/s
+	if not is_flying and current_mp < FLY_MP_COST_PER_SEC:
+		show_floating_text(global_position, "Linh lực không đủ để Ngự Khí bay! (Cần %d MP/s)" % FLY_MP_COST_PER_SEC, Color(0.35, 0.78, 1.0))
+		return
 
 	is_flying = not is_flying
 	fly_mp_drain_timer = 0.0
@@ -2101,14 +2135,19 @@ func toggle_flight() -> void:
 	if is_flying:
 		current_state = State.FLY
 		is_busy = false
+		_is_falling_airborne = false
 		_set_mining_tool_active(false)
 		_play_anim("fly_cloud", 0.25)
 		_set_overhead_mount_offset(0.32)
 		var wb_fly: String = VatPham.get_default_weapon_base_for_class(get_base_class())
-		show_floating_text(global_position, "⚔ Ngự %s Phi Hành!" % wb_fly, Color(0.45, 0.95, 1.0))
+		show_floating_text(global_position, "⚔ Ngự %s Phi Hành (-%d MP/s)!" % [wb_fly, FLY_MP_COST_PER_SEC], Color(0.45, 0.95, 1.0))
 	else:
 		current_state = State.IDLE
 		velocity.y = 0.0
+		if not is_on_floor():
+			_is_falling_airborne = true
+			_fall_peak_y = maxf(_fall_peak_y, global_position.y)
+			_fall_immune_grace = 0.0
 		_play_anim("idle")
 		_set_overhead_mount_offset(0.0)
 	_sync_network_showcase()
@@ -2535,13 +2574,42 @@ func _apply_sect_lifesteal(dealt_dmg: int) -> void:
 
 func get_skill_mp_cost(slot: int) -> int:
 	var s: int = clampi(slot, 0, 4)
-	if s == 0:
-		return 0
 	var raw_cost: int = maxi(SKILL_MP_COSTS[s], int(round(float(MAX_MP) * SKILL_MP_PCT[s])))
 	var sect = get_node_or_null("/root/SectManager")
 	if sect and sect.has_method("get_passive_value"):
 		raw_cost = maxi(1, int(round(float(raw_cost) * (1.0 - float(sect.get_passive_value("mp_save"))))))
 	return raw_cost
+
+func calc_fall_damage(fall_height: float) -> int:
+	if fall_height <= FALL_DAMAGE_SAFE_HEIGHT:
+		return 0
+	if fall_height >= FALL_DAMAGE_LETHAL_HEIGHT:
+		return MAX_HP + 999
+	var t: float = clampf((fall_height - FALL_DAMAGE_SAFE_HEIGHT) / maxf(1.0, FALL_DAMAGE_LETHAL_HEIGHT - FALL_DAMAGE_SAFE_HEIGHT), 0.0, 1.0)
+	var hp_pct: float = 0.08 + pow(t, 1.25) * 0.92
+	return maxi(1, int(ceil(float(MAX_HP) * hp_pct)))
+
+func apply_fall_damage(fall_height: float) -> int:
+	if current_state == State.DEAD:
+		return 0
+	var dmg: int = calc_fall_damage(fall_height)
+	if dmg <= 0:
+		return 0
+	current_hp = maxi(0, current_hp - dmg)
+	_is_falling_airborne = false
+	_fall_immune_grace = 0.35
+	GameSFX.play("sfx_heavy_impact", -2.0)
+	var parent_sc := get_parent()
+	if parent_sc:
+		SkillVFX3D.spawn_explosion(parent_sc, global_position + Vector3(0, 0.25, 0), Color(0.95, 0.42, 0.22), clampf(fall_height * 0.11, 1.2, 3.2))
+	update_player_overhead_ui()
+	save_data_to_global()
+	if current_hp <= 0:
+		show_floating_text(global_position + Vector3(0, 2.3, 0), "☠ Rơi từ độ cao %.1fm — Vỡ nát thân xác!" % fall_height, Color(1.0, 0.22, 0.18))
+		die()
+	else:
+		show_floating_text(global_position + Vector3(0, 2.1, 0), "💢 Té ngã từ %.1fm! -%d HP" % [fall_height, dmg], Color(1.0, 0.52, 0.25))
+	return dmg
 
 func get_skill_cd(base_cd: float, slot: int = 0) -> float:
 	if slot == 0:
@@ -2967,6 +3035,8 @@ func die() -> void:
 	_buffered_action_slot = -1
 	_buffered_action_timer = 0.0
 	_busy_watchdog_timer = 0.0
+	_is_falling_airborne = false
+	_fall_immune_grace = 0.8
 	auto_battle_enabled = false
 	current_target = null
 	_set_mining_tool_active(false)

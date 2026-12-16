@@ -3914,5 +3914,40 @@ func _suite_36_story_items_khilinh_flight_living_world() -> void:
 		"6 NPC Tiên Thành + 3 NPC Đại Đảo + 9 NPC chức năng đều nói chuyện + Đạo Hữu AI tự co giãn (0 người->5 AI, 3 người->2 AI, 6 người->0 AI)",
 		"ai=%d/%d/%d func_chat=%s" % [ai_solo_city, ai_mid_city, ai_full_city, func_npc_chat_ok])
 
+	# 8. Đánh thường tốn 0.5% MAX_MP, bay Thú Cưỡi Bay = 0 MP (cất cánh được cả khi 0 MP), bay Khí Linh tốn 5 MP/s & Rơi độ cao trừ HP / té chết >= 28m
+	var p36 := host.get_node_or_null("Player") as Node3D
+	p36.set("MAX_MP", 2000)
+	p36.set("current_mp", 2000)
+	var basic_mp_2000: int = int(p36.call("get_skill_mp_cost", 0))
+	p36.set("MAX_MP", 100)
+	var basic_mp_100: int = int(p36.call("get_skill_mp_cost", 0))
+
+	# Bay Thú Cưỡi Bay với 0 MP: vẫn cất cánh được & không bị trừ MP
+	g.realm_index = 2
+	p36.set("realm_index", 2)
+	p36.set("test_unlock_all_skills", true)
+	p36.set("current_mp", 0)
+	p36.call("mount_beast", "ky_lan", false)
+	p36.call("toggle_flight")
+	var beast_fly_at_zero_mp: bool = bool(p36.get("is_mounted_beast")) and bool(p36.get("is_flying"))
+	p36.set("current_mp", 50)
+	p36.set("fly_mp_drain_timer", 1.5)
+	p36.call("_physics_process", 0.1)
+	var beast_zero_drain: bool = int(p36.get("current_mp")) == 50 and bool(p36.get("is_flying"))
+	p36.call("dismount_beast", true)
+
+	# Rơi từ trên cao: <=7m an toàn (0 DMG), 16m mất máu không chết, >=28m té chết tươi!
+	p36.set("MAX_HP", 1000)
+	p36.set("current_hp", 1000)
+	p36.set("current_state", 0)
+	var dmg_safe: int = int(p36.call("calc_fall_damage", 6.5))
+	var dmg_mid: int = int(p36.call("apply_fall_damage", 16.0))
+	var survived_mid: bool = dmg_mid > 0 and int(p36.get("current_hp")) > 0 and int(p36.get("current_hp")) < 1000
+	var dmg_lethal: int = int(p36.call("apply_fall_damage", 30.0))
+	var died_high: bool = dmg_lethal >= 1000 and int(p36.get("current_hp")) == 0 and int(p36.get("current_state")) == 9
+	_check(basic_mp_2000 == 10 and basic_mp_100 == 1 and beast_fly_at_zero_mp and beast_zero_drain and dmg_safe == 0 and survived_mid and died_high,
+		"Đánh thường tốn 0.5%% MAX_MP (%d/2000, %d/100), Thú Bay 0 MP (cất cánh 0 MP & không trừ), Rơi cao 6.5m=0 / 16m=-%dHP / 30m=Té Chết!" % [basic_mp_2000, basic_mp_100, dmg_mid],
+		"mp=%d/%d bfly=%s b0=%s f=%d/%s/%s" % [basic_mp_2000, basic_mp_100, beast_fly_at_zero_mp, beast_zero_drain, dmg_safe, survived_mid, died_high])
+
 	_cleanup_host(host)
 	_end_suite()
