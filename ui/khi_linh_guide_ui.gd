@@ -24,7 +24,9 @@ const MILESTONES: Array[Dictionary] = [
 		"min_realm": 0,
 		"title": "Khí Linh Thức Tỉnh — Nhập Đạo Tiên Thành",
 		"target_btn": "btn_auto_battle",
-		"text": "Ta là %s, Khí Linh bản mệnh gắn liền với hồn phách chủ nhân khi xuyên không tới Tiên Thành!\n• Hãy qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, bật nút [⚡ Auto] hoặc tung Chiêu [1] để trảm yêu tích lũy Tu Vi & nhặt bảo vật!"
+		"text": "Ta là %s, Khí Linh bản mệnh gắn liền với hồn phách chủ nhân khi xuyên không tới Tiên Thành!\n• Hãy qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, bật nút [⚡ Auto] hoặc tung Chiêu 1 để trảm yêu tích lũy Tu Vi & nhặt bảo vật!",
+		"text_en": "I am %s, your Bonded Weapon Spirit awakened upon transmigrating into Immortal City!\n• Cross the South bridge to the Lower Plains, toggle [⚡ Auto] or unleash Skill 1 to slay Spirit Beasts and gather Cultivation EXP & treasures!",
+		"text_zh_tw": "吾乃 %s，隨主人穿越仙城而覺醒的本命器靈！\n• 請過南橋前往下界平原，開啟 [⚡ 掛機] 或施展第一招斬妖累積修為並拾取寶物！"
 	},
 	{
 		"id": "kl_bag_and_meditate",
@@ -32,7 +34,9 @@ const MILESTONES: Array[Dictionary] = [
 		"require_story_min": 1,
 		"title": "Túi Trữ Vật & Tọa Thiền Tu Luyện",
 		"target_btn": "btn_quest_quick",
-		"text": "Chủ nhân đã có chiến lợi phẩm đầu tiên! Hãy bấm [☰ Tính Năng] → [🎒 Túi] để trang bị Pháp Bảo / Giáp Bộ (Kim Long, Huyết Long, Chu Tước...) và bấm [🧘 Tu Luyện Z] tại Quảng Trường Tiên Thành để nhận x2 tốc độ Tu Vi!"
+		"text": "Chủ nhân đã có chiến lợi phẩm đầu tiên! Hãy mở [☰ Tính Năng] → [🎒 Túi] để trang bị Pháp Bảo / Giáp Bộ (Kim Long, Huyết Long, Chu Tước...) và chạm [🧘 Thiền] tại Quảng Trường Tiên Thành để nhận x2 tốc độ Tu Vi!",
+		"text_en": "You've claimed your first spoils, Master! Open [☰ Features] → [🎒 Bag] to equip Dharma Artifacts & Armor Sets (Golden Dragon, Blood Dragon, Vermilion Bird...), and tap [🧘 Meditate] at Grand Plaza for 2x Cultivation EXP!",
+		"text_zh_tw": "主人已獲得首批戰利品！請開啟 [☰ 功能選單] → [🎒 背包] 穿戴法寶與套裝（金龍、血龍、朱雀…），並在仙城廣場點擊 [🧘 打坐] 享雙倍修為！"
 	},
 	{
 		"id": "kl_tribulation_ready",
@@ -40,42 +44,54 @@ const MILESTONES: Array[Dictionary] = [
 		"require_tribulation": true,
 		"title": "Lôi Kiếp Giáng Lâm — Đột Phá Đại Cảnh Giới!",
 		"target_btn": "",
-		"text": "Linh khí đan điền đã viên mãn Tầng 9! Hãy tới [⚡ Lôi Kiếp Đài] phía Bắc Tiên Thành nhấn [E] để đón Thiên Lôi đột phá Đại Cảnh Giới. Nhớ mang theo Đan Hồi Máu phòng khi đạo lôi giáng xuống!"
+		"text": "Linh khí đan điền đã viên mãn Tầng 9! Hãy tới [⚡ Lôi Kiếp Đài] phía Bắc Tiên Thành để đón Thiên Lôi đột phá Đại Cảnh Giới. Nhớ mang theo Đan Hồi Máu phòng khi đạo lôi giáng xuống!",
+		"text_en": "Your Dantian has reached Layer 9 perfection! Head to the Northern [⚡ Tribulation Altar] to face Lightning Tribulation and break into the next Major Realm. Bring Origin-Gathering Elixirs to survive the bolts!",
+		"text_zh_tw": "丹田靈氣已達第九層圓滿！請前往仙城北方 [⚡ 雷劫台] 迎接天雷突破大境界，切記備妥回血丹藥！"
 	},
 	{
 		"id": "kl_unlock_truc_co",
 		"min_realm": 1,
 		"title": "Trúc Cơ Nhập Đạo — Ngự Khí Phi Hành & Tông Môn!",
 		"target_btn": "btn_fly",
-		"text": "Chúc mừng chủ nhân đột phá TRÚC CƠ KỲ!\n• Ta đã mở khóa [Chiêu 2] và bí thuật [Ngự %s Phi Hành] — hãy bấm nút Bay [V] để đứng trên thân ta bay lượn xuyên mây trời!\n• Tông Môn & Tổ Đội cũng đã khai mở tại Tiên Thành!"
+		"text": "Chúc mừng chủ nhân đột phá TRÚC CƠ KỲ!\n• Ta đã mở khóa [Chiêu 2] và bí thuật [Ngự %s Phi Hành] — chạm nút Bay để đứng trên thân ta bay xuyên mây trời!\n• Tông Môn & Tổ Đội cũng đã khai mở tại Tiên Thành!",
+		"text_en": "Congratulations on reaching FOUNDATION ESTABLISHMENT!\n• Skill 2 and [%s Artifact Flight] are now unlocked — tap Fly to ride atop me straight through the clouds!\n• Sects & Parties are now open in Immortal City!",
+		"text_zh_tw": "恭賀主人突破【築基期】！\n• 第二招與【御 %s 飛行】正式解鎖——點擊御空即可腳踏吾身穿梭雲海！\n• 仙城六大宗門與組隊系統亦已同步開啟！"
 	},
 	{
 		"id": "kl_unlock_kim_dan",
 		"min_realm": 2,
 		"title": "Kim Đan Đại Đạo — Lôi Đài & Săn Vương Thú Thu Thú Cưỡi!",
 		"target_btn": "btn_mount_quick",
-		"text": "Chúc mừng chủ nhân ngưng tụ KIM ĐAN!\n• Khai mở [Chiêu 3], [Lôi Đài 42 Tầng & Top 100 PvP], và [Luyện Công Pháp]!\n• Thực lực hiện tại đã đủ đơn đấu Yêu Vương Trấn Góc trên các Đại Đảo để đoạt [Mảnh Thiên Đạo] & thu phục [Thú Cưỡi] (nhấn nút Cưỡi [G] / Thú [M])!"
+		"text": "Chúc mừng chủ nhân ngưng tụ KIM ĐAN!\n• Khai mở [Chiêu 3], [Lôi Đài 42 Tầng & Top 100 PvP], và [Luyện Công Pháp]!\n• Thực lực hiện tại đã đủ đơn đấu Yêu Vương Trấn Góc trên các Đại Đảo để đoạt [Mảnh Thiên Đạo] & thu phục [Thú Cưỡi]!",
+		"text_en": "Congratulations on forming your GOLDEN CORE!\n• Skill 3, the [42-Floor Sword Arena & Top 100 PvP], and [Technique Cultivation] are unlocked!\n• You are now strong enough to solo Beast Kings on the Great Islands for [Heavenly Dao Shards] & [Spirit Mounts]!",
+		"text_zh_tw": "恭賀主人凝結【金丹】！\n• 第三招、【四十二層論劍擂台與百強榜】及【功法修煉】正式開啟！\n• 此刻實力已足單挑各島鎮角妖王，奪取【天道碎片】並收服【坐騎】！"
 	},
 	{
 		"id": "kl_unlock_nguyen_anh",
 		"min_realm": 3,
 		"title": "Nguyên Anh Xuất Khiếu — Đại Chiêu 4 & Linh Sủng!",
 		"target_btn": "btn_skill4",
-		"text": "Nguyên Anh đã thành! Chủ nhân chính thức khai mở [Tuyệt Kỹ Chiêu 4] uy lực hủy thiên diệt địa cùng hệ thống [Linh Sủng Đồng Hành] trợ chiến. Đảo Boss Hạ Giới đang chờ chủ nhân chinh phạt!"
+		"text": "Nguyên Anh đã thành! Chủ nhân chính thức khai mở [Tuyệt Kỹ Chiêu 4] uy lực hủy thiên diệt địa cùng hệ thống [Linh Sủng Đồng Hành] trợ chiến. Đảo Boss Hạ Giới đang chờ chủ nhân chinh phạt!",
+		"text_en": "Your Nascent Soul is born! [Ultimate Skill 4] and [Spirit Companion Pets] are now unlocked. The Lower Boss Island awaits your conquest!",
+		"text_zh_tw": "元嬰已成！主人正式解鎖毀天滅地的【第四絕技】與【靈寵助戰】系統，下界妖王島正待您前去征伐！"
 	},
 	{
 		"id": "kl_unlock_hoa_than",
 		"min_realm": 4,
 		"title": "Hóa Thần Cảnh — Khai Mở Pháp Tướng Uy Chấn Thiên Địa!",
 		"target_btn": "btn_phap_tuong_toggle",
-		"text": "Thần thức hóa hư! [PHÁP TƯỚNG HÓA THẦN] đã hiện hình phía sau lưng chủ nhân! Chủ nhân có thể bấm nút [✦ PT:Bật/Tắt] ngay dưới khung chân dung để ẩn/hiện Pháp Tướng bất cứ lúc nào!"
+		"text": "Thần thức hóa hư! [PHÁP TƯỚNG HÓA THẦN] đã hiện hình phía sau lưng chủ nhân! Chủ nhân có thể chạm nút [✦ PT:Bật/Tắt] ngay dưới khung chân dung để ẩn/hiện Pháp Tướng bất cứ lúc nào!",
+		"text_en": "Divine Sense manifests! Your [SOUL FORMATION DAO AVATAR] now towers behind you! Tap [✦ Avatar:On/Off] below your portrait anytime to toggle its display!",
+		"text_zh_tw": "神識化虛！【化神法相】已威嚴現身於主人身後！可隨時點擊頭像下方的 [✦ 法相:開／關] 自由切換顯示！"
 	},
 	{
 		"id": "kl_unlock_thuong_gioi",
 		"min_realm": 5,
 		"title": "Luyện Hư Phi Thăng — Thượng Giới & 12 Mảnh Thiên Đạo!",
 		"target_btn": "",
-		"text": "Chủ nhân đã đạt LUYỆN HƯ KỲ! Hãy tới [Đại Truyền Tống Trận] mở cổng sang THƯỢNG GIỚI, hợp luyện trang bị Tiên Phẩm và săn đủ 12 Yêu Vương Tam Giới để quy tụ 12 Mảnh Thiên Đạo!"
+		"text": "Chủ nhân đã đạt LUYỆN HƯ KỲ! Hãy tới [Đại Truyền Tống Trận] mở cổng sang THƯỢNG GIỚI, hợp luyện trang bị Tiên Phẩm và săn đủ 12 Yêu Vương Tam Giới để quy tụ 12 Mảnh Thiên Đạo!",
+		"text_en": "You have ascended to VOID REFINEMENT! Step into the [Grand Teleport Array] to enter the UPPER REALM, forge Immortal-Grade gear, and hunt the 12 Beast Kings to unite all 12 Heavenly Dao Shards!",
+		"text_zh_tw": "主人已踏入【煉虛期】！請前往【大傳送陣】開啟通往上界之門，合煉仙品裝備並集齊十二塊天道碎片！"
 	}
 ]
 
@@ -268,15 +284,23 @@ func show_milestone(guide_id: String, mark_seen_now: bool = true) -> bool:
 	var icon_path: String = str(prof["icon"])
 	if is_instance_valid(_icon_rect) and ResourceLoader.exists(icon_path):
 		_icon_rect.texture = load(icon_path) as Texture2D
+	var loc_kl := get_node_or_null("/root/Loc")
+	var lang_kl: String = str(loc_kl.call("get_language")) if (loc_kl and loc_kl.has_method("get_language")) else "vi"
+	var sp_disp: String = str(loc_kl.call("tx", sp_name)) if (loc_kl and loc_kl.has_method("tx")) else sp_name
+	var wp_disp: String = str(loc_kl.call("tx", wp_name)) if (loc_kl and loc_kl.has_method("tx")) else wp_name
+
 	if is_instance_valid(_spirit_name_lbl):
-		_spirit_name_lbl.text = "✦ %s" % sp_name
+		_spirit_name_lbl.text = "✦ %s" % sp_disp
 		_spirit_name_lbl.add_theme_color_override("font_color", prof.get("color", Color(0.55, 0.95, 1.0)))
 	if is_instance_valid(_title_lbl):
-		_title_lbl.text = "✨ " + str(found["title"])
+		var raw_t_kl: String = str(found["title"])
+		_title_lbl.text = "✨ " + (str(loc_kl.call("tx", raw_t_kl)) if (loc_kl and loc_kl.has_method("tx")) else raw_t_kl)
 
-	var raw_txt: String = str(found["text"])
+	var text_key: String = "text_en" if lang_kl == "en" else ("text_zh_tw" if lang_kl == "zh_TW" else "text")
+	var raw_txt: String = str(found.get(text_key, found["text"]))
 	if "%s" in raw_txt:
-		raw_txt = raw_txt % (wp_name if "Ngự %s" in raw_txt else sp_name)
+		var use_wp: bool = ("Ngự %s" in raw_txt) or ("Artifact Flight" in raw_txt) or ("御 %s" in raw_txt)
+		raw_txt = raw_txt % (wp_disp if use_wp else sp_disp)
 	if is_instance_valid(_body_lbl):
 		_body_lbl.text = raw_txt
 

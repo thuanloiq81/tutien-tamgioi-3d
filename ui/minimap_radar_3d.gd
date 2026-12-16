@@ -5,7 +5,7 @@ extends Control
 # LA BÀN BẢN ĐỒ TU TIÊN (XIANXIA TOP-DOWN TERRAIN MINIMAP & RADAR)
 # - Hiển thị trực tiếp nền địa hình đảo 3D từ trên cao qua SubViewport cắt tròn.
 # - Đồng bộ 100% hệ trục di chuyển thực tế trên màn hình (W=Lên, S=Xuống, A=Trái, D=Phải).
-# - Khung la bàn viền kép rộng mạ kim + hoa văn Bát Quái 8 hướng + click mở Bản Đồ Lớn [N].
+# - Khung la bàn viền kép rộng mạ kim + hoa văn Bát Quái 8 hướng + chạm mở Bản Đồ Lớn.
 # ==============================================================================
 
 var player_ref: Node3D = null
@@ -45,7 +45,7 @@ func _ready() -> void:
 	size = Vector2(148, 148)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tooltip_text = "La Bàn Linh Cảnh — Nhấp chuột hoặc nhấn [N] để mở Bản Đồ Lớn"
+	tooltip_text = "La Bàn Linh Cảnh — Chạm để mở Bản Đồ Lớn"
 	_setup_terrain_subviewport()
 
 	_overlay_canvas = _RadarOverlayCanvas.new()

@@ -415,7 +415,7 @@ const TOPIC_BODIES: Dictionary = {
 		"Đại Truyền Tống Trận ở Tiên Thành cho phép dịch chuyển thẳng tới từng khu vực và chuyển đổi giữa Hạ Giới, Thượng Giới, Tiên Giới.",
 		"Trên các Đại Đảo cũng có những người hái thuốc, thợ mỏ và tuần sát sứ cắm trại ở vùng an toàn — gặp họ nhớ dừng lại hỏi thăm tin tức!",
 		"Bật nút [Auto] khi đi farm nguyên liệu rất nhàn, nhưng khi gặp Yêu Vương hoặc Tà Tu nhớ tự điều khiển né chiêu để tối ưu sát thương.",
-		"Khi đứng trên cầu đá hoặc cổng vào mỗi vùng đều có biển chỉ dẫn — chịu khó quan sát bản đồ lớn [N] sẽ không bao giờ bị lạc!"
+		"Khi đứng trên cầu đá hoặc cổng vào mỗi vùng đều có biển chỉ dẫn — chịu khó quan sát Bản Đồ Lớn sẽ không bao giờ bị lạc!"
 	]
 }
 
@@ -430,28 +430,214 @@ const CLOSING_HOOKS: Array[String] = [
 	"Nói chuyện với đạo hữu hợp ý thật, lần sau ghé ngang nhớ lại trò chuyện tiếp nhé!"
 ]
 
-# 30+ nhóm từ khóa tiếng Việt (đã bỏ dấu) để nhận diện câu chat tự do của người chơi
+# 30+ nhóm từ khóa tiếng Việt (đã bỏ dấu) + English + 繁體中文 để nhận diện câu chat tự do 3 ngôn ngữ!
 const KEYWORD_INTENTS: Array[Dictionary] = [
-	{"keys": ["xin chao", "chao ", "hello", "hi ", "alo", "chao ban", "chao huynh", "chao ty", "chao lao"], "intent": "greet"},
-	{"keys": ["tam biet", "bye", "gap lai", "thoi di", "di day"], "intent": "farewell"},
-	{"keys": ["cam on", "da ta", "thank", "tks", "tot qua"], "intent": "thanks"},
-	{"keys": ["manh thien dao", "thien dao", "12 manh", "dinh", "cot truyen", "ma long"], "intent": "thien_dao"},
-	{"keys": ["vuong thu", "thu cuoi", "bat thu", "boss", "linh sung", "cuoi thu", "ky lan", "ung long"], "intent": "vuong_thu"},
-	{"keys": ["loi dai", "42 tang", "top 100", "pvp", "luan kiem", "so tai"], "intent": "loi_dai"},
-	{"keys": ["luyen dan", "dan duoc", "thao duoc", "phu duoc", "chu duoc", "hoi mau", "hp", "mp"], "intent": "luyen_che"},
-	{"keys": ["ren", "luyen khi", "cuong hoa", "khoang", "sua chua", "phan giai", "tran ban", "luyen tran"], "intent": "luyen_che"},
-	{"keys": ["kim long", "huyet long", "huyen vu", "chu tuoc", "tu loi", "thanh phong", "giap", "vu khi", "phap bao", "kiem", "bua", "con", "phat tran"], "intent": "phap_bao"},
-	{"keys": ["linh thach", "tien", "giau", "ngheo", "dau gia", "phuong thi", "ban do", "mua do", "tien ngoc"], "intent": "kinh_te"},
-	{"keys": ["do kiep", "loi kiep", "tu vi", "toa thien", "dot pha", "canh gioi", "luyen khi", "truc co", "kim dan", "nguyen anh", "hoa than", "thanh nhan"], "intent": "tu_luyen"},
-	{"keys": ["phap tuong", "an phap tuong", "hoa than"], "intent": "phap_tuong"},
-	{"keys": ["bay", "ngu kiem", "ngu khi", "dam may", "may troi", "khi linh"], "intent": "khi_linh"},
-	{"keys": ["tong mon", "cong phap", "bai su", "tang kinh", "cong hien", "tuyet ky"], "intent": "tong_mon"},
-	{"keys": ["thuong gioi", "tien gioi", "ha gioi", "tam gioi", "phi thang", "truyen tong"], "intent": "tam_gioi"},
-	{"keys": ["xuyen khong", "trai dat", "the gioi", "chan", "buon", "met", "vui", "ngam canh", "tra"], "intent": "xuyen_khong"},
-	{"keys": ["bi canh", "dai dao", "dong bang", "rung ram", "sa mac", "dam lay", "ta tu", "quai", "duong di", "map"], "intent": "bi_canh"},
-	{"keys": ["ten gi", "ban la ai", "nguoi la ai", "ong la ai", "lam gi"], "intent": "identity"},
-	{"keys": ["troi", "dem", "ngay", "thoi tiet", "trang", "nang", "may"], "intent": "weather"},
-	{"keys": ["manh", "yeu", "tang luc chien", "bi chet", "kho qua"], "intent": "advice_power"}
+	{"keys": ["xin chao", "chao ", "hello", "hi ", "hey ", "alo", "chao ban", "chao huynh", "chao ty", "chao lao", "你好", "您好", "哈囉", "道友安"], "intent": "greet"},
+	{"keys": ["tam biet", "bye", "goodbye", "see you", "gap lai", "thoi di", "di day", "再見", "告辭", "掰掰"], "intent": "farewell"},
+	{"keys": ["cam on", "da ta", "thank", "tks", "tot qua", "謝謝", "多謝", "感謝"], "intent": "thanks"},
+	{"keys": ["manh thien dao", "thien dao", "12 manh", "dinh", "cot truyen", "ma long", "shard", "heavenly dao", "story", "lore", "天道", "碎片", "劇情", "魔龍"], "intent": "thien_dao"},
+	{"keys": ["vuong thu", "thu cuoi", "bat thu", "boss", "linh sung", "cuoi thu", "ky lan", "ung long", "beast", "mount", "tame", "pet", "妖王", "坐騎", "收服", "靈獸", "麒麟", "應龍"], "intent": "vuong_thu"},
+	{"keys": ["loi dai", "42 tang", "top 100", "pvp", "luan kiem", "so tai", "arena", "tower", "duel", "rank", "擂台", "論劍", "排行", "登天塔"], "intent": "loi_dai"},
+	{"keys": ["luyen dan", "dan duoc", "thao duoc", "phu duoc", "chu duoc", "hoi mau", "hp", "mp", "alchemy", "elixir", "pill", "herb", "煉丹", "丹藥", "靈草"], "intent": "luyen_che"},
+	{"keys": ["ren", "luyen khi", "cuong hoa", "khoang", "sua chua", "phan giai", "tran ban", "luyen tran", "forge", "craft", "enhance", "repair", "ore", "array", "formation", "煉器", "強化", "靈礦", "陣盤", "煉陣"], "intent": "luyen_che"},
+	{"keys": ["kim long", "huyet long", "huyen vu", "chu tuoc", "tu loi", "thanh phong", "giap", "vu khi", "phap bao", "kiem", "bua", "con", "phat tran", "armor", "weapon", "sword", "artifact", "gear", "金龍", "血龍", "法寶", "戰甲", "武器", "裝備"], "intent": "phap_bao"},
+	{"keys": ["linh thach", "tien", "giau", "ngheo", "dau gia", "phuong thi", "ban do", "mua do", "tien ngoc", "stone", "jade", "auction", "market", "sell", "buy", "gold", "靈石", "仙玉", "拍賣", "坊市", "交易"], "intent": "kinh_te"},
+	{"keys": ["do kiep", "loi kiep", "tu vi", "toa thien", "dot pha", "canh gioi", "truc co", "kim dan", "nguyen anh", "hoa than", "thanh nhan", "tribulation", "realm", "meditate", "cultivat", "breakthrough", "渡劫", "雷劫", "修煉", "突破", "境界", "打坐"], "intent": "tu_luyen"},
+	{"keys": ["phap tuong", "an phap tuong", "avatar", "soul formation", "法相", "化神"], "intent": "phap_tuong"},
+	{"keys": ["bay", "ngu kiem", "ngu khi", "dam may", "may troi", "khi linh", "fly", "flight", "cloud", "spirit", "御劍", "御器", "飛行", "器靈", "雲海"], "intent": "khi_linh"},
+	{"keys": ["tong mon", "cong phap", "bai su", "tang kinh", "cong hien", "tuyet ky", "sect", "technique", "guild", "宗門", "功法", "拜師", "藏經閣"], "intent": "tong_mon"},
+	{"keys": ["thuong gioi", "tien gioi", "ha gioi", "tam gioi", "phi thang", "truyen tong", "upper realm", "immortal realm", "lower realm", "ascend", "portal", "上界", "仙界", "下界", "飛升", "傳送"], "intent": "tam_gioi"},
+	{"keys": ["xuyen khong", "trai dat", "the gioi", "chan", "buon", "met", "vui", "ngam canh", "tra", "transmigrat", "isekai", "tea", "tired", "view", "穿越", "異界", "喝茶", "風景"], "intent": "xuyen_khong"},
+	{"keys": ["bi canh", "dai dao", "dong bang", "rung ram", "sa mac", "dam lay", "ta tu", "quai", "duong di", "map", "island", "monster", "swamp", "desert", "forest", "秘境", "島嶼", "妖獸", "地圖"], "intent": "bi_canh"},
+	{"keys": ["ten gi", "ban la ai", "nguoi la ai", "ong la ai", "lam gi", "who are you", "your name", "你是誰", "名字"], "intent": "identity"},
+	{"keys": ["troi", "dem", "ngay", "thoi tiet", "trang", "nang", "may", "weather", "night", "day", "moon", "sun", "天氣", "月亮", "白晝", "夜晚"], "intent": "weather"},
+	{"keys": ["manh", "yeu", "tang luc chien", "bi chet", "kho qua", "strong", "power", "weak", "died", "help", "變強", "戰力", "好難", "幫忙"], "intent": "advice_power"}
+]
+
+const OPENERS_EN: Array[String] = [
+	"Greetings, Fellow Daoist %s!",
+	"What a fortunate encounter, %s (%s) —",
+	"Your Spiritual Qi flows steadily today, %s:",
+	"Welcome! A cultivator of the %s path like %s surely appreciates this:",
+	"Have a seat over spirit tea, %s —",
+	"Well met under the %s sky, Fellow Daoist %s!"
+]
+
+const OPENERS_ZHTW: Array[String] = [
+	"見過 %s 道友！",
+	"有緣相逢，%s 道友（%s）——",
+	"今日 %s 道友靈氣流轉甚是穩健：",
+	"身負 %s 傳承的 %s 道友問得正好：",
+	"請坐下來品盞靈茶吧，%s 道友——",
+	"在仙城 %s 之際遇見 %s 道友，實乃緣分！"
+]
+
+const TOPIC_BODIES_EN: Dictionary = {
+	"tu_luyen": [
+		"Meditating at the Immortal City Grand Plaza grants double Cultivation EXP — the fastest way to prepare for Lightning Tribulation.",
+		"Once you reach Layer 9 at 100% EXP, bring Origin-Gathering Elixirs before stepping onto the Tribulation Altar to survive the final strike!",
+		"Foundation Establishment unlocks Skill 2 & Artifact Flight; Core Formation unlocks Skill 3, the 42-Floor Arena & Beast Taming; Soul Formation awakens your Dao Avatar!",
+		"Permanent stat Elixirs and daily Sect Bounties steadily widen the gap between you and peers of the same realm."
+	],
+	"thien_dao": [
+		"Ages ago, the Primordial Demon Dragon shattered the Heavenly Dao Cauldron into 12 Heavenly Dao Shards claimed by the 12 Beast Kings across the Three Realms.",
+		"Defeating each Beast King for the first time guarantees its unique Heavenly Dao Shard — collecting them permanently empowers your HP, ATK, and DEF!",
+		"The 12 Shards span Wind, Earth, Sand, Water in the Lower Realm; Thunder, Frost, Flame, Void in the Upper Realm; and Vajra, Life, Time, Chaos in the Immortal Realm.",
+		"Uniting the 12 Heavenly Dao Shards in Chapter II & III is the ultimate key to breaking the Primordial Seal and ascending to Dao Saint!"
+	],
+	"vuong_thu": [
+		"Each Great Island corner houses a mighty Beast King guarding Beast Cores, rare gear, and a Heavenly Dao Shard — Core Formation or higher is recommended for solo hunts.",
+		"Slaying a Beast King grants a chance to tame it as a permanent Spirit Mount (10% Lower, 5% Upper, 1% Immortal Realm) — and the 4 Immortal Divine Beasts fly for 0 MP!",
+		"Watch the crimson warning ring beneath Beast Kings: use Dash to evade lethal slams, then counter with your full 4-skill rotation.",
+		"Forming a Party boosts EXP gain and makes Upper/Immortal Realm World Boss hunts smooth and rewarding."
+	],
+	"luyen_che": [
+		"Alchemy uses 1 Primary Herb plus up to 2 matching Auxiliary Herbs to raise pill success rate from 80% to a guaranteed 100%!",
+		"Forging Golden Dragon or Blood Dragon armor at Master Tie Xin requires matching Spirit Ores and Beast Cores — higher tiers demand rarer Boss materials.",
+		"Inscribing Formation Disks combines Spirit Stones, Ores, and Beast Cores to grant powerful ATK, DEF, Speed, or Critical bonuses.",
+		"Always bring Protection Stones when enhancing past +6, and dismantle surplus gear to recycle pure Spirit Ores."
+	],
+	"loi_dai": [
+		"The 42-Floor Sword Arena and Top 100 PvP Leaderboard unlock upon reaching Core Formation — true cultivators prove their Dao in combat!",
+		"Clearing every 3rd peak floor rewards rare Cultivation Techniques and permanent stat Elixirs.",
+		"Holding a high spot in the Top 100 grants daily Spirit Stone stipends; Movement Speed lets you evade slower rivals while Armor Pierce shreds Body Cultivators!",
+		"Arena duels restore your HP/MP afterward and never risk your items, making them ideal for testing new armor sets."
+	],
+	"tong_mon": [
+		"At Foundation Establishment, you may join one of the Six Great Sects around Immortal City to learn exclusive passive buffs and Sect Secret Arts.",
+		"Complete up to 10 daily Sect Missions to earn Contribution Points and unlock rare scriptures inside the Scripture Pavilion.",
+		"Cultivation Techniques continuously regenerate HP, MP, and Cultivation EXP every second — level them up inside your Storage Bag!",
+		"Each technique carries a unique Dao specialty such as Blood Dragon, Immortal-Slaying, Vajra, Supreme Clarity, Windstride, or Chaos."
+	],
+	"phap_bao": [
+		"Armor sets follow 6 distinct paths: Heavy sets (Golden Dragon DEF, Blood Dragon HP, Black Tortoise MP) and Light sets (Vermilion Bird ATK, Purple Thunder Atk Spd, Azure Wind Move Spd).",
+		"Equipping 3 matching Heavy or Light pieces transforms your cultivator into a full 3D battle-armor form!",
+		"Dharma Artifacts match each path: Swords for Sword/Alchemist/Array, Spirit Whisks for Spell, Divine Staves for Body, and Hammers for Forgers.",
+		"Immortal-Grade and Boss Artifacts carry innate Armor Pierce — essential for breaking through high-realm Beast King defenses."
+	],
+	"kinh_te": [
+		"The Three Realms use two currencies: Bound Spirit Stones for NPC markets & forging, and Unbound Spirit Stones for the 100% Server-verified Auction House.",
+		"Looted a high-grade Artifact for another class? List it on the Myriad Treasures Auction House to earn Unbound Spirit Stones!",
+		"Hunting World Bosses drops Unbound Spirit Stones directly alongside True Dragon Essence Blood.",
+		"10 Low-Grade Stones equal 1 Mid-Grade, and 100 equal 1 High-Grade — keeping the realm economy rock-solid."
+	],
+	"tam_gioi": [
+		"The Three Realms ascend from Lower Realm (Qi Condensation to Soul Formation), to Upper Realm (Void Refinement to Tribulation), and finally Immortal Realm (Loose Immortal to Dao Saint).",
+		"Use the Grand Teleport Array in Immortal City to shift realms and travel directly across all 5 Great Islands.",
+		"Lower Realm gear caps at Supreme-Grade; ascend to Upper Realm for Immortal-Grade & Acquired Spirit Treasures, and Immortal Realm for Saint Artifacts!",
+		"Beware aerial Rogue Cultivators patrolling the Upper & Immortal skies — engage them with Artifact Flight!"
+	],
+	"khi_linh": [
+		"Your Bonded Weapon Spirit awakened the moment your soul transmigrated here — tap 'Ask Weapon Spirit' in the Guide anytime to replay its guidance.",
+		"Upon Foundation Establishment, summon your oversized Weapon Spirit underfoot to soar straight through the translucent sky clouds!",
+		"Watch your MP while flying on your Weapon Spirit (5 MP/s) — running dry high in the sky will send you plummeting!",
+		"Taming one of the 4 Immortal Flying Divine Beasts (Qilin, Yinglong, Qiongqi, Vermilion Bird) lets you fly across the heavens at 0 MP cost."
+	],
+	"xuyen_khong": [
+		"Transmigrating from a Qi-less world into this 3D Immortal City is a once-in-a-million-years fate — the Heavenly Dao itself chose you!",
+		"Between hunts, try soaring to the highest pagoda roof or island mountain peak to watch the 30-minute sunrise, dusk, and moonlit cycle.",
+		"Every resident in Immortal City and the camps on the Great Islands has stories to share — you're never alone on this immortal journey.",
+		"True immortality isn't only about raw combat power, but savoring the clouds, comrades, and mysteries of the Three Realms."
+	],
+	"bi_canh": [
+		"Five interconnected Great Islands await: Plains (South, beginner-friendly), Ancient Forest, Crimson Desert, Mystic Swamp, and the Northern Boss Island.",
+		"Tall mountain ridges across the islands are perfect for Artifact Flight sightseeing and spotting distant Spirit Ore veins.",
+		"Friendly herb gatherers, miners, and Immortal Alliance scouts camp safely near island borders — stop by to chat anytime!",
+		"Enable Auto-Battle for relaxed farming, or take manual control to Dash past Beast King AoE rings."
+	]
+}
+
+const TOPIC_BODIES_ZHTW: Dictionary = {
+	"tu_luyen": [
+		"在仙城廣場打坐修煉可獲得雙倍修為，是衝刺第九層準備渡劫最快的途徑！",
+		"修煉至第九層圓滿後，踏上雷劫台前記得備妥聚元丹，以防最後幾道天雷重創肉身。",
+		"築基解鎖第二招與御器飛行；金丹開啟第三招、四十二層擂台與收服坐騎；化神則覺醒威震天地的法相！",
+		"搭配每日宗門懸賞與永久屬性丹藥，戰力將遠超同境界修士。"
+	],
+	"thien_dao": [
+		"太古魔龍曾擊碎天道鼎，化作十二塊天道碎片散落三界，由十二尊鎮角妖王各自盤踞守護。",
+		"首次擊敗每尊妖王必掉落該區域專屬的天道碎片，收集越多，氣血、攻擊與防禦的永久增幅就越強！",
+		"十二碎片涵蓋下界青風、厚土、赤沙、玄水；上界雷霆、冰魄、烈焰、虛空；以及仙界金剛、生命、時間、混沌。",
+		"在主線第二、三章集齊天道碎片，便是重鑄天道鼎、破開魔龍封印證道成聖的關鍵！"
+	],
+	"vuong_thu": [
+		"五大島嶼四角皆有強大妖王鎮守，守護妖丹、極品裝備與天道碎片——建議達金丹期後再單挑下界妖王。",
+		"斬殺妖王有機率將其收服為永久坐騎（下界10%、上界5%、仙界1%），其中仙界四大神獸更可免消耗靈力御空飛行！",
+		"留意妖王腳下的紅色預警法陣，善用閃避脫離攻擊範圍後再連貫施展四招反擊。",
+		"與道友組隊討伐上界妖王或世界首領，不僅效率大增，全隊更能享有額外修為加成！"
+	],
+	"luyen_che": [
+		"煉丹需放入 1 份同品主藥，再搭配最多 2 份同品輔藥，即可將成丹率由 80% 提升至十成必成！",
+		"在鐵心真人處鍛造金龍、血龍等套裝時，除了靈礦還需融合同階妖王妖丹，方能賦予法寶靈性。",
+		"煉製陣盤需結合靈石、靈礦與妖丹，共有殺神、八卦、九宮等八種陣圖可大幅補強戰力。",
+		"強化 +6 以上建議備妥保護石，多餘的低階裝備則可分解回收純淨靈礦。"
+	],
+	"loi_dai": [
+		"論劍擂台四十二層與百強鬥法榜於金丹期正式開啟——唯有真正強者方能登台論道！",
+		"每突破三層巔峰關卡皆會贈送稀有功法與永久屬性丹藥，千萬別錯過。",
+		"佔據百強榜高位每日皆可領取豐厚靈石俸祿；提升移速可閃避慢速敵手，穿甲則能克制高防體修！",
+		"擂台切磋結束後自動回滿氣血靈力且不損裝備，最適合測試新套裝搭配。"
+	],
+	"tong_mon": [
+		"突破築基期即可拜入仙城六大宗門之一，習得鎮派被動心法與專屬宗門絕技！",
+		"每日最多完成十次宗門懸賞，累積貢獻點前往藏經閣兌換上古秘笈。",
+		"裝備功法後每時每刻皆會自動回復氣血、靈力與修為，記得在儲物袋中持續修煉功法層數！",
+		"每本功法皆蘊含血龍、誅仙、金剛、太清、御風或混沌六種專精流派，選對方向威力倍增。"
+	],
+	"phap_bao": [
+		"防具現已統一為六大套裝：重甲（金龍防禦、血龍氣血、玄武靈力）與輕甲（朱雀攻擊、紫雷攻速、青風移速）。",
+		"穿齊三件同系重甲或輕甲即可觸發帥氣的 3D 戰甲化身外觀！",
+		"法寶依流派區分四大神兵：劍／丹／陣修持青雲劍，法修持拂塵，體修持神棍，器修持神錘。",
+		"仙品以上或妖王掉落法寶更自帶稀有穿甲屬性，是擊潰高階妖王護體的利器！"
+	],
+	"kinh_te": [
+		"三界通行兩種靈石：綁定靈石用於坊市消費與強化；非綁定靈石則專用於全伺服器驗證的萬寶拍賣行！",
+		"打到不合本門流派的極品法寶別急著分解，上架拍賣行售予其他道友即可輕鬆賺取非綁定靈石。",
+		"討伐世界首領可直接掉落非綁定靈石與真龍精血，是累積財富的絕佳途徑。",
+		"靈石採十進位換算（10 下品 = 1 中品，100 下品 = 1 上品），物價穩健抗通膨！"
+	],
+	"tam_gioi": [
+		"修仙三界分為下界（煉氣至化神）、上界（煉虛至渡劫）與仙界（散仙至聖人）三重天域。",
+		"透過仙城大傳送陣可切換界域並直達五大島嶼，體驗截然不同的生態與挑戰。",
+		"下界裝備上限為極品；飛升上界後方可鍛造仙品與後天靈寶；踏足仙界更能鑄就至高聖器！",
+		"上界與仙界高空常有邪修御空巡邏，記得施展御器飛行正面迎擊！"
+	],
+	"khi_linh": [
+		"本命器靈自道友穿越降臨仙城那刻起便已覺醒，隨時可於攻略指南點擊「詢問器靈」重溫教學！",
+		"築基後點擊御空，本命神兵便會化大承載於足下，帶你自由穿梭雲海與薄霧之間！",
+		"以器靈御空每秒消耗 5 點靈力，若在高空耗盡靈力可是會直接墜落摔傷甚至身亡的喔！",
+		"收服仙界四大飛行神獸（麒麟、應龍、窮奇、朱雀）後，御空飛行將完全不消耗靈力！"
+	],
+	"xuyen_khong": [
+		"自無靈氣的異界魂穿至此 3D 仙城實屬萬古奇緣——正是天道冥冥之中選中了道友！",
+		"斬妖累了不妨御劍飛上仙城屋簷或孤峰之巔，靜看三十分鐘一輪的破曉、黃昏與明月。",
+		"仙城街巷與秘境營地處處皆有同道與居民相伴，漫漫仙途絕不孤單。",
+		"修仙不只追求戰力巔峰，更在於體驗御風穿雲、結交道友的自在逍遙！"
+	],
+	"bi_canh": [
+		"五大秘境島嶼相連：南方平原最適合初入道途，另有古林、赤沙、幽澤與北方險峻的妖王島。",
+		"各島群山巍峨高聳，築基後御器飛上山頂俯瞰全境風景極為壯麗！",
+		"島嶼安全區駐有採藥老者、礦工與仙盟巡察使，路過不妨停步寒暄打探情報。",
+		"刷材料時開啟掛機相當輕鬆，遇上妖王或邪修則建議手動閃避紅圈技能以打出最高傷害。"
+	]
+}
+
+const CLOSINGS_EN: Array[String] = [
+	"What else would you like to discuss, Fellow Daoist?",
+	"The sky is %s right now — a fine moment to venture forth!",
+	"I hear you have gathered %d/12 Heavenly Dao Shards so far!",
+	"Feel free to type any question below — I can chat for hours!",
+	"May your cultivation soar unhindered — ask away whenever you wish!",
+	"Good company makes the immortal path twice as enjoyable!"
+]
+
+const CLOSINGS_ZHTW: Array[String] = [
+	"道友還想聊聊哪方面的修仙見聞呢？",
+	"此刻天色正值 %s，正是出城歷練的好時機！",
+	"聽聞道友已收集到 %d/12 塊天道碎片了呢！",
+	"道友儘管在下方輸入任何問題，老夫知無不言！",
+	"祝道友道心穩固、早日突破新境界！",
+	"與道友品茶論道真是暢快，隨時歡迎再來！"
 ]
 
 static func _ensure_rng() -> void:
@@ -501,10 +687,83 @@ static func get_rotating_topic_choices(persona_id: String, turn_idx: int = 0) ->
 		if not (cand in picked):
 			picked.append(cand)
 
+	var loc_n: Node = null
+	var ml_c := Engine.get_main_loop()
+	if ml_c is SceneTree:
+		loc_n = (ml_c as SceneTree).root.get_node_or_null("Loc")
 	var out: Array[Dictionary] = []
 	for k in picked:
-		out.append({"id": k, "label": str(TOPIC_LABELS.get(k, k))})
+		var lbl_v: String = str(TOPIC_LABELS.get(k, k))
+		if loc_n and loc_n.has_method("tx"):
+			lbl_v = str(loc_n.call("tx", lbl_v))
+		out.append({"id": k, "label": lbl_v})
 	return out
+
+static func _get_active_lang() -> String:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc := (ml as SceneTree).root.get_node_or_null("Loc")
+		if loc and loc.has_method("get_language"):
+			return str(loc.call("get_language"))
+	return "vi"
+
+static func _generate_multilingual_reply(lang: String, persona: Dictionary, resolved_intent: String, ctx: Dictionary) -> String:
+	var loc_n: Node = null
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		loc_n = (ml as SceneTree).root.get_node_or_null("Loc")
+	var p_name: String = str(ctx["name"])
+	var cls_tr: String = str(loc_n.call("tx", str(ctx["class"]))) if (loc_n and loc_n.has_method("tx")) else str(ctx["class"])
+	var realm_tr: String = str(loc_n.call("tx", str(ctx["realm_disp"]))) if (loc_n and loc_n.has_method("tx")) else str(ctx["realm_disp"])
+	var phase_tr: String = str(loc_n.call("tx", str(ctx["phase"]))) if (loc_n and loc_n.has_method("tx")) else str(ctx["phase"])
+	var npc_nm: String = str(loc_n.call("tx", str(persona["name"]))) if (loc_n and loc_n.has_method("tx")) else str(persona["name"])
+
+	var openers: Array[String] = OPENERS_EN if lang == "en" else OPENERS_ZHTW
+	var bodies_map: Dictionary = TOPIC_BODIES_EN if lang == "en" else TOPIC_BODIES_ZHTW
+	var closings: Array[String] = CLOSINGS_EN if lang == "en" else CLOSINGS_ZHTW
+	var fallback_topics: Array = persona.get("topics", ["tu_luyen", "thien_dao", "xuyen_khong"])
+
+	for attempt in range(24):
+		var salt: int = _turn_counter * 19 + attempt * 37 + _rng.randi_range(0, 991)
+		var op_tpl: String = openers[absi(salt) % openers.size()]
+		var opener: String = op_tpl
+		if op_tpl.count("%s") == 1:
+			opener = op_tpl % p_name
+		elif op_tpl.count("%s") == 2:
+			if "sky" in op_tpl or "之際" in op_tpl:
+				opener = op_tpl % [phase_tr, p_name]
+			elif "path" in op_tpl or "傳承" in op_tpl:
+				opener = op_tpl % [cls_tr, p_name]
+			else:
+				opener = op_tpl % [p_name, realm_tr]
+
+		var body: String = ""
+		match resolved_intent:
+			"greet":
+				body = ("I am %s. Seeing you cultivate at %s brings joy to Immortal City!" % [npc_nm, realm_tr]) if lang == "en" else ("老夫乃 %s。見道友已修至 %s，仙城上下皆感欣慰！" % [npc_nm, realm_tr])
+			"farewell":
+				body = "Safe travels across the Three Realms! Return with tales of your breakthroughs!" if lang == "en" else "願道友三界歷練一路平安，突破新境記得再來品茶！"
+			"thanks":
+				body = "No need for formalities — fellow cultivators always aid one another on the Dao!" if lang == "en" else "道友客氣了！同修大道理當守望相助！"
+			"identity":
+				body = ("I am %s. Whenever you need wisdom on cultivation or the Three Realms, just speak with me." % npc_nm) if lang == "en" else ("在下便是 %s，凡有關三界修煉與秘境之事皆可前來詢問。" % npc_nm)
+			"weather":
+				body = ("It is currently %s. The 30-minute day-night cycle paints the sky and translucent clouds beautifully!" % phase_tr) if lang == "en" else ("此刻正值 %s，三十分鐘日夜輪轉令天際雲海流光溢彩！" % phase_tr)
+			"phap_tuong":
+				body = ("Your Dao Avatar awakens at Soul Formation! You can toggle it beneath your portrait anytime.") if lang == "en" else ("化神法相需達化神期方可覺醒，開啟後可於頭像下方隨時切換顯示！")
+			"advice_power":
+				body = ("To surge in Combat Power: equip a matching %s Dharma Artifact + 3-piece Armor Set, level your Cultivation Technique, and refine Formation Disks!" % cls_tr) if lang == "en" else ("想快速提升戰力：穿戴本命 %s 法寶與三件套裝、修煉功法層數，並搭配高階陣盤！" % cls_tr)
+			_:
+				var tk: String = resolved_intent if bodies_map.has(resolved_intent) else str(fallback_topics[absi(salt) % fallback_topics.size()])
+				var pool: Array = bodies_map.get(tk, bodies_map["tu_luyen"])
+				body = str(pool[absi(salt + attempt) % pool.size()])
+
+		var cl_tpl: String = closings[absi(salt + 11) % closings.size()]
+		var closing: String = (cl_tpl % int(ctx["shards"])) if "%d" in cl_tpl else ((cl_tpl % phase_tr) if "%s" in cl_tpl else cl_tpl)
+		var cand: String = "%s %s %s" % [opener, body, closing]
+		if not (cand in _recent_lines):
+			return cand
+	return "%s %s (#%d)" % [openers[0] % p_name, str((bodies_map["tu_luyen"] as Array)[0]), _turn_counter]
 
 static func _get_live_context() -> Dictionary:
 	var p_name: String = "Đạo Hữu"
@@ -648,6 +907,14 @@ static func generate_reply(persona_id: String, topic_or_input: String = "", is_f
 	elif not topic_or_input.is_empty() and TOPIC_BODIES.has(topic_or_input):
 		resolved_intent = topic_or_input
 
+	var active_lang: String = _get_active_lang()
+	if active_lang != "vi":
+		var ml_line: String = _generate_multilingual_reply(active_lang, persona, resolved_intent, ctx)
+		_recent_lines.append(ml_line)
+		if _recent_lines.size() > MAX_HISTORY:
+			_recent_lines.pop_front()
+		return ml_line
+
 	# Nếu người chơi gõ tự do không trúng từ khóa cụ thể -> chọn ngẫu nhiên 1 chủ đề của nhân vật & phản hồi tự nhiên
 	var fallback_topics: Array = persona.get("topics", ["tu_luyen", "thien_dao", "xuyen_khong"])
 	var best_line: String = ""
@@ -682,6 +949,15 @@ static func generate_reply(persona_id: String, topic_or_input: String = "", is_f
 
 static func generate_ambient_bubble(persona_id: String) -> String:
 	_ensure_rng()
+	var active_lang: String = _get_active_lang()
+	if active_lang != "vi":
+		var b_map: Dictionary = TOPIC_BODIES_EN if active_lang == "en" else TOPIC_BODIES_ZHTW
+		var p: Dictionary = get_persona(persona_id)
+		var topics: Array = p.get("topics", ["tu_luyen"])
+		var tk: String = str(topics[_rng.randi() % topics.size()])
+		var pool: Array = b_map.get(tk, b_map["tu_luyen"])
+		var raw_ml: String = str(pool[_rng.randi() % pool.size()])
+		return raw_ml.substr(0, 72) + ("..." if raw_ml.length() > 72 else "")
 	var persona: Dictionary = get_persona(persona_id)
 	var spec: Array = persona.get("specialty", [])
 	if spec.is_empty():

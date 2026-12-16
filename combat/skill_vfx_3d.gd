@@ -2142,8 +2142,18 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 	label.double_sided = true
 	label.render_priority = 22
 	label.outline_render_priority = 21
-	label.font = _get_combat_font(kind in ["miss", "dodge", "boss"])
-	label.text = text_msg
+	var final_msg: String = text_msg
+	var loc_vfx: Node = null
+	var ml_vfx := Engine.get_main_loop()
+	if ml_vfx is SceneTree:
+		loc_vfx = (ml_vfx as SceneTree).root.get_node_or_null("Loc")
+	if loc_vfx and loc_vfx.has_method("tx"):
+		final_msg = str(loc_vfx.call("tx", text_msg))
+	if loc_vfx and loc_vfx.has_method("get_language") and str(loc_vfx.call("get_language")) == "zh_TW" and loc_vfx.has_method("get_multilingual_font"):
+		label.font = loc_vfx.call("get_multilingual_font") as Font
+	else:
+		label.font = _get_combat_font(kind in ["miss", "dodge", "boss"])
+	label.text = final_msg
 
 	var col: Color = custom_color
 	var out_col: Color = Color(0.03, 0.03, 0.06, 0.98)

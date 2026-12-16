@@ -317,3 +317,107 @@ STORY_15,[Hồi 15] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giớ
 STORY_16,[Hồi 16] Thái Cổ Tiên Mạch — Thu Thập Thần Tài,[Ch. 16] Primordial Immortal Veins,[第十六回] 太古仙脈——採集神材
 STORY_17,[Hồi 17] Vạn Cổ Ma Vương — Quy Tụ Thập Nhị Thiên Đạo,[Ch. 17] Eternal Demon Lord — Uniting the Twelve Dao Shards,[第十七回] 萬古魔王——齊聚十二天道
 STORY_18,[Hồi 18] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt,[Ch. 18] Dao Saint Ascension — Eternal Immortality,[第十八回] 證道聖人——萬劫不滅
+AUTH_TITLE,TU TIÊN TAM GIỚI 3D,IMMORTAL CULTIVATION: THREE REALMS 3D,修仙三界 3D
+AUTH_SUBTITLE,Đăng Nhập Hoặc Tạo Tài Khoản Tiên Đồ Online,Log In or Create an Online Cultivation Account,登入或註冊線上修仙帳號
+AUTH_ACC_PH,Nhập tên tài khoản...,Enter account name...,輸入帳號名稱…
+AUTH_PASS_PH,Nhập mật khẩu...,Enter password...,輸入密碼…
+AUTH_CREATE_TITLE,KHAI MỞ TIÊN ĐỒ — TẠO NHÂN VẬT,BEGIN CULTIVATION — CREATE CHARACTER,開啟仙途——創建角色
+AUTH_NAME_LBL,Đạo Hiệu Nhân Vật:,Cultivator Dao Name:,角色道號：
+AUTH_GENDER_LBL,Giới Tính:,Gender:,性別：
+AUTH_PHYSIQUE_LBL,Chọn Hệ Phái Tu Luyện:,Select Cultivation Path:,選擇修煉流派：
+AUTH_RANDOM_NAME,🎲 Ngẫu Nhiên,🎲 Random,🎲 隨機道號
+AUTH_ENTER_WORLD,✦ BƯỚC VÀO TIÊN GIỚI ✦,✦ ENTER THE IMMORTAL REALM ✦,✦ 踏入仙界 ✦
+CHAR_TITLE,✦ THÔNG TIN ĐẠO TỬ ✦,✦ CULTIVATOR PROFILE ✦,✦ 道子資訊 ✦
+CHAR_TAB_STATS,Chỉ Số & Trang Bị,Stats & Gear,屬性與裝備
+CHAR_TAB_BAG,Túi Trữ Vật,Storage Bag,儲物袋
+CHAR_TAB_OUTFIT,Ngoại Trang & Đa Sắc,Outfits & Dyes,時裝與染色
+CHAR_TAB_TECH,Luyện Công Pháp,Cultivation Art,修煉功法
+CHAR_DYE_DEFAULT,Đa Sắc Mặc Định (Theo Hệ Phái / Nguyên Bản),Default Palette (Class / Original),預設配色（門派／原版）
+CHAR_EQUIP_HINT,Chạm vào ô trang bị để xem thuộc tính & tháo/mặc,Tap an equipment slot to inspect or equip,點擊裝備欄查看屬性或穿卸
+CRAFT_DAN_TITLE,✦ LÔ ĐỈNH LUYỆN ĐAN ✦,✦ ALCHEMY FURNACE ✦,✦ 煉丹爐鼎 ✦
+CRAFT_DAN_BTN,Khai Lô Luyện Đan (Cần 1 Thảo Dược),Ignite Furnace (Requires 1 Spirit Herb),開爐煉丹（需 1 株靈草）
+CRAFT_DAN_PICK,Chọn Đan Phương (Tiên Phẩm+ cần Tiên Thảo + NL Boss):,Select Elixir Recipe (Immortal+ requires Immortal Herb + Boss Core):,選擇丹方（仙品以上需仙草＋妖王材料）：
+CRAFT_DAN_MAIN,Chủ Dược (Bắt buộc · 80%):,Primary Herb (Required · 80%):,主藥（必填 · 80%）：
+CRAFT_DAN_SUB,Phụ Dược (Tùy chọn · +10%/món tối đa 100%):,Auxiliary Herbs (Optional · +10% each up to 100%):,輔藥（選填 · 每份+10%，上限100%）：
+CRAFT_KHI_TITLE,✦ THẦN BINH CÁC — RÈN · CƯỜNG HÓA · SỬA · PHÂN GIẢI ✦,✦ DIVINE FORGE — CRAFT · ENHANCE · REPAIR · DISMANTLE ✦,✦ 神兵閣——煉器 · 強化 · 修復 · 分解 ✦
+CRAFT_KHI_BTN,Rèn Trang Bị (Cần 1 Khoáng Thạch),Forge Equipment (Requires 1 Spirit Ore),煉製裝備（需 1 塊靈礦）
+CRAFT_KHI_PICK_TIER,Chọn bậc rèn:,Select Forge Grade:,選擇煉製品階：
+CRAFT_KHI_PICK_CAT,Chọn loại trang bị & cấp bậc muốn rèn...,Select equipment type & grade to forge...,選擇欲煉製的裝備部位與品階…
+CRAFT_KHI_REPAIR_ALL,⚒ Sửa Toàn Bộ Trang Bị,⚒ Repair All Equipment,⚒ 一鍵修復全部裝備
+CRAFT_KHI_DISMANTLE_LOW,♻ Phân Giải Đồ Hạ / Trung Phẩm,♻ Dismantle Low / Mid-Grade Gear,♻ 一鍵分解下／中品裝備
+CRAFT_TRAN_TITLE,✦ ĐÀI LUYỆN TRẬN PHÁP ✦,✦ FORMATION ARRAY ALTAR ✦,✦ 煉陣法台 ✦
+CRAFT_TRAN_BTN,Luyện Trận (Cần 1 Linh Thạch),Inscribe Array (Requires 1 Spirit Stone),煉製陣盤（需 1 塊靈石）
+CRAFT_TRAN_PICK,Chọn Trận Đồ (Tiên Phẩm+ cần Tiên Thạch + NL Boss):,Select Array Diagram (Immortal+ requires Immortal Ore + Boss Core):,選擇陣圖（仙品以上需仙石＋妖王材料）：
+SHOP_WELCOME,Chào mừng đạo hữu đến với Thiên Cơ Phường Thị!,Welcome, Fellow Daoist, to Celestial Pavilion Market!,歡迎道友蒞臨天機坊市！
+SHOP_TAB_TRADE,1. Thương Hội Giao Dịch,1. Pavilion Market,1. 商會交易
+SHOP_TAB_BOUNTY,2. Bảng Treo Thưởng,2. Bounty Board,2. 懸賞榜
+SHOP_TAB_SELL,Bán Đồ Dư Thừa,Sell Surplus Items,出售多餘物品
+SHOP_TAB_EXCHANGE,Đổi Tiên Ngọc,Exchange Immortal Jade,兌換仙玉
+AUC_TITLE,✦ NHÀ ĐẤU GIÁ VẠN GIỚI — THIÊN CƠ PHƯỜNG THỊ ✦,✦ MYRIAD REALMS AUCTION HOUSE ✦,✦ 萬界拍賣行——天機坊市 ✦
+AUC_TAB_MARKET,✦ Thị Trường Đấu Giá,✦ Auction Market,✦ 拍賣市場
+AUC_TAB_LIST,✦ Đăng Bán Lên Sàn Đấu Giá ✦,✦ List Item for Auction ✦,✦ 上架拍賣 ✦
+AUC_TAB_CLAIM,✦ Kho Nhận Đồ & Doanh Thu ✦,✦ Claim Vault & Earnings ✦,✦ 領取物品與收益 ✦
+AUC_RULE_TAX,Phí sàn 8% (Linh Thạch Không Khóa · Xác thực Server 100%),8% Auction Fee (Unbound Spirit Stones · 100% Server-Verified),手續費 8%（非綁定靈石 · 伺服器全程驗證）
+HUB_FRIENDS_TITLE,👥 ĐẠO HỮU & HẢO HỮU,👥 FELLOW DAOISTS & FRIENDS,👥 道友與好友
+HUB_GUILD_TITLE,🏯 THẾ LỰC & BANG HỘI,🏯 SECT ALLIANCE & GUILD,🏯 勢力與幫派
+HUB_MAIL_TITLE,✉ HỘP THƯ TRUYỀN ÂM,✉ SPIRIT MAILBOX,✉ 飛劍傳書信箱
+HUB_RANK_TITLE,🏆 BẢNG XẾP HẠNG TAM GIỚI,🏆 THREE REALMS LEADERBOARD,🏆 三界排行榜
+HUB_WELFARE_TITLE,🎁 PHÚC LỢI & ĐIỂM DANH 7 NGÀY,🎁 7-DAY CHECK-IN & REWARDS,🎁 福利與七日簽到
+HUB_TITLES_TITLE,👑 DANH HIỆU & THÀNH TỰU,👑 TITLES & ACHIEVEMENTS,👑 稱號與成就
+HUB_FULLMAP_TITLE,🗺 BẢN ĐỒ LỚN TAM GIỚI,🗺 THREE REALMS WORLD MAP,🗺 三界大地圖
+SECT_HALL_TITLE,✦ TÔNG MÔN TIÊN ĐIỆN ✦,✦ IMMORTAL SECT HALL ✦,✦ 宗門仙殿 ✦
+SECT_JOIN_FREE,⛩ Bái Sư Gia Nhập (Miễn Phí),⛩ Join Sect (Free),⛩ 拜師入門（免費）
+SECT_CONTRIB_LBL,Điểm Cống Hiến Tông Môn:,Sect Contribution Points:,宗門貢獻點：
+QUEST_TAB_STORY,📜 Nhiệm Vụ Cốt Truyện,📜 Main Story Quests,📜 主線劇情任務
+QUEST_TAB_BOUNTY,⛩ Nhiệm Vụ Tông Môn,⛩ Sect Bounty Missions,⛩ 宗門懸賞任務
+QUEST_CLAIM_BTN,✦ Nhận Thưởng,✦ Claim Reward,✦ 領取獎勵
+QUEST_CLAIMED_LBL,✔ Đã Nhận,✔ Claimed,✔ 已領取
+QUEST_IN_PROGRESS,Đang thực hiện,In Progress,進行中
+COMBAT_MISS,HỤT!,MISS!,未命中！
+COMBAT_DODGE,NÉ TRÁNH!,DODGE!,閃避！
+COMBAT_CRIT,BẠO KÍCH!,CRIT!,暴擊！
+COMBAT_STUNNED,Đang bị khống chế,Stunned,暈眩中
+COMBAT_SAFE_ZONE,Tiên Thành Hòa Bình — Cấm động võ!,Immortal City Safe Zone — Combat Disabled!,仙城和平安全區——禁止動武！
+COMBAT_NO_MP,Linh lực không đủ!,Not enough Spiritual Qi (MP)!,靈力不足！
+COMBAT_OUT_OF_MP_FLY,⚡ Cạn linh lực — rơi tự do khỏi Khí Linh!,⚡ Out of Qi — plummeting from Weapon Spirit!,⚡ 靈力耗盡——自器靈墜落！
+COMBAT_FALL_DEAD,Vỡ nát thân xác!,Shattered upon impact!,墜落身亡！
+COMBAT_FALL_DMG,Té ngã từ độ cao,Fell from height,高空墜落
+COMBAT_MOUNT_FREE_FLY,Đằng Không Phi Hành (0 MP)!,Soaring the Skies (0 MP)!,騰空飛行（0 靈力）！
+COMBAT_TRIB_PASS,✦ ĐỘ KIẾP THÀNH CÔNG! ĐỘT PHÁ ĐẠI CẢNH GIỚI! ✦,✦ TRIBULATION CONQUERED! REALM BREAKTHROUGH! ✦,✦ 渡劫成功！突破大境界！✦
+COMBAT_TRIB_FAIL,☠ Độ kiếp thất bại — Đạo hữu trọng thương hồi thành!,☠ Tribulation failed — returning to Immortal City!,☠ 渡劫失敗——重傷返回仙城！
+COMBAT_AUTO_ON,⚡ Bật Auto Chiến Đấu,⚡ Auto-Battle ON,⚡ 開啟自動戰鬥
+COMBAT_AUTO_OFF,⚡ Tắt Auto Chiến Đấu,⚡ Auto-Battle OFF,⚡ 關閉自動戰鬥
+COMBAT_MEDITATE_X2,✦ Tọa Thiền Quảng Trường (x2 Tu Vi),✦ Grand Plaza Meditation (2x EXP),✦ 仙城廣場打坐（雙倍修為）
+COMBAT_BOSS_ENRAGE,🔥 VƯƠNG THÚ CUỒNG NỘ!,🔥 BEAST KING ENRAGED!,🔥 妖王狂暴！
+COMBAT_BOSS_PHASE2,🔥 MA HOÀNG GIAI ĐOẠN II — TỨ PHƯƠNG MA TRẬN THỨC TỈNH! 🔥,🔥 DEMON EMPEROR PHASE II — FOUR-CARDINAL ARRAY AWAKENS! 🔥,🔥 魔皇第二階段——四方魔陣覺醒！🔥
+COMBAT_TAMED_NEW,🐉 THU PHỤC THÚ CƯỠI MỚI:,🐉 NEW SPIRIT MOUNT TAMED:,🐉 成功收服新坐騎：
+COMBAT_SHARD_FOUND,✦ NGỘ ĐẠO! Thu được,✦ ENLIGHTENMENT! Obtained,✦ 悟道機緣！獲得
+KL_TITLE_1,Khí Linh Thức Tỉnh — Nhập Đạo Tiên Thành,Weapon Spirit Awakens — Entering Immortal City,器靈覺醒——初入仙城
+KL_TITLE_2,Túi Trữ Vật & Tọa Thiền Tu Luyện,Storage Bag & Meditation Cultivation,儲物袋與打坐修煉
+KL_TITLE_3,Lôi Kiếp Giáng Lâm — Đột Phá Đại Cảnh Giới!,Lightning Tribulation — Major Realm Breakthrough!,雷劫降臨——突破大境界！
+KL_TITLE_4,Trúc Cơ Nhập Đạo — Ngự Khí Phi Hành & Tông Môn!,Foundation Establishment — Artifact Flight & Sects!,築基入道——御器飛行與宗門！
+KL_TITLE_5,Kim Đan Đại Đạo — Lôi Đài & Săn Vương Thú Thu Thú Cưỡi!,Core Formation — Arena & Beast King Taming!,金丹大道——擂台與獵殺妖王收坐騎！
+KL_TITLE_6,Nguyên Anh Xuất Khiếu — Đại Chiêu 4 & Linh Sủng!,Nascent Soul — Ultimate Skill 4 & Spirit Pet!,元嬰出竅——第四絕技與靈寵！
+KL_TITLE_7,Hóa Thần Cảnh — Khai Mở Pháp Tướng Uy Chấn Thiên Địa!,Soul Formation — Dao Avatar Unleashed!,化神之境——開啟威震天地法相！
+KL_TITLE_8,Luyện Hư Phi Thăng — Thượng Giới & 12 Mảnh Thiên Đạo!,Void Refinement — Upper Realm & 12 Dao Shards!,煉虛飛升——上界與十二天道碎片！
+KL_MENU_HEADER,📖 HỎI KHÍ LINH — XEM LẠI HƯỚNG DẪN,📖 ASK WEAPON SPIRIT — TUTORIAL ARCHIVE,📖 詢問器靈——重溫修仙指引
+GUIDE_TAB_ROADMAP,🧭 Lộ Trình Tân Thủ,🧭 Beginner Roadmap,🧭 新手修仙路線
+GUIDE_TAB_CONTROLS,🎮 Nút & Phím Tắt,🎮 Controls & Buttons,🎮 操作與按鍵說明
+GUIDE_TAB_FEATURES,🏯 Toàn Bộ Tính Năng,🏯 All Game Features,🏯 完整系統功能
+LOCK_SCREEN_MSG,🔒 ĐÃ KHÓA MÀN HÌNH TREO MÁY (30 FPS TIẾT KIỆM PIN) — KÉO THANH TRƯỢT ĐỂ MỞ KHÓA,🔒 AFK SCREEN LOCKED (30 FPS BATTERY SAVER) — SLIDE TO UNLOCK,🔒 掛機鎖屏中（30 FPS 省電模式）——滑動解鎖
+DAY_DAWN,✨ Rạng Đông,✨ First Light,✨ 黎明破曉
+DAY_NEXT_NIGHT,phút nữa đêm,min until night,分鐘後入夜
+DAY_NEXT_DAY,phút nữa ngày,min until dawn,分鐘後天明
+DIALOG_PLACEHOLDER,Nhập điều đạo hữu muốn hỏi hoặc tâm sự (vd: săn boss, độ kiếp, mảnh thiên đạo...),Ask anything or converse freely (e.g. boss hunt, tribulation, dao shards...),輸入想詢問或閒聊的內容（如：妖王、渡劫、天道碎片…）
+TOPIC_TU_LUYEN,🧘 Hỏi kinh nghiệm Tu Luyện & Độ Kiếp,🧘 Ask about Cultivation & Tribulation,🧘 請教修煉與渡劫心得
+TOPIC_THIEN_DAO,✨ Hỏi về 12 Mảnh Thiên Đạo & Cốt Truyện,✨ Ask about 12 Heavenly Dao Shards & Lore,✨ 詢問十二天道碎片與傳說
+TOPIC_VUONG_THU,🐉 Hỏi cách săn Yêu Vương & bắt Thú Cưỡi,🐉 Ask about Beast Kings & Mount Taming,🐉 請教獵殺妖王與收服坐騎
+TOPIC_LUYEN_CHE,🔥 Hỏi bí quyết Luyện Đan / Rèn Giáp / Trận,🔥 Ask about Alchemy, Forging & Arrays,🔥 請教煉丹／煉器／煉陣秘訣
+TOPIC_LOI_DAI,⚔ Hỏi về Lôi Đài 42 Tầng & Top 100,⚔ Ask about 42-Floor Arena & Top 100 PvP,⚔ 詢問四十二層擂台與百強榜
+TOPIC_TONG_MON,⛩ Hỏi về 6 Đại Tông Môn & Công Pháp,⛩ Ask about the 6 Great Sects & Techniques,⛩ 詢問六大宗門與修煉功法
+TOPIC_PHAP_BAO,🛡 Hỏi về Pháp Bảo & Bộ Giáp (Kim Long...),🛡 Ask about Dharma Artifacts & Armor Sets,🛡 詢問法寶與套裝（金龍等）
+TOPIC_KINH_TE,💎 Hỏi cách kiếm Linh Thạch & Đấu Giá,💎 Ask about Spirit Stones & Auction House,💎 請教賺取靈石與拍賣行
+TOPIC_TAM_GIOI,🌌 Hỏi về Hạ Giới – Thượng Giới – Tiên Giới,🌌 Ask about Lower, Upper & Immortal Realms,🌌 詢問下界、上界與仙界
+TOPIC_KHI_LINH,🗡 Hỏi về Khí Linh & Ngự Khí Phi Hành,🗡 Ask about Weapon Spirit & Artifact Flight,🗡 詢問本命器靈與御器飛行
+TOPIC_XUYEN_KHONG,🌀 Chuyện Xuyên Không & Cuộc Sống Tiên Thành,🌀 Talk about Transmigration & City Life,🌀 閒聊穿越奇遇與仙城日常
+TOPIC_BI_CANH,🗺 Hỏi đường đi các Đại Đảo & Bí Cảnh,🗺 Ask about the Great Islands & Secret Realms,🗺 詢問五大島嶼與秘境路線

@@ -70,6 +70,46 @@ const AI_WORLD_CHATTER: Array[Dictionary] = [
 	{"sender": "Mộ Dung Yên",      "msg": "Boss Yêu Vương Sa Mạc vừa rơi cho mình cây Thanh Vân Kiếm cực phẩm mà mình đang rèn bộ khác, lát mang ra Đấu Giá nhé!"}
 ]
 
+const WORLD_RUMORS_EN: Array[Dictionary] = [
+	{"tag": "Heavenly Secret", "col": "#ffaa44", "msg": "12 Heavenly Dao Shards fell to the 12 Beast Kings across the Three Realms — unite them all to reforge the Dao!"},
+	{"tag": "Heavenly Secret", "col": "#ffaa44", "msg": "Reach Foundation Establishment to ride your Bonded Weapon Spirit straight through the translucent sky clouds!"},
+	{"tag": "Heavenly Secret", "col": "#ffaa44", "msg": "Your Dao Avatar awakens at Soul Formation — toggle it anytime beneath your portrait."},
+	{"tag": "Heavenly Secret", "col": "#ffaa44", "msg": "The 42-Floor Sword Arena and Top 100 PvP Leaderboard open at Core Formation!"},
+	{"tag": "Immortal City",   "col": "#66ffcc", "msg": "Meditating at the Grand Plaza grants 2x Cultivation EXP!"},
+	{"tag": "Immortal City",   "col": "#66ffcc", "msg": "Elder Yao's tip: pair 1 Primary Herb with 2 matching Auxiliary Herbs for a 100% Alchemy success rate!"},
+	{"tag": "Immortal City",   "col": "#66ffcc", "msg": "All 9 Pavilion Elders and city residents can now converse freely — tap Converse to uncover Xianxia lore!"},
+	{"tag": "Merchant Guild",  "col": "#ffd54f", "msg": "Myriad Treasures Auction is 100% Server-verified — trade rare gear safely using Unbound Spirit Stones!"},
+	{"tag": "Merchant Guild",  "col": "#ffd54f", "msg": "Slay World Bosses for direct Unbound Spirit Stone drops and True Dragon Essence Blood!"}
+]
+
+const WORLD_RUMORS_ZHTW: Array[Dictionary] = [
+	{"tag": "天機", "col": "#ffaa44", "msg": "十二塊天道碎片散落三界十二妖王手中，集齊即可重鑄天道鼎證道成聖！"},
+	{"tag": "天機", "col": "#ffaa44", "msg": "突破築基期即可御器飛行，腳踏本命器靈穿梭雲海薄霧！"},
+	{"tag": "天機", "col": "#ffaa44", "msg": "化神法相將於化神期正式覺醒，可於頭像下方隨時切換顯示！"},
+	{"tag": "天機", "col": "#ffaa44", "msg": "四十二層論劍擂台與百強榜於金丹期正式開啟，靜候群雄挑戰！"},
+	{"tag": "仙城", "col": "#66ffcc", "msg": "於仙城廣場打坐修煉可享雙倍修為加成！"},
+	{"tag": "仙城", "col": "#66ffcc", "msg": "藥老提醒：煉丹投入 1 份主藥與 2 份同品輔藥，成丹率直達 100%！"},
+	{"tag": "仙城", "col": "#66ffcc", "msg": "仙城九位長老與街坊居民皆可自由論道交談，歡迎前往探索三界秘辛！"},
+	{"tag": "商會", "col": "#ffd54f", "msg": "萬寶拍賣行全程伺服器驗證，使用非綁定靈石安全競標極品法寶！"},
+	{"tag": "商會", "col": "#ffd54f", "msg": "討伐世界首領可直接獲得非綁定靈石與真龍精血！"}
+]
+
+const AI_WORLD_CHATTER_EN: Array[Dictionary] = [
+	{"sender": "Lin Feng",      "msg": "Anyone in the Lower Plains? Let's form a Party and hunt the Gale Wolf King together!"},
+	{"sender": "Bai Xuening",   "msg": "Just reached Foundation Establishment — riding my Spirit Whisk through the clouds above Immortal City looks amazing!"},
+	{"sender": "Chen Mo",       "msg": "Finally forged the full 3-piece Golden Dragon Armor set, my DEF skyrocketed!"},
+	{"sender": "Ye Qingxuan",   "msg": "Looking for High-Grade Spirit Lingzhi on the Auction House to brew 100% Elixirs!"},
+	{"sender": "Murong Yan",    "msg": "Already collected 3/12 Heavenly Dao Shards — heading to the Mystic Swamp next!"}
+]
+
+const AI_WORLD_CHATTER_ZHTW: Array[Dictionary] = [
+	{"sender": "林風",   "msg": "有道友在下界平原嗎？一起組隊討伐玄風狼王吧！"},
+	{"sender": "白雪凝", "msg": "剛突破築基，腳踏拂塵穿過仙城雲海的風景實在太美了！"},
+	{"sender": "陳默",   "msg": "終於鍛造出三件金龍套裝，防禦力直接暴漲一大截！"},
+	{"sender": "葉清玄", "msg": "拍賣行有人要賣上品靈芝嗎？收來湊滿 100% 成丹率！"},
+	{"sender": "慕容煙", "msg": "已集齊 3/12 塊天道碎片，準備動身前往幽澤挑戰下尊妖王！"}
+]
+
 var ambient_world_chat_enabled: bool = true
 var _last_rumor_idx: int = -1
 var _last_ai_chat_idx: int = -1
@@ -96,23 +136,29 @@ func _process(delta: float) -> void:
 			_emit_standardized_world_chatter()
 
 func _emit_standardized_world_chatter() -> void:
+	var loc_w := get_node_or_null("/root/Loc")
+	var lang_w: String = str(loc_w.call("get_language")) if (loc_w and loc_w.has_method("get_language")) else "vi"
 	var real_peers: int = get_tree().get_nodes_in_group("remote_player").size() if get_tree() else 0
+	var ai_pool: Array[Dictionary] = AI_WORLD_CHATTER if lang_w == "vi" else (AI_WORLD_CHATTER_EN if lang_w == "en" else AI_WORLD_CHATTER_ZHTW)
+	var rumor_pool: Array[Dictionary] = WORLD_RUMORS if lang_w == "vi" else (WORLD_RUMORS_EN if lang_w == "en" else WORLD_RUMORS_ZHTW)
+	var world_tag: String = "Thế Giới" if lang_w == "vi" else ("World" if lang_w == "en" else "世界")
+
 	# Khi server mới còn ít người chơi (< 6), xen kẽ 45% tin nhắn Đạo Hữu AI trò chuyện tự nhiên cho đỡ vắng!
-	if real_peers < 6 and randf() < 0.45 and not AI_WORLD_CHATTER.is_empty():
-		var idx_ai: int = randi() % AI_WORLD_CHATTER.size()
+	if real_peers < 6 and randf() < 0.45 and not ai_pool.is_empty():
+		var idx_ai: int = randi() % ai_pool.size()
 		if idx_ai == _last_ai_chat_idx:
-			idx_ai = (idx_ai + 1) % AI_WORLD_CHATTER.size()
+			idx_ai = (idx_ai + 1) % ai_pool.size()
 		_last_ai_chat_idx = idx_ai
-		var row_ai: Dictionary = AI_WORLD_CHATTER[idx_ai]
-		_append_formatted_line("[color=#ffbe42][Thế Giới][/color] [color=#88eeff][b]%s:[/b][/color] %s" % [str(row_ai["sender"]), str(row_ai["msg"])])
+		var row_ai: Dictionary = ai_pool[idx_ai]
+		_append_formatted_line("[color=#ffbe42][%s][/color] [color=#88eeff][b]%s:[/b][/color] %s" % [world_tag, str(row_ai["sender"]), str(row_ai["msg"])])
 		return
-	if WORLD_RUMORS.is_empty():
+	if rumor_pool.is_empty():
 		return
-	var idx_r: int = randi() % WORLD_RUMORS.size()
+	var idx_r: int = randi() % rumor_pool.size()
 	if idx_r == _last_rumor_idx:
-		idx_r = (idx_r + 1) % WORLD_RUMORS.size()
+		idx_r = (idx_r + 1) % rumor_pool.size()
 	_last_rumor_idx = idx_r
-	var r: Dictionary = WORLD_RUMORS[idx_r]
+	var r: Dictionary = rumor_pool[idx_r]
 	_append_formatted_line("[color=%s][%s][/color] [color=#d8e2f0]%s[/color]" % [str(r["col"]), str(r["tag"]), str(r["msg"])])
 
 func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
@@ -645,13 +691,17 @@ func add_system_message(text: String) -> void:
 func _append_formatted_line(bbcode_line: String) -> void:
 	if not is_instance_valid(chat_log):
 		return
-	chat_log.append_text(bbcode_line + "\n")
+	var final_line: String = bbcode_line
+	var loc_c := get_node_or_null("/root/Loc")
+	if loc_c and loc_c.has_method("tx"):
+		final_line = str(loc_c.call("tx", bbcode_line))
+	chat_log.append_text(final_line + "\n")
 	if chat_log.get_paragraph_count() > MAX_MESSAGES:
 		chat_log.remove_paragraph(0)
 
 	var rx := RegEx.new()
 	rx.compile("\\[/?[^\\]]+\\]")
-	_last_preview_plain = rx.sub(bbcode_line, "", true).strip_edges()
+	_last_preview_plain = rx.sub(final_line, "", true).strip_edges()
 	if is_instance_valid(latest_preview_lbl):
 		latest_preview_lbl.text = "💬 " + _last_preview_plain
 

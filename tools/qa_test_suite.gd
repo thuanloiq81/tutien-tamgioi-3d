@@ -4068,5 +4068,68 @@ func _suite_37_clean_naming_and_localization() -> void:
 		"Đồng bộ Vòng Trận 3D (3 ảnh riêng vi/en/zh_TW), 72 kỹ năng + 24 giáp chuẩn Tu Tiên & RichTextLabel (%d khóa CSV)" % int(loc.call("get_entry_count")),
 		"rune=%s rtl_en=%s rtl_tw=%s entries=%d" % [rune_3lang_ok, rtl_en_ok, rtl_tw_ok, int(loc.call("get_entry_count"))])
 
+	# 7. Chống lỗi cắt ghép chuỗi con (word-boundary) + OptionButton / TabContainer + sạch phím [N] Minimap
+	loc.call("set_language", "en")
+	var tx_loading: String = str(loc.call("tx", "Đang tải..."))
+	var tx_dragon: String = str(loc.call("tx", "Thượng Cổ Ma Long"))
+	var tx_bounty: String = str(loc.call("tx", "Bảng Treo Thưởng"))
+	var tx_forge: String = str(loc.call("tx", "Lò Luyện Khí"))
+	var tx_kl: String = str(loc.call("tx", "Khí Linh"))
+	var no_corrupt_ok: bool = (
+		tx_loading == "Loading..."
+		and (not ("Pillsg" in tx_loading))
+		and tx_dragon == "Primordial Demon Dragon"
+		and (not ("Mail" in tx_dragon))
+		and tx_bounty == "Bounty Board"
+		and (not ("Mail" in tx_bounty))
+		and ("Artifact Forge" in tx_forge)
+		and (not ("Qi Condensation" in tx_forge))
+		and tx_kl == "Weapon Spirit"
+	)
+	var opt_t := OptionButton.new()
+	opt_t.add_item("Hạ phẩm")
+	opt_t.add_item("Cực phẩm")
+	host.add_child(opt_t)
+	loc.call("apply_to_scene_tree", host)
+	var opt_en_ok: bool = (opt_t.get_item_text(0) == "Low-Grade" and opt_t.get_item_text(1) == "Supreme-Grade")
+	loc.call("set_language", "zh_TW")
+	var opt_tw_ok: bool = (opt_t.get_item_text(0) == "下品" and opt_t.get_item_text(1) == "極品")
+	loc.call("set_language", "vi")
+	var opt_vi_ok: bool = (opt_t.get_item_text(0) == "Hạ phẩm" and opt_t.get_item_text(1) == "Cực phẩm")
+	var mm_src: String = FileAccess.get_file_as_string("res://ui/minimap_radar_3d.gd")
+	var no_n_key_ok: bool = not ("[N]" in mm_src)
+	_check(no_corrupt_ok and opt_en_ok and opt_tw_ok and opt_vi_ok and no_n_key_ok,
+		"Chống lỗi đè chuỗi con (Đang/Thượng/Thưởng/Khí Linh/Lò Luyện Khí), hỗ trợ OptionButton & bỏ sạch phím [N]",
+		"corrupt=%s opt=%s/%s/%s noN=%s | '%s' / '%s' / '%s' / '%s' / '%s'" % [no_corrupt_ok, opt_en_ok, opt_tw_ok, opt_vi_ok, no_n_key_ok, tx_loading, tx_dragon, tx_bounty, tx_forge, tx_kl])
+
+	# 8. Đối thoại NPC thông minh (NpcDialogueEngine) + Khí Linh Hướng Dẫn + ChatSystem + FloatingText 3D đa ngôn ngữ
+	loc.call("set_language", "en")
+	var dlg_en: String = NpcDialogueEngine.generate_reply("luyen_dan", "how to hunt boss?", true)
+	var dlg_en_ok: bool = (not dlg_en.is_empty()) and (("Beast" in dlg_en) or ("Boss" in dlg_en) or ("Fellow Daoist" in dlg_en) or ("Dao" in dlg_en))
+	loc.call("set_language", "zh_TW")
+	var dlg_tw: String = NpcDialogueEngine.generate_reply("luyen_dan", "怎麼打妖王？", true)
+	var dlg_tw_ok: bool = (not dlg_tw.is_empty()) and (("道友" in dlg_tw) or ("妖王" in dlg_tw) or ("靈獸" in dlg_tw))
+
+	var kl_ui := KhiLinhGuideUI.new()
+	host.add_child(kl_ui)
+	await get_tree().process_frame
+	loc.call("set_language", "en")
+	kl_ui.call("show_milestone", "kl_intro_luyen_khi", false)
+	var kl_en_txt: String = str(kl_ui.get("_body_lbl").text) if kl_ui.get("_body_lbl") else ""
+	var kl_en_ok: bool = ("Weapon Spirit" in kl_en_txt) and ("Immortal City" in kl_en_txt)
+	loc.call("set_language", "zh_TW")
+	kl_ui.call("show_milestone", "kl_intro_luyen_khi", false)
+	var kl_tw_txt: String = str(kl_ui.get("_body_lbl").text) if kl_ui.get("_body_lbl") else ""
+	var kl_tw_ok: bool = ("主人" in kl_tw_txt) or ("煉氣" in kl_tw_txt) or ("法寶" in kl_tw_txt)
+	kl_ui.free()
+
+	var chat_src: String = FileAccess.get_file_as_string("res://core/chat_system.gd")
+	var vfx_src: String = FileAccess.get_file_as_string("res://combat/skill_vfx_3d.gd")
+	var chat_vfx_wired: bool = ("WORLD_RUMORS_EN" in chat_src) and ("WORLD_RUMORS_ZHTW" in chat_src) and ("Loc.tx" in vfx_src or "call(\"tx\"" in vfx_src)
+	loc.call("set_language", saved_lang)
+	_check(dlg_en_ok and dlg_tw_ok and kl_en_ok and kl_tw_ok and chat_vfx_wired,
+		"Đồng bộ 3 ngôn ngữ gốc cho Đối Thoại NPC, Khí Linh Hướng Dẫn, Kênh Thế Giới & Chữ Nổi 3D (FloatingText)",
+		"dlg=%s/%s kl=%s/%s cv=%s" % [dlg_en_ok, dlg_tw_ok, kl_en_ok, kl_tw_ok, chat_vfx_wired])
+
 	_cleanup_host(host)
 	_end_suite()
