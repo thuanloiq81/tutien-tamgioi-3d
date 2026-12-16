@@ -174,7 +174,7 @@ func _setup_overhead_labels():
 		label_prompt.outline_modulate = Color.BLACK
 		label_prompt.visible = false
 		add_child(label_prompt)
-	label_prompt.text = "[ Nhấn E hoặc Click để Trò Chuyện ]"
+	label_prompt.text = "✦ Chạm để Trò Chuyện ✦"
 
 # Vòng trận pháp / đài sen hào quang dưới chân
 func _setup_aura_ring():

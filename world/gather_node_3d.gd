@@ -162,9 +162,9 @@ func _update_prompt_text() -> void:
 	if not label_prompt:
 		return
 	if resource_type == "Thảo Dược":
-		label_prompt.text = "[ Nhấn F / E để Hái Dược (%d/%d) ]" % [hit_count, max_hits]
+		label_prompt.text = "✦ Hái Dược (%d/%d) ✦" % [hit_count, max_hits]
 	else:
-		label_prompt.text = "[ Nhấn E để Đào Khoáng (%d/%d) ]" % [hit_count, max_hits]
+		label_prompt.text = "✦ Đào Khoáng (%d/%d) ✦" % [hit_count, max_hits]
 
 func roll_random_quality() -> void:
 	var pool: Array = REALM_QUALITIES.get(realm_tier, REALM_QUALITIES["Hạ Giới"])

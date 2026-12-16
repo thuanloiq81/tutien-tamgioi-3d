@@ -226,6 +226,15 @@ func _ready() -> void:
 	_relayout_responsive_hud()
 	_find_player.call_deferred()
 	_init_khi_linh_guide_ui()
+	var loc_h := get_node_or_null("/root/Loc")
+	if loc_h and loc_h.has_signal("language_changed") and not loc_h.language_changed.is_connected(_on_hud_language_changed):
+		loc_h.language_changed.connect(_on_hud_language_changed)
+
+func _on_hud_language_changed(_lang: String) -> void:
+	_refresh_phap_tuong_toggle_btn()
+	var loc_h := get_node_or_null("/root/Loc")
+	if loc_h and loc_h.has_method("apply_to_scene_tree"):
+		loc_h.call("apply_to_scene_tree", self)
 
 func _init_khi_linh_guide_ui() -> void:
 	if is_instance_valid(khi_linh_guide_ui):
@@ -570,7 +579,7 @@ func _create_hud_elements() -> void:
 	mini_box.add_child(coord_plaque)
 
 	minimap_coord_lbl = Label.new()
-	minimap_coord_lbl.text = "✦ Tiên Thành (0, 0) [N]"
+	minimap_coord_lbl.text = "✦ Tiên Thành (0, 0)"
 	minimap_coord_lbl.custom_minimum_size = Vector2(170.0, 0.0)
 	minimap_coord_lbl.clip_text = true
 	minimap_coord_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -651,19 +660,19 @@ func _create_hud_elements() -> void:
 	var center_y: float = vp_size.y - 156.0
 	var atk_pos := Vector2(center_x, center_y)
 
-	# 1. NÚT ĐÁNH THƯỜNG [J] (108px dễ chạm ngón cái)
-	btn_attack = _create_action_btn(root, atk_pos, 108, "res://Assets/icons/skill_danh_thuong.png", "J", Color(1.0, 0.85, 0.35, 1.0), 3)
+	# 1. NÚT ĐÁNH THƯỜNG (108px dễ chạm ngón cái — bỏ chú thích phím PC [J] thừa trên Mobile)
+	btn_attack = _create_action_btn(root, atk_pos, 108, "res://Assets/icons/skill_danh_thuong.png", "", Color(1.0, 0.85, 0.35, 1.0), 3)
 	_bind_skill_hold_inspect(btn_attack, 0)
 
-	# 2. VÒNG KỸ NĂNG VÒNG CUNG ĐỒNG ĐỀU QUANH [J] (Skill 1 -> 4, kích cỡ 84px / 92px)
-	btn_skill1 = _create_action_btn(root, atk_pos + Vector2(-198.0, -14.0), 84, "res://Assets/icons/skill_kt_phi_kiem.png", "1", Color(0.4, 0.85, 1.0, 1.0), 2)
+	# 2. VÒNG KỸ NĂNG VÒNG CUNG ĐỒNG ĐỀU QUANH NÚT ĐÁNH (Skill 1 -> 4, gọn sạch chuẩn Mobile)
+	btn_skill1 = _create_action_btn(root, atk_pos + Vector2(-198.0, -14.0), 84, "res://Assets/icons/skill_kt_phi_kiem.png", "", Color(0.4, 0.85, 1.0, 1.0), 2)
 	var s1_data := _add_cooldown_overlay(btn_skill1, 84)
 	cd_overlay_s1 = s1_data[0]
 	cd_label_s1 = s1_data[1]
 	evo_badge_s1 = _add_evo_rank_badge(btn_skill1, 84)
 	_bind_skill_hold_inspect(btn_skill1, 1)
 
-	btn_skill2 = _create_action_btn(root, atk_pos + Vector2(-166.0, -112.0), 84, "res://Assets/icons/skill_kt_da_trong.png", "2", Color(1.0, 0.85, 0.3, 1.0), 2)
+	btn_skill2 = _create_action_btn(root, atk_pos + Vector2(-166.0, -112.0), 84, "res://Assets/icons/skill_kt_da_trong.png", "", Color(1.0, 0.85, 0.3, 1.0), 2)
 	var s2_data := _add_cooldown_overlay(btn_skill2, 84)
 	cd_overlay_s2 = s2_data[0]
 	cd_label_s2 = s2_data[1]
@@ -671,7 +680,7 @@ func _create_hud_elements() -> void:
 	evo_badge_s2 = _add_evo_rank_badge(btn_skill2, 84)
 	_bind_skill_hold_inspect(btn_skill2, 2)
 
-	btn_skill3 = _create_action_btn(root, atk_pos + Vector2(-88.0, -182.0), 84, "res://Assets/icons/skill_kt_kiem_tran.png", "3", Color(0.3, 0.95, 0.75, 1.0), 2)
+	btn_skill3 = _create_action_btn(root, atk_pos + Vector2(-88.0, -182.0), 84, "res://Assets/icons/skill_kt_kiem_tran.png", "", Color(0.3, 0.95, 0.75, 1.0), 2)
 	var s3_data := _add_cooldown_overlay(btn_skill3, 84)
 	cd_overlay_s3 = s3_data[0]
 	cd_label_s3 = s3_data[1]
@@ -679,7 +688,7 @@ func _create_hud_elements() -> void:
 	evo_badge_s3 = _add_evo_rank_badge(btn_skill3, 84)
 	_bind_skill_hold_inspect(btn_skill3, 3)
 
-	btn_skill4 = _create_action_btn(root, atk_pos + Vector2(14.0, -202.0), 92, "res://Assets/icons/skill_kt_khai_thien.png", "4", Color(1.0, 0.3, 0.15, 1.0), 3)
+	btn_skill4 = _create_action_btn(root, atk_pos + Vector2(14.0, -202.0), 92, "res://Assets/icons/skill_kt_khai_thien.png", "", Color(1.0, 0.3, 0.15, 1.0), 3)
 	var s4_data := _add_cooldown_overlay(btn_skill4, 92)
 	cd_overlay_s4 = s4_data[0]
 	cd_label_s4 = s4_data[1]
@@ -687,38 +696,38 @@ func _create_hud_elements() -> void:
 	evo_badge_s4 = _add_evo_rank_badge(btn_skill4, 92)
 	_bind_skill_hold_inspect(btn_skill4, 4)
 
-	# 3. Nút Cưỡi Mây [V] (70px)
-	btn_fly = _create_action_btn(root, atk_pos + Vector2(-284.0, -84.0), 70, "res://Assets/icons/skill_cuoi_may.png", "V", Color(0.4, 0.9, 1.0, 0.94), 2)
-	btn_fly.tooltip_text = "Đằng Vân Giá Vụ [V]"
+	# 3. Nút Ngự Khí Phi Hành (70px)
+	btn_fly = _create_action_btn(root, atk_pos + Vector2(-284.0, -84.0), 70, "res://Assets/icons/skill_cuoi_may.png", "Bay", Color(0.4, 0.9, 1.0, 0.94), 2)
+	btn_fly.tooltip_text = "Ngự Khí Phi Hành"
 	btn_fly.button_down.connect(func():
 		if is_instance_valid(player) and player.has_method("toggle_flight"):
 			player.call("toggle_flight")
 	)
 
-	# 4. Nút Tọa Thiền Tu Luyện [Z] (70px)
-	btn_meditate = _create_action_btn(root, atk_pos + Vector2(-284.0, 92.0), 70, "res://Assets/icons/skill_toa_thien.png", "Z", Color(0.4, 1.0, 0.65, 0.94), 2)
-	btn_meditate.tooltip_text = "Tọa Thiền Tu Luyện [Z]"
+	# 4. Nút Tọa Thiền Tu Luyện (70px)
+	btn_meditate = _create_action_btn(root, atk_pos + Vector2(-284.0, 92.0), 70, "res://Assets/icons/skill_toa_thien.png", "Thiền", Color(0.4, 1.0, 0.65, 0.94), 2)
+	btn_meditate.tooltip_text = "Tọa Thiền Tu Luyện"
 	btn_meditate.button_down.connect(func():
 		if is_instance_valid(player) and player.has_method("toggle_meditation"):
 			player.call("toggle_meditation")
 	)
 
-	# 5. Nút Thu Thập / Tương Tác [E] (70px)
-	btn_interact = _create_action_btn(root, atk_pos + Vector2(-284.0, 4.0), 70, "res://Assets/icons/skill_thu_thap.png", "E", Color(1.0, 0.85, 0.35, 0.94), 2)
-	btn_interact.tooltip_text = "Khai Thác / Trò Chuyện / Độ Kiếp [E]"
+	# 5. Nút Thu Thập / Tương Tác (70px)
+	btn_interact = _create_action_btn(root, atk_pos + Vector2(-284.0, 4.0), 70, "res://Assets/icons/skill_thu_thap.png", "Dùng", Color(1.0, 0.85, 0.35, 0.94), 2)
+	btn_interact.tooltip_text = "Khai Thác / Trò Chuyện / Độ Kiếp"
 	btn_interact.button_down.connect(_trigger_nearby_interaction)
 
-	# 6. Nút Khinh Công Nhảy / Nhảy Đúp [Space] (70px)
-	btn_jump = _create_action_btn(root, atk_pos + Vector2(-198.0, 92.0), 70, "res://Assets/icons/skill_nhay_khinh_cong.png", "Space", Color(0.55, 0.95, 1.0, 0.94), 2)
-	btn_jump.tooltip_text = "Khinh Công Nhảy / Bấm Lần 2 Trên Không Để Nhảy Đúp [Space]"
+	# 6. Nút Khinh Công Nhảy / Nhảy Đúp (70px)
+	btn_jump = _create_action_btn(root, atk_pos + Vector2(-198.0, 92.0), 70, "res://Assets/icons/skill_nhay_khinh_cong.png", "Nhảy", Color(0.55, 0.95, 1.0, 0.94), 2)
+	btn_jump.tooltip_text = "Khinh Công Nhảy / Chạm Lần 2 Để Nhảy Đúp"
 	btn_jump.button_down.connect(func():
 		if is_instance_valid(player) and player.has_method("perform_jump"):
 			player.call("perform_jump")
 	)
 
-	# 6B. Nút Lướt Né Khinh Công [Shift] (70px — VỊ TRÍ SỐ 2 giữa Space và F1!)
-	btn_dodge = _create_action_btn(root, atk_pos + Vector2(-98.0, 92.0), 70, "res://Assets/icons/skill_luot_ne.png", "Shift", Color(0.42, 1.0, 0.85, 0.94), 2)
-	btn_dodge.tooltip_text = "Lướt Né Khinh Công (Dưới đất · Miễn thương 0.34s · Khi bay Shift dùng để hạ độ cao) [Shift]"
+	# 6B. Nút Lướt Né Khinh Công (70px)
+	btn_dodge = _create_action_btn(root, atk_pos + Vector2(-98.0, 92.0), 70, "res://Assets/icons/skill_luot_ne.png", "Lướt", Color(0.42, 1.0, 0.85, 0.94), 2)
+	btn_dodge.tooltip_text = "Lướt Né Khinh Công (Miễn thương 0.34s)"
 	btn_dodge.button_down.connect(func():
 		if is_instance_valid(player) and not bool(player.get("is_flying")) and player.has_method("perform_dodge"):
 			player.call("perform_dodge")
@@ -727,14 +736,14 @@ func _create_hud_elements() -> void:
 	cd_overlay_dodge = dodge_cd[0]
 	cd_label_dodge = dodge_cd[1]
 
-	# 7. Hai Hồ Lô Đan Dược Nhanh: [F1] Đan HP & [F2] Đan MP (70px thẳng hàng đáy y = +92)
-	btn_quick_hp = _create_action_btn(root, atk_pos + Vector2(24.0, 92.0), 70, "res://Assets/icons/dan_hoi_huyet.png", "F1", Color(1.0, 0.38, 0.36, 0.96), 2, 10)
-	btn_quick_hp.tooltip_text = "Uống Nhanh Đan Hồi Sinh Lực (HP) [F1]"
+	# 7. Hai Hồ Lô Đan Dược Nhanh: Đan HP & Đan MP (70px thẳng hàng đáy)
+	btn_quick_hp = _create_action_btn(root, atk_pos + Vector2(24.0, 92.0), 70, "res://Assets/icons/dan_hoi_huyet.png", "HP", Color(1.0, 0.38, 0.36, 0.96), 2, 10)
+	btn_quick_hp.tooltip_text = "Uống Nhanh Đan Hồi Sinh Lực"
 	btn_quick_hp.button_down.connect(func(): _trigger_quick_pill("hp_restore"))
 	lbl_quick_hp_cnt = _add_pill_count_badge(btn_quick_hp, 70, "❤ 0", Color(1.0, 0.56, 0.52))
 
-	btn_quick_mp = _create_action_btn(root, atk_pos + Vector2(112.0, 92.0), 70, "res://Assets/icons/dan_hoi_khi.png", "F2", Color(0.36, 0.82, 1.0, 0.96), 2, 10)
-	btn_quick_mp.tooltip_text = "Uống Nhanh Đan Hồi Linh Lực (MP) [F2]"
+	btn_quick_mp = _create_action_btn(root, atk_pos + Vector2(112.0, 92.0), 70, "res://Assets/icons/dan_hoi_khi.png", "MP", Color(0.36, 0.82, 1.0, 0.96), 2, 10)
+	btn_quick_mp.tooltip_text = "Uống Nhanh Đan Hồi Linh Lực"
 	btn_quick_mp.button_down.connect(func(): _trigger_quick_pill("mp_restore"))
 	lbl_quick_mp_cnt = _add_pill_count_badge(btn_quick_mp, 70, "💧 0", Color(0.48, 0.90, 1.0))
 
@@ -1730,11 +1739,11 @@ func _create_action_btn(parent: Control, center_pos: Vector2, d: int, icon_path:
 
 	if not key_hint.is_empty():
 		var hint_lbl := Label.new()
-		hint_lbl.text = "[%s]" % key_hint
+		hint_lbl.text = key_hint
 		hint_lbl.position = Vector2(-6.0, d - 18.0)
 		hint_lbl.size = Vector2(d + 12.0, 18.0)
 		hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint_lbl.add_theme_font_size_override("font_size", 13 if d >= 68 else 11)
+		hint_lbl.add_theme_font_size_override("font_size", 12 if d >= 68 else 10)
 		hint_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72))
 		hint_lbl.add_theme_color_override("font_outline_color", Color.BLACK)
 		hint_lbl.add_theme_constant_override("outline_size", 3)

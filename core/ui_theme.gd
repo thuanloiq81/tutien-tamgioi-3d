@@ -384,6 +384,14 @@ static func apply_gold_button(btn: Button, is_primary: bool = false, accent_col:
 	btn.add_theme_stylebox_override("pressed", styles["pressed"])
 	btn.add_theme_stylebox_override("disabled", styles["disabled"])
 	btn.add_theme_stylebox_override("focus", _get_empty_focus())
+	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var ml_ui := Engine.get_main_loop()
+	if ml_ui is SceneTree:
+		var loc_n := (ml_ui as SceneTree).root.get_node_or_null("Loc")
+		if loc_n and loc_n.has_method("get_multilingual_font"):
+			var mf: Font = loc_n.call("get_multilingual_font") as Font
+			if mf != null and not btn.has_theme_font_override("font"):
+				btn.add_theme_font_override("font", mf)
 
 static func apply_close_button(btn: Button) -> void:
 	if not btn:

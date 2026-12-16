@@ -619,7 +619,7 @@ func _build_hud_chrome() -> void:
 		["craft_khi", "🔨\nKhí", "Thần Binh Các — Luyện Khí [T]"],
 		["craft_tran", "🌀\nTrận", "Đài Luyện Trận Pháp [Y]"],
 		["guide", "❓\nHD", "Cẩm Nang Tân Thủ"],
-		["settings", "⚙\nCài", "Cài Đặt Hệ Thống [ESC]"],
+		["settings", "⚙\nCài", "Cài Đặt Hệ Thống"],
 	]
 	for d in defs:
 		var b := Button.new()
@@ -1502,39 +1502,88 @@ func _render_fullmap() -> void:
 	leg.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
 	modal_body.add_child(leg)
 
-# --- 10. CÀI ĐẶT (SETTINGS / ESC MENU) ---
+# --- 10. CÀI ĐẶT (SETTINGS) ---
 func _render_settings() -> void:
-	modal_title.text = "⚙ CÀI ĐẶT HỆ THỐNG [ESC]"
+	var loc := get_node_or_null("/root/Loc")
+	modal_title.text = loc.call("t", "UI_SETTINGS_TITLE") if (loc and loc.has_method("t")) else "⚙ CÀI ĐẶT HỆ THỐNG"
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if not osm: return
 
 	var card := _make_card(); modal_body.add_child(card)
 	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", 10); card.add_child(vb)
 
+	# Chọn Ngôn Ngữ Đa Quốc Gia (Tiếng Việt / English / 繁體中文)
+	var lang_hb := HBoxContainer.new()
+	lang_hb.add_theme_constant_override("separation", 6)
+	vb.add_child(lang_hb)
+	var lang_lbl := Label.new()
+	lang_lbl.text = loc.call("t", "UI_LANGUAGE") if (loc and loc.has_method("t")) else "🌐 Ngôn Ngữ"
+	lang_lbl.custom_minimum_size = Vector2(215, 0)
+	lang_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	lang_hb.add_child(lang_lbl)
+
+	var cur_lang: String = str(loc.call("get_language")) if (loc and loc.has_method("get_language")) else "vi"
+	var lang_opts := [
+		["vi", "Tiếng Việt"],
+		["en", "English"],
+		["zh_TW", "繁體中文"]
+	]
+	for lo in lang_opts:
+		var l_code: String = str(lo[0])
+		var l_name: String = str(lo[1])
+		var b_lang := Button.new()
+		b_lang.name = "BtnLang_" + l_code
+		b_lang.text = l_name
+		b_lang.set_meta("loc_skip", true)
+		b_lang.custom_minimum_size = Vector2(96, 36)
+		b_lang.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_lang.clip_text = true
+		b_lang.focus_mode = Control.FOCUS_NONE
+		UITheme.apply_gold_button(b_lang, cur_lang == l_code, UITheme.JADE_ACCENT if cur_lang == l_code else UITheme.GOLD_BRIGHT)
+		b_lang.pressed.connect(func():
+			if loc and loc.has_method("set_language"):
+				loc.call("set_language", l_code)
+				open_modal("settings")
+				_set_feedback(str(loc.call("t", "MSG_LANG_CHANGED", [l_name])))
+		)
+		lang_hb.add_child(b_lang)
+
 	# BGM slider
 	var bhb := HBoxContainer.new(); vb.add_child(bhb)
-	var bl := Label.new(); bl.text = "🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(osm.bgm_volume * 100); bl.custom_minimum_size = Vector2(235, 0); bhb.add_child(bl)
+	var bl := Label.new()
+	bl.text = loc.call("t", "UI_BGM_VOL", [int(osm.bgm_volume * 100)]) if (loc and loc.has_method("t")) else ("🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(osm.bgm_volume * 100))
+	bl.custom_minimum_size = Vector2(235, 0); bhb.add_child(bl)
 	var bsl := HSlider.new(); bsl.min_value = 0.0; bsl.max_value = 1.0; bsl.step = 0.05; bsl.value = osm.bgm_volume; bsl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bsl.value_changed.connect(func(v):
-		osm.bgm_volume = v; bl.text = "🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(v * 100); osm.apply_settings(); osm.save_data()
+		osm.bgm_volume = v
+		bl.text = loc.call("t", "UI_BGM_VOL", [int(v * 100)]) if (loc and loc.has_method("t")) else ("🎵 Âm lượng Nhạc Nền (BGM): %d%%" % int(v * 100))
+		osm.apply_settings(); osm.save_data()
 	)
 	bhb.add_child(bsl)
 
 	# SFX slider
 	var shb := HBoxContainer.new(); vb.add_child(shb)
-	var sl := Label.new(); sl.text = "🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(osm.sfx_volume * 100); sl.custom_minimum_size = Vector2(235, 0); shb.add_child(sl)
+	var sl := Label.new()
+	sl.text = loc.call("t", "UI_SFX_VOL", [int(osm.sfx_volume * 100)]) if (loc and loc.has_method("t")) else ("🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(osm.sfx_volume * 100))
+	sl.custom_minimum_size = Vector2(235, 0); shb.add_child(sl)
 	var ssl := HSlider.new(); ssl.min_value = 0.0; ssl.max_value = 1.0; ssl.step = 0.05; ssl.value = osm.sfx_volume; ssl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ssl.value_changed.connect(func(v):
-		osm.sfx_volume = v; sl.text = "🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(v * 100); osm.apply_settings(); osm.save_data()
+		osm.sfx_volume = v
+		sl.text = loc.call("t", "UI_SFX_VOL", [int(v * 100)]) if (loc and loc.has_method("t")) else ("🔊 Âm lượng Hiệu Ứng (SFX): %d%%" % int(v * 100))
+		osm.apply_settings(); osm.save_data()
 	)
 	shb.add_child(ssl)
 
 	# Checkboxes
-	var cb_sh := CheckBox.new(); cb_sh.text = "Bật đổ bóng 3D thời gian thực (tắt để tăng FPS)"; cb_sh.button_pressed = osm.shadows_enabled
+	var cb_sh := CheckBox.new()
+	cb_sh.text = loc.call("t", "UI_SHADOWS_TOGGLE") if (loc and loc.has_method("t")) else "Bật đổ bóng 3D thời gian thực (tắt để tăng FPS)"
+	cb_sh.button_pressed = osm.shadows_enabled
 	cb_sh.toggled.connect(func(v): osm.shadows_enabled = v; osm.apply_settings(); osm.save_data())
 	vb.add_child(cb_sh)
 
-	var cb_nm := CheckBox.new(); cb_nm.text = "Hiển thị Tên & Danh Hiệu phát sáng trên đầu nhân vật"; cb_nm.button_pressed = osm.show_overhead_names
+	var cb_nm := CheckBox.new()
+	cb_nm.text = loc.call("t", "UI_OVERHEAD_NAMES") if (loc and loc.has_method("t")) else "Hiển thị Tên & Danh Hiệu phát sáng trên đầu nhân vật"
+	cb_nm.button_pressed = osm.show_overhead_names
 	cb_nm.toggled.connect(func(v): osm.show_overhead_names = v; osm.apply_settings(); osm.save_data())
 	vb.add_child(cb_nm)
 
@@ -1543,16 +1592,16 @@ func _render_settings() -> void:
 	vis_hb.add_theme_constant_override("separation", 6)
 	vb.add_child(vis_hb)
 	var vis_lbl := Label.new()
-	vis_lbl.text = "👥 Hiện số người chơi khác:"
+	vis_lbl.text = loc.call("t", "UI_MAX_PLAYERS") if (loc and loc.has_method("t")) else "👥 Hiện số người chơi khác:"
 	vis_lbl.custom_minimum_size = Vector2(215, 0)
 	vis_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	vis_hb.add_child(vis_lbl)
 
 	var vis_btns: Dictionary = {}
 	var vis_options := [
-		[5, "5 Người", "Chỉ hiển thị tối đa 5 người chơi gần nhất (siêu mượt trên Mobile)"],
-		[10, "10 Người", "Chỉ hiển thị tối đa 10 người chơi gần nhất"],
-		[0, "Toàn Bộ", "Hiển thị toàn bộ người chơi xung quanh trong tầm nhìn"]
+		[5, loc.call("t", "UI_5_PLAYERS") if (loc and loc.has_method("t")) else "5 Người", "Chỉ hiển thị tối đa 5 người chơi gần nhất (siêu mượt trên Mobile)"],
+		[10, loc.call("t", "UI_10_PLAYERS") if (loc and loc.has_method("t")) else "10 Người", "Chỉ hiển thị tối đa 10 người chơi gần nhất"],
+		[0, loc.call("t", "UI_ALL_PLAYERS") if (loc and loc.has_method("t")) else "Toàn Bộ", "Hiển thị toàn bộ người chơi xung quanh trong tầm nhìn"]
 	]
 	for opt in vis_options:
 		var lim: int = int(opt[0])

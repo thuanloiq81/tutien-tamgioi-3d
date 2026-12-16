@@ -1,0 +1,151 @@
+keys,vi,en,zh_TW
+UI_GAME_TITLE,Tu Tiên Tam Giới 3D,Immortal Cultivation: Three Realms 3D,修仙三界 3D
+UI_START_GAME,Bắt Đầu Tu Tiên,Start Cultivation,開始修仙
+UI_LOGIN,Đăng Nhập,Log In,登入
+UI_REGISTER,Đăng Ký,Register,註冊
+UI_SETTINGS,Cài Đặt,Settings,設定
+UI_SETTINGS_TITLE,⚙ CÀI ĐẶT HỆ THỐNG,⚙ SYSTEM SETTINGS,⚙ 系統設定
+UI_LANGUAGE,🌐 Ngôn Ngữ,🌐 Language,🌐 語言
+UI_LANG_VI,Tiếng Việt,Tiếng Việt,Tiếng Việt
+UI_LANG_EN,English,English,English
+UI_LANG_ZHTW,繁體中文,繁體中文,繁體中文
+UI_CLOSE,Đóng,Close,關閉
+UI_CONFIRM,Xác Nhận,Confirm,確認
+UI_CANCEL,Hủy,Cancel,取消
+UI_SAVE_AND_QUIT,💾 Lưu & Thoát,💾 Save & Quit,💾 儲存並離開
+UI_PREVIEW_3D,✨ Phòng Thử 3D,✨ 3D Dressing Room,✨ 3D 試衣間
+UI_SWITCH_ACCOUNT,🔄 Đổi Tài Khoản / Nhân Vật,🔄 Switch Account / Character,🔄 切換帳號／角色
+UI_BGM_VOL,"🎵 Âm lượng Nhạc Nền (BGM): {0}%","🎵 Background Music (BGM): {0}%","🎵 背景音樂 (BGM)：{0}%"
+UI_SFX_VOL,"🔊 Âm lượng Hiệu Ứng (SFX): {0}%","🔊 Sound Effects (SFX): {0}%","🔊 音效音量 (SFX)：{0}%"
+UI_SHADOWS_TOGGLE,Bật đổ bóng 3D thời gian thực (tắt để tăng FPS),Enable real-time 3D shadows (disable for higher FPS),開啟即時 3D 陰影（關閉以提升幀率）
+UI_OVERHEAD_NAMES,Hiển thị Tên & Danh Hiệu phát sáng trên đầu nhân vật,Show glowing Names & Titles overhead,顯示角色頭頂名稱與發光稱號
+UI_MAX_PLAYERS,👥 Hiện số người chơi khác:,👥 Visible Nearby Players:,👥 顯示周圍玩家數量：
+UI_5_PLAYERS,5 Người,5 Players,5 人
+UI_10_PLAYERS,10 Người,10 Players,10 人
+UI_ALL_PLAYERS,Toàn Bộ,All,全部
+UI_FEATURES_MENU,☰ Tính Năng,☰ Features,☰ 功能選單
+UI_COLLAPSE,✕ Thu Gọn,✕ Collapse,✕ 收起
+UI_BAG,Túi Đồ,Inventory,儲物袋
+UI_QUESTS,Nhiệm Vụ,Quests,任務
+UI_MOUNTS,Thú Cưỡi,Mounts,坐騎
+UI_FRIENDS,Bạn Bè,Friends,道友
+UI_GUILD,Thế Lực,Guild,勢力
+UI_MAIL,Thư Tín,Mail,飛劍傳書
+UI_RANKING,Bảng Xếp Hạng,Rankings,排行榜
+UI_WELFARE,Phúc Lợi,Rewards,福利
+UI_TITLES,Danh Hiệu,Titles,稱號
+UI_GUIDE,Cẩm Nang,Guide,攻略指南
+UI_ASK_KHILINH,✨ Hỏi Khí Linh,✨ Ask Weapon Spirit,✨ 詢問器靈
+UI_TALK_NPC,💬 Đàm Đạo / Trò Chuyện,💬 Converse / Dao Talk,💬 論道交談
+UI_OPEN_FUNCTION,✦ Mở Chức Năng,✦ Open Service,✦ 開啟功能
+UI_SEND,💬 Gửi,💬 Send,💬 發送
+UI_UNDERSTOOD,✦ Đã Hiểu!,✦ Understood!,✦ 明白了！
+HUD_FLY,Bay,Fly,御空
+HUD_MEDITATE,Thiền,Meditate,打坐
+HUD_INTERACT,Dùng,Use,互動
+HUD_JUMP,Nhảy,Jump,跳躍
+HUD_DODGE,Lướt,Dash,閃避
+HUD_MOUNT,Cưỡi,Mount,騎乘
+HUD_PEACE,H.Bình,Peace,和平
+HUD_TARGET,M.Tiêu,Target,鎖定
+HUD_AUTO,Auto,Auto,掛機
+HUD_UP,Lên,Up,上升
+HUD_DOWN,Xuống,Down,下降
+HUD_PT_ON,✦ PT:Bật,✦ Avatar:On,✦ 法相:開
+HUD_PT_OFF,✧ PT:Tắt,✧ Avatar:Off,✧ 法相:關
+HUD_LOCK,🔒 Khóa,🔒 Lock,🔒 鎖屏
+HUD_DAY,☀ Ban Ngày,☀ Daytime,☀ 白晝
+HUD_NIGHT,🌙 Đêm Trăng,🌙 Moonlit Night,🌙 月夜
+HUD_DAWN,🌅 Bình Minh,🌅 Dawn,🌅 破曉
+HUD_DUSK,🌇 Hoàng Hôn,🌇 Dusk,🌇 黃昏
+REALM_0,Luyện Khí,Qi Condensation,煉氣
+REALM_1,Trúc Cơ,Foundation Establishment,築基
+REALM_2,Kim Đan,Core Formation,金丹
+REALM_3,Nguyên Anh,Nascent Soul,元嬰
+REALM_4,Hóa Thần,Soul Formation,化神
+REALM_5,Luyện Hư,Void Refinement,煉虛
+REALM_6,Hợp Thể,Body Integration,合體
+REALM_7,Đại Thừa,Mahayana,大乘
+REALM_8,Độ Kiếp,Tribulation Transcendence,渡劫
+REALM_9,Tán Tiên,Loose Immortal,散仙
+REALM_10,Chân Tiên,True Immortal,真仙
+REALM_11,Kim Tiên,Golden Immortal,金仙
+REALM_12,Đại La Kim Tiên,Da Luo Golden Immortal,大羅金仙
+REALM_13,Thánh Nhân,Dao Saint,聖人
+WORLD_LOWER,Hạ Giới,Lower Realm,下界
+WORLD_UPPER,Thượng Giới,Upper Realm,上界
+WORLD_IMMORTAL,Tiên Giới,Immortal Realm,仙界
+WORLD_CITY,Tiên Thành,Immortal City,仙城
+CLASS_KIEM,Kiếm Tu,Sword Cultivator,劍修
+CLASS_PHAP,Pháp Tu,Spell Cultivator,法修
+CLASS_THE,Thể Tu,Body Cultivator,體修
+CLASS_DAN,Luyện Đan,Alchemist,丹修
+CLASS_KHI,Luyện Khí,Artifact Forger,器修
+CLASS_TRAN,Trận Pháp,Formation Master,陣修
+SYS_QI,Linh Khí,Spiritual Qi,靈氣
+SYS_TRIBULATION,Độ Kiếp,Tribulation,渡劫
+SYS_LIGHTNING_TRIB,Lôi Kiếp,Lightning Tribulation,雷劫
+SYS_SWORD_FLIGHT,Ngự Kiếm Phi Hành,Sword Flight,御劍飛行
+SYS_WEAPON_FLIGHT,Ngự Khí Phi Hành,Artifact Flight,御器飛行
+SYS_ALCHEMY,Luyện Đan,Alchemy,煉丹
+SYS_CRAFTING,Luyện Khí,Artifact Crafting,煉器
+SYS_FORMATION,Luyện Trận,Array Formation,煉陣
+SYS_ARENA,Lôi Đài Luận Kiếm,Sword Arena,論劍擂台
+SYS_SHOP,Thiên Cơ Phường Thị,Celestial Pavilion Market,天機坊市
+SYS_AUCTION,Sàn Đấu Giá Vạn Bảo,Myriad Treasures Auction,萬寶拍賣行
+SYS_SECT,Tông Môn,Sect,宗門
+SYS_PARTY,Tổ Đội,Party,組隊
+SYS_AVATAR,Pháp Tướng,Dao Avatar,法相
+SYS_CONG_PHAP,Công Pháp,Cultivation Technique,功法
+SYS_ENHANCE,Cường Hóa,Enhance,強化
+SYS_REPAIR,Sửa Chữa,Repair,修復
+SYS_DISMANTLE,Phân Giải,Dismantle,分解
+QUAL_LOW,Hạ phẩm,Low-Grade,下品
+QUAL_MID,Trung phẩm,Mid-Grade,中品
+QUAL_HIGH,Thượng phẩm,High-Grade,上品
+QUAL_SUPREME,Cực phẩm,Supreme-Grade,極品
+QUAL_IMMORTAL,Tiên phẩm,Immortal-Grade,仙品
+QUAL_POST_SPIRIT,Hậu Thiên Linh Bảo,Acquired Spirit Treasure,後天靈寶
+QUAL_PRE_SPIRIT,Tiên Thiên Linh Bảo,Innate Spirit Treasure,先天靈寶
+QUAL_SAINT,Thánh Khí,Saint Artifact,聖器
+ITEM_SPIRIT_STONE,Linh Thạch,Spirit Stone,靈石
+ITEM_IMMORTAL_JADE,Tiên Ngọc,Immortal Jade,仙玉
+ITEM_BOUND,Khóa,Bound,綁定
+ITEM_PILL,Đan Dược,Elixir,丹藥
+ITEM_HERB,Thảo Dược,Spirit Herb,靈草
+ITEM_ORE,Khoáng Thạch,Spirit Ore,靈礦
+ITEM_BOSS_MAT,Yêu Đan,Beast Core,妖丹
+ITEM_ARTIFACT,Pháp Bảo,Dharma Artifact,法寶
+ITEM_HELM,Nón Mão,Helm,頭冠
+ITEM_ARMOR,Y Phục,Armor,戰甲
+ITEM_ACCESSORY,Phụ Kiện,Accessory,配飾
+ITEM_BOOTS,Giày,Boots,戰靴
+ITEM_DISK,Trận Bàn,Formation Disk,陣盤
+ITEM_DAO_SHARD,Mảnh Thiên Đạo,Heavenly Dao Shard,天道碎片
+SET_KIM_LONG,Kim Long,Golden Dragon,金龍
+SET_HUYET_LONG,Huyết Long,Blood Dragon,血龍
+SET_HUYEN_VU,Huyền Vũ,Black Tortoise,玄武
+SET_CHU_TUOC,Chu Tước,Vermilion Bird,朱雀
+SET_TU_LOI,Tử Lôi,Purple Thunder,紫雷
+SET_THANH_PHONG,Thanh Phong,Azure Wind,青風
+WP_SWORD,Thanh Vân Kiếm,Azure Cloud Sword,青雲劍
+WP_WHISK,Phất Trần,Spirit Horsetail Whisk,拂塵
+WP_STAFF,Thần Côn,Divine Iron Staff,神棍
+WP_HAMMER,Thần Búa,Heaven-Splitting Hammer,神錘
+NPC_DUOC_LAO,Dược Lão,Elder Yao,藥老
+NPC_THIET_TAM,Thiết Tâm Chân Nhân,Master Tie Xin,鐵心真人
+NPC_HUYEN_CO,Huyền Cơ Trưởng Lão,Elder Xuan Ji,玄機長老
+NPC_DA_BAO,Đa Bảo Các Chủ,Pavilion Master Duo Bao,多寶閣主
+NPC_VAN_KIM,Vạn Kim Trưởng Lão,Elder Wan Jin,萬金長老
+NPC_THIET_DIEN,Thiết Diện Bổ Đầu,Enforcer Ironface,鐵面捕頭
+NPC_VU_UY,Vũ Uy Chấp Sự,Arena Arbiter Wu Wei,武威執事
+NPC_THANH_VAN,Thanh Vân Đạo Tổ,Patriarch Qing Yun,青雲道祖
+NPC_VO_NHAI,Vô Nhai Trưởng Lão,Elder Wu Ya,無涯長老
+BOSS_CUU_U,Ma Tôn Cửu U,Nine-Nether Demon Lord,九幽魔尊
+BOSS_HUYET_MA,Huyết Ma Chí Tôn,Blood Demon Sovereign,血魔至尊
+BOSS_HON_DON,Hỗn Độn Thiên Ma Hoàng,Chaos Heavenly Demon Emperor,混沌天魔皇
+MSG_TRIBULATION_WARN,"Lôi kiếp sẽ giáng xuống sau {0} giây!","Lightning Tribulation strikes in {0}s!","雷劫將於 {0} 秒後降臨！"
+MSG_LANG_CHANGED,"🌐 Đã chuyển ngôn ngữ sang: {0}","🌐 Language switched to: {0}","🌐 語言已切換為：{0}"
+MSG_ONLINE_ONLY,"Yêu cầu kết nối Internet để vào Tiên Giới Online!","Internet connection required for Online Cultivation!","需要網路連線才能進入線上修仙世界！"
+STORE_TITLE,"Tu Tiên Tam Giới 3D — Ngự Kiếm Phi Thăng","Immortal Cultivation 3D: Sword Flight & Realms","修仙三界 3D：御劍飛升"
+STORE_SHORT_DESC,"Xuyên không vào Tiên Thành 3D, Ngự Khí phi hành xuyên mây, luyện đan rèn giáp, săn 12 Yêu Vương thu Mảnh Thiên Đạo và độ Lôi Kiếp chứng Thánh!","Transmigrate into a 3D Xianxia world! Ride your Weapon Spirit through clouds, craft Elixirs & Artifacts, hunt 12 Beast Kings for Heavenly Dao Shards, and ascend through Lightning Tribulation!","穿越 3D 仙城世界！御器飛行穿梭雲海、煉丹煉器、獵殺十二妖王收集天道碎片、渡九重雷劫證道成聖！"

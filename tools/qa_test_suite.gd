@@ -172,6 +172,7 @@ func _ready() -> void:
 	await _suite_34_exp_autobattle_economy_party_coop()
 	await _suite_35_server_auth_auction_and_lt_anticheat()
 	await _suite_36_story_items_khilinh_flight_living_world()
+	await _suite_37_clean_naming_and_localization()
 
 	# Khôi phục trạng thái Global sạch (không ghi đè save thật của người chơi)
 	if g and not orig_save.is_empty():
@@ -3948,6 +3949,106 @@ func _suite_36_story_items_khilinh_flight_living_world() -> void:
 	_check(basic_mp_2000 == 10 and basic_mp_100 == 1 and beast_fly_at_zero_mp and beast_zero_drain and dmg_safe == 0 and survived_mid and died_high,
 		"Đánh thường tốn 0.5%% MAX_MP (%d/2000, %d/100), Thú Bay 0 MP (cất cánh 0 MP & không trừ), Rơi cao 6.5m=0 / 16m=-%dHP / 30m=Té Chết!" % [basic_mp_2000, basic_mp_100, dmg_mid],
 		"mp=%d/%d bfly=%s b0=%s f=%d/%s/%s" % [basic_mp_2000, basic_mp_100, beast_fly_at_zero_mp, beast_zero_drain, dmg_safe, survived_mid, died_high])
+
+	_cleanup_host(host)
+	_end_suite()
+
+
+# ==============================================================================
+# SUITE 37: CHUẨN HÓA TÊN SẠCH (BỎ 20X / PHÍM TẮT MOBILE) & ĐA NGÔN NGỮ (vi/en/zh_TW)
+# ==============================================================================
+func _suite_37_clean_naming_and_localization() -> void:
+	_begin_suite("Suite 37: Clean Naming & Multilingual (vi/en/zh_TW)")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var loc := _get_autoload("Loc")
+	await get_tree().process_frame
+
+	# 1. Không còn chữ thừa [Vương Thú 20x], [Boss Thế Giới] & toàn bộ 12 Vương Thú đều chuẩn tên ngầu
+	var m_src: String = FileAccess.get_file_as_string("res://combat/monster_3d.gd")
+	var cel_src: String = FileAccess.get_file_as_string("res://ui/celebration_popup_ui.gd")
+	var wb_src: String = FileAccess.get_file_as_string("res://systems/world_boss_manager.gd")
+	var no_20x_tag: bool = (not ("[Vương Thú 20x]" in m_src)) and (not ("Vương Thú 20x" in cel_src)) and (not ("[Boss Thế Giới]" in wb_src))
+	var beasts_clean: bool = BiCanhConfig.MOUNT_DB.size() == 12
+	for bk in BiCanhConfig.MOUNT_DB.keys():
+		var kn: String = str((BiCanhConfig.MOUNT_DB[bk] as Dictionary).get("king_name", ""))
+		if kn.is_empty() or ("20x" in kn.to_lower()) or ("[" in kn):
+			beasts_clean = false
+			break
+	_check(no_20x_tag and beasts_clean,
+		"Bỏ sạch nhãn thừa [Vương Thú 20x] / [Boss Thế Giới] & chuẩn hóa tên 12 Loài Thú / Vương Thú Tam Giới",
+		"no20x=%s beasts=%s" % [no_20x_tag, beasts_clean])
+
+	# 2. Bỏ sạch chú thích phím PC [J]/[1]..[4]/[E]/[V]/[R]/[T]/[ESC] khỏi HUD Mobile, 3D Prompt & Vật Phẩm
+	var hud_src: String = FileAccess.get_file_as_string("res://ui/combat_hud_3d.gd")
+	var npc_src: String = FileAccess.get_file_as_string("res://combat/npc_3d.gd")
+	var gath_src: String = FileAccess.get_file_as_string("res://world/gather_node_3d.gd")
+	var vp_src: String = FileAccess.get_file_as_string("res://core/vat_pham.gd")
+	var clean_prompts: bool = (
+		(not ("hint_lbl.text = \"[%s]\"" in hud_src))
+		and (not ("Nhấn E hoặc Click" in npc_src))
+		and (not ("Nhấn E để Đào" in gath_src))
+		and (not ("Luyện Đan [R]" in vp_src))
+		and (not ("Luyện Khí [T]" in vp_src))
+	)
+	_check(clean_prompts,
+		"Bỏ toàn bộ chú thích phím PC ([E]/[J]/[R]/[T]/[1..4]) khỏi nút HUD Mobile, 3D Prompt NPC/Mỏ & nhãn Vật Phẩm")
+
+	# 3. Nạp file CSV chuẩn res://localization/translations.csv (keys,vi,en,zh_TW) & hỗ trợ biến giữ chỗ {0}
+	var csv_ok: bool = FileAccess.file_exists("res://localization/translations.csv") and loc != null and int(loc.call("get_entry_count")) >= 100
+	var saved_lang: String = str(loc.call("get_language")) if loc else "vi"
+	loc.call("set_language", "vi")
+	var warn_vi: String = str(loc.call("t", "MSG_TRIBULATION_WARN", [5]))
+	loc.call("set_language", "en")
+	var warn_en: String = str(loc.call("t", "MSG_TRIBULATION_WARN", [5]))
+	var qi_en: String = str(loc.call("t", "SYS_QI"))
+	loc.call("set_language", "zh_TW")
+	var warn_tw: String = str(loc.call("t", "MSG_TRIBULATION_WARN", [5]))
+	var qi_tw: String = str(loc.call("t", "SYS_QI"))
+	_check(csv_ok and ("5 giây" in warn_vi) and ("5s" in warn_en) and ("5 秒" in warn_tw) and ("Spiritual Qi" in qi_en) and qi_tw == "靈氣",
+		"CSV translations.csv nạp chuẩn %d khóa (vi/en/zh_TW), từ điển Tu Tiên & biến giữ chỗ {0} chính xác" % int(loc.call("get_entry_count")),
+		"vi=%s en=%s tw=%s" % [warn_vi, warn_en, warn_tw])
+
+	# 4. Chuyển ngôn ngữ Live toàn cây UI + khôi phục 100% nguyên bản khi quay về Tiếng Việt + bảo vệ tràn khung (Text Overflow)
+	var test_lbl := Label.new()
+	test_lbl.text = "Cực phẩm Giáp Kim Long · Linh Thạch"
+	var test_btn := Button.new()
+	test_btn.text = "Ngự Kiếm Phi Hành"
+	test_btn.size = Vector2(140, 38)
+	host.add_child(test_lbl)
+	host.add_child(test_btn)
+
+	loc.call("set_language", "en")
+	var en_lbl_ok: bool = ("Golden Dragon" in test_lbl.text) and ("Spirit Stone" in test_lbl.text)
+	var en_btn_ok: bool = (test_btn.text == "Sword Flight") and test_btn.clip_text
+	loc.call("set_language", "zh_TW")
+	var tw_lbl_ok: bool = ("金龍" in test_lbl.text) and ("靈石" in test_lbl.text)
+	var tw_btn_ok: bool = (test_btn.text == "御劍飛行")
+	loc.call("set_language", "vi")
+	var vi_restore_ok: bool = (test_lbl.text == "Cực phẩm Giáp Kim Long · Linh Thạch") and (test_btn.text == "Ngự Kiếm Phi Hành")
+	_check(en_lbl_ok and en_btn_ok and tw_lbl_ok and tw_btn_ok and vi_restore_ok,
+		"Đổi ngôn ngữ trực tiếp vi -> en -> zh_TW -> vi khôi phục nguyên bản 100%% & tự chống tràn khung nút Tiếng Anh",
+		"en=%s/%s tw=%s/%s vi=%s" % [en_lbl_ok, en_btn_ok, tw_lbl_ok, tw_btn_ok, vi_restore_ok])
+
+	# 5. Font Fallback đa bộ ký tự (Việt + CJK Phồn thể) & Nút đổi ngôn ngữ trong Cài Đặt Hệ Thống (OnlineHubUI)
+	var mf: Font = loc.call("get_multilingual_font") as Font
+	var font_ok: bool = mf is SystemFont and ("Noto Sans TC" in (mf as SystemFont).font_names)
+	var hub := _get_autoload("OnlineHubUI")
+	var settings_lang_ok: bool = false
+	if hub and hub.has_method("open_modal"):
+		hub.call("open_modal", "settings")
+		await get_tree().process_frame
+		settings_lang_ok = (
+			hub.find_child("BtnLang_vi", true, false) != null
+			and hub.find_child("BtnLang_en", true, false) != null
+			and hub.find_child("BtnLang_zh_TW", true, false) != null
+		)
+		if hub.has_method("close_modal"):
+			hub.call("close_modal")
+	loc.call("set_language", saved_lang)
+	_check(font_ok and settings_lang_ok,
+		"Font Fallback đa ký tự (Việt + CJK zh_TW) & đủ 3 nút đổi ngôn ngữ (Tiếng Việt / English / 繁體中文) trong Cài Đặt",
+		"font=%s settings=%s" % [font_ok, settings_lang_ok])
 
 	_cleanup_host(host)
 	_end_suite()

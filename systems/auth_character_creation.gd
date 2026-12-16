@@ -139,6 +139,7 @@ func _ready() -> void:
 	if not _cli_server_url.is_empty() and is_instance_valid(server_input):
 		server_input.text = _cli_server_url
 	_apply_xianxia_auth_styling()
+	_build_auth_language_bar()
 	_setup_network_signals()
 	_setup_login_signals()
 	_setup_creation_signals()
@@ -441,6 +442,45 @@ func _run_cli_auto_login() -> void:
 	if is_instance_valid(pass_input):
 		pass_input.text = pwd
 	_begin_online_auth(_cli_auto_acc, pwd, false)
+
+func _build_auth_language_bar() -> void:
+	if not is_instance_valid(root_control) or root_control.get_node_or_null("AuthLangBar") != null:
+		return
+	var loc := get_node_or_null("/root/Loc")
+	var hb := HBoxContainer.new()
+	hb.name = "AuthLangBar"
+	hb.anchor_left = 1.0
+	hb.anchor_right = 1.0
+	hb.anchor_top = 0.0
+	hb.anchor_bottom = 0.0
+	hb.offset_left = -268.0
+	hb.offset_right = -14.0
+	hb.offset_top = 12.0
+	hb.offset_bottom = 46.0
+	hb.add_theme_constant_override("separation", 6)
+	root_control.add_child(hb)
+
+	var cur_l: String = str(loc.call("get_language")) if (loc and loc.has_method("get_language")) else "vi"
+	var btns: Dictionary = {}
+	for row in [["vi", "VI"], ["en", "EN"], ["zh_TW", "繁中"]]:
+		var lc: String = str(row[0])
+		var b := Button.new()
+		b.text = str(row[1])
+		b.set_meta("loc_skip", true)
+		b.custom_minimum_size = Vector2(76, 34)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		UITheme.apply_gold_button(b, cur_l == lc, UITheme.JADE_ACCENT if cur_l == lc else UITheme.GOLD_BRIGHT)
+		btns[lc] = b
+		b.pressed.connect(func():
+			if loc and loc.has_method("set_language"):
+				loc.call("set_language", lc)
+			for k in btns.keys():
+				var tb := btns[k] as Button
+				if is_instance_valid(tb):
+					UITheme.apply_gold_button(tb, str(k) == lc, UITheme.JADE_ACCENT if str(k) == lc else UITheme.GOLD_BRIGHT)
+		)
+		hb.add_child(b)
 
 func _setup_network_signals() -> void:
 	var nm := get_node_or_null("/root/NetworkManager")

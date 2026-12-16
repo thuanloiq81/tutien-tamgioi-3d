@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Global="*uid://cr8lclqnse8nt"
+Loc="*res://core/localization_manager.gd"
 ChatSystem="*uid://rb3t55dey8ok"
 NetworkManager="*uid://nw7gloc6qjh3"
 PartyManager="*uid://c5qri5vu87c3m"

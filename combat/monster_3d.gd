@@ -279,7 +279,7 @@ func _configure_bi_canh_identity(island_id: String, tier: String) -> void:
 	active_model_override = str(beast_cfg.get("model_path", ""))
 	can_fly_monster = bool(beast_cfg.get("can_fly", false))
 	if is_corner_king:
-		custom_title = "%s [Vương Thú 20x]" % str(beast_cfg.get("king_name", beast_cfg.get("name", "Vương Thú")))
+		custom_title = str(beast_cfg.get("king_name", beast_cfg.get("name", "Yêu Vương")))
 	else:
 		custom_title = str(beast_cfg.get("name", monster_type))
 
@@ -2318,9 +2318,9 @@ func _grant_kill_rewards() -> void:
 				var m_name: String = str(t_res.get("name", active_beast_id))
 				var m_lv: int = int(t_res.get("level", 1))
 				if bool(t_res.get("is_new", false)):
-					loot_lines.append("🐉 THU PHỤC THÚ CƯỠI MỚI: %s! [M]" % m_name)
+					loot_lines.append("🐉 THU PHỤC THÚ CƯỠI MỚI: %s!" % m_name)
 					if is_instance_valid(p) and p.has_method("show_floating_text"):
-						p.call("show_floating_text", p.global_position + Vector3(0, 2.8, 0), "🐉 THU PHỤC THÀNH CÔNG: %s! (Nhấn [M] để cưỡi)" % m_name, Color(1.0, 0.88, 0.25))
+						p.call("show_floating_text", p.global_position + Vector3(0, 2.8, 0), "🐉 THU PHỤC THÀNH CÔNG: %s!" % m_name, Color(1.0, 0.88, 0.25))
 				else:
 					loot_lines.append("⬆ NÂNG CẤP THÚ CƯỠI: %s (Cấp %d)!" % [m_name, m_lv])
 					if is_instance_valid(p) and p.has_method("show_floating_text"):

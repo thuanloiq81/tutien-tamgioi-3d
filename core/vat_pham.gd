@@ -133,7 +133,7 @@ static func format_durability_text(item: Dictionary) -> String:
 	var max_d: int = int(item["max_durability"])
 	var pct: int = int(round(float(cur_d) * 100.0 / float(maxi(1, max_d))))
 	if cur_d <= 0:
-		return "❌ ĐỘ BỀN: 0/%d (ĐÃ HỎNG — Mất chỉ số! Mang tới Tiệm Rèn [T] sửa)" % max_d
+		return "❌ ĐỘ BỀN: 0/%d (ĐÃ HỎNG — Mất chỉ số! Mang tới Lò Luyện Khí sửa)" % max_d
 	if pct <= 20:
 		return "⚠ Độ bền: %d/%d (%d%% — Sắp hỏng, còn 75%% chỉ số!)" % [cur_d, max_d, pct]
 	return "⚒ Độ bền: %d/%d (%d%%)" % [cur_d, max_d, pct]
@@ -998,7 +998,7 @@ static func create_herb(quality: String, name_suffix: String = "Tiên Thảo", c
 		"name": "%s %s" % [norm_q, name_suffix],
 		"quality": norm_q,
 		"count": maxi(1, count),
-		"stat_label": "Thảo dược quý%s dùng để Luyện Đan [R]" % tag_desc
+		"stat_label": "Thảo dược quý%s dùng để Luyện Đan" % tag_desc
 	}
 
 static func create_ore(quality: String, name_suffix: String = "Thần Thiết", count: int = 1, realm_tag: String = "") -> Dictionary:
@@ -1009,7 +1009,7 @@ static func create_ore(quality: String, name_suffix: String = "Thần Thiết", 
 		"name": "%s %s" % [norm_q, name_suffix],
 		"quality": norm_q,
 		"count": maxi(1, count),
-		"stat_label": "Khoáng thạch quý%s dùng để Luyện Khí [T]" % tag_desc
+		"stat_label": "Khoáng thạch quý%s dùng để Luyện Khí" % tag_desc
 	}
 
 static func create_boss_material(quality: String, specific_name: String = "", count: int = 1) -> Dictionary:

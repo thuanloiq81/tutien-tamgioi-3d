@@ -247,10 +247,10 @@ func _update_prompt_text() -> void:
 		return
 	var cfg: Dictionary = _build_tribulation_config(r_idx)
 	if not _is_player_ready(target_player):
-		label_prompt.text = "Tu luyện đạt Tầng 9 viên mãn để Độ Kiếp lên %s (%d Đạo Lôi)\n[Hoặc nhấn E để Độ Kiếp Thử Nghiệm]" % [cfg["next_realm_name"], cfg["strikes"]]
+		label_prompt.text = "Tu luyện đạt Tầng 9 viên mãn để Độ Kiếp lên %s (%d Đạo Lôi)" % [cfg["next_realm_name"], cfg["strikes"]]
 		label_prompt.modulate = Color(0.78, 0.88, 1.0)
 	else:
-		label_prompt.text = "[Nhấn E] Dẫn Lôi Độ Kiếp: %s (Cần %d Linh Thạch)" % [cfg["name"], cfg["stone_cost"]]
+		label_prompt.text = "⚡ Dẫn Lôi Độ Kiếp: %s (Cần %d Linh Thạch)" % [cfg["name"], cfg["stone_cost"]]
 		label_prompt.modulate = Color(1.0, 0.92, 0.35)
 
 func _input(event: InputEvent) -> void:

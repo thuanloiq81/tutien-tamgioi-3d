@@ -67,7 +67,7 @@ func _build_3d_portal_visuals() -> void:
 	_update_3d_title()
 
 	label_prompt = Label3D.new()
-	label_prompt.text = "[ Nhấn E để Mở Đại Truyền Tống Trận — 12 Bí Cảnh Tam Giới ]"
+	label_prompt.text = "✦ Đại Truyền Tống Trận — 12 Bí Cảnh Tam Giới ✦"
 	label_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label_prompt.position = Vector3(0, 2.50, 0)
 	label_prompt.font_size = 22

@@ -306,7 +306,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	src_lbl.custom_minimum_size = Vector2(440, 0)
 	src_lbl.add_theme_font_size_override("font_size", 12)
 	src_lbl.add_theme_color_override("font_color", Color(0.86, 0.93, 1.0))
-	var source_title := king_name if not king_name.is_empty() else "Vương Thú 20x"
+	var source_title := king_name if not king_name.is_empty() else "Yêu Vương Bí Cảnh"
 	src_lbl.text = "Nguồn thu phục: %s [%s]" % [source_title, realm_tier]
 	vb.add_child(src_lbl)
 

@@ -11,7 +11,7 @@ const GREAT_ISLAND_BOSS_SPAWN_POS: Vector3 = Vector3(0.0, 3.65, 0.0)
 
 const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 	"Hạ Giới": {
-		"title": "★ Cửu U Ma Quân [Boss Thế Giới] ★",
+		"title": "★ Ma Tôn Cửu U ★",
 		"monster_type": "Boss Thế Giới 1",
 		"hp": 220000, "atk": 520, "def": 450, "ap": 0.18, "scale": 1.65,
 		"top1_exp": 12000, "top1_stone": 180, "top1_qual": "Cực phẩm",
@@ -19,7 +19,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 		"part_exp": 4000, "part_stone": 50, "part_qual": "Trung phẩm"
 	},
 	"Thượng Giới": {
-		"title": "★ Thái Cổ Huyết Ma Vương [Boss Thế Giới] ★",
+		"title": "★ Huyết Ma Chí Tôn ★",
 		"monster_type": "Boss Thế Giới 2",
 		"hp": 3900000, "atk": 1950, "def": 2800, "ap": 0.25, "scale": 1.85,
 		"top1_exp": 85000, "top1_stone": 480, "top1_qual": "Hậu Thiên Linh Bảo",
@@ -27,7 +27,7 @@ const WORLD_BOSS_TIER_CONFIG: Dictionary = {
 		"part_exp": 26000, "part_stone": 120, "part_qual": "Cực phẩm"
 	},
 	"Tiên Giới": {
-		"title": "★ Hỗn Độn Thiên Ma Hoàng [Boss Thế Giới] ★",
+		"title": "★ Hỗn Độn Thiên Ma Hoàng ★",
 		"monster_type": "Boss Thế Giới 2",
 		"hp": 20600000, "atk": 4800, "def": 11500, "ap": 0.35, "scale": 2.05,
 		"top1_exp": 450000, "top1_stone": 1000, "top1_qual": "Thánh Khí",

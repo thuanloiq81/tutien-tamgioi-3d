@@ -61,8 +61,8 @@ const MOUNT_DB: Dictionary = {
 	# === HẠ GIỚI (4 loài chạy bộ + nhảy, tỷ lệ thu phục 10%) ===
 	"soi": {
 		"id": "soi",
-		"name": "Thanh Phong Lang",
-		"king_name": "👑 Thanh Phong Lang Vương",
+		"name": "Thanh Phong Yêu Lang",
+		"king_name": "👑 Huyền Phong Lang Vương",
 		"tier": "Hạ Giới",
 		"island_id": "plains",
 		"model_path": "res://assets_3d/soi.glb",
@@ -83,7 +83,7 @@ const MOUNT_DB: Dictionary = {
 	"cu_hung": {
 		"id": "cu_hung",
 		"name": "Hoàng Thổ Cự Hùng",
-		"king_name": "👑 Hoàng Thổ Hùng Vương",
+		"king_name": "👑 Bàn Thạch Hùng Vương",
 		"tier": "Hạ Giới",
 		"island_id": "forest",
 		"model_path": "res://assets_3d/cu_hung.glb",
@@ -104,7 +104,7 @@ const MOUNT_DB: Dictionary = {
 	"thiet_tru": {
 		"id": "thiet_tru",
 		"name": "Độc Giác Thiết Trư",
-		"king_name": "👑 Độc Giác Thiết Trư Vương",
+		"king_name": "👑 Hắc Thiết Yêu Vương",
 		"tier": "Hạ Giới",
 		"island_id": "swamp",
 		"model_path": "res://assets_3d/thiet_tru.glb",
@@ -125,7 +125,7 @@ const MOUNT_DB: Dictionary = {
 	"man_nguu": {
 		"id": "man_nguu",
 		"name": "Thanh Mộc Man Ngưu",
-		"king_name": "👑 Thanh Mộc Man Ngưu Vương",
+		"king_name": "👑 Đại Lực Ngưu Ma Vương",
 		"tier": "Hạ Giới",
 		"island_id": "desert",
 		"model_path": "res://assets_3d/man_nguu.glb",
@@ -146,8 +146,8 @@ const MOUNT_DB: Dictionary = {
 	# === THƯỢNG GIỚI (4 loài chạy bộ + nhảy, tỷ lệ thu phục 5%) ===
 	"su_tu": {
 		"id": "su_tu",
-		"name": "Xích Diễm Sư Tử",
-		"king_name": "👑 Xích Diễm Sư Vương",
+		"name": "Xích Diễm Liệt Sư",
+		"king_name": "👑 Xích Diễm Sư Hoàng",
 		"tier": "Thượng Giới",
 		"island_id": "plains",
 		"model_path": "res://assets_3d/su_tu.glb",
@@ -167,8 +167,8 @@ const MOUNT_DB: Dictionary = {
 	},
 	"bach_ho": {
 		"id": "bach_ho",
-		"name": "Bạch Hổ",
-		"king_name": "👑 Bạch Hổ Yêu Vương",
+		"name": "Canh Kim Bạch Hổ",
+		"king_name": "👑 Sát Thần Bạch Hổ Vương",
 		"tier": "Thượng Giới",
 		"island_id": "forest",
 		"model_path": "res://assets_3d/bach_ho.glb",
@@ -189,7 +189,7 @@ const MOUNT_DB: Dictionary = {
 	"hac_bao": {
 		"id": "hac_bao",
 		"name": "U Minh Hắc Báo",
-		"king_name": "👑 U Minh Hắc Báo Vương",
+		"king_name": "👑 U Minh Ảnh Báo Vương",
 		"tier": "Thượng Giới",
 		"island_id": "swamp",
 		"model_path": "res://assets_3d/hac_bao.glb",
@@ -210,7 +210,7 @@ const MOUNT_DB: Dictionary = {
 	"nham_tich": {
 		"id": "nham_tich",
 		"name": "Hoàng Sa Nham Tích",
-		"king_name": "👑 Hoàng Sa Nham Tích Vương",
+		"king_name": "👑 Phần Sa Long Tích Vương",
 		"tier": "Thượng Giới",
 		"island_id": "desert",
 		"model_path": "res://assets_3d/nham_tich.glb",
@@ -232,7 +232,7 @@ const MOUNT_DB: Dictionary = {
 	"ky_lan": {
 		"id": "ky_lan",
 		"name": "Mặc Ngọc Kỳ Lân",
-		"king_name": "👑 Mặc Ngọc Kỳ Lân Vương",
+		"king_name": "👑 Thái Ất Kỳ Lân Thần Thú",
 		"tier": "Tiên Giới",
 		"island_id": "plains",
 		"model_path": "res://assets_3d/ky_lan.glb",
@@ -252,8 +252,8 @@ const MOUNT_DB: Dictionary = {
 	},
 	"ung_long": {
 		"id": "ung_long",
-		"name": "Ứng Long",
-		"king_name": "👑 Thái Cổ Ứng Long Vương",
+		"name": "Thái Cổ Ứng Long",
+		"king_name": "👑 Cửu Tiêu Ứng Long Vương",
 		"tier": "Tiên Giới",
 		"island_id": "forest",
 		"model_path": "res://assets_3d/ung_long.glb",
@@ -273,8 +273,8 @@ const MOUNT_DB: Dictionary = {
 	},
 	"cung_ky": {
 		"id": "cung_ky",
-		"name": "Cùng Kỳ",
-		"king_name": "👑 Thái Cổ Cùng Kỳ Vương",
+		"name": "Huyết Dực Cùng Kỳ",
+		"king_name": "👑 Thái Cổ Cùng Kỳ Ma Vương",
 		"tier": "Tiên Giới",
 		"island_id": "swamp",
 		"model_path": "res://assets_3d/cung_ky.glb",
@@ -294,8 +294,8 @@ const MOUNT_DB: Dictionary = {
 	},
 	"chu_tuoc": {
 		"id": "chu_tuoc",
-		"name": "Chu Tước",
-		"king_name": "👑 Phần Thiên Chu Tước Vương",
+		"name": "Nam Minh Chu Tước",
+		"king_name": "👑 Phần Thiên Chu Tước Thần Hoàng",
 		"tier": "Tiên Giới",
 		"island_id": "desert",
 		"model_path": "res://assets_3d/chu_tuoc.glb",
