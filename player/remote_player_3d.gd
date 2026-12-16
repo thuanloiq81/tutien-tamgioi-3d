@@ -885,6 +885,8 @@ func _sync_remote_cloud() -> void:
 					_remote_cloud_mount.sparkles.visible = false
 	if is_instance_valid(_remote_cloud_mount):
 		var style := RealmAura3D.get_realm_style(realm_index)
+		if _remote_cloud_mount.has_method("set_weapon_spirit_for_class"):
+			_remote_cloud_mount.call("set_weapon_spirit_for_class", player_class, style.get("primary", Color(0.45, 0.95, 1.0)))
 		_remote_cloud_mount.set_realm_color(style["cloud"])
 		_remote_cloud_mount.is_flying = true
 		if _is_mobile_client():

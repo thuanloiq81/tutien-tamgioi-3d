@@ -32,10 +32,10 @@ const REALM_STYLES: Array[Dictionary] = [
 	{"name": "Luyện Khí", "primary": Color(0.88, 0.92, 0.96), "secondary": Color(0.65, 0.75, 0.85), "avatar_tier": 0, "avatar_scale": 1.0, "avatar_back": 0.0, "avatar_lift": 0.0, "avatar_energy": 0.0, "orbs": 0, "ground_ring": 0, "body_rim": 0.0, "weapon_glow": 0.0, "particles": 0, "light": 0.0, "cloud": Color(0.95, 0.97, 1.0)},
 	# 1: Trúc Cơ — Hạt linh khí lục ngọc nhẹ quanh thân
 	{"name": "Trúc Cơ", "primary": Color(0.40, 0.95, 0.65), "secondary": Color(0.20, 0.72, 0.55), "avatar_tier": 0, "avatar_scale": 1.0, "avatar_back": 0.0, "avatar_lift": 0.0, "avatar_energy": 0.0, "orbs": 0, "ground_ring": 0, "body_rim": 0.0, "weapon_glow": 0.35, "particles": 8, "light": 0.0, "cloud": Color(0.85, 1.0, 0.92)},
-	# 2: Kim Đan — Hư ảnh Pháp Tướng sơ khai ánh vàng + 1 Kim Đan
-	{"name": "Kim Đan", "primary": Color(1.0, 0.84, 0.30), "secondary": Color(0.95, 0.58, 0.15), "avatar_tier": 1, "avatar_scale": 1.24, "avatar_back": 0.54, "avatar_lift": 0.04, "avatar_energy": 0.78, "orbs": 1, "ground_ring": 0, "body_rim": 0.0, "weapon_glow": 0.45, "particles": 10, "light": 0.32, "cloud": Color(1.0, 0.95, 0.78)},
-	# 3: Nguyên Anh — Pháp Tướng Nguyên Anh lam-tím trong suốt + 2 Đạo Châu
-	{"name": "Nguyên Anh", "primary": Color(0.42, 0.85, 1.0), "secondary": Color(0.62, 0.38, 1.0), "avatar_tier": 1, "avatar_scale": 1.30, "avatar_back": 0.56, "avatar_lift": 0.06, "avatar_energy": 0.90, "orbs": 2, "ground_ring": 1, "body_rim": 0.0, "weapon_glow": 0.55, "particles": 12, "light": 0.45, "cloud": Color(0.75, 0.92, 1.0)},
+	# 2: Kim Đan — Kim Đan xoay quanh thân (CHƯA mở Pháp Tướng — Pháp Tướng chỉ mở từ Hóa Thần!)
+	{"name": "Kim Đan", "primary": Color(1.0, 0.84, 0.30), "secondary": Color(0.95, 0.58, 0.15), "avatar_tier": 0, "avatar_scale": 1.0, "avatar_back": 0.0, "avatar_lift": 0.0, "avatar_energy": 0.0, "orbs": 1, "ground_ring": 0, "body_rim": 0.0, "weapon_glow": 0.45, "particles": 10, "light": 0.32, "cloud": Color(1.0, 0.95, 0.78)},
+	# 3: Nguyên Anh — 2 Đạo Châu + Đài Sen sơ khai (CHƯA mở Pháp Tướng — Pháp Tướng chỉ mở từ Hóa Thần!)
+	{"name": "Nguyên Anh", "primary": Color(0.42, 0.85, 1.0), "secondary": Color(0.62, 0.38, 1.0), "avatar_tier": 0, "avatar_scale": 1.0, "avatar_back": 0.0, "avatar_lift": 0.0, "avatar_energy": 0.0, "orbs": 2, "ground_ring": 1, "body_rim": 0.0, "weapon_glow": 0.55, "particles": 12, "light": 0.45, "cloud": Color(0.75, 0.92, 1.0)},
 	# 4: Hóa Thần — Pháp Tướng Hóa Thần chàm-vàng rõ nét + làn linh vụ eo
 	{"name": "Hóa Thần", "primary": Color(0.68, 0.48, 1.0), "secondary": Color(1.0, 0.82, 0.32), "avatar_tier": 2, "avatar_scale": 1.36, "avatar_back": 0.60, "avatar_lift": 0.08, "avatar_energy": 1.02, "orbs": 3, "ground_ring": 1, "body_rim": 0.24, "weapon_glow": 0.65, "particles": 14, "light": 0.58, "cloud": Color(0.82, 0.76, 1.0)},
 	# 5: Luyện Hư — Pháp Tướng Hư Không ngân-lam sắc bén

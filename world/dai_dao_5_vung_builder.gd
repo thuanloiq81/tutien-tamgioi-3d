@@ -96,6 +96,10 @@ func _ready() -> void:
 	_build_zone_signposts()
 	_build_rainbow_barrier_dome()
 	_spawn_preserved_gameplay_entities()
+	var pop_spawner := AmbientCultivatorSpawner.new()
+	pop_spawner.name = "IslandLivingPopulation"
+	add_child(pop_spawner)
+	pop_spawner.setup_map_population(false)
 	call_deferred("_apply_pending_spawn_and_ground_player")
 
 

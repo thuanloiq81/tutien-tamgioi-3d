@@ -385,17 +385,19 @@ func _ensure_server_input() -> void:
 		login_panel.offset_top = -245.0
 		login_panel.offset_bottom = 245.0
 
+	var is_mobile_prod: bool = (OS.has_feature("android") or OS.has_feature("mobile")) and _cli_server_url.is_empty()
 	var srv_lbl := Label.new()
 	srv_lbl.name = "ServerLabel"
-	srv_lbl.text = "🌐 Máy Chủ Online (Link wss:// hoặc IP:Cổng):"
+	srv_lbl.text = "🌐 Máy Chủ: Tam Giới Online (Yêu cầu Internet 100%)" if is_mobile_prod else "🌐 Máy Chủ Online (Link wss:// hoặc IP:Cổng):"
 	srv_lbl.add_theme_font_size_override("font_size", 12)
-	srv_lbl.add_theme_color_override("font_color", Color(0.75, 0.92, 1.0))
+	srv_lbl.add_theme_color_override("font_color", Color(0.55, 0.96, 0.78) if is_mobile_prod else Color(0.75, 0.92, 1.0))
 
 	server_input = LineEdit.new()
 	server_input.name = "ServerInput"
 	server_input.placeholder_text = "VD: ten-server.onrender.com hoặc 127.0.0.1:8910"
-	server_input.text = _load_saved_server_addr()
+	server_input.text = DEFAULT_SERVER_ADDR if is_mobile_prod else _load_saved_server_addr()
 	server_input.max_length = 96
+	server_input.visible = not is_mobile_prod
 	server_input.add_theme_font_size_override("font_size", 13)
 	if is_instance_valid(account_input):
 		var st := account_input.get_theme_stylebox("normal")

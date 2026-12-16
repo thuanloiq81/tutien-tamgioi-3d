@@ -324,8 +324,24 @@ func get_daily_attempts() -> int:
 		Global.arena_daily_attempts = 3
 	return Global.arena_daily_attempts
 
+const MIN_ARENA_REALM_INDEX: int = 2 # Kim Đan Kỳ trở lên mới được mở & thi đấu Lôi Đài!
+
+static func can_enter_arena() -> Dictionary:
+	if Global.realm_index < MIN_ARENA_REALM_INDEX:
+		return {
+			"ok": false,
+			"reason": "⛔ Lôi Đài Luận Kiếm chỉ khai mở từ cảnh giới Kim Đan Kỳ trở lên! (Hiện tại: %s)" % Global.get_realm_display_name()
+		}
+	return {"ok": true, "reason": ""}
+
 func start_challenge(stage_id: int) -> void:
 	if is_match_running: return
+	var gate := can_enter_arena()
+	if not bool(gate["ok"]):
+		var pls := get_tree().get_nodes_in_group("player")
+		if not pls.is_empty() and pls[0].has_method("show_floating_text"):
+			pls[0].call("show_floating_text", (pls[0] as Node3D).global_position + Vector3(0, 2.2, 0), str(gate["reason"]), Color(1.0, 0.55, 0.32))
+		return
 	var is_repeat: bool = stage_id <= get_highest_cleared()
 	if is_repeat and get_daily_attempts() <= 0:
 		return
@@ -336,6 +352,12 @@ func start_challenge(stage_id: int) -> void:
 
 func start_pvp_challenge(pvp_idx: int) -> void:
 	if is_match_running or pvp_opponents.is_empty(): return
+	var gate := can_enter_arena()
+	if not bool(gate["ok"]):
+		var pls := get_tree().get_nodes_in_group("player")
+		if not pls.is_empty() and pls[0].has_method("show_floating_text"):
+			pls[0].call("show_floating_text", (pls[0] as Node3D).global_position + Vector3(0, 2.2, 0), str(gate["reason"]), Color(1.0, 0.55, 0.32))
+		return
 	var idx: int = clampi(pvp_idx, 0, pvp_opponents.size() - 1)
 	is_pvp_match = true
 	_begin_arena_match(pvp_opponents[idx])

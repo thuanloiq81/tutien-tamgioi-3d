@@ -147,6 +147,7 @@ var joy_radius: float = 58.0
 var btn_fly_up: Button = null
 var btn_fly_down: Button = null
 var btn_guide_help: Button = null
+var khi_linh_guide_ui: KhiLinhGuideUI = null
 var guide_popup: PanelContainer = null
 var joy_dragging: bool = false
 var joy_touch_idx: int = -1
@@ -224,6 +225,15 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_relayout_responsive_hud)
 	_relayout_responsive_hud()
 	_find_player.call_deferred()
+	_init_khi_linh_guide_ui()
+
+func _init_khi_linh_guide_ui() -> void:
+	if is_instance_valid(khi_linh_guide_ui):
+		return
+	khi_linh_guide_ui = KhiLinhGuideUI.new()
+	khi_linh_guide_ui.name = "KhiLinhGuideUI"
+	add_child(khi_linh_guide_ui)
+	khi_linh_guide_ui.setup_with_hud(self)
 
 func _find_player() -> void:
 	var players = get_tree().get_nodes_in_group("player")
@@ -2468,6 +2478,18 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 		["controls", "🎮 Nút & Phím Tắt"],
 		["features", "🏯 Toàn Bộ Tính Năng"]
 	]
+	var btn_ask_kl := Button.new()
+	btn_ask_kl.text = "✨ Hỏi Khí Linh"
+	btn_ask_kl.custom_minimum_size = Vector2(126, 36 if UITheme.is_mobile() else 32)
+	btn_ask_kl.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(btn_ask_kl, true)
+	btn_ask_kl.pressed.connect(func():
+		guide_popup.visible = false
+		_sync_hud_popup_layer()
+		if is_instance_valid(khi_linh_guide_ui):
+			khi_linh_guide_ui.open_guide_menu()
+	)
+	tab_hb.add_child(btn_ask_kl)
 	var th: float = 40.0 if UITheme.is_mobile() else 34.0
 	for td in tab_defs:
 		var tb := Button.new()
@@ -2511,12 +2533,12 @@ func _refresh_phap_tuong_toggle_btn() -> void:
 	var is_on: bool = VFXTuningConfig.get_bool("enable_phap_tuong")
 	if is_on:
 		btn_phap_tuong_toggle.text = "✦ PT:Bật"
-		btn_phap_tuong_toggle.tooltip_text = "Đang HIỆN Pháp Tướng — Nhấn để ẩn (hiển thị từ cảnh giới Kim Đan trở lên)"
+		btn_phap_tuong_toggle.tooltip_text = "Đang HIỆN Pháp Tướng — Nhấn để ẩn (chỉ khai mở từ cảnh giới Hóa Thần trở lên)"
 		btn_phap_tuong_toggle.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48))
 		UITheme.apply_gold_button(btn_phap_tuong_toggle, true, UITheme.GOLD_BRIGHT)
 	else:
 		btn_phap_tuong_toggle.text = "✧ PT:Tắt"
-		btn_phap_tuong_toggle.tooltip_text = "Đang ẨN Pháp Tướng — Nhấn để bật hiện lại"
+		btn_phap_tuong_toggle.tooltip_text = "Đang ẨN Pháp Tướng — Nhấn để bật hiện lại (yêu cầu Hóa Thần Kỳ)"
 		btn_phap_tuong_toggle.add_theme_color_override("font_color", Color(0.68, 0.75, 0.84))
 		UITheme.apply_gold_button(btn_phap_tuong_toggle, false, Color(0.42, 0.50, 0.62))
 
@@ -2534,7 +2556,7 @@ func _on_toggle_phap_tuong_pressed() -> void:
 		elif player.get("realm_aura_3d") != null and is_instance_valid(player.get("realm_aura_3d")):
 			player.get("realm_aura_3d").call("apply_tuning_live")
 		if player.has_method("show_floating_text"):
-			var msg: String = ("✦ Đã HIỆN Pháp Tướng" if Global.realm_index >= 2 else "✦ Đã BẬT Pháp Tướng (hiện từ Kim Đan)") if next_on else "✧ Đã ẨN Pháp Tướng"
+			var msg: String = ("✦ Đã HIỆN Pháp Tướng Hóa Thần" if Global.realm_index >= 4 else "✦ Đã BẬT Pháp Tướng (khai mở khi đạt Hóa Thần Kỳ)") if next_on else "✧ Đã ẨN Pháp Tướng"
 			player.call("show_floating_text", player.global_position, msg, Color(1.0, 0.90, 0.42) if next_on else Color(0.72, 0.80, 0.90))
 	var tree := get_tree()
 	if tree:

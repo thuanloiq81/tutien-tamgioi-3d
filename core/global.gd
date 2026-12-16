@@ -43,6 +43,44 @@ var active_companion_pet_id: String = "" # Linh sủng đang triệu hồi trợ
 var unlocked_outfits: Array = []
 var active_outfit_id: String = ""
 var outfit_dye_index: int = -1 # -1 = chưa tự chọn màu riêng (dùng màu mặc định của hệ phái)
+var collected_thien_dao_shards: Array[String] = [] # Danh sách shard_id ("shard_01".."shard_12") đã thu thập
+var seen_khi_linh_guides: Array[String] = [] # Các mốc Khí Linh hướng dẫn đã hiển thị cho tài khoản này
+
+func record_thien_dao_shard(shard_id: String) -> Dictionary:
+	var sid: String = shard_id.strip_edges()
+	if sid.is_empty():
+		return {"is_new": false, "total": collected_thien_dao_shards.size()}
+	var is_new: bool = false
+	if not (sid in collected_thien_dao_shards):
+		collected_thien_dao_shards.append(sid)
+		is_new = true
+		mark_inventory_dirty(true)
+	var qm = get_node_or_null("/root/QuestManager")
+	if qm and qm.has_method("record_thien_dao_shard_collected"):
+		qm.call("record_thien_dao_shard_collected", collected_thien_dao_shards.size())
+	return {"is_new": is_new, "total": collected_thien_dao_shards.size(), "all_complete": collected_thien_dao_shards.size() >= 12}
+
+func get_thien_dao_shard_count() -> int:
+	return collected_thien_dao_shards.size()
+
+func get_thien_dao_set_bonus() -> Dictionary:
+	var cnt: int = collected_thien_dao_shards.size()
+	return {
+		"count": cnt,
+		"atk_pct": float(cnt) * 0.02 + (0.12 if cnt >= 12 else 0.0),
+		"hp_pct": float(cnt) * 0.025 + (0.15 if cnt >= 12 else 0.0),
+		"def_pct": float(cnt) * 0.02 + (0.10 if cnt >= 12 else 0.0)
+	}
+
+func has_seen_khi_linh_guide(guide_id: String) -> bool:
+	return guide_id.strip_edges() in seen_khi_linh_guides
+
+func mark_khi_linh_guide_seen(guide_id: String) -> void:
+	var gid: String = guide_id.strip_edges()
+	if gid.is_empty() or (gid in seen_khi_linh_guides):
+		return
+	seen_khi_linh_guides.append(gid)
+	mark_inventory_dirty(false)
 
 func is_pk_allowed_here() -> bool:
 	return not is_in_safe_zone
@@ -83,7 +121,7 @@ func is_text_input_focused() -> bool:
 var is_screen_locked: bool = false
 
 func is_hotkey_blocked() -> bool:
-	return is_screen_locked or is_auth_screen_active() or is_text_input_focused()
+	return is_screen_locked or is_auth_screen_active() or is_text_input_focused() or bool(get_meta("network_disconnected_lock", false))
 
 # ================= QUẢN LÝ THỨ TỰ HIỂN THỊ UI (ACTIVE WINDOW ON TOP) =================
 var _top_ui_layer: int = 100
@@ -763,6 +801,12 @@ func add_linh_thach_value(base_amount: int, is_bound: bool = false) -> bool:
 func exchange_tien_ngoc_to_linh_thach(jade_amount: int) -> Dictionary:
 	if jade_amount <= 0:
 		return {"success": false, "message": "Số lượng Tiên Ngọc phải lớn hơn 0!"}
+	# Game 100% Online-Only: trên thiết bị thật bắt buộc phải đang kết nối Server Online!
+	var nm_ex := get_node_or_null("/root/NetworkManager")
+	if DisplayServer.get_name() != "headless":
+		var online_ex: bool = nm_ex != null and nm_ex.has_method("is_online_connected") and bool(nm_ex.call("is_online_connected")) and bool(get_meta("has_authenticated", false))
+		if not online_ex:
+			return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để đổi Tiên Ngọc!"}
 	if tien_ngoc < jade_amount:
 		return {"success": false, "message": "Không đủ Tiên Ngọc! Cần %d 💎 (Hiện có: %d 💎)." % [jade_amount, tien_ngoc]}
 	var total_base_lt: int = jade_amount * TIEN_NGOC_TO_LT_RATE
@@ -774,6 +818,8 @@ func exchange_tien_ngoc_to_linh_thach(jade_amount: int) -> Dictionary:
 	if get_meta("has_authenticated", false):
 		bump_save_revision()
 		save_online_cache()
+		if nm_ex and nm_ex.has_method("request_sync_player_snapshot"):
+			nm_ex.call("request_sync_player_snapshot", false)
 	return {
 		"success": true,
 		"jade_spent": jade_amount,
@@ -986,6 +1032,21 @@ func bump_save_revision() -> int:
 	save_revision += 1
 	return save_revision
 
+## Cập nhật túi đồ tại chỗ theo kho chuẩn do Server xác thực (bảo toàn 100% tham chiếu CharacterUI.inventory_slots!)
+func apply_server_inventory_slots(server_slots: Array, server_rev: int = 0) -> void:
+	if inventory_slots.size() < MAX_INVENTORY_SLOTS:
+		inventory_slots.resize(MAX_INVENTORY_SLOTS)
+	for i in range(MAX_INVENTORY_SLOTS):
+		if i < server_slots.size() and server_slots[i] is Dictionary and not (server_slots[i] as Dictionary).is_empty():
+			inventory_slots[i] = VatPham.normalize_equipment_item((server_slots[i] as Dictionary).duplicate(true))
+		else:
+			inventory_slots[i] = null
+	if server_rev > save_revision:
+		save_revision = server_rev
+	_notify_character_ui_refresh()
+	if get_meta("has_authenticated", false):
+		save_online_cache()
+
 func _safe_dict(val: Variant) -> Dictionary:
 	return (val as Dictionary) if (val is Dictionary) else {}
 
@@ -1041,6 +1102,8 @@ func reset_session_state_for_login() -> void:
 	unlocked_outfits.clear()
 	active_outfit_id = ""
 	outfit_dye_index = -1
+	collected_thien_dao_shards.clear()
+	seen_khi_linh_guides.clear()
 	_notify_character_ui_refresh()
 
 func mark_inventory_dirty(immediate: bool = false) -> void:
@@ -1228,6 +1291,8 @@ func export_save_data() -> Dictionary:
 		"unlocked_outfits": unlocked_outfits.duplicate(),
 		"active_outfit_id": active_outfit_id,
 		"outfit_dye_index": outfit_dye_index,
+		"collected_thien_dao_shards": collected_thien_dao_shards.duplicate(),
+		"seen_khi_linh_guides": seen_khi_linh_guides.duplicate(),
 		"current_bi_canh_realm": current_bi_canh_realm
 	}
 
@@ -1343,6 +1408,20 @@ func import_save_data(data: Dictionary) -> void:
 	else:
 		active_outfit_id = ""
 	outfit_dye_index = clampi(int(data.get("outfit_dye_index", -1)), -1, OutfitDye3D.OUTFIT_PRESETS.size() - 1)
+	collected_thien_dao_shards.clear()
+	var s_shards = data.get("collected_thien_dao_shards", [])
+	if s_shards is Array:
+		for sh_id in s_shards:
+			var s_clean := str(sh_id).strip_edges()
+			if not s_clean.is_empty() and not (s_clean in collected_thien_dao_shards):
+				collected_thien_dao_shards.append(s_clean)
+	seen_khi_linh_guides.clear()
+	var s_guides = data.get("seen_khi_linh_guides", [])
+	if s_guides is Array:
+		for g_id in s_guides:
+			var g_clean := str(g_id).strip_edges()
+			if not g_clean.is_empty() and not (g_clean in seen_khi_linh_guides):
+				seen_khi_linh_guides.append(g_clean)
 
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm and osm.has_method("import_sync_data"):

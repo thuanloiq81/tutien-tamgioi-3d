@@ -139,6 +139,13 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func open_ui() -> void:
+	var gate: Dictionary = LoiDaiManager.can_enter_arena()
+	if not bool(gate.get("ok", false)):
+		GameSFX.play("cancel", -5.0)
+		var pls := get_tree().get_nodes_in_group("player")
+		if not pls.is_empty() and pls[0].has_method("show_floating_text"):
+			pls[0].call("show_floating_text", (pls[0] as Node3D).global_position + Vector3(0, 2.2, 0), str(gate.get("reason", "Cần đạt Kim Đan Kỳ để mở Lôi Đài!")), Color(1.0, 0.58, 0.32))
+		return
 	is_open = true
 	panel.visible = true
 	Global.bring_ui_to_front(self)

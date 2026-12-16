@@ -27,12 +27,52 @@ var input_line: LineEdit
 var btn_send: Button
 var _last_preview_plain: String = "[Hệ Thống] Chào mừng đạo hữu bước vào tiên đồ!"
 
-const WORLD_RUMORS: Array[String] = [
-	"Nghe nói tại Bí Cảnh Khoáng Thạch vừa xuất hiện mạch Linh Thạch cực phẩm!",
-	"Đạo hữu nào dư Thảo Dược Tiên Phẩm có thể tới Phường Thị trao đổi.",
-	"Thiên kiếp dạo này uy lực tăng mạnh, chư vị nhớ luyện thêm Trận Bàn hộ thân trước khi độ kiếp!",
-	"Luyện Đan sư đạt cảnh giới cao có tỷ lệ nhảy bậc đan dược cực kỳ đáng gờm."
+const WORLD_RUMORS: Array[Dictionary] = [
+	# [Thiên Cơ] — Cốt truyện, Thiên Đạo, Bí Cảnh, Độ Kiếp
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Thiên Đạo Đỉnh vỡ thành 12 Mảnh Thiên Đạo rơi vào tay 12 Yêu Vương Tam Giới — ai quy tụ đủ sẽ chấn hưng tiên lộ!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Mỗi Yêu Vương Trấn Góc khi bị hạ gục lần đầu chắc chắn rơi Mảnh Thiên Đạo riêng biệt của vùng đất đó."},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Trước khi bước lên Lôi Kiếp Đài độ kiếp, chư vị nhớ trang bị Trận Bàn và chuẩn bị sẵn Đan Hồi Máu!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Đạt Trúc Cơ Kỳ có thể Ngự Khí Phi Hành [V] đứng trên Khí Linh bản mệnh bay xuyên mây trời!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Pháp Tướng Cảnh Giới chính thức thức tỉnh từ Hóa Thần Kỳ — có thể bật/tắt ngay dưới khung chân dung."},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Lôi Đài 42 Tầng và Đấu Pháp Đài Top 100 chỉ khai mở cho tu sĩ từ Kim Đan Kỳ trở lên!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Đạt Kim Đan Kỳ đủ sức đơn đấu Yêu Vương Hạ Giới để đoạt Yêu Đan và thu phục Thú Cưỡi [M]!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Nghe nói trên Thượng Giới có Tà Tu biết ngự không tuần tra — nhớ cảnh giác khi bay qua Đầm Lầy và Sa Mạc!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Bốn loài Thần Thú Bay (Kỳ Lân, Ứng Long, Cùng Kỳ, Chu Tước) có thể phi hành trực tiếp không tốn linh lực mây!"},
+	{"tag": "Thiên Cơ", "col": "#ffaa44", "msg": "Hồ sen tại Rừng Rậm và các sườn đồi Đại Đảo thường xuất hiện mạch Linh Chi và Tuyết Liên cực quý."},
+	# [Tiên Thành] — Đời sống Tiên Thành, Tông Môn, Luyện Chế
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Tọa thiền [Z] ngay giữa Quảng Trường Tiên Thành được nhân đôi tốc độ hấp thụ Tu Vi!"},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Dược Lão nhắc nhở: phối 1 Chủ Dược + 2 Phụ Dược cùng phẩm giúp tỷ lệ Luyện Đan đạt trọn 100%!"},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Thiết Tâm Chân Nhân vừa khai lò mới: rèn trọn bộ Giáp Kim Long, Huyết Long hoặc Chu Tước cần thêm Yêu Đan cùng bậc."},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Huyền Cơ Trưởng Lão đang luận đạo tại Trận Pháp Đài — đạo hữu có thể tới trò chuyện giải tỏa nghi hoặc!"},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Cả 9 vị trưởng lão và dân cư Tiên Thành đều sẵn sàng đàm đạo — nhấn [E] chọn Trò Chuyện để khám phá bí ẩn Tam Giới."},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Tàng Kinh Các lưu giữ 6 hệ Công Pháp chuyên tu: Huyết Long, Tru Tiên, Kim Cang, Thái Thanh, Ngự Phong và Hỗn Độn."},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Quảng Trường Tiên Thành thuộc Khu An Toàn tuyệt đối — cấm PK đồ sát, đạo hữu cứ an tâm giao lưu kết bạn!"},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Thanh Vân Đạo Tổ mở cửa thu nhận đệ tử 6 Đại Tông Môn cho mọi tu sĩ từ Trúc Cơ Kỳ trở lên."},
+	# [Thương Hội] — Kinh tế, Đấu Giá, Phường Thị
+	{"tag": "Thương Hội", "col": "#ffd54f", "msg": "Sàn Đấu Giá Vạn Bảo xác thực 100% giao dịch qua Server — trao đổi trang bị hiếm bằng Linh Thạch Không Khóa an toàn tuyệt đối!"},
+	{"tag": "Thương Hội", "col": "#ffd54f", "msg": "Nhặt được Pháp Bảo cực phẩm lệch hệ phái? Đem lên Sàn Đấu Giá bán cho đạo hữu khác để thu về Linh Thạch Không Khóa!"},
+	{"tag": "Thương Hội", "col": "#ffd54f", "msg": "Thiên Cơ Phường Thị cập nhật hàng hóa chuẩn theo từng giới vực Hạ – Thượng – Tiên, hỗ trợ bán gọn đồ dư thừa."},
+	{"tag": "Thương Hội", "col": "#ffd54f", "msg": "Phân giải trang bị dư thừa hoàn lại khoáng thạch tinh khiết, tránh lãng phí tài nguyên trên đường tu luyện."},
+	{"tag": "Thương Hội", "col": "#ffd54f", "msg": "Săn Boss Thế Giới mỗi chu kỳ là cách nhanh nhất kiếm Linh Thạch Không Khóa và Chân Long Tinh Huyết!"},
+	{"tag": "Thương Hội", "col": "#ffd54f", "msg": "Đá Bảo Hộ giúp bảo toàn cấp cường hóa khi đập trang bị từ +6 lên +15 — đừng quên thủ sẵn trong túi!"}
 ]
+
+const AI_WORLD_CHATTER: Array[Dictionary] = [
+	{"sender": "Lâm Phong",        "msg": "Có đạo hữu nào đang ở Đồng Bằng Hạ Giới không? Lập tổ đội đi săn Yêu Vương chung cho nhanh!"},
+	{"sender": "Bạch Tuyết Nhi",   "msg": "Vừa đột phá Trúc Cơ xong, đứng lên Phất Trần bay xuyên đám mây trên Tiên Thành đẹp quá trời!"},
+	{"sender": "Trần Mạc",         "msg": "Mới rèn đủ 3 món bộ Giáp Kim Long, trâu hẳn ra luôn anh em ạ!"},
+	{"sender": "Diệp Thanh Huyền", "msg": "Ai dư Linh Chi Thượng Phẩm không? Treo lên Đấu Giá mình mua về luyện đan 100% với!"},
+	{"sender": "Mộ Dung Yên",      "msg": "Vừa leo xong tầng 15 Lôi Đài nhận được quyển Công Pháp Ngự Phong ngon quá chừng!"},
+	{"sender": "Lâm Phong",        "msg": "Đã gom được 3/12 Mảnh Thiên Đạo rồi, còn thiếu mảnh Đầm Lầy Hạ Giới nữa thôi!"},
+	{"sender": "Bạch Tuyết Nhi",   "msg": "Lúc nãy nói chuyện với Thanh Hư Ẩn Sĩ bên gốc đào, ông ấy kể chuyện Thiên Đạo Đỉnh cuốn thật sự."},
+	{"sender": "Trần Mạc",         "msg": "May quá trước khi độ kiếp Kim Đan kịp thủ 5 viên Tụ Nguyên Đan, đạo lôi thứ 3 giật muốn bay màu!"},
+	{"sender": "Diệp Thanh Huyền", "msg": "Ngồi thiền giữa Quảng Trường x2 Tu Vi đúng là chân ái, vừa chill ngắm trăng vừa lên tầng!"},
+	{"sender": "Mộ Dung Yên",      "msg": "Boss Yêu Vương Sa Mạc vừa rơi cho mình cây Thanh Vân Kiếm cực phẩm mà mình đang rèn bộ khác, lát mang ra Đấu Giá nhé!"}
+]
+
+var ambient_world_chat_enabled: bool = true
+var _last_rumor_idx: int = -1
+var _last_ai_chat_idx: int = -1
 
 func _ready() -> void:
 	layer = 40
@@ -51,9 +91,29 @@ func _process(delta: float) -> void:
 
 	ambient_timer -= delta
 	if ambient_timer <= 0.0:
-		ambient_timer = randf_range(35.0, 65.0)
-		var rumor: String = WORLD_RUMORS.pick_random()
-		_append_formatted_line("[color=#ffaa44][Thiên Cơ][/color] [color=#d8e2f0]%s[/color]" % rumor)
+		ambient_timer = randf_range(38.0, 68.0)
+		if ambient_world_chat_enabled and not Global.is_auth_screen_active():
+			_emit_standardized_world_chatter()
+
+func _emit_standardized_world_chatter() -> void:
+	var real_peers: int = get_tree().get_nodes_in_group("remote_player").size() if get_tree() else 0
+	# Khi server mới còn ít người chơi (< 6), xen kẽ 45% tin nhắn Đạo Hữu AI trò chuyện tự nhiên cho đỡ vắng!
+	if real_peers < 6 and randf() < 0.45 and not AI_WORLD_CHATTER.is_empty():
+		var idx_ai: int = randi() % AI_WORLD_CHATTER.size()
+		if idx_ai == _last_ai_chat_idx:
+			idx_ai = (idx_ai + 1) % AI_WORLD_CHATTER.size()
+		_last_ai_chat_idx = idx_ai
+		var row_ai: Dictionary = AI_WORLD_CHATTER[idx_ai]
+		_append_formatted_line("[color=#ffbe42][Thế Giới][/color] [color=#88eeff][b]%s:[/b][/color] %s" % [str(row_ai["sender"]), str(row_ai["msg"])])
+		return
+	if WORLD_RUMORS.is_empty():
+		return
+	var idx_r: int = randi() % WORLD_RUMORS.size()
+	if idx_r == _last_rumor_idx:
+		idx_r = (idx_r + 1) % WORLD_RUMORS.size()
+	_last_rumor_idx = idx_r
+	var r: Dictionary = WORLD_RUMORS[idx_r]
+	_append_formatted_line("[color=%s][%s][/color] [color=#d8e2f0]%s[/color]" % [str(r["col"]), str(r["tag"]), str(r["msg"])])
 
 func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
@@ -656,6 +716,8 @@ func spawn_overhead_bubble(target_node: Node, text: String) -> void:
 	tw.tween_callback(bubble.queue_free)
 
 func _trigger_nearby_npc_reply(player_pos: Vector2, msg: String) -> void:
+	var closest_npc: Node = null
+	var best_dist: float = 13.0
 	for npc in get_tree().get_nodes_in_group("npc"):
 		if is_instance_valid(npc):
 			var npc_pos_2d := Vector2.ZERO
@@ -664,14 +726,17 @@ func _trigger_nearby_npc_reply(player_pos: Vector2, msg: String) -> void:
 				npc_pos_2d = Vector2(n3.x, n3.z)
 			elif npc is Node2D:
 				npc_pos_2d = (npc as Node2D).global_position
-			if npc_pos_2d.distance_to(player_pos) <= 12.0:
-				var reply := "Đa tạ đạo hữu ghé thăm, chúc đạo hữu tiên lộ thuận buồm xuôi gió!"
-				if "mua" in msg.to_lower() or "bán" in msg.to_lower():
-					reply = "Đạo hữu cần trao đổi vật phẩm gì cứ mở quầy xem thử!"
-				spawn_overhead_bubble(npc, reply)
-				var npc_name: String = str(npc.get("npc_name")) if npc.get("npc_name") != null else "Tu Sĩ Bản Địa"
-				_append_formatted_line("[color=#73ff8c][Khu Vực][/color] [b]%s:[/b] %s" % [npc_name, reply])
-				break
+			var d: float = npc_pos_2d.distance_to(player_pos)
+			if d < best_dist:
+				best_dist = d
+				closest_npc = npc
+	if is_instance_valid(closest_npc):
+		var pid: String = str(closest_npc.call("get_effective_persona_id")) if closest_npc.has_method("get_effective_persona_id") else "tan_tu"
+		var reply: String = NpcDialogueEngine.generate_reply(pid, msg, true)
+		var short_b: String = reply.substr(0, 72) + ("..." if reply.length() > 72 else "")
+		spawn_overhead_bubble(closest_npc, short_b)
+		var npc_name: String = str(closest_npc.get("npc_name")) if closest_npc.get("npc_name") != null else "Tu Sĩ Bản Địa"
+		_append_formatted_line("[color=#73ff8c][Khu Vực][/color] [b]%s:[/b] %s" % [npc_name, reply])
 
 func _get_local_player() -> Node:
 	var players := get_tree().get_nodes_in_group("player")

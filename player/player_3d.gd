@@ -1267,6 +1267,9 @@ func _update_camera_occlusion_xray(delta: float) -> void:
 func _physics_process(delta: float):
 	if Engine.is_editor_hint():
 		return
+	if bool(Global.get_meta("network_disconnected_lock", false)):
+		velocity = Vector3.ZERO
+		return
 
 	_tick_crit_pill_and_weakness(delta)
 	_process_active_buffs(delta)
@@ -2091,6 +2094,8 @@ func toggle_flight() -> void:
 	if not cloud_mount:
 		cloud_mount = get_node_or_null("CelestialCloudMount")
 	if cloud_mount:
+		if cloud_mount.has_method("set_weapon_spirit_for_class"):
+			cloud_mount.call("set_weapon_spirit_for_class", get_base_class(), RealmAura3D.get_realm_style(realm_index).get("primary", Color(0.45, 0.95, 1.0)))
 		cloud_mount.is_flying = is_flying
 
 	if is_flying:
@@ -2099,7 +2104,8 @@ func toggle_flight() -> void:
 		_set_mining_tool_active(false)
 		_play_anim("fly_cloud", 0.25)
 		_set_overhead_mount_offset(0.32)
-		show_floating_text(global_position, "☁ Đằng Vân Giá Vụ!", Color(0.45, 0.95, 1.0))
+		var wb_fly: String = VatPham.get_default_weapon_base_for_class(get_base_class())
+		show_floating_text(global_position, "⚔ Ngự %s Phi Hành!" % wb_fly, Color(0.45, 0.95, 1.0))
 	else:
 		current_state = State.IDLE
 		velocity.y = 0.0

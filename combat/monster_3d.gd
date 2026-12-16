@@ -2269,6 +2269,19 @@ func _grant_kill_rewards() -> void:
 			_spawn_ground_loot(p, boss_pill, drop_idx)
 			drop_idx += 1
 			loot_lines.append("💊 Rơi " + str(boss_pill["name"]))
+
+		# 12 Vương Thú Tam Giới rơi Mảnh Thiên Đạo tương ứng (100% lần đầu chưa có mảnh này, 35% các lần sau)
+		if is_corner_king:
+			var shard_item: Dictionary = VatPham.create_thien_dao_shard_for_king(realm_tier, island_id, 1)
+			var sid: String = str(shard_item.get("shard_id", ""))
+			var already_owned: bool = sid in Global.collected_thien_dao_shards
+			if (not already_owned) or randf() < 0.35:
+				_spawn_ground_loot(p, shard_item, drop_idx)
+				drop_idx += 1
+				var rec_sh: Dictionary = Global.record_thien_dao_shard(sid)
+				loot_lines.append("✨ Rơi %s [%d/12]" % [str(shard_item["name"]), int(rec_sh.get("total", 1))])
+				if bool(rec_sh.get("is_new", false)) and is_instance_valid(p) and p.has_method("show_floating_text"):
+					p.call("show_floating_text", p.global_position + Vector3(0, 3.1, 0), "✦ NGỘ ĐẠO! Thu được %s (%d/12 Mảnh Thiên Đạo)!" % [str(shard_item["name"]), int(rec_sh.get("total", 1))], Color(0.55, 0.96, 1.0))
 	else:
 		# Quái thường & Tà Tu: rơi nguyên liệu (Thảo Dược / Khoáng Thạch) + tỷ lệ rơi Yêu Đan Hạ Phẩm ở Hạ Giới!
 		var mat_drop_chance: float = 0.80 if is_ta_tu else 0.65

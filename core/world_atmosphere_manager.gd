@@ -37,6 +37,10 @@ var _cached_sky: ProceduralSkyMaterial = null
 var _cached_realm_tier: String = "Hạ Giới"
 var _env_update_accum: float = 0.0
 var _mobile_perf: bool = false
+var _sky_clouds_root: Node3D = null
+var _sky_cloud_mat: StandardMaterial3D = null
+var _sky_mist_mat: StandardMaterial3D = null
+var _sky_cloud_drift_phase: float = 0.0
 
 static var _foliage_shader_cache: Shader = null
 static var _foliage_cutout_shader_cache: Shader = null
@@ -64,6 +68,7 @@ func _process(delta: float) -> void:
 	var dt: float = minf(delta, 0.1)
 	if not _mobile_perf:
 		_update_global_wind(dt)
+	_update_sky_clouds_drift(dt)
 	_refresh_cycle_time()
 	_env_update_accum += dt
 	# PC: ~12Hz mượt mà; Mobile: 2Hz để tiết kiệm tối đa CPU/GPU
@@ -200,7 +205,113 @@ func _resolve_world_lighting_refs() -> bool:
 				var cam := vp.get_camera_3d()
 				if cam and cam.far > 140.0:
 					cam.far = 128.0
+		_ensure_sky_clouds_in_scene(sc)
 	return is_instance_valid(_cached_sun) and is_instance_valid(_cached_env_node) and _cached_env_node.environment != null
+
+## Tạo tầng mây trời & dải khói sương hơi trong suốt ở độ cao phi hành (Y=10..34m)
+## - ZERO va chạm (người chơi bay xuyên qua tự do cực đẹp!)
+## - Chỉ 2 MultiMeshInstance3D (2 draw call tổng, 0 shadow, 60 FPS Mobile)
+func _ensure_sky_clouds_in_scene(sc: Node) -> void:
+	if not is_instance_valid(sc) or not (sc is Node3D):
+		return
+	var existing := sc.get_node_or_null("SkyCloudsLayer") as Node3D
+	if is_instance_valid(existing):
+		_sky_clouds_root = existing
+		return
+
+	var root := Node3D.new()
+	root.name = "SkyCloudsLayer"
+	root.set_meta("fly_through_sky_clouds", true)
+	sc.add_child(root)
+	_sky_clouds_root = root
+
+	var rng_c := RandomNumberGenerator.new()
+	rng_c.seed = 20261216 + sc.scene_file_path.hash()
+
+	# 1. Mây bồng bềnh hơi trong suốt (SphereMesh dẹt low-poly -> bay xuyên qua mượt mà!)
+	var puff_count: int = 34 if _mobile_perf else 54
+	var puff_mmi := MultiMeshInstance3D.new()
+	puff_mmi.name = "TranslucentSkyClouds"
+	puff_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var puff_mesh := SphereMesh.new()
+	puff_mesh.radius = 1.0
+	puff_mesh.height = 1.15
+	puff_mesh.radial_segments = 10
+	puff_mesh.rings = 5
+	var puff_mm := MultiMesh.new()
+	puff_mm.transform_format = MultiMesh.TRANSFORM_3D
+	puff_mm.use_colors = true
+	puff_mm.mesh = puff_mesh
+	puff_mm.instance_count = puff_count
+
+	_sky_cloud_mat = StandardMaterial3D.new()
+	_sky_cloud_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_sky_cloud_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_sky_cloud_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_sky_cloud_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_sky_cloud_mat.vertex_color_use_as_albedo = true
+	_sky_cloud_mat.albedo_color = Color(0.96, 0.98, 1.0, 0.24)
+	puff_mmi.material_override = _sky_cloud_mat
+
+	for i in range(puff_count):
+		var ang: float = rng_c.randf_range(0.0, TAU)
+		var dist: float = rng_c.randf_range(12.0, 128.0)
+		var py: float = rng_c.randf_range(12.5, 34.0)
+		var sx: float = rng_c.randf_range(5.5, 14.5)
+		var sy: float = rng_c.randf_range(1.4, 3.2)
+		var sz: float = rng_c.randf_range(4.2, 11.5)
+		var basis := Basis.from_euler(Vector3(0.0, rng_c.randf_range(0.0, TAU), 0.0)).scaled(Vector3(sx, sy, sz))
+		puff_mm.set_instance_transform(i, Transform3D(basis, Vector3(cos(ang) * dist, py, sin(ang) * dist)))
+		var shade: float = rng_c.randf_range(0.90, 1.0)
+		puff_mm.set_instance_color(i, Color(shade, shade, 1.0, rng_c.randf_range(0.55, 0.95)))
+	puff_mmi.multimesh = puff_mm
+	root.add_child(puff_mmi)
+
+	# 2. Dải khói sương / tiên vụ mỏng bay ngang bầu trời (Y=9.5..24m) để bay xuyên qua cảm giác bồng lai tiên cảnh!
+	var wisp_count: int = 22 if _mobile_perf else 36
+	var wisp_mmi := MultiMeshInstance3D.new()
+	wisp_mmi.name = "TranslucentSkyMistWisps"
+	wisp_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var wisp_mesh := CylinderMesh.new()
+	wisp_mesh.top_radius = 1.0
+	wisp_mesh.bottom_radius = 1.25
+	wisp_mesh.height = 0.22
+	wisp_mesh.radial_segments = 8
+	wisp_mesh.rings = 1
+	var wisp_mm := MultiMesh.new()
+	wisp_mm.transform_format = MultiMesh.TRANSFORM_3D
+	wisp_mm.use_colors = true
+	wisp_mm.mesh = wisp_mesh
+	wisp_mm.instance_count = wisp_count
+
+	_sky_mist_mat = StandardMaterial3D.new()
+	_sky_mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_sky_mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_sky_mist_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_sky_mist_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_sky_mist_mat.vertex_color_use_as_albedo = true
+	_sky_mist_mat.albedo_color = Color(0.86, 0.95, 1.0, 0.14)
+	wisp_mmi.material_override = _sky_mist_mat
+
+	for j in range(wisp_count):
+		var ang2: float = rng_c.randf_range(0.0, TAU)
+		var dist2: float = rng_c.randf_range(8.0, 118.0)
+		var py2: float = rng_c.randf_range(9.5, 24.5)
+		var sx2: float = rng_c.randf_range(7.0, 19.0)
+		var sz2: float = rng_c.randf_range(3.2, 8.5)
+		var basis2 := Basis.from_euler(Vector3(rng_c.randf_range(-0.08, 0.08), rng_c.randf_range(0.0, TAU), rng_c.randf_range(-0.06, 0.06))).scaled(Vector3(sx2, 1.0, sz2))
+		wisp_mm.set_instance_transform(j, Transform3D(basis2, Vector3(cos(ang2) * dist2, py2, sin(ang2) * dist2)))
+		wisp_mm.set_instance_color(j, Color(0.92, 0.97, 1.0, rng_c.randf_range(0.45, 0.85)))
+	wisp_mmi.multimesh = wisp_mm
+	root.add_child(wisp_mmi)
+
+func _update_sky_clouds_drift(dt: float) -> void:
+	if not is_instance_valid(_sky_clouds_root):
+		return
+	_sky_cloud_drift_phase += dt
+	# Trôi chậm nhẹ quanh bầu trời tạo cảm giác sống động (không làm nặng CPU/GPU)
+	_sky_clouds_root.rotation.y = wrapf(_sky_clouds_root.rotation.y + dt * 0.0045, 0.0, TAU)
+	_sky_clouds_root.position.y = sin(_sky_cloud_drift_phase * 0.25) * 0.45
 
 func _smooth_keyframe(t: float, a: float, b: float) -> float:
 	return clampf((t - a) / maxf(0.0001, b - a), 0.0, 1.0)
@@ -339,6 +450,12 @@ func _apply_day_night_to_active_world() -> void:
 		_cached_sky.sky_horizon_color = sky_hor
 		_cached_sky.ground_horizon_color = fog_col.lerp(sky_hor, 0.45)
 		_cached_sky.ground_bottom_color = night_sky_top.lerp(Color(0.14, 0.19, 0.22), 1.0 - nf * 0.65)
+	if is_instance_valid(_sky_cloud_mat):
+		var c_tint: Color = fog_col.lerp(Color.WHITE, 0.55 - nf * 0.25)
+		_sky_cloud_mat.albedo_color = Color(c_tint.r, c_tint.g, c_tint.b, lerpf(0.24, 0.15, nf))
+	if is_instance_valid(_sky_mist_mat):
+		var m_tint: Color = sky_hor.lerp(Color(0.88, 0.96, 1.0), 0.45)
+		_sky_mist_mat.albedo_color = Color(m_tint.r, m_tint.g, m_tint.b, lerpf(0.14, 0.09, nf))
 
 # ==============================================================================
 # HELPER: ÁP DỤNG SHADER GIÓ ĐỒNG BỘ LÊN MESH TÁN CÂY (GIỮ NGUYÊN TEXTURE PBR GỐC!)

@@ -40,6 +40,7 @@ const SERVER_AD_REWARD_JADE: int = 5
 const SERVER_AD_MAX_CLAIMS: int = 10
 const SERVER_AD_WINDOW_SECONDS: int = 43200
 const SERVER_AD_COOLDOWN_SECONDS: int = 30
+const MAX_UNBOUND_LT_GAMEPLAY_GAIN_PER_MIN: int = 6000 # Trần Linh Thạch Không Khóa tối đa/phút qua snapshot (Boss Thế Giới + Khai thác; Đấu Giá do Server tự cộng riêng!)
 
 var is_server: bool = false
 # Kênh phòng chơi hiện tại (Tiên Thành chung 1 kênh; 12 Bí Cảnh tách riêng 3 giới Hạ/Thượng/Tiên)
@@ -78,6 +79,9 @@ var _last_pong_ms: int = 0
 var _last_auth_acc: String = ""
 var _last_auth_pass_hash: String = ""
 var _in_game_reconnecting: bool = false
+var _disconnect_overlay: CanvasLayer = null
+var _disconnect_status_lbl: Label = null
+var _disconnect_retry_btn: Button = null
 
 func remember_login_credentials(acc: String, pass_hash: String) -> void:
 	_last_auth_acc = acc.strip_edges()
@@ -343,6 +347,8 @@ func _schedule_auto_retry() -> bool:
 		return false
 	_retry_attempt += 1
 	_retry_countdown = AUTO_RETRY_DELAY_SECONDS
+	if _in_game_reconnecting:
+		_show_disconnect_overlay("🔄 Mất kết nối Internet / Server! Đang tự kết nối lại lần %d/%d (sau %.1fs)..." % [_retry_attempt, AUTO_RETRY_MAX_ATTEMPTS, AUTO_RETRY_DELAY_SECONDS], false)
 	connection_retrying.emit(_retry_attempt, AUTO_RETRY_MAX_ATTEMPTS, AUTO_RETRY_DELAY_SECONDS)
 	return true
 
@@ -362,9 +368,7 @@ func _on_connection_failed() -> void:
 	_auto_retry_enabled = false
 	if _in_game_reconnecting:
 		_in_game_reconnecting = false
-		var cs := get_node_or_null("/root/ChatSystem")
-		if cs and cs.has_method("add_message"):
-			cs.call("add_message", "Hệ Thống", "❌ Không thể tự kết nối lại Server! Tiến độ cục bộ đã được lưu đệm an toàn — hãy kiểm tra mạng hoặc Đăng Xuất [ESC] để vào lại.", "Hệ Thống", Color(1.0, 0.45, 0.40))
+		_show_disconnect_overlay("❌ Không thể kết nối lại Server Online!\nGame hoạt động 100% Online (không hỗ trợ chơi ngoại tuyến).\nVui lòng kiểm tra Wi-Fi / 4G rồi bấm Thử Kết Nối Lại.", true)
 		return
 	connection_failed.emit()
 
@@ -372,25 +376,115 @@ func _on_server_disconnected() -> void:
 	if is_server:
 		return
 	if Global.get_meta("has_authenticated", false):
-		# Mất mạng giữa trận (vd: điện thoại chuyển Wi-Fi <-> 4G): lưu đệm ngay, xóa bóng người chơi cũ và tự kết nối lại
-		flush_all_local_progress_to_global()
+		# Mất mạng giữa trận (vd: điện thoại chuyển Wi-Fi <-> 4G): KHÓA CHƠI NGOẠI TUYẾN ngay, xóa bóng người chơi cũ và tự kết nối lại
 		clear_all_remote_players()
-		if not _is_quitting_gracefully and not _target_server_url.is_empty() and not _last_auth_acc.is_empty():
+		if _is_quitting_gracefully:
+			return
+		Global.set_meta("network_disconnected_lock", true)
+		if not _target_server_url.is_empty() and not _last_auth_acc.is_empty():
 			_in_game_reconnecting = true
 			_auto_retry_enabled = true
 			_retry_attempt = 0
-			var cs := get_node_or_null("/root/ChatSystem")
-			if cs and cs.has_method("add_message"):
-				cs.call("add_message", "Hệ Thống", "⚠ Mất kết nối Server (đổi mạng/gián đoạn)! Đang tự động kết nối lại...", "Hệ Thống", Color(1.0, 0.85, 0.35))
+			_show_disconnect_overlay("⚠ Mất kết nối Internet / Server! Đang tự động kết nối lại...", false)
 			if _schedule_auto_retry():
 				return
 		_in_game_reconnecting = false
 		_auto_retry_enabled = false
+		_show_disconnect_overlay("❌ Đã mất kết nối tới Server Online!\nVui lòng kiểm tra mạng Internet rồi kết nối lại.", true)
 		return
 	if _schedule_auto_retry():
 		return
 	_auto_retry_enabled = false
 	connection_failed.emit()
+
+func _ensure_disconnect_overlay() -> void:
+	if is_instance_valid(_disconnect_overlay) or DisplayServer.get_name() == "headless":
+		return
+	var cl := CanvasLayer.new()
+	cl.name = "OnlineDisconnectGuardOverlay"
+	cl.layer = 140
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.02, 0.03, 0.06, 0.86)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	cl.add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_STOP
+	cl.add_child(center)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(360, 210)
+	UITheme.apply_ancient_window(card, Vector2(360, 210))
+	center.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	card.add_child(vb)
+
+	var title := Label.new()
+	title.text = "⚠ MẤT KẾT NỐI MÁY CHỦ ONLINE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
+	vb.add_child(title)
+
+	_disconnect_status_lbl = Label.new()
+	_disconnect_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_disconnect_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_disconnect_status_lbl.add_theme_font_size_override("font_size", 13)
+	_disconnect_status_lbl.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+	vb.add_child(_disconnect_status_lbl)
+
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 10)
+	vb.add_child(hb)
+
+	_disconnect_retry_btn = Button.new()
+	_disconnect_retry_btn.text = "🔄 Thử Kết Nối Lại"
+	_disconnect_retry_btn.custom_minimum_size = Vector2(150, 40)
+	UITheme.apply_gold_button(_disconnect_retry_btn, true)
+	_disconnect_retry_btn.pressed.connect(func():
+		if not _target_server_url.is_empty() and not _last_auth_acc.is_empty():
+			_in_game_reconnecting = true
+			_auto_retry_enabled = true
+			_retry_attempt = 0
+			_show_disconnect_overlay("🔄 Đang kết nối lại tới Server Online...", false)
+			_open_client_peer(_target_server_url)
+	)
+	hb.add_child(_disconnect_retry_btn)
+
+	var btn_login_back := Button.new()
+	btn_login_back.text = "🚪 Về Đăng Nhập"
+	btn_login_back.custom_minimum_size = Vector2(140, 40)
+	UITheme.apply_gold_button(btn_login_back, false)
+	btn_login_back.pressed.connect(func():
+		_hide_disconnect_overlay()
+		var auth := get_node_or_null("/root/AuthCharacterCreation")
+		if auth and auth.has_method("_complete_logout_and_show_login"):
+			auth.call("_complete_logout_and_show_login")
+	)
+	hb.add_child(btn_login_back)
+
+	add_child(cl)
+	_disconnect_overlay = cl
+
+func _show_disconnect_overlay(msg: String, allow_manual_retry: bool) -> void:
+	Global.set_meta("network_disconnected_lock", true)
+	_ensure_disconnect_overlay()
+	if is_instance_valid(_disconnect_overlay):
+		_disconnect_overlay.visible = true
+	if is_instance_valid(_disconnect_status_lbl):
+		_disconnect_status_lbl.text = msg
+	if is_instance_valid(_disconnect_retry_btn):
+		_disconnect_retry_btn.disabled = not allow_manual_retry
+
+func _hide_disconnect_overlay() -> void:
+	Global.set_meta("network_disconnected_lock", false)
+	if is_instance_valid(_disconnect_overlay):
+		_disconnect_overlay.visible = false
 
 @rpc("any_peer", "call_remote", "unreliable")
 func rpc_ping(client_ms: int) -> void:
@@ -506,36 +600,20 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 	if success:
 		_manual_exit_synced = false
 		_is_quitting_gracefully = false
+		_pending_logout_callback = Callable()
+		_hide_disconnect_overlay()
 		Global.reset_session_state_for_login()
 		var acc_id: String = str(save_data.get("account_id", Global.current_account_id)).strip_edges().validate_filename()
 		if not acc_id.is_empty():
 			Global.current_account_id = acc_id
+		# GAME 100% ONLINE-ONLY: Dữ liệu từ Server / Cloud Firestore là NGUỒN CHÂN LÝ DUY NHẤT!
+		# Tuyệt đối KHÔNG cho file JSON cục bộ trên máy ghi đè cảnh giới, túi đồ hay Linh Thạch lên Server!
 		var final_data: Dictionary = save_data.duplicate(true)
 		var needs_resync_to_cloud: bool = false
-
-		# Nếu bản đệm cục bộ của ĐÚNG tài khoản này mới hơn (ví dụ vừa đột phá cảnh giới / mặc đồ rồi rớt mạng/thoát gấp),
-		# giữ tiến độ mới hơn nhưng luôn tôn trọng tiền tệ Tiên Ngọc & Ngoại Trang chuẩn của Server!
-		var local_cache: Dictionary = Global.load_online_cache(acc_id)
-		if not local_cache.is_empty() and str(local_cache.get("account_id", "")).strip_edges().validate_filename() == acc_id:
-			if Global.is_snapshot_newer_than(local_cache, final_data):
-				var recovered: Dictionary = local_cache.duplicate(true)
-				recovered["tien_ngoc"] = int(final_data.get("tien_ngoc", 0))
-				recovered["unlocked_outfits"] = (final_data.get("unlocked_outfits", []) as Array).duplicate() if final_data.get("unlocked_outfits") is Array else []
-				if final_data.has("_ad_state"):
-					recovered["_ad_state"] = final_data["_ad_state"]
-				recovered["save_revision"] = maxi(int(recovered.get("save_revision", 0)), int(final_data.get("save_revision", 0))) + 1
-				final_data = recovered
-				needs_resync_to_cloud = true
-
-		# Nếu tài khoản Cloud cũ chưa có mục online_systems (v1 -> v2), đồng bộ bảo lưu mốc phúc lợi hôm nay
 		var has_cloud_online_sys: bool = (final_data.get("online_systems") is Dictionary) and not (final_data["online_systems"] as Dictionary).is_empty()
 		Global.import_save_data(final_data)
 		if not has_cloud_online_sys:
 			needs_resync_to_cloud = true
-		elif local_cache.get("online_systems") is Dictionary and str(local_cache.get("account_id", "")).strip_edges().validate_filename() == acc_id:
-			var osm := get_node_or_null("/root/OnlineSystemsManager")
-			if osm and osm.has_method("import_sync_data"):
-				osm.call("import_sync_data", local_cache["online_systems"], true)
 		Global.save_online_cache(true)
 		if needs_resync_to_cloud:
 			call_deferred("request_sync_player_snapshot")
@@ -543,12 +621,17 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 			_in_game_reconnecting = false
 			var cs := get_node_or_null("/root/ChatSystem")
 			if cs and cs.has_method("add_message"):
-				cs.call("add_message", "Hệ Thống", "✦ Đã khôi phục kết nối Server & đồng bộ dữ liệu thành công!", "Hệ Thống", Color(0.45, 1.0, 0.65))
+				cs.call("add_message", "Hệ Thống", "✦ Đã khôi phục kết nối Server & đồng bộ dữ liệu chuẩn từ Cloud!", "Hệ Thống", Color(0.45, 1.0, 0.65))
 			var tree_rc := get_tree()
 			if tree_rc:
 				for p in tree_rc.get_nodes_in_group("player"):
-					if is_instance_valid(p) and p.has_method("_notify_network_join_map"):
-						p.call_deferred("_notify_network_join_map")
+					if is_instance_valid(p):
+						if p.has_method("load_data_from_global"):
+							p.call("load_data_from_global")
+						if p.has_method("recalculate_stats"):
+							p.call("recalculate_stats")
+						if p.has_method("_notify_network_join_map"):
+							p.call_deferred("_notify_network_join_map")
 			return
 		player_data_loaded.emit()
 	else:
@@ -682,6 +765,11 @@ func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) ->
 	merged["active_outfit_id"] = safe_active_outfit
 	merged["outfit_dye_index"] = safe_dye_idx
 
+	# LÁ CHẮN CHỐNG BƠM LINH THẠCH KHÔNG KHÓA QUA SNAPSHOT CLIENT:
+	# Chỉ cho phép tăng hợp lệ từ đổi Tiên Ngọc (1:10) + ngân sách rơi Boss/khai thác 6,000 LT/phút;
+	# mọi giao dịch Sàn Đấu Giá do Server tự trừ/cộng trực tiếp trên kho Server!
+	var inv_tampered: bool = not validate_snapshot_unbound_lt(entry, cur_data, merged, old_ngoc, safe_ngoc)
+
 	# Hợp nhất đơn điệu dữ liệu phúc lợi / quà online / danh hiệu (chống reset hoặc nhận lại mốc quà online)
 	var old_os: Dictionary = cur_data.get("online_systems", {}) if cur_data.get("online_systems") is Dictionary else {}
 	var new_os: Dictionary = merged.get("online_systems", {}) if merged.get("online_systems") is Dictionary else {}
@@ -705,6 +793,40 @@ func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) ->
 		_save_player_to_disk(sender_id, true)
 		if expect_ack:
 			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", int(merged["save_revision"]))
+	if inv_tampered and is_instance_valid(_world_state_relay):
+		var auth_inv: Array = (merged.get("inventory_slots", []) as Array).duplicate(true)
+		_world_state_relay.rpc_id(sender_id, "rpc_client_force_inventory_sync", auth_inv, int(merged["save_revision"]), "⚠ Phát hiện lệch Linh Thạch Không Khóa — đã đồng bộ lại kho chuẩn từ Server!")
+
+func validate_snapshot_unbound_lt(entry: Dictionary, cur_data: Dictionary, merged: Dictionary, old_ngoc: int, safe_ngoc: int) -> bool:
+	var ws_cls = load("res://core/world_state_relay.gd")
+	if not ws_cls:
+		return true
+	var old_inv: Array = cur_data.get("inventory_slots", []) if cur_data.get("inventory_slots") is Array else []
+	var req_inv: Array = merged.get("inventory_slots", []) if merged.get("inventory_slots") is Array else []
+	var old_unbound: int = int(ws_cls.count_inv_linh_thach(old_inv, false))
+	var req_unbound: int = int(ws_cls.count_inv_linh_thach(req_inv, false))
+	var delta: int = req_unbound - old_unbound
+	if delta <= 0:
+		return true
+	var jade_spent: int = maxi(0, old_ngoc - safe_ngoc)
+	var allowed_from_jade: int = jade_spent * Global.TIEN_NGOC_TO_LT_RATE
+	var now_sec: int = int(Time.get_unix_time_from_system())
+	var win_start: int = int(entry.get("lt_window_start", 0))
+	var win_used: int = int(entry.get("lt_window_used", 0))
+	if win_start <= 0 or (now_sec - win_start) >= 60:
+		win_start = now_sec
+		win_used = 0
+	var rem_budget: int = maxi(0, MAX_UNBOUND_LT_GAMEPLAY_GAIN_PER_MIN - win_used)
+	var extra_need: int = maxi(0, delta - allowed_from_jade)
+	if extra_need > rem_budget:
+		push_warning("[ANTI-CHEAT] Chặn bơm Linh Thạch Không Khóa (+%d LT, giới hạn %d LT) từ tài khoản %s!" % [
+			delta, allowed_from_jade + rem_budget, str(entry.get("account_id", ""))
+		])
+		merged["inventory_slots"] = old_inv.duplicate(true)
+		return false
+	entry["lt_window_start"] = win_start
+	entry["lt_window_used"] = win_used + extra_need
+	return true
 
 func _merge_online_systems_server(old_os: Dictionary, new_os: Dictionary) -> Dictionary:
 	var out: Dictionary = new_os.duplicate(true) if not new_os.is_empty() else old_os.duplicate(true)
@@ -1775,6 +1897,11 @@ func rpc_receive_mail(sender_name: String, subject: String, body: String, attach
 func send_pvp_top100_occupation(rank_num: int, snapshot: Dictionary) -> bool:
 	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("send_pvp_top100_occupation"):
 		return bool(_world_state_relay.call("send_pvp_top100_occupation", rank_num, snapshot))
+	return false
+
+func send_authoritative_auction_action(action: String, payload: Dictionary) -> bool:
+	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("send_authoritative_auction_action"):
+		return bool(_world_state_relay.call("send_authoritative_auction_action", action, payload))
 	return false
 
 func send_auction_event(action: String, payload: Dictionary) -> bool:

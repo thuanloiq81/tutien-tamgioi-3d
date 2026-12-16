@@ -162,46 +162,46 @@ const TRAN_BAN_BASE_VALUES: Dictionary = {
 
 const EQUIP_SUBTYPES_DB: Dictionary = {
 	"Pháp Bảo": [
-		{"sub_name": "Bảo Kiếm",       "stat": "atk_bonus",         "label": "Tăng ATK (Sát Thương)",     "weapon_base": "Thanh Vân Kiếm"},
-		{"sub_name": "Phá Quân Kiếm",  "stat": "crit_chance_bonus", "label": "Tăng Tỷ Lệ Chí Mạng",       "weapon_base": "Thanh Vân Kiếm"},
-		{"sub_name": "Linh Trượng",    "stat": "mp_bonus",          "label": "Tăng MAX_MP (Linh Lực)",    "weapon_base": "Phất Trần"},
-		{"sub_name": "Trường Tiên",    "stat": "atk_speed_bonus",   "label": "Tăng ATK_SPEED (Tốc Đánh)", "weapon_base": "Phất Trần"},
-		{"sub_name": "Huyết Đao",      "stat": "hp_bonus",          "label": "Tăng MAX_HP (Sinh Lực)",    "weapon_base": "Thần Côn"},
-		{"sub_name": "Linh Khiên",     "stat": "def_bonus",         "label": "Tăng DEF (Phòng Thủ)",      "weapon_base": "Thần Côn"},
-		{"sub_name": "Tru Tiên Ấn",    "stat": "crit_dmg_bonus",    "label": "Tăng Sát Thương Chí Mạng",  "weapon_base": "Thần Búa"},
-		{"sub_name": "Linh Phiên",     "stat": "speed_bonus",       "label": "Tăng MOVE_SPEED (Tốc Chạy)", "weapon_base": "Thần Búa"}
+		{"sub_name": "Thanh Vân Kiếm",       "stat": "atk_bonus",         "label": "Tăng ATK (Sát Thương)",      "weapon_base": "Thanh Vân Kiếm"},
+		{"sub_name": "Tử Lôi Kiếm",          "stat": "crit_chance_bonus", "label": "Tăng Tỷ Lệ Chí Mạng",        "weapon_base": "Thanh Vân Kiếm"},
+		{"sub_name": "Hàn Băng Phất Trần",   "stat": "mp_bonus",          "label": "Tăng MAX_MP (Linh Lực)",     "weapon_base": "Phất Trần"},
+		{"sub_name": "Thanh Phong Phất Trần","stat": "atk_speed_bonus",   "label": "Tăng ATK_SPEED (Tốc Đánh)",  "weapon_base": "Phất Trần"},
+		{"sub_name": "Xích Huyết Thần Côn",  "stat": "hp_bonus",          "label": "Tăng MAX_HP (Sinh Lực)",     "weapon_base": "Thần Côn"},
+		{"sub_name": "Kim Cang Thần Côn",    "stat": "def_bonus",         "label": "Tăng DEF (Phòng Thủ)",       "weapon_base": "Thần Côn"},
+		{"sub_name": "Liệt Diễm Thần Búa",   "stat": "crit_dmg_bonus",    "label": "Tăng Sát Thương Chí Mạng",   "weapon_base": "Thần Búa"},
+		{"sub_name": "Tinh Hà Thần Búa",     "stat": "speed_bonus",       "label": "Tăng MOVE_SPEED (Tốc Chạy)", "weapon_base": "Thần Búa"}
 	],
 	"Y Phục": [
-		{"sub_name": "Đạo Y",          "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
-		{"sub_name": "Chiến Giáp",     "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
-		{"sub_name": "Lôi Giáp",       "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
-		{"sub_name": "Vương Y",        "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
-		{"sub_name": "Phong Y",        "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"},
-		{"sub_name": "Thủy Thần Y",    "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"}
+		{"sub_name": "Giáp Huyết Long",  "set_name": "Huyết Long",  "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
+		{"sub_name": "Giáp Kim Long",    "set_name": "Kim Long",    "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
+		{"sub_name": "Giáp Chu Tước",    "set_name": "Chu Tước",    "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
+		{"sub_name": "Giáp Huyền Vũ",    "set_name": "Huyền Vũ",    "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
+		{"sub_name": "Giáp Tử Lôi",      "set_name": "Tử Lôi",      "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"},
+		{"sub_name": "Giáp Thanh Phong", "set_name": "Thanh Phong", "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"}
 	],
 	"Nón Mão": [
-		{"sub_name": "Cổ Mão",         "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
-		{"sub_name": "Thần Mão",       "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
-		{"sub_name": "Cuồng Mão",      "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
-		{"sub_name": "Linh Mão",       "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
-		{"sub_name": "Pháp Mão",       "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"},
-		{"sub_name": "Tật Phong Mão",  "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"}
+		{"sub_name": "Mũ Kim Long",      "set_name": "Kim Long",    "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
+		{"sub_name": "Mũ Huyết Long",    "set_name": "Huyết Long",  "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
+		{"sub_name": "Mũ Chu Tước",      "set_name": "Chu Tước",    "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
+		{"sub_name": "Mũ Huyền Vũ",      "set_name": "Huyền Vũ",    "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
+		{"sub_name": "Mũ Tử Lôi",        "set_name": "Tử Lôi",      "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"},
+		{"sub_name": "Mũ Thanh Phong",   "set_name": "Thanh Phong", "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"}
 	],
 	"Phụ Kiện": [
-		{"sub_name": "Ngọc Bội",       "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
-		{"sub_name": "Hộ Phù",         "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
-		{"sub_name": "Nhẫn Lực",       "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
-		{"sub_name": "Vòng Hộ Thể",    "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
-		{"sub_name": "Linh Nhẫn",      "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"},
-		{"sub_name": "Vòng Thần Hành", "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"}
+		{"sub_name": "Ngọc Bội Huyền Vũ",   "set_name": "Huyền Vũ",    "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
+		{"sub_name": "Ngọc Bội Huyết Long", "set_name": "Huyết Long",  "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
+		{"sub_name": "Vòng Tay Chu Tước",   "set_name": "Chu Tước",    "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
+		{"sub_name": "Ngọc Bội Kim Long",   "set_name": "Kim Long",    "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
+		{"sub_name": "Vòng Tay Tử Lôi",     "set_name": "Tử Lôi",      "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"},
+		{"sub_name": "Vòng Tay Thanh Phong","set_name": "Thanh Phong", "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"}
 	],
 	"Giày": [
-		{"sub_name": "Thần Hành Ngoa", "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"},
-		{"sub_name": "Trọng Ngoa",     "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
-		{"sub_name": "Chiến Ngoa",     "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
-		{"sub_name": "Phá Cực Ngoa",   "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
-		{"sub_name": "Linh Ngoa",      "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
-		{"sub_name": "Lôi Ngoa",       "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"}
+		{"sub_name": "Giày Thanh Phong", "set_name": "Thanh Phong", "stat": "speed_bonus",     "label": "Tăng MOVE_SPEED (Tốc Chạy)"},
+		{"sub_name": "Giày Huyết Long",  "set_name": "Huyết Long",  "stat": "hp_bonus",        "label": "Tăng MAX_HP (Sinh Lực)"},
+		{"sub_name": "Giày Kim Long",    "set_name": "Kim Long",    "stat": "def_bonus",       "label": "Tăng DEF (Phòng Thủ)"},
+		{"sub_name": "Giày Chu Tước",    "set_name": "Chu Tước",    "stat": "atk_bonus",       "label": "Tăng ATK (Sát Thương)"},
+		{"sub_name": "Giày Huyền Vũ",    "set_name": "Huyền Vũ",    "stat": "mp_bonus",        "label": "Tăng MAX_MP (Linh Lực)"},
+		{"sub_name": "Giày Tử Lôi",      "set_name": "Tử Lôi",      "stat": "atk_speed_bonus", "label": "Tăng ATK_SPEED (Tốc Đánh)"}
 	],
 	"Trận Bàn": [
 		{"sub_name": "Sát Thần Trận Bàn",    "stat": "atk_bonus",         "label": "Tăng ATK (Sát Thương)"},
@@ -214,6 +214,22 @@ const EQUIP_SUBTYPES_DB: Dictionary = {
 		{"sub_name": "Tru Tiên Trận Bàn",    "stat": "crit_dmg_bonus",    "label": "Tăng Sát Thương Chí Mạng"}
 	]
 }
+
+# 12 Mảnh Thiên Đạo (rơi từ 12 Vương Thú Tam Giới — thu thập đủ để chấn hưng Thiên Đạo Đỉnh!)
+const THIEN_DAO_SHARDS_DB: Array[Dictionary] = [
+	{"id": "shard_01", "idx": 1,  "name": "Mảnh Thiên Đạo · Thanh Phong", "realm": "Hạ Giới",     "island": "plains", "quality": "Cực phẩm",            "icon": "res://Assets/items/thien_dao_shard_01.png", "lore": "Kết tinh phong linh cổ sơ từ Đồng Bằng Hạ Giới, ẩn chứa đạo vận Ngự Phong."},
+	{"id": "shard_02", "idx": 2,  "name": "Mảnh Thiên Đạo · Hậu Thổ",     "realm": "Hạ Giới",     "island": "forest", "quality": "Cực phẩm",            "icon": "res://Assets/items/thien_dao_shard_02.png", "lore": "Kết tinh linh mộc và đại địa từ Cổ Lâm Hạ Giới, trầm hậu bất động."},
+	{"id": "shard_03", "idx": 3,  "name": "Mảnh Thiên Đạo · Xích Sa",     "realm": "Hạ Giới",     "island": "desert", "quality": "Cực phẩm",            "icon": "res://Assets/items/thien_dao_shard_03.png", "lore": "Kết tinh hỏa sa chước nhiệt từ Sa Mạc Hạ Giới, đốt cháy vạn vật."},
+	{"id": "shard_04", "idx": 4,  "name": "Mảnh Thiên Đạo · Huyền Thủy",  "realm": "Hạ Giới",     "island": "swamp",  "quality": "Cực phẩm",            "icon": "res://Assets/items/thien_dao_shard_04.png", "lore": "Kết tinh u thủy ngàn năm từ Đầm Lầy Hạ Giới, nhu hòa mà sắc bén."},
+	{"id": "shard_05", "idx": 5,  "name": "Mảnh Thiên Đạo · Lôi Đình",    "realm": "Thượng Giới", "island": "plains", "quality": "Tiên phẩm",           "icon": "res://Assets/items/thien_dao_shard_05.png", "lore": "Mảnh thiên lôi Thượng Giới, ẩn chứa uy áp thiên phạt đánh tan ma khí."},
+	{"id": "shard_06", "idx": 6,  "name": "Mảnh Thiên Đạo · Băng Phách",  "realm": "Thượng Giới", "island": "forest", "quality": "Tiên phẩm",           "icon": "res://Assets/items/thien_dao_shard_06.png", "lore": "Tinh phách hàn băng vạn năm Thượng Giới, đóng băng cả thần thức."},
+	{"id": "shard_07", "idx": 7,  "name": "Mảnh Thiên Đạo · Liệt Diễm",   "realm": "Thượng Giới", "island": "desert", "quality": "Tiên phẩm",           "icon": "res://Assets/items/thien_dao_shard_07.png", "lore": "Chân hỏa Thái Dương Thượng Giới, tinh luyện vạn bảo thành Tiên Khí."},
+	{"id": "shard_08", "idx": 8,  "name": "Mảnh Thiên Đạo · Hư Không",    "realm": "Thượng Giới", "island": "swamp",  "quality": "Hậu Thiên Linh Bảo",  "icon": "res://Assets/items/thien_dao_shard_08.png", "lore": "Khe nứt không gian Thượng Giới, chứa đựng pháp tắc xuyên giới."},
+	{"id": "shard_09", "idx": 9,  "name": "Mảnh Thiên Đạo · Kim Cang",    "realm": "Tiên Giới",   "island": "plains", "quality": "Tiên Thiên Linh Bảo", "icon": "res://Assets/items/thien_dao_shard_09.png", "lore": "Thần vận bất hoại của Tiên Giới, vạn kiếp bất ma."},
+	{"id": "shard_10", "idx": 10, "name": "Mảnh Thiên Đạo · Sinh Mệnh",   "realm": "Tiên Giới",   "island": "forest", "quality": "Tiên Thiên Linh Bảo", "icon": "res://Assets/items/thien_dao_shard_10.png", "lore": "Cội nguồn sinh cơ Tiên Giới, tái tạo huyết mạch vạn linh."},
+	{"id": "shard_11", "idx": 11, "name": "Mảnh Thiên Đạo · Thời Gian",   "realm": "Tiên Giới",   "island": "desert", "quality": "Thánh Khí",           "icon": "res://Assets/items/thien_dao_shard_11.png", "lore": "Sợi quang âm lưu chuyển của Tiên Giới, thoáng chốc nghìn năm."},
+	{"id": "shard_12", "idx": 12, "name": "Mảnh Thiên Đạo · Hỗn Độn",     "realm": "Tiên Giới",   "island": "swamp",  "quality": "Thánh Khí",           "icon": "res://Assets/items/thien_dao_shard_12.png", "lore": "Mảnh bản nguyên tối thượng của Thiên Đạo Đỉnh — hợp nhất 12 mảnh để chứng Thánh!"}
+]
 
 const WORN_EQUIP_SLOTS: Array[String] = ["Pháp Bảo", "Nón Mão", "Y Phục", "Phụ Kiện", "Giày"]
 const HEAVY_ARMOR_STATS: Array[String] = ["hp_bonus", "mp_bonus", "def_bonus"]
@@ -372,15 +388,15 @@ const SHOP_ITEMS: Array[Dictionary] = [
 	{"tab": "Hạ Giới", "min_realm": 0, "cost": 25, "desc": "Hồi 87 HP & +150 Tu Vi.", "item": {"type": "Đan Dược", "name": "Trung phẩm Tụ Nguyên Đan", "quality": "Trung phẩm", "exp_gain": 150, "stat_label": "Hồi 87 HP & +150 EXP", "hp_restore": 87.5}},
 	{"tab": "Hạ Giới", "min_realm": 0, "cost": 25, "desc": "Hồi 75 MP & +150 Tu Vi.", "item": {"type": "Đan Dược", "name": "Trung phẩm Bổ Linh Đan", "quality": "Trung phẩm", "exp_gain": 150, "stat_label": "Hồi 75 MP & +150 EXP", "mp_restore": 75.0}},
 	{"tab": "Hạ Giới", "min_realm": 0, "cost": 80, "desc": "Tăng vĩnh viễn +6 ATK.", "item": {"type": "Đan Dược", "name": "Thượng phẩm Cuồng Lực Đan", "quality": "Thượng phẩm", "exp_gain": 450, "stat_label": "+6 ATK Vĩnh Viễn | +450 EXP", "perm_atk": 6.0}},
-	{"tab": "Hạ Giới", "min_realm": 0, "cost": 110, "desc": "Pháp bảo Hạ Giới (+30 ATK).", "item": {"type": "Pháp Bảo", "name": "Thượng phẩm Bảo Kiếm", "quality": "Thượng phẩm", "stat_type": "atk_bonus", "stat_label": "+30 ATK", "atk_bonus": 30.0}},
+	{"tab": "Hạ Giới", "min_realm": 0, "cost": 110, "desc": "Pháp bảo Hạ Giới (+30 ATK).", "item": {"type": "Pháp Bảo", "name": "Thượng phẩm Thanh Vân Kiếm", "quality": "Thượng phẩm", "stat_type": "atk_bonus", "stat_label": "+30 ATK", "atk_bonus": 30.0}},
 
 	{"tab": "Thượng Giới", "min_realm": 5, "cost": 300, "desc": "Tăng vĩnh viễn +14 ATK.", "item": {"type": "Đan Dược", "name": "Cực phẩm Cuồng Lực Đan", "quality": "Cực phẩm", "exp_gain": 1200, "stat_label": "+14 ATK Vĩnh Viễn | +1200 EXP", "perm_atk": 14.0}},
-	{"tab": "Thượng Giới", "min_realm": 5, "cost": 500, "desc": "Đạo bào phòng ngự (+560 MAX_HP).", "item": {"type": "Y Phục", "name": "Cực phẩm Đạo Y", "quality": "Cực phẩm", "stat_type": "hp_bonus", "stat_label": "+560 HP", "hp_bonus": 560.0}},
+	{"tab": "Thượng Giới", "min_realm": 5, "cost": 500, "desc": "Chiến giáp bộ Huyết Long (+560 MAX_HP).", "item": {"type": "Y Phục", "name": "Cực phẩm Giáp Huyết Long", "quality": "Cực phẩm", "stat_type": "hp_bonus", "stat_label": "+560 HP", "hp_bonus": 560.0}},
 	{"tab": "Thượng Giới", "min_realm": 5, "cost": 600, "desc": "Trận bàn cường hóa (+56 ATK).", "item": {"type": "Trận Bàn", "name": "Cực phẩm Sát Thần Trận Bàn", "quality": "Cực phẩm", "stat_type": "atk_bonus", "stat_label": "+56 ATK", "atk_bonus": 56.0}},
 	{"tab": "Thượng Giới", "min_realm": 5, "cost": 1000, "desc": "Nguyên liệu Boss hợp luyện Tiên Phẩm!", "item": {"type": "Nguyên Liệu Boss", "name": "Tiên phẩm Yêu Hoàng Nội Đan", "quality": "Tiên phẩm", "stat_label": "Nguyên liệu Boss dùng hợp luyện bậc Tiên Phẩm+"}},
 
 	{"tab": "Tiên Giới", "min_realm": 10, "cost": 2000, "desc": "Tiên đan tăng vĩnh viễn +35 ATK.", "item": {"type": "Đan Dược", "name": "Tiên phẩm Cuồng Lực Đan", "quality": "Tiên phẩm", "exp_gain": 4000, "stat_label": "+35 ATK Vĩnh Viễn | +4000 EXP", "perm_atk": 35.0}},
-	{"tab": "Tiên Giới", "min_realm": 10, "cost": 5000, "desc": "Linh bảo Tiên Giới (+425 ATK).", "item": {"type": "Pháp Bảo", "name": "Hậu Thiên Linh Bảo Bảo Kiếm", "quality": "Hậu Thiên Linh Bảo", "stat_type": "atk_bonus", "stat_label": "+425 ATK", "atk_bonus": 425.0}},
+	{"tab": "Tiên Giới", "min_realm": 10, "cost": 5000, "desc": "Linh bảo Tiên Giới (+425 ATK).", "item": {"type": "Pháp Bảo", "name": "Hậu Thiên Linh Bảo Thanh Vân Kiếm", "quality": "Hậu Thiên Linh Bảo", "stat_type": "atk_bonus", "stat_label": "+425 ATK", "atk_bonus": 425.0}},
 	{"tab": "Tiên Giới", "min_realm": 10, "cost": 10000, "desc": "Tinh huyết Thần Thú rèn Thánh Khí!", "item": {"type": "Nguyên Liệu Boss", "name": "Tiên Thiên Linh Bảo Chân Long Tinh Huyết", "quality": "Tiên Thiên Linh Bảo", "stat_label": "Nguyên liệu Boss đỉnh cấp rèn Linh Bảo & Thánh Khí"}}
 ]
 
@@ -1007,6 +1023,35 @@ static func create_boss_material(quality: String, specific_name: String = "", co
 		"stat_label": "Yêu Đan cốt lõi dùng Rèn Trang Bị, Luyện Trận, Cường Hóa (+6↑) & Đột Phá Thú Cưỡi"
 	}
 
+static func get_thien_dao_shard_def_for_king(realm_tier: String, island_id: String) -> Dictionary:
+	var r_clean: String = realm_tier.strip_edges()
+	var i_clean: String = island_id.strip_edges().to_lower()
+	for s_def in THIEN_DAO_SHARDS_DB:
+		if str(s_def.get("realm", "")) == r_clean and str(s_def.get("island", "")) == i_clean:
+			return s_def
+	return THIEN_DAO_SHARDS_DB[0]
+
+static func create_thien_dao_shard(shard_index: int, count: int = 1) -> Dictionary:
+	var idx: int = clampi(shard_index, 1, THIEN_DAO_SHARDS_DB.size()) - 1
+	var s_def: Dictionary = THIEN_DAO_SHARDS_DB[idx]
+	return {
+		"type": "Mảnh Thiên Đạo",
+		"shard_id": str(s_def["id"]),
+		"shard_index": int(s_def["idx"]),
+		"name": str(s_def["name"]),
+		"quality": str(s_def["quality"]),
+		"icon": str(s_def["icon"]),
+		"realm_origin": str(s_def["realm"]),
+		"island_origin": str(s_def["island"]),
+		"count": maxi(1, count),
+		"stackable": true,
+		"stat_label": "Mảnh Thiên Đạo [%d/12] · %s (%s)" % [int(s_def["idx"]), str(s_def["realm"]), str(s_def["lore"])]
+	}
+
+static func create_thien_dao_shard_for_king(realm_tier: String, island_id: String, count: int = 1) -> Dictionary:
+	var s_def: Dictionary = get_thien_dao_shard_def_for_king(realm_tier, island_id)
+	return create_thien_dao_shard(int(s_def.get("idx", 1)), count)
+
 const FALLBACK_ICON_PATH: String = "res://Assets/thieuanh.png"
 
 static func normalize_class_key(cls_name: String) -> String:
@@ -1046,6 +1091,23 @@ static func infer_item_stat_key(item_dict: Dictionary) -> String:
 		for sub in EQUIP_SUBTYPES_DB[item_type]:
 			if str(sub["sub_name"]) in item_name:
 				return str(sub["stat"])
+	# Tương thích ngược tên trang bị cũ từ bản lưu trước khi chuẩn hóa bộ Kim Long / Huyết Long / Huyền Vũ / Chu Tước / Tử Lôi / Thanh Phong
+	if "Bảo Kiếm" in item_name or "Lôi Giáp" in item_name or "Cuồng Mão" in item_name or "Nhẫn Lực" in item_name or "Phá Cực" in item_name:
+		return "atk_bonus"
+	if "Phá Quân" in item_name:
+		return "crit_chance_bonus"
+	if "Tru Tiên Ấn" in item_name:
+		return "crit_dmg_bonus"
+	if "Đạo Y" in item_name or "Thần Mão" in item_name or "Hộ Phù" in item_name or "Trọng Ngoa" in item_name or "Huyết Đao" in item_name:
+		return "hp_bonus"
+	if "Chiến Giáp" in item_name or "Cổ Mão" in item_name or "Hộ Thể" in item_name or "Chiến Ngoa" in item_name or "Linh Khiên" in item_name:
+		return "def_bonus"
+	if "Vương Y" in item_name or "Linh Mão" in item_name or "Linh Ngoa" in item_name or "Linh Trượng" in item_name or ("Ngọc Bội" in item_name and not ("Huyết Long" in item_name) and not ("Kim Long" in item_name)):
+		return "mp_bonus"
+	if "Phong Y" in item_name or "Pháp Mão" in item_name or "Linh Nhẫn" in item_name or "Lôi Ngoa" in item_name or "Trường Tiên" in item_name:
+		return "atk_speed_bonus"
+	if "Thủy Thần Y" in item_name or "Tật Phong Mão" in item_name or "Thần Hành" in item_name or "Linh Phiên" in item_name:
+		return "speed_bonus"
 	for k in ["atk_bonus", "hp_bonus", "def_bonus", "mp_bonus", "atk_speed_bonus", "speed_bonus", "crit_chance_bonus", "crit_dmg_bonus"]:
 		if float(item_dict.get(k, 0.0)) > 0.0:
 			return k
@@ -1166,8 +1228,8 @@ static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "")
 		}
 
 	if item_type == "Phụ Kiện":
-		# 2 biến thể mp/hp dùng ngoc_boi.glb | 4 biến thể atk_speed/speed/atk/def dùng vong_tay.glb (bỏ ho_phu & nhan_tru_vat!)
-		var is_jade: bool = (stat_key == "mp_bonus" or stat_key == "hp_bonus")
+		# 3 bộ giáp nặng (mp/hp/def: Huyền Vũ, Huyết Long, Kim Long) dùng ngoc_boi.glb | 3 bộ giáp nhẹ (atk_speed/speed/atk: Tử Lôi, Thanh Phong, Chu Tước) dùng vong_tay.glb
+		var is_jade: bool = (stat_key in HEAVY_ARMOR_STATS)
 		var acc_id: String = "ngoc_boi" if is_jade else "vong_tay"
 		return {
 			"slot": item_type,
@@ -1380,6 +1442,18 @@ static func get_item_texture(item_dict: Dictionary) -> Texture2D:
 	var path: String = str(item_dict.get("icon", "")).strip_edges()
 	if not path.is_empty() and ResourceLoader.exists(path):
 		return load(path) as Texture2D
+
+	if item_type_tex == "Mảnh Thiên Đạo" or ("Mảnh Thiên Đạo" in str(item_dict.get("name", ""))):
+		var s_idx: int = int(item_dict.get("shard_index", 0))
+		if s_idx <= 0:
+			var s_nm: String = str(item_dict.get("name", ""))
+			for s_def in THIEN_DAO_SHARDS_DB:
+				if str(s_def.get("name", "")) in s_nm:
+					s_idx = int(s_def.get("idx", 1))
+					break
+		var s_path: String = "res://Assets/items/thien_dao_shard_%02d.png" % clampi(s_idx if s_idx > 0 else 1, 1, 12)
+		if ResourceLoader.exists(s_path):
+			return load(s_path) as Texture2D
 
 	# Ưu tiên ảnh icon render trực tiếp từ mô hình 3D cho các vật phẩm còn lại (Trận Bàn, Công Pháp, Đan, Khoáng, Thảo Dược...)
 	var asset_id: String = resolve_item_asset_id(item_dict)

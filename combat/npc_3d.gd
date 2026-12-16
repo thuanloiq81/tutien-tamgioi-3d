@@ -9,7 +9,12 @@ class_name NPC3D
 		if is_node_ready():
 			_setup_npc()
 
-@export_enum("luyen_dan", "luyen_khi", "luyen_tran", "phuong_thi", "dau_gia", "bounty", "arena", "chuong_mon", "tang_kinh") var interaction_type: String = "luyen_dan"
+@export_enum("luyen_dan", "luyen_khi", "luyen_tran", "phuong_thi", "dau_gia", "bounty", "arena", "chuong_mon", "tang_kinh", "ambient") var interaction_type: String = "luyen_dan"
+@export var persona_id: String = "" # Mặc định theo interaction_type; dùng cho 9 NPC sinh hoạt & Đạo Hữu AI
+@export_enum("idle", "meditate", "patrol") var ambient_behavior: String = "idle"
+@export var patrol_radius: float = 4.5
+@export var show_aura_ring: bool = true
+@export var is_ai_cultivator: bool = false
 @export var outfit_tint: Color = Color(0.2, 0.9, 0.4) # Giữ tương thích scene cũ (màu nhuộm chuẩn dùng OutfitDye3D bên dưới)
 @export_range(-1, 18) var outfit_dye_index: int = -1 # -1 = tự chọn theo chức năng NPC, 0 = giữ màu gốc
 @export var aura_color: Color = Color(0.1, 0.8, 0.3)  # Màu vòng hào quang trận pháp dưới chân
@@ -47,10 +52,32 @@ var label_prompt: Label3D = null
 var aura_mesh: MeshInstance3D = null
 
 var default_rotation_y: float = 0.0
+var _home_pos: Vector3 = Vector3.ZERO
+var _patrol_target: Vector3 = Vector3.ZERO
+var _patrol_pause: float = 0.0
+var _bubble_cd: float = 12.0
+var _current_anim_name: String = ""
 
 func _ready():
+	add_to_group("npc")
+	if interaction_type == "ambient":
+		add_to_group("ambient_npc")
+	if is_ai_cultivator:
+		add_to_group("ai_cultivator")
 	default_rotation_y = rotation.y
+	_home_pos = global_position
+	_patrol_target = _home_pos
+	_bubble_cd = randf_range(8.0, 24.0)
 	_setup_npc()
+
+func get_effective_persona_id() -> String:
+	if not persona_id.strip_edges().is_empty():
+		return persona_id.strip_edges()
+	if is_ai_cultivator:
+		return "dao_huu_ai"
+	if NpcDialogueEngine.PERSONAS.has(interaction_type):
+		return interaction_type
+	return "tan_tu"
 
 func _setup_npc():
 	# 1. Nạp Model
@@ -73,9 +100,18 @@ func _setup_npc():
 			CustomAnimations3D.install_custom_animations(anim_player, skel)
 		_setup_animation()
 		_apply_outfit_tint(inst, path)
+		if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios") or interaction_type == "ambient" or is_ai_cultivator:
+			_disable_shadows_recursive(inst)
 
 	_setup_overhead_labels()
-	_setup_aura_ring()
+	if show_aura_ring and interaction_type != "ambient" and not is_ai_cultivator:
+		_setup_aura_ring()
+
+func _disable_shadows_recursive(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c in node.get_children():
+		_disable_shadows_recursive(c)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer: return node
@@ -85,13 +121,23 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 	return null
 
 func _setup_animation():
-	if anim_player:
-		# Phát hoạt ảnh đứng yên ung dung của tiên nhân (ưu tiên bộ animation thống nhất `idle`)
-		var idle_name := "idle" if anim_player.has_animation("idle") else "Short_Breathe_and_Look_Around"
-		if anim_player.has_animation(idle_name):
-			var anim = anim_player.get_animation(idle_name)
-			anim.loop_mode = Animation.LOOP_LINEAR
-			anim_player.play(idle_name)
+	if not anim_player:
+		return
+	var target_anim: String = "idle"
+	if ambient_behavior == "meditate" and anim_player.has_animation("meditate"):
+		target_anim = "meditate"
+	elif not anim_player.has_animation("idle"):
+		target_anim = "Short_Breathe_and_Look_Around"
+	_play_npc_anim(target_anim)
+
+func _play_npc_anim(anim_name: String) -> void:
+	if not is_instance_valid(anim_player) or _current_anim_name == anim_name:
+		return
+	if anim_player.has_animation(anim_name):
+		var anim := anim_player.get_animation(anim_name)
+		anim.loop_mode = Animation.LOOP_LINEAR
+		anim_player.play(anim_name, 0.25)
+		_current_anim_name = anim_name
 
 # Đổi màu trang phục chuẩn RGB Mask qua OutfitDye3D (100% không lem da mặt, tóc, mắt)
 func _apply_outfit_tint(node: Node, model_path: String = "") -> void:
@@ -167,10 +213,46 @@ func _process(delta: float):
 				label_prompt.visible = player_near
 
 	if not _player_in_view_range:
+		if is_instance_valid(anim_player) and anim_player.active:
+			anim_player.active = false
 		return
+	elif is_instance_valid(anim_player) and not anim_player.active:
+		anim_player.active = true
 
 	if aura_mesh:
 		aura_mesh.rotate_y(delta * 0.8)
+
+	# Thỉnh thoảng NPC tự bật bong bóng thoại 3D khi người chơi đi ngang gần (<6.5m) cho thế giới sống động!
+	if _bubble_cd > 0.0:
+		_bubble_cd -= delta
+	elif is_instance_valid(_cached_player) and global_position.distance_squared_to(_cached_player.global_position) <= 42.25:
+		_bubble_cd = randf_range(26.0, 44.0)
+		var cs := get_node_or_null("/root/ChatSystem")
+		if cs and cs.has_method("spawn_overhead_bubble"):
+			cs.call("spawn_overhead_bubble", self, NpcDialogueEngine.generate_ambient_bubble(get_effective_persona_id()))
+
+	# Tuần tra nhẹ cho NPC sinh hoạt & Đạo Hữu AI (tạm dừng quay mặt khi người chơi lại gần trò chuyện)
+	if ambient_behavior == "patrol" and not player_near and patrol_radius > 0.5:
+		if _patrol_pause > 0.0:
+			_patrol_pause -= delta
+			_play_npc_anim("idle")
+		else:
+			var to_t: Vector3 = _patrol_target - global_position
+			to_t.y = 0.0
+			if to_t.length() < 0.65:
+				_patrol_pause = randf_range(2.2, 5.5)
+				var ang: float = randf_range(0.0, TAU)
+				var rad: float = randf_range(1.5, patrol_radius)
+				_patrol_target = Vector3(_home_pos.x + cos(ang) * rad, global_position.y, _home_pos.z + sin(ang) * rad)
+				_play_npc_anim("idle")
+			else:
+				var dir_p: Vector3 = to_t.normalized()
+				global_position += dir_p * (1.85 if is_ai_cultivator else 1.45) * delta
+				var tgt_ang: float = atan2(dir_p.x, dir_p.z)
+				rotation.y = lerp_angle(rotation.y, tgt_ang, 5.0 * delta)
+				var move_anim: String = "walk" if (is_instance_valid(anim_player) and anim_player.has_animation("walk")) else "run"
+				_play_npc_anim(move_anim)
+		return
 
 	if player_near and is_instance_valid(_cached_player):
 		var dir = (_cached_player.global_position - global_position).normalized()
@@ -193,6 +275,11 @@ func open_npc_ui():
 	var scene = get_tree().current_scene
 	if not scene: return
 
+	# NPC sinh hoạt & Đạo Hữu AI mở thẳng cửa sổ Đàm Đạo thông minh 15+ phút!
+	if interaction_type == "ambient" or is_ai_cultivator:
+		open_smart_dialogue(scene, false)
+		return
+
 	var hall_map: Dictionary = {
 		"chuong_mon": "thanh_van",
 		"tang_kinh": "tu_tieu",
@@ -205,7 +292,32 @@ func open_npc_ui():
 		_open_npc_with_apprentice_choice(scene, str(hall_map[interaction_type]))
 		return
 
-	_open_primary_npc_function(scene)
+	# 3 NPC chức năng còn lại (Phường Thị, Đấu Giá, Lôi Đài) cũng có menu chọn Mở Chức Năng hoặc 💬 Đàm Đạo!
+	_open_npc_with_apprentice_choice(scene, "")
+
+func get_primary_function_label() -> String:
+	match interaction_type:
+		"luyen_dan": return "🧪 Mở Lò Luyện Đan"
+		"luyen_khi": return "🔨 Mở Lò Luyện Khí & Cường Hóa"
+		"luyen_tran": return "🌀 Mở Đài Luyện Trận"
+		"phuong_thi": return "🏪 Mở Thiên Cơ Phường Thị"
+		"dau_gia": return "⚖ Mở Sàn Đấu Giá Vạn Bảo"
+		"bounty": return "📜 Mở Bảng Nhiệm Vụ Tông Môn"
+		"arena": return "⚔ Mở Lôi Đài 42 Tầng & Top 100"
+		"chuong_mon": return "⛩ Mở Tông Môn Điện"
+		"tang_kinh": return "📖 Mở Tàng Kinh Các"
+	return "✦ Mở Chức Năng Chính"
+
+func open_smart_dialogue(scene: Node = null, include_func_btn: bool = true) -> NpcDialogueUI:
+	var sc: Node = scene if is_instance_valid(scene) else (get_tree().current_scene if get_tree() else null)
+	if not is_instance_valid(sc):
+		return null
+	var cb: Callable = Callable()
+	var fn_lbl: String = ""
+	if include_func_btn and interaction_type != "ambient" and not is_ai_cultivator:
+		fn_lbl = get_primary_function_label()
+		cb = func(): _open_primary_npc_function(sc)
+	return NpcDialogueUI.open_global_dialogue(sc, get_effective_persona_id(), npc_name, npc_title, self, fn_lbl, cb)
 
 func _open_primary_npc_function(scene: Node) -> void:
 	
@@ -249,12 +361,10 @@ func _open_primary_npc_function(scene: Node) -> void:
 
 func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	var sm = get_node_or_null("/root/SectManager")
-	if not sm:
-		_open_primary_npc_function(scene)
-		return
-	var hall_info: Dictionary = sm.SECTS.get(hall_id, {})
+	var has_hall: bool = (not hall_id.is_empty()) and is_instance_valid(sm)
+	var hall_info: Dictionary = sm.SECTS.get(hall_id, {}) if has_hall else {}
 	var hall_name: String = str(hall_info.get("name", "Đường"))
-	var cur_sect: String = sm.get_sect_id() if sm.has_method("get_sect_id") else ""
+	var cur_sect: String = (sm.get_sect_id() if sm.has_method("get_sect_id") else "") if has_hall else ""
 
 	var old_pop = scene.get_node_or_null("NPCApprenticeChoiceLayer")
 	if is_instance_valid(old_pop):
@@ -268,7 +378,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	var panel := PanelContainer.new()
 	panel.name = "NPCApprenticePanel"
 	layer.add_child(panel)
-	UITheme.apply_ancient_window(panel, Vector2(500, 290))
+	UITheme.apply_ancient_window(panel, Vector2(500, 320))
 	UITheme.ensure_modal_backdrop(layer, panel, layer.queue_free)
 
 	var vb := VBoxContainer.new()
@@ -286,7 +396,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	vb.add_child(UITheme.make_header_divider())
 
 	var btn_main := Button.new()
-	btn_main.text = "✦ Mở Chức Năng Chính ✦"
+	btn_main.text = get_primary_function_label()
 	btn_main.custom_minimum_size = Vector2(0, 38)
 	btn_main.clip_text = true
 	UITheme.apply_gold_button(btn_main, true)
@@ -296,7 +406,18 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	)
 	vb.add_child(btn_main)
 
-	if cur_sect == "":
+	var btn_chat := Button.new()
+	btn_chat.text = "💬 Đàm Đạo / Trò Chuyện Cùng %s" % npc_name
+	btn_chat.custom_minimum_size = Vector2(0, 38)
+	btn_chat.clip_text = true
+	UITheme.apply_gold_button(btn_chat, false, Color(0.55, 0.92, 1.0))
+	btn_chat.pressed.connect(func():
+		layer.queue_free()
+		open_smart_dialogue(scene, true)
+	)
+	vb.add_child(btn_chat)
+
+	if has_hall and cur_sect == "":
 		var btn_join := Button.new()
 		btn_join.text = "⛩ Bái Sư Gia Nhập %s (Miễn Phí)" % hall_name
 		btn_join.custom_minimum_size = Vector2(0, 38)
@@ -307,7 +428,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 			sm.join_sect(hall_id)
 		)
 		vb.add_child(btn_join)
-	elif cur_sect != hall_id:
+	elif has_hall and cur_sect != hall_id:
 		var cost: int = sm.get_switch_hall_cost()
 		var btn_safe := Button.new()
 		btn_safe.text = "💎 Đổi Sang %s (-50%% CH, %d LT Hộ Pháp)" % [hall_name, cost]

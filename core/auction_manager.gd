@@ -11,6 +11,7 @@ signal listing_bought(listing: Dictionary, buyer_name: String)
 signal listing_settled(listing: Dictionary, winner_name: String)
 signal listing_cancelled(listing: Dictionary)
 signal revenue_claimed(amount: int)
+signal server_action_result(action: String, success: bool, message: String, extra: Dictionary)
 
 const TAX_RATE: float = 0.08 # 8% phí sàn giao dịch (chống lạm phát Linh Thạch Không Khóa)
 const LISTING_FEE_RATE: float = 0.02 # 2% phí niêm yết (tối thiểu 2 LT, chống dùng Sàn làm kho miễn phí/spam)
@@ -161,6 +162,119 @@ func get_item_price_bounds(item_data: Dictionary, quantity: int = 1) -> Dictiona
 func get_listing_fee(starting_price: int) -> int:
 	return maxi(2, int(ceil(float(maxi(1, starting_price)) * LISTING_FEE_RATE)))
 
+func is_online_authoritative_mode() -> bool:
+	var nm := get_node_or_null("/root/NetworkManager")
+	if not nm or nm.get("is_server") == true:
+		return false
+	return nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")) and bool(Global.get_meta("has_authenticated", false))
+
+## Game 100% Online-Only: chỉ cho phép chạy mô phỏng cục bộ trong môi trường QA Headless;
+## trên điện thoại/máy người chơi thật bắt buộc có kết nối Server Online!
+func is_local_offline_fallback_allowed() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+## Đăng bán từ ô túi đồ: Online -> gửi thẳng lên Server xác thực kho & trừ phí; Offline -> xử lý cục bộ.
+func request_list_item_from_slot(slot_idx: int, quantity: int, starting_price: int, duration_minutes: int) -> Dictionary:
+	if slot_idx < 0 or slot_idx >= Global.inventory_slots.size():
+		return {"success": false, "message": "Ô vật phẩm không hợp lệ!"}
+	var cur_item = Global.inventory_slots[slot_idx]
+	if cur_item == null or not (cur_item is Dictionary) or (cur_item as Dictionary).is_empty():
+		return {"success": false, "message": "Vật phẩm không tồn tại trong túi đồ!"}
+	var cur_cnt: int = maxi(1, int(cur_item.get("count", 1)))
+	if quantity <= 0 or quantity > cur_cnt:
+		return {"success": false, "message": "Số lượng bán không hợp lệ!"}
+	if bool(cur_item.get("is_bound", false)):
+		return {"success": false, "message": "Vật phẩm đã bị Khóa, không thể đăng bán!"}
+	var bounds: Dictionary = get_item_price_bounds(cur_item, quantity)
+	if starting_price < int(bounds["min_price"]):
+		return {"success": false, "message": "Giá khởi điểm tối thiểu là %d LT!" % int(bounds["min_price"])}
+	if starting_price > int(bounds["max_price"]):
+		return {"success": false, "message": "Giá khởi điểm vượt trần tối đa %d LT!" % int(bounds["max_price"])}
+	var list_fee: int = get_listing_fee(starting_price)
+	if Global.count_all_linh_thach(true) < list_fee:
+		return {"success": false, "message": "Không đủ phí niêm yết %d Linh Thạch!" % list_fee}
+
+	if is_online_authoritative_mode():
+		var nm := get_node_or_null("/root/NetworkManager")
+		if nm and nm.has_method("send_authoritative_auction_action"):
+			nm.call("send_authoritative_auction_action", "create", {
+				"slot_idx": slot_idx,
+				"qty": quantity,
+				"start_price": starting_price,
+				"duration_min": duration_minutes
+			})
+			return {"success": true, "pending_server": true, "message": "⏳ Đang gửi đơn niêm yết lên Server xác thực..."}
+	elif not is_local_offline_fallback_allowed():
+		return {"success": false, "message": "❌ Game yêu cầu kết nối Internet & Server Online 100% để niêm yết!"}
+
+	# Chế độ Offline / QA cục bộ
+	var orig_ref: Dictionary = cur_item
+	var item_copy: Dictionary = cur_item.duplicate(true)
+	if cur_cnt == quantity:
+		Global.inventory_slots[slot_idx] = null
+	else:
+		cur_item["count"] = cur_cnt - quantity
+	var res := list_item(item_copy, quantity, starting_price, duration_minutes, Global.player_name, true)
+	if not bool(res.get("success", false)):
+		orig_ref["count"] = cur_cnt
+		Global.inventory_slots[slot_idx] = orig_ref
+	Global._notify_character_ui_refresh()
+	return res
+
+## Nhận kết quả xác thực chính thức từ Server sau mỗi thao tác Đấu Giá (create / bid / buyout / cancel / claim)
+func apply_server_action_result(action: String, success: bool, message: String, server_inv: Array, server_rev: int, extra: Dictionary) -> void:
+	if not server_inv.is_empty() and Global.has_method("apply_server_inventory_slots"):
+		Global.call("apply_server_inventory_slots", server_inv, server_rev)
+	if success:
+		var pname: String = str(Global.player_name).strip_edges()
+		match action:
+			"create":
+				var new_l = extra.get("listing", {})
+				if new_l is Dictionary and not (new_l as Dictionary).is_empty():
+					var new_id: String = str((new_l as Dictionary).get("id", ""))
+					var dup := false
+					for ex in listings:
+						if str(ex.get("id", "")) == new_id:
+							dup = true
+							break
+					if not dup:
+						listings.insert(0, (new_l as Dictionary).duplicate(true))
+					listing_created.emit(new_l)
+			"bid":
+				var upd_l = extra.get("listing", {})
+				var bid_id: String = str(extra.get("id", ""))
+				if upd_l is Dictionary and not bid_id.is_empty():
+					for i in range(listings.size()):
+						if str(listings[i].get("id", "")) == bid_id:
+							listings[i] = (upd_l as Dictionary).duplicate(true)
+							listing_bid_placed.emit(listings[i], str(listings[i].get("current_bidder", "")), int(listings[i].get("current_bid", 0)))
+							break
+			"buyout":
+				var buy_id: String = str(extra.get("id", ""))
+				for i in range(listings.size() - 1, -1, -1):
+					if str(listings[i].get("id", "")) == buy_id:
+						var rem_l: Dictionary = listings[i]
+						listings.remove_at(i)
+						listing_bought.emit(rem_l, pname)
+						break
+				ensure_npc_market_stock()
+			"cancel":
+				var can_id: String = str(extra.get("id", ""))
+				for i in range(listings.size() - 1, -1, -1):
+					if str(listings[i].get("id", "")) == can_id:
+						var rem_c: Dictionary = listings[i]
+						listings.remove_at(i)
+						listing_cancelled.emit(rem_c)
+						break
+			"claim":
+				if not pname.is_empty():
+					pending_revenues[pname] = maxi(0, int(extra.get("remaining_revenue", 0)))
+					var rem_it = extra.get("remaining_items", [])
+					pending_items[pname] = rem_it if (rem_it is Array) else []
+				revenue_claimed.emit(int(extra.get("claimed_lt", 0)))
+		save_auction_data()
+	server_action_result.emit(action, success, message, extra)
+
 # ================= ĐĂNG BÁN ĐẤU GIÁ =================
 func list_item(item_data: Dictionary, quantity: int, starting_price: int, duration_minutes: int, seller_name: String, is_player: bool = true) -> Dictionary:
 	if quantity <= 0 or starting_price <= 0:
@@ -283,6 +397,14 @@ func place_bid(listing_id: String, bidder_name: String, bid_amount: int) -> Dict
 	var player_lt: int = Global.count_all_linh_thach(false) # CHỈ tính Linh Thạch Không Khóa
 	if player_lt < bid_amount:
 		return {"success": false, "message": "Ngươi không đủ %d Linh Thạch Không Khóa để trả giá!" % bid_amount}
+
+	if is_online_authoritative_mode():
+		var nm_b := get_node_or_null("/root/NetworkManager")
+		if nm_b and nm_b.has_method("send_authoritative_auction_action"):
+			nm_b.call("send_authoritative_auction_action", "bid", {"id": listing_id, "amount": bid_amount})
+			return {"success": true, "pending_server": true, "message": "⏳ Đang gửi mức trả giá %d LT lên Server xác thực..." % bid_amount}
+	elif not is_local_offline_fallback_allowed():
+		return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để đấu giá!"}
 
 	var prev_bidder: String = str(target_listing.get("current_bidder", ""))
 	var prev_bid: int = current_bid
@@ -460,6 +582,17 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 	if not Global.can_add_item_to_inventory(item_to_give):
 		return {"success": false, "message": "Túi đồ đã đầy, không thể nhận thêm vật phẩm!"}
 
+	if is_online_authoritative_mode():
+		var nm_buy := get_node_or_null("/root/NetworkManager")
+		if nm_buy and nm_buy.has_method("send_authoritative_auction_action"):
+			var buy_pay: Dictionary = {"id": listing_id}
+			if not bool(target_listing.get("seller_is_player", false)):
+				buy_pay["npc_listing"] = target_listing.duplicate(true)
+			nm_buy.call("send_authoritative_auction_action", "buyout", buy_pay)
+			return {"success": true, "pending_server": true, "message": "⏳ Đang xác thực giao dịch mua ngay với Server..."}
+	elif not is_local_offline_fallback_allowed():
+		return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để mua vật phẩm!"}
+
 	# Trừ tiền người mua (CHỈ Linh Thạch Không Khóa)
 	if not Global.spend_linh_thach(total_price, false):
 		return {"success": false, "message": "Trừ Linh Thạch thất bại!"}
@@ -586,6 +719,14 @@ func cancel_listing(listing_id: String, player_name: String) -> Dictionary:
 	if not str(target_listing.get("current_bidder", "")).is_empty():
 		return {"success": false, "message": "Đã có tu sĩ trả giá cho vật phẩm này, không thể tự ý hủy đơn!"}
 
+	if is_online_authoritative_mode():
+		var nm_can := get_node_or_null("/root/NetworkManager")
+		if nm_can and nm_can.has_method("send_authoritative_auction_action"):
+			nm_can.call("send_authoritative_auction_action", "cancel", {"id": listing_id})
+			return {"success": true, "pending_server": true, "message": "⏳ Đang gửi yêu cầu hủy đơn lên Server xác thực..."}
+	elif not is_local_offline_fallback_allowed():
+		return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để hủy đơn!"}
+
 	var item_to_return: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
 	item_to_return["_skip_gather_quest"] = true
 	var add_ok: bool = Global.add_item_to_inventory(item_to_return)
@@ -606,6 +747,14 @@ func claim_pending_revenue(player_name: String) -> Dictionary:
 	var p_items: Array = get_pending_items(player_name)
 	if amount <= 0 and p_items.is_empty():
 		return {"success": false, "amount": 0, "claimed_items": 0, "message": "Không có Linh Thạch hay vật phẩm nào chờ nhận!"}
+
+	if is_online_authoritative_mode():
+		var nm_cl_a := get_node_or_null("/root/NetworkManager")
+		if nm_cl_a and nm_cl_a.has_method("send_authoritative_auction_action"):
+			nm_cl_a.call("send_authoritative_auction_action", "claim", {})
+			return {"success": true, "pending_server": true, "amount": 0, "claimed_items": 0, "message": "⏳ Đang nhận tiền & vật phẩm từ kho Server..."}
+	elif not is_local_offline_fallback_allowed():
+		return {"success": false, "amount": 0, "claimed_items": 0, "message": "❌ Cần kết nối Internet & Server Online để nhận tiền & vật phẩm!"}
 
 	var claimed_lt: int = 0
 	var claimed_items: int = 0

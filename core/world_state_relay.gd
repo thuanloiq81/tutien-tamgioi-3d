@@ -554,3 +554,595 @@ func _refresh_active_loi_dai_managers() -> void:
 				mgr.call("_generate_top100_leaderboard")
 			if mgr.has_method("refresh_pvp_opponents"):
 				mgr.call("refresh_pvp_opponents")
+
+# ==============================================================================
+# 5. KHO ĐỒ & LINH THẠCH CHUẨN SERVER (SERVER-AUTHORITATIVE AUCTION & ANTI-CHEAT)
+# ==============================================================================
+const STONE_TIERS_ASC: Array[String] = ["Hạ phẩm", "Trung phẩm", "Thượng phẩm", "Cực phẩm", "Tiên phẩm"]
+const STONE_TIERS_DESC: Array[String] = ["Tiên phẩm", "Cực phẩm", "Thượng phẩm", "Trung phẩm", "Hạ phẩm"]
+const AUCTION_LISTING_FEE_RATE: float = 0.02
+
+static func _ensure_inv_size(inv: Array) -> void:
+	var target_sz: int = Global.MAX_INVENTORY_SLOTS
+	if inv.size() < target_sz:
+		inv.resize(target_sz)
+
+static func count_inv_linh_thach(inv: Array, include_bound: bool = true) -> int:
+	var total: int = 0
+	for it in inv:
+		if it is Dictionary and str((it as Dictionary).get("type", "")) == "Linh Thạch":
+			var is_b: bool = bool((it as Dictionary).get("is_bound", false))
+			if not include_bound and is_b:
+				continue
+			var cnt: int = maxi(0, int((it as Dictionary).get("count", 0)))
+			if cnt <= 0:
+				continue
+			var q: String = Global.normalize_quality(str((it as Dictionary).get("quality", "Hạ phẩm")))
+			total += cnt * Global.get_stone_rate(q)
+	return total
+
+static func can_fit_inv_linh_thach(inv: Array, base_amount: int, is_bound: bool = false) -> bool:
+	if base_amount <= 0:
+		return true
+	_ensure_inv_size(inv)
+	var free_slots: int = 0
+	for i in range(Global.MAX_INVENTORY_SLOTS):
+		if inv[i] == null or (inv[i] is Dictionary and (inv[i] as Dictionary).is_empty()):
+			free_slots += 1
+	var rem: int = base_amount
+	var needed_slots: int = 0
+	for q in STONE_TIERS_DESC:
+		if rem <= 0:
+			break
+		var rate: int = Global.get_stone_rate(q)
+		var q_cnt: int = int(floor(float(rem) / float(rate)))
+		if q_cnt <= 0:
+			continue
+		rem -= q_cnt * rate
+		var target_name: String = q + " Linh Thạch" + (" (Khóa)" if is_bound else "")
+		var cap_existing: int = 0
+		for s_it in inv:
+			if s_it is Dictionary and str((s_it as Dictionary).get("type", "")) == "Linh Thạch" and str((s_it as Dictionary).get("name", "")) == target_name and bool((s_it as Dictionary).get("is_bound", false)) == is_bound and Global.normalize_quality(str((s_it as Dictionary).get("quality", "Hạ phẩm"))) == q:
+				cap_existing += maxi(0, Global.MAX_STACK - int((s_it as Dictionary).get("count", 1)))
+		var overflow: int = maxi(0, q_cnt - cap_existing)
+		if overflow > 0:
+			needed_slots += int(ceil(float(overflow) / float(Global.MAX_STACK)))
+	return free_slots >= needed_slots
+
+static func _make_stone_dict(q: String, qty: int, is_bound: bool) -> Dictionary:
+	var norm_q: String = VatPham.clamp_spirit_stone_quality(q)
+	return {
+		"name": norm_q + " Linh Thạch" + (" (Khóa)" if is_bound else ""),
+		"type": "Linh Thạch",
+		"quality": norm_q,
+		"count": qty,
+		"is_bound": is_bound,
+		"description": "Linh thạch hàm chứa linh khí trời đất." + (" [Khóa - Không thể giao dịch]" if is_bound else " [Không khóa - Có thể giao dịch]")
+	}
+
+static func add_inv_linh_thach(inv: Array, base_amount: int, is_bound: bool = false) -> bool:
+	if base_amount <= 0:
+		return true
+	if not can_fit_inv_linh_thach(inv, base_amount, is_bound):
+		return false
+	_ensure_inv_size(inv)
+	var rem: int = base_amount
+	for q in STONE_TIERS_DESC:
+		if rem <= 0:
+			break
+		var rate: int = Global.get_stone_rate(q)
+		var q_cnt: int = int(floor(float(rem) / float(rate)))
+		if q_cnt <= 0:
+			continue
+		rem -= q_cnt * rate
+		var target_name: String = q + " Linh Thạch" + (" (Khóa)" if is_bound else "")
+		var left_to_add: int = q_cnt
+		for i in range(Global.MAX_INVENTORY_SLOTS):
+			if left_to_add <= 0:
+				break
+			var s_it = inv[i]
+			if s_it is Dictionary and str((s_it as Dictionary).get("type", "")) == "Linh Thạch" and str((s_it as Dictionary).get("name", "")) == target_name and bool((s_it as Dictionary).get("is_bound", false)) == is_bound and Global.normalize_quality(str((s_it as Dictionary).get("quality", "Hạ phẩm"))) == q:
+				var cur_c: int = maxi(0, int((s_it as Dictionary).get("count", 0)))
+				var space: int = maxi(0, Global.MAX_STACK - cur_c)
+				if space > 0:
+					var put: int = mini(space, left_to_add)
+					(s_it as Dictionary)["count"] = cur_c + put
+					left_to_add -= put
+		for i in range(Global.MAX_INVENTORY_SLOTS):
+			if left_to_add <= 0:
+				break
+			if inv[i] == null or (inv[i] is Dictionary and (inv[i] as Dictionary).is_empty()):
+				var put: int = mini(Global.MAX_STACK, left_to_add)
+				inv[i] = _make_stone_dict(q, put, is_bound)
+				left_to_add -= put
+	return true
+
+static func spend_inv_linh_thach(inv: Array, base_amount: int, include_bound: bool = false) -> bool:
+	if base_amount <= 0:
+		return true
+	if count_inv_linh_thach(inv, include_bound) < base_amount:
+		return false
+	_ensure_inv_size(inv)
+	var remaining: int = base_amount
+	# 1. Nếu include_bound=true, ưu tiên trừ Linh Thạch Khóa trước (đúng quy tắc Global.spend_linh_thach)
+	var passes: Array = [true, false] if include_bound else [false]
+	for pass_bound in passes:
+		if remaining <= 0:
+			break
+		for target_q in STONE_TIERS_ASC:
+			if remaining <= 0:
+				break
+			var rate: int = Global.get_stone_rate(target_q)
+			for i in range(Global.MAX_INVENTORY_SLOTS):
+				if remaining <= 0:
+					break
+				var it = inv[i]
+				if not (it is Dictionary):
+					continue
+				var itd: Dictionary = it as Dictionary
+				if str(itd.get("type", "")) != "Linh Thạch" or bool(itd.get("is_bound", false)) != pass_bound:
+					continue
+				if Global.normalize_quality(str(itd.get("quality", "Hạ phẩm"))) != target_q:
+					continue
+				var cnt: int = maxi(0, int(itd.get("count", 0)))
+				if cnt <= 0:
+					inv[i] = null
+					continue
+				var item_val: int = cnt * rate
+				if item_val <= remaining:
+					remaining -= item_val
+					inv[i] = null
+				else:
+					var stones_needed: int = int(ceil(float(remaining) / float(rate)))
+					var val_spent: int = stones_needed * rate
+					var change: int = val_spent - remaining
+					var left_cnt: int = cnt - stones_needed
+					if left_cnt <= 0:
+						inv[i] = null
+					else:
+						itd["count"] = left_cnt
+					remaining = 0
+					if change > 0:
+						add_inv_linh_thach(inv, change, pass_bound)
+	return remaining == 0
+
+static func _is_item_stackable(item: Dictionary) -> bool:
+	if item.has("stackable") and item["stackable"] == false:
+		return false
+	return str(item.get("type", "")) in Global.STACKABLE_TYPES
+
+static func can_fit_inv_item(inv: Array, item: Dictionary) -> bool:
+	if item.is_empty():
+		return false
+	_ensure_inv_size(inv)
+	var qty: int = maxi(1, int(item.get("count", 1)))
+	var is_stack: bool = _is_item_stackable(item)
+	var norm_q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
+	var i_name: String = str(item.get("name", ""))
+	var i_type: String = str(item.get("type", ""))
+	var i_bound: bool = bool(item.get("is_bound", false))
+	var free_slots: int = 0
+	var cap_existing: int = 0
+	for i in range(Global.MAX_INVENTORY_SLOTS):
+		var s = inv[i]
+		if s == null or (s is Dictionary and (s as Dictionary).is_empty()):
+			free_slots += 1
+		elif is_stack and s is Dictionary:
+			var sd: Dictionary = s as Dictionary
+			if str(sd.get("name", "")) == i_name and str(sd.get("type", "")) == i_type and Global.normalize_quality(str(sd.get("quality", "Hạ phẩm"))) == norm_q and bool(sd.get("is_bound", false)) == i_bound:
+				cap_existing += maxi(0, Global.MAX_STACK - int(sd.get("count", 1)))
+	if not is_stack:
+		return free_slots >= 1
+	var overflow: int = maxi(0, qty - cap_existing)
+	if overflow <= 0:
+		return true
+	var need: int = int(ceil(float(overflow) / float(Global.MAX_STACK)))
+	return free_slots >= need
+
+static func add_inv_item(inv: Array, item: Dictionary) -> bool:
+	if not can_fit_inv_item(inv, item):
+		return false
+	_ensure_inv_size(inv)
+	var clean_it: Dictionary = VatPham.normalize_equipment_item(item.duplicate(true))
+	clean_it.erase("_skip_gather_quest")
+	var qty: int = maxi(1, int(clean_it.get("count", 1)))
+	var is_stack: bool = _is_item_stackable(clean_it)
+	if not is_stack:
+		clean_it["count"] = 1
+		for i in range(Global.MAX_INVENTORY_SLOTS):
+			if inv[i] == null or (inv[i] is Dictionary and (inv[i] as Dictionary).is_empty()):
+				inv[i] = clean_it
+				return true
+		return false
+	var norm_q: String = Global.normalize_quality(str(clean_it.get("quality", "Hạ phẩm")))
+	var i_name: String = str(clean_it.get("name", ""))
+	var i_type: String = str(clean_it.get("type", ""))
+	var i_bound: bool = bool(clean_it.get("is_bound", false))
+	var left: int = qty
+	for i in range(Global.MAX_INVENTORY_SLOTS):
+		if left <= 0:
+			break
+		var s = inv[i]
+		if s is Dictionary:
+			var sd: Dictionary = s as Dictionary
+			if str(sd.get("name", "")) == i_name and str(sd.get("type", "")) == i_type and Global.normalize_quality(str(sd.get("quality", "Hạ phẩm"))) == norm_q and bool(sd.get("is_bound", false)) == i_bound:
+				var cur_c: int = maxi(0, int(sd.get("count", 0)))
+				var sp: int = maxi(0, Global.MAX_STACK - cur_c)
+				if sp > 0:
+					var put: int = mini(sp, left)
+					sd["count"] = cur_c + put
+					left -= put
+	for i in range(Global.MAX_INVENTORY_SLOTS):
+		if left <= 0:
+			break
+		if inv[i] == null or (inv[i] is Dictionary and (inv[i] as Dictionary).is_empty()):
+			var chunk: int = mini(Global.MAX_STACK, left)
+			var copy_it: Dictionary = clean_it.duplicate(true)
+			copy_it["count"] = chunk
+			inv[i] = copy_it
+			left -= chunk
+	return left <= 0
+
+## Thực thi giao dịch Sàn Đấu Giá 100% Server-Authoritative trực tiếp trên peer_entry["data"]["inventory_slots"]!
+## Mọi bước kiểm tra số dư, trừ/cộng Linh Thạch & kiểm tra vật phẩm đều thực hiện tại Server.
+func execute_authoritative_auction_action(peer_entry: Dictionary, action: String, payload: Dictionary) -> Dictionary:
+	var real_name: String = str(peer_entry.get("name", "Đạo Hữu")).strip_edges()
+	var pdata: Dictionary = peer_entry.get("data", {}) if peer_entry.get("data") is Dictionary else {}
+	if not (pdata.get("inventory_slots") is Array):
+		pdata["inventory_slots"] = []
+	var inv: Array = pdata["inventory_slots"]
+	_ensure_inv_size(inv)
+	var now: int = int(Time.get_unix_time_from_system())
+	var am := get_node_or_null("/root/AuctionManager")
+
+	match action:
+		"create":
+			var slot_idx: int = int(payload.get("slot_idx", -1))
+			var qty: int = int(payload.get("qty", 0))
+			var start_price: int = int(payload.get("start_price", 0))
+			var dur_min: int = int(payload.get("duration_min", 60))
+			if slot_idx < 0 or slot_idx >= inv.size() or inv[slot_idx] == null or not (inv[slot_idx] is Dictionary):
+				return {"success": false, "message": "Ô vật phẩm trên Server không tồn tại hoặc đã thay đổi!"}
+			var srv_item: Dictionary = inv[slot_idx] as Dictionary
+			if srv_item.is_empty():
+				return {"success": false, "message": "Ô vật phẩm trống!"}
+			if str(srv_item.get("type", "")) == "Linh Thạch":
+				return {"success": false, "message": "Không thể đăng bán trực tiếp Linh Thạch!"}
+			if bool(srv_item.get("is_bound", false)):
+				return {"success": false, "message": "Vật phẩm đã Khóa, không thể đăng bán lên Sàn!"}
+			var have_qty: int = maxi(1, int(srv_item.get("count", 1)))
+			if qty <= 0 or qty > have_qty:
+				return {"success": false, "message": "Số lượng đăng bán không khớp với kho trên Server (có: %d)!" % have_qty}
+			if auction_listings.size() >= MAX_SERVER_PLAYER_LISTINGS:
+				return {"success": false, "message": "Sàn Đấu Giá đã đạt giới hạn %d đơn đang treo!" % MAX_SERVER_PLAYER_LISTINGS}
+
+			var bounds: Dictionary = am.call("get_item_price_bounds", srv_item, qty) if (am and am.has_method("get_item_price_bounds")) else {"min_price": 1, "max_price": 999999}
+			var min_p: int = int(bounds.get("min_price", 1))
+			var max_p: int = int(bounds.get("max_price", 999999))
+			if start_price < min_p:
+				return {"success": false, "message": "Giá khởi điểm thấp hơn sàn quy định (%d LT)!" % min_p}
+			if start_price > max_p:
+				return {"success": false, "message": "Giá khởi điểm vượt trần quy định (%d LT)!" % max_p}
+
+			var list_fee: int = maxi(2, int(ceil(float(start_price) * AUCTION_LISTING_FEE_RATE)))
+			if count_inv_linh_thach(inv, true) < list_fee:
+				return {"success": false, "message": "Không đủ phí niêm yết %d Linh Thạch trên Server!" % list_fee}
+
+			# Trừ phí niêm yết & trừ vật phẩm trên kho Server (atomic!)
+			if not spend_inv_linh_thach(inv, list_fee, true):
+				return {"success": false, "message": "Trừ phí niêm yết thất bại!"}
+
+			var item_for_list: Dictionary = VatPham.normalize_equipment_item(srv_item.duplicate(true))
+			item_for_list["count"] = qty
+			if have_qty == qty:
+				inv[slot_idx] = null
+			else:
+				srv_item["count"] = have_qty - qty
+
+			var valid_dur: int = dur_min if (dur_min in [30, 60, 90, 120]) else 60
+			var lid: String = "auc_%d_%d" % [now, randi() % 99999]
+			var buyout_price: int = maxi(mini(start_price * 2, max_p * 2), start_price + 5)
+			var listing: Dictionary = {
+				"id": lid,
+				"seller": real_name,
+				"seller_is_player": true,
+				"item": item_for_list,
+				"count": qty,
+				"starting_price": start_price,
+				"current_bid": start_price,
+				"current_bidder": "",
+				"bid_count": 0,
+				"duration_minutes": valid_dur,
+				"start_time": now,
+				"end_time": now + (valid_dur * 60),
+				"buyout_price": buyout_price,
+				"min_price_bound": min_p,
+				"max_price_bound": max_p,
+				"status": "active"
+			}
+			auction_listings.insert(0, listing)
+			pdata["save_revision"] = int(pdata.get("save_revision", 0)) + 1
+			peer_entry["data"] = pdata
+			persist_world_state(true)
+			return {
+				"success": true,
+				"message": "Đã niêm yết %d %s (Khởi điểm: %d LT · Phí: %d LT) [Xác thực Server]!" % [qty, str(item_for_list.get("name", "")), start_price, list_fee],
+				"broadcast_action": "create",
+				"broadcast_payload": {"listing": listing},
+				"extra": {"listing": listing},
+				"inventory_dirty": true
+			}
+
+		"bid":
+			var lid: String = str(payload.get("id", "")).strip_edges()
+			var bid_amount: int = int(payload.get("amount", 0))
+			if lid.is_empty() or _closed_listing_ids.has(lid):
+				return {"success": false, "message": "Đơn đấu giá đã kết thúc hoặc không tồn tại!"}
+			var target_l: Dictionary = {}
+			for l in auction_listings:
+				if str(l.get("id", "")) == lid:
+					target_l = l
+					break
+			if target_l.is_empty():
+				return {"success": false, "message": "Không tìm thấy đơn đấu giá trên Server (có thể đã bán)!"}
+			if str(target_l.get("seller", "")) == real_name:
+				return {"success": false, "message": "Không thể tự đấu giá vật phẩm của chính mình!"}
+			var end_t: int = int(target_l.get("end_time", 0))
+			if end_t > 0 and now >= end_t:
+				return {"success": false, "message": "Phiên đấu giá này đã hết giờ!"}
+			var prev_bidder: String = str(target_l.get("current_bidder", "")).strip_edges()
+			var prev_bid: int = int(target_l.get("current_bid", 0))
+			if not prev_bidder.is_empty() and prev_bidder == real_name:
+				return {"success": false, "message": "Ngươi đang là người trả giá cao nhất!"}
+			var min_bid: int = prev_bid if prev_bidder.is_empty() else (prev_bid + maxi(5, int(ceil(float(prev_bid) * 0.05))))
+			if bid_amount < min_bid:
+				return {"success": false, "message": "Giá đấu tối thiểu phải là %d Linh Thạch!" % min_bid}
+			var max_bid: int = int(target_l.get("max_price_bound", 999999)) * 2
+			if bid_amount > max_bid:
+				return {"success": false, "message": "Giá đấu vượt trần quy định (%d LT)!" % max_bid}
+
+			# Kiểm tra & trừ Linh Thạch Không Khóa trực tiếp trên kho Server!
+			var srv_unbound: int = count_inv_linh_thach(inv, false)
+			if srv_unbound < bid_amount:
+				return {"success": false, "message": "Không đủ %d Linh Thạch Không Khóa (Server xác thực có: %d LT)!" % [bid_amount, srv_unbound]}
+			if not spend_inv_linh_thach(inv, bid_amount, false):
+				return {"success": false, "message": "Trừ Linh Thạch Không Khóa thất bại!"}
+
+			if not prev_bidder.is_empty() and prev_bid > 0:
+				auction_pending_revenues[prev_bidder] = int(auction_pending_revenues.get(prev_bidder, 0)) + prev_bid
+			target_l["current_bid"] = bid_amount
+			target_l["current_bidder"] = real_name
+			target_l["bid_count"] = int(target_l.get("bid_count", 0)) + 1
+			if end_t > 0 and (end_t - now) < 120:
+				target_l["end_time"] = end_t + 120
+
+			pdata["save_revision"] = int(pdata.get("save_revision", 0)) + 1
+			peer_entry["data"] = pdata
+			persist_world_state(true)
+			return {
+				"success": true,
+				"message": "Đã trả giá %d Linh Thạch thành công [Xác thực Server]!" % bid_amount,
+				"broadcast_action": "bid",
+				"broadcast_payload": {"id": lid, "bidder": real_name, "amount": bid_amount},
+				"extra": {"id": lid, "listing": target_l.duplicate(true)},
+				"inventory_dirty": true
+			}
+
+		"buyout":
+			var lid: String = str(payload.get("id", "")).strip_edges()
+			if lid.is_empty() or _closed_listing_ids.has(lid):
+				return {"success": false, "message": "Vật phẩm đã có người mua hoặc đã kết thúc!"}
+			var found_idx: int = -1
+			var target_l: Dictionary = {}
+			var is_npc_fallback: bool = false
+			for i in range(auction_listings.size()):
+				if str(auction_listings[i].get("id", "")) == lid:
+					found_idx = i
+					target_l = auction_listings[i]
+					break
+			if found_idx == -1:
+				# Hỗ trợ mua hàng NPC khởi tạo (Server vẫn kiểm tra khung giá chuẩn & trừ LT thật trên Server!)
+				var npc_l = payload.get("npc_listing", {})
+				if npc_l is Dictionary and not (npc_l as Dictionary).is_empty() and not bool((npc_l as Dictionary).get("seller_is_player", true)):
+					var npc_item = (npc_l as Dictionary).get("item", {})
+					if npc_item is Dictionary and not (npc_item as Dictionary).is_empty():
+						var n_qty: int = maxi(1, int((npc_l as Dictionary).get("count", (npc_item as Dictionary).get("count", 1))))
+						var n_bounds: Dictionary = am.call("get_item_price_bounds", npc_item, n_qty) if (am and am.has_method("get_item_price_bounds")) else {"min_price": 10, "base_price": 50}
+						var req_buy_p: int = int((npc_l as Dictionary).get("buyout_price", 0))
+						var safe_buy_p: int = maxi(req_buy_p, int(n_bounds.get("base_price", 10)))
+						target_l = (npc_l as Dictionary).duplicate(true)
+						target_l["buyout_price"] = safe_buy_p
+						target_l["seller_is_player"] = false
+						is_npc_fallback = true
+				if target_l.is_empty():
+					return {"success": false, "message": "Vật phẩm không còn trên sàn (có thể vừa có người mua)!"}
+
+			var seller_name: String = str(target_l.get("seller", "")).strip_edges()
+			if bool(target_l.get("seller_is_player", false)) and seller_name == real_name:
+				return {"success": false, "message": "Không thể tự mua vật phẩm của chính mình!"}
+			var end_t: int = int(target_l.get("end_time", 0))
+			if end_t > 0 and now >= end_t:
+				return {"success": false, "message": "Phiên đấu giá đã kết thúc!"}
+
+			var total_price: int = maxi(1, int(target_l.get("buyout_price", target_l.get("current_bid", 1))))
+			var item_give: Dictionary = VatPham.normalize_equipment_item((target_l.get("item", {}) as Dictionary).duplicate(true))
+			if not can_fit_inv_item(inv, item_give):
+				return {"success": false, "message": "Túi đồ trên Server đã đầy (49/49 ô), không thể mua!"}
+			var srv_unbound: int = count_inv_linh_thach(inv, false)
+			if srv_unbound < total_price:
+				return {"success": false, "message": "Không đủ %d Linh Thạch Không Khóa (Server xác thực có: %d LT)!" % [total_price, srv_unbound]}
+			if not spend_inv_linh_thach(inv, total_price, false):
+				return {"success": false, "message": "Trừ Linh Thạch thất bại!"}
+			if not add_inv_item(inv, item_give):
+				add_inv_linh_thach(inv, total_price, false)
+				return {"success": false, "message": "Thêm vật phẩm thất bại, đã hoàn Linh Thạch!"}
+
+			var prev_b: String = str(target_l.get("current_bidder", "")).strip_edges()
+			var prev_amt: int = int(target_l.get("current_bid", 0))
+			if not prev_b.is_empty() and prev_amt > 0:
+				auction_pending_revenues[prev_b] = int(auction_pending_revenues.get(prev_b, 0)) + prev_amt
+			if not is_npc_fallback and bool(target_l.get("seller_is_player", true)) and not seller_name.is_empty():
+				var tax: int = int(ceil(float(total_price) * AUCTION_TAX_RATE))
+				var payout: int = maxi(1, total_price - tax)
+				auction_pending_revenues[seller_name] = int(auction_pending_revenues.get(seller_name, 0)) + payout
+			if found_idx >= 0:
+				auction_listings.remove_at(found_idx)
+			_mark_listing_closed(lid, now)
+
+			pdata["save_revision"] = int(pdata.get("save_revision", 0)) + 1
+			peer_entry["data"] = pdata
+			persist_world_state(true)
+			return {
+				"success": true,
+				"message": "Mua thành công %s (-%d LT) [Xác thực Server]!" % [str(item_give.get("name", "Vật phẩm")), total_price],
+				"broadcast_action": "buyout",
+				"broadcast_payload": {"id": lid, "buyer": real_name},
+				"extra": {"id": lid},
+				"inventory_dirty": true
+			}
+
+		"cancel":
+			var lid: String = str(payload.get("id", "")).strip_edges()
+			if lid.is_empty():
+				return {"success": false, "message": "Mã đơn hàng không hợp lệ!"}
+			var found_idx: int = -1
+			var target_l: Dictionary = {}
+			for i in range(auction_listings.size()):
+				if str(auction_listings[i].get("id", "")) == lid:
+					found_idx = i
+					target_l = auction_listings[i]
+					break
+			if found_idx == -1:
+				return {"success": false, "message": "Đơn hàng không tồn tại hoặc đã được mua!"}
+			if str(target_l.get("seller", "")) != real_name:
+				return {"success": false, "message": "Ngươi không phải chủ nhân đơn hàng này!"}
+			if not str(target_l.get("current_bidder", "")).strip_edges().is_empty():
+				return {"success": false, "message": "Đã có người trả giá, không thể hủy đơn!"}
+			var ret_item: Dictionary = VatPham.normalize_equipment_item((target_l.get("item", {}) as Dictionary).duplicate(true))
+			if not can_fit_inv_item(inv, ret_item):
+				return {"success": false, "message": "Túi đồ đầy (49/49 ô), không thể thu hồi vật phẩm!"}
+			if not add_inv_item(inv, ret_item):
+				return {"success": false, "message": "Hoàn trả vật phẩm thất bại!"}
+
+			auction_listings.remove_at(found_idx)
+			_mark_listing_closed(lid, now)
+			pdata["save_revision"] = int(pdata.get("save_revision", 0)) + 1
+			peer_entry["data"] = pdata
+			persist_world_state(true)
+			return {
+				"success": true,
+				"message": "Đã hủy đơn và hoàn trả vật phẩm về túi [Xác thực Server]!",
+				"broadcast_action": "cancel",
+				"broadcast_payload": {"id": lid},
+				"extra": {"id": lid},
+				"inventory_dirty": true
+			}
+
+		"claim":
+			var pending_lt: int = maxi(0, int(auction_pending_revenues.get(real_name, 0)))
+			var pending_arr: Array = auction_pending_items.get(real_name, []) if (auction_pending_items.get(real_name) is Array) else []
+			if pending_lt <= 0 and pending_arr.is_empty():
+				return {"success": false, "message": "Không có Linh Thạch hay vật phẩm nào chờ nhận trên Server!"}
+
+			var claimed_lt: int = 0
+			var claimed_items: int = 0
+			if pending_lt > 0 and add_inv_linh_thach(inv, pending_lt, false):
+				claimed_lt = pending_lt
+				auction_pending_revenues.erase(real_name)
+
+			var rem_items: Array = []
+			for it in pending_arr:
+				if it is Dictionary:
+					if add_inv_item(inv, it as Dictionary):
+						claimed_items += 1
+					else:
+						rem_items.append(it)
+			if rem_items.is_empty():
+				auction_pending_items.erase(real_name)
+			else:
+				auction_pending_items[real_name] = rem_items
+
+			if claimed_lt <= 0 and claimed_items <= 0:
+				return {"success": false, "message": "Túi đồ đã đầy (49/49 ô), hãy dọn trống ô trước khi nhận!"}
+
+			pdata["save_revision"] = int(pdata.get("save_revision", 0)) + 1
+			peer_entry["data"] = pdata
+			persist_world_state(true)
+			var parts: Array[String] = []
+			if claimed_lt > 0:
+				parts.append("%d Linh Thạch" % claimed_lt)
+			if claimed_items > 0:
+				parts.append("%d vật phẩm" % claimed_items)
+			return {
+				"success": true,
+				"message": "Đã nhận %s [Xác thực Server]!" % " & ".join(parts),
+				"broadcast_action": "",
+				"broadcast_payload": {},
+				"extra": {
+					"claimed_lt": claimed_lt,
+					"claimed_items": claimed_items,
+					"remaining_revenue": int(auction_pending_revenues.get(real_name, 0)),
+					"remaining_items": rem_items.duplicate(true)
+				},
+				"inventory_dirty": true
+			}
+
+	return {"success": false, "message": "Hành động Đấu Giá không hợp lệ!"}
+
+func send_authoritative_auction_action(action: String, payload: Dictionary) -> bool:
+	if not _is_online_client() or action.is_empty():
+		return false
+	rpc_id(1, "rpc_server_auction_action", action, payload)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func rpc_server_auction_action(action: String, payload: Dictionary) -> void:
+	if not _is_server_mode():
+		return
+	var sender_id: int = multiplayer.get_remote_sender_id()
+	var nm := _nm()
+	var connected_players: Dictionary = nm.get("connected_players")
+	if not connected_players.has(sender_id):
+		return
+	if not (action in ["create", "bid", "buyout", "cancel", "claim"]):
+		return
+	if not _allow_rl(sender_id, "auc_auth", 280):
+		rpc_id(sender_id, "rpc_client_auction_action_result", action, false, "Thao tác quá nhanh, vui lòng chờ giây lát!", [], 0, {})
+		return
+
+	var peer_entry: Dictionary = connected_players[sender_id]
+	var res: Dictionary = execute_authoritative_auction_action(peer_entry, action, payload)
+	var ok: bool = bool(res.get("success", false))
+	var msg: String = str(res.get("message", ""))
+	var inv_dirty: bool = bool(res.get("inventory_dirty", false))
+	var new_inv: Array = []
+	var new_rev: int = 0
+	if inv_dirty:
+		var pdata: Dictionary = peer_entry.get("data", {})
+		new_inv = (pdata.get("inventory_slots", []) as Array).duplicate(true)
+		new_rev = int(pdata.get("save_revision", 0))
+		if nm and nm.has_method("_save_player_to_disk"):
+			nm.call("_save_player_to_disk", sender_id, true)
+
+	rpc_id(sender_id, "rpc_client_auction_action_result", action, ok, msg, new_inv, new_rev, res.get("extra", {}))
+
+	if ok:
+		var bc_act: String = str(res.get("broadcast_action", ""))
+		var bc_pay: Dictionary = res.get("broadcast_payload", {}) if res.get("broadcast_payload") is Dictionary else {}
+		if not bc_act.is_empty():
+			for pid in connected_players.keys():
+				if int(pid) != sender_id:
+					nm.rpc_id(int(pid), "rpc_client_auction_event", bc_act, bc_pay)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_client_auction_action_result(action: String, success: bool, message: String, server_inv: Array, server_rev: int, extra: Dictionary) -> void:
+	var am := get_node_or_null("/root/AuctionManager")
+	if am and am.has_method("apply_server_action_result"):
+		am.call("apply_server_action_result", action, success, message, server_inv, server_rev, extra)
+
+@rpc("authority", "call_remote", "reliable")
+func rpc_client_force_inventory_sync(server_inv: Array, server_rev: int, reason: String) -> void:
+	if not server_inv.is_empty() and Global.has_method("apply_server_inventory_slots"):
+		Global.call("apply_server_inventory_slots", server_inv, server_rev)
+	if not reason.is_empty():
+		Global.show_announcement(reason, Color(1.0, 0.45, 0.35))

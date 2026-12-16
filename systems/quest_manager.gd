@@ -6,11 +6,12 @@ signal quest_completed(quest_id: String)
 signal quest_claimed(quest_id: String)
 
 const STORY_QUESTS: Array[Dictionary] = [
-	# ================= CHƯƠNG I: HẠ GIỚI — LỤC ĐẢO TRẤN MA (Luyện Khí -> Hóa Thần) =================
+	# ================= CHƯƠNG I: HẠ GIỚI — HUYỀN THIÊN VẪN LẠC (Luyện Khí -> Luyện Hư) =================
 	{
 		"id": "story_1",
-		"name": "[Chương I.1] Khởi Đầu Tiên Đồ — Thảo Nguyên Thử Kiếm",
-		"desc": "Bấm nút [Đi] hoặc qua cầu đá phía Nam tới Đồng Bằng, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật [Auto] tự đánh). Xong mở Túi [C] bấm vào đan thưởng để xem chi tiết & sử dụng.",
+		"name": "[Hồi 1] Xuyên Không Giáng Thế — Khí Linh Thức Tỉnh",
+		"story_intro": "Hồn phách xuyên không rơi xuống Tiên Thành Tam Giới. Khí Linh bản mệnh thức tỉnh, dẫn lối trảm yêu nhập đạo!",
+		"desc": "Qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật [Auto]). Xong mở Túi [C] bấm vào đan thưởng để dùng.",
 		"type": "kill_monster",
 		"target": 5,
 		"exp_reward": 220,
@@ -19,8 +20,9 @@ const STORY_QUESTS: Array[Dictionary] = [
 	},
 	{
 		"id": "story_2",
-		"name": "[Chương I.2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương",
-		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo (bấm [E] khi đứng cạnh mỏ) để tích lũy nguyên liệu Luyện Đan / Luyện Khí / Cường Hóa.",
+		"name": "[Hồi 2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương",
+		"story_intro": "Thiên Đạo Đỉnh vỡ tan từ vạn cổ khiến linh mạch tản mát. Hãy thu thập linh thảo & khoáng thạch để tự luyện bảo vật.",
+		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo (bấm [E] cạnh mỏ) để tích lũy nguyên liệu Luyện Đan / Luyện Khí.",
 		"type": "gather",
 		"target": 4,
 		"exp_reward": 380,
@@ -29,58 +31,64 @@ const STORY_QUESTS: Array[Dictionary] = [
 	},
 	{
 		"id": "story_3",
-		"name": "[Chương I.3] Trúc Cơ Nhập Đạo — Cửu Thiên Dẫn Lôi",
-		"desc": "Tọa thiền [Z] tại Quảng Trường Tiên Thành (x2 Tu Vi) đạt Tầng 9 rồi tới Lôi Kiếp Đài [E] đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Kiếm Bay [V] với nút ▲/▼ và quyền Gia Nhập Tông Môn!).",
+		"name": "[Hồi 3] Cửu Thiên Dẫn Lôi — Trúc Cơ Nhập Đạo",
+		"story_intro": "Tích tụ linh khí đạt Luyện Khí Tầng 9, bước lên Lôi Kiếp Đài đón thiên lôi tẩy tủy, chính thức bước vào tiên lộ!",
+		"desc": "Tọa thiền [Z] tại Tiên Thành đạt Tầng 9 rồi tới Lôi Kiếp Đài [E] đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Khí Phi Hành [V], Tông Môn & Tổ Đội!).",
 		"type": "realm",
 		"target": 1,
 		"exp_reward": 850,
 		"stone_reward": 260,
-		"item_reward": {"name": "Thượng phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Thượng phẩm", "stat_type": "atk_bonus", "atk_bonus": 30, "stat_label": "+30 ATK"}
+		"item_reward": {"name": "Thượng phẩm Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Thượng phẩm", "stat_type": "atk_bonus", "atk_bonus": 30, "stat_label": "+30 ATK"}
 	},
 	{
 		"id": "story_4",
-		"name": "[Chương I.4] Tứ Góc Yêu Vương — Bình Định Rừng & Sa Mạc",
-		"desc": "Mở Túi [C] đeo Bảo Kiếm, mở Thú [M] triệu hồi Thú Cưỡi/Linh Thú, rồi trảm sát 2 Yêu Vương Trấn Góc (hoặc Boss Thế Giới) tại Đồng Bằng, Rừng Rậm, Sa Mạc.",
-		"type": "kill_boss",
-		"target": 2,
+		"name": "[Hồi 4] Bách Nghệ Tiên Thành — Khai Lò Luyện Chế",
+		"story_intro": "Đạt Trúc Cơ Kỳ, đạo hữu đã có thể ngự khí phi hành khắp thành. Hãy học luyện đan, rèn giáp và khắc trận cùng tam đại trưởng lão!",
+		"desc": "Gặp Dược Lão (Luyện Đan), Thiết Tâm Chân Nhân (Luyện Khí & Cường Hóa) hoặc Huyền Cơ Trưởng Lão (Luyện Trận) luyện chế thành công 3 lần.",
+		"type": "craft",
+		"target": 3,
 		"exp_reward": 1600,
 		"stone_reward": 480,
-		"item_reward": {"name": "Thượng phẩm Đạo Y", "type": "Y Phục", "quality": "Thượng phẩm", "stat_type": "hp_bonus", "hp_bonus": 240, "stat_label": "+240 MAX_HP"}
+		"item_reward": {"name": "Thượng phẩm Giáp Huyết Long", "type": "Y Phục", "quality": "Thượng phẩm", "stat_type": "hp_bonus", "hp_bonus": 240, "stat_label": "+240 MAX_HP"}
 	},
 	{
 		"id": "story_5",
-		"name": "[Chương I.5] Bách Nghệ Tiên Thành — Khai Lò Luyện Chế",
-		"desc": "Tới gặp Dược Lão (Luyện Đan), Thiết Tâm Chân Nhân (Luyện Khí & Cường Hóa) hoặc Huyền Cơ Trưởng Lão (Luyện Trận) tại Tiên Thành luyện chế thành công 3 lần.",
-		"type": "craft",
-		"target": 3,
-		"exp_reward": 2200,
-		"stone_reward": 600,
-		"item_reward": {"name": "Thượng phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Thượng phẩm", "count": 2, "perm_atk": 6, "exp_gain": 450}
-	},
-	{
-		"id": "story_6",
-		"name": "[Chương I.6] Kim Đan Đại Đạo — Bát Quái Thần Thông",
-		"desc": "Thử sức tại Lôi Đài 42 Tầng nhận Công Pháp & Linh Thạch, sau đó vượt Lôi Kiếp đột phá Kim Đan Kỳ tại Tiên Thành (Mở khóa Chiêu 3 & Luyện Công Pháp trong Túi [C]).",
+		"name": "[Hồi 5] Kim Đan Đại Đạo — Khai Mở Lôi Đài & Ngự Thú",
+		"story_intro": "Ngưng tụ Kim Đan giữa đan điền! Từ đây Lôi Đài 42 Tầng, Công Pháp và đường săn Vương Thú bắt Thú Cưỡi chính thức khai mở!",
+		"desc": "Tu luyện đạt Trúc Cơ Tầng 9 rồi độ kiếp đột phá Kim Đan Kỳ (Mở khóa Chiêu 3, Lôi Đài 42 Tầng & Top 100, Công Pháp và săn Vương Thú thu phục Thú Cưỡi!).",
 		"type": "realm",
 		"target": 2,
-		"exp_reward": 3600,
-		"stone_reward": 1000,
+		"exp_reward": 2600,
+		"stone_reward": 750,
 		"item_reward": {"name": "Cực phẩm Sát Thần Trận Bàn", "type": "Trận Bàn", "quality": "Cực phẩm", "stat_type": "atk_bonus", "atk_bonus": 56, "stat_label": "+56 ATK"}
 	},
 	{
+		"id": "story_6",
+		"name": "[Hồi 6] Liệp Sát Yêu Vương — Thu Phục Linh Thú",
+		"story_intro": "Đạt Kim Đan Kỳ mới đủ thực lực đơn đấu Yêu Vương Trấn Góc, đoạt Mảnh Thiên Đạo Hạ Giới và thu phục Thú Cưỡi [M]!",
+		"desc": "Thử sức Lôi Đài nhận Công Pháp, rồi trảm sát 2 Yêu Vương Trấn Góc tại Đồng Bằng, Rừng Rậm, Sa Mạc để lấy Yêu Đan, Mảnh Thiên Đạo & cơ hội bắt Thú Cưỡi!",
+		"type": "kill_boss",
+		"target": 2,
+		"exp_reward": 3600,
+		"stone_reward": 1000,
+		"item_reward": {"name": "Thượng phẩm Cuồng Lực Đan", "type": "Đan Dược", "quality": "Thượng phẩm", "count": 2, "perm_atk": 6, "exp_gain": 450}
+	},
+	{
 		"id": "story_7",
-		"name": "[Chương I.7] Đầm Lầy Trừ Tà — Quét Sạch Độc Yêu",
+		"name": "[Hồi 7] Đầm Lầy Trừ Tà — Quét Sạch Độc Yêu",
+		"story_intro": "Ma khí từ Đầm Lầy phía Bắc đang tràn xuống Tiên Thành. Hãy quét sạch yêu vật mở đường tiến lên Đảo Boss Cực Bắc!",
 		"desc": "Băng qua cầu đá phía Bắc tiến vào Đại Đảo Đầm Lầy, tiêu diệt 20 yêu thú để mở đường lên Đảo Boss Cực Bắc.",
 		"type": "kill_monster",
 		"target": 20,
 		"exp_reward": 5200,
 		"stone_reward": 1400,
-		"item_reward": {"name": "Cực phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Cực phẩm", "stat_type": "atk_bonus", "atk_bonus": 70, "stat_label": "+70 ATK"}
+		"item_reward": {"name": "Cực phẩm Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Cực phẩm", "stat_type": "atk_bonus", "atk_bonus": 70, "stat_label": "+70 ATK"}
 	},
 	{
 		"id": "story_8",
-		"name": "[Chương I.8] Nguyên Anh Xuất Khiếu — Quyết Chiến Thiên Ma Đảo",
-		"desc": "Đột phá Nguyên Anh Kỳ (Mở khóa Đại Chiêu 4) và chinh phạt 4 Yêu Vương / Ma Quân trên Đảo Boss Cực Bắc.",
+		"name": "[Hồi 8] Nguyên Anh Xuất Khiếu — Quyết Chiến Thiên Ma Đảo",
+		"story_intro": "Phá Đan thành Anh mở khóa Tuyệt Chiêu 4 & Linh Sủng đồng hành! Tiến công Đảo Boss Cực Bắc trấn áp Ma Quân Hạ Giới!",
+		"desc": "Đột phá Nguyên Anh Kỳ (Mở khóa Đại Chiêu 4 & Linh Sủng) và chinh phạt 4 Yêu Vương / Ma Quân trên các Đại Đảo Hạ Giới.",
 		"type": "kill_boss",
 		"target": 4,
 		"exp_reward": 8500,
@@ -89,29 +97,32 @@ const STORY_QUESTS: Array[Dictionary] = [
 	},
 	{
 		"id": "story_9",
-		"name": "[Chương I.9] Cửu Tiêu Thần Lôi — Phi Thăng Thượng Giới",
-		"desc": "Tu luyện viên mãn Hóa Thần, vượt 9 đạo Cửu Tiêu Thần Lôi đột phá Luyện Hư Kỳ rồi mở Đại Truyền Tống Trận chuyển quần đảo sang Thượng Giới!",
+		"name": "[Hồi 9] Hóa Thần Pháp Tướng — Phi Thăng Thượng Giới",
+		"story_intro": "Đạt Hóa Thần ngưng tụ Pháp Tướng uy chấn thiên địa, rồi vượt 9 đạo Cửu Tiêu Thần Lôi phá toái hư không lên Thượng Giới!",
+		"desc": "Đột phá Hóa Thần Kỳ (Mở khóa Pháp Tướng Cảnh Giới!), sau đó độ kiếp đạt Luyện Hư Kỳ và mở Đại Truyền Tống Trận chuyển sang Thượng Giới!",
 		"type": "realm",
 		"target": 5,
 		"exp_reward": 15000,
 		"stone_reward": 1200,
-		"item_reward": {"name": "Tiên phẩm Bảo Kiếm", "type": "Pháp Bảo", "quality": "Tiên phẩm", "stat_type": "atk_bonus", "atk_bonus": 175, "stat_label": "+175 ATK"}
+		"item_reward": {"name": "Tiên phẩm Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Tiên phẩm", "stat_type": "atk_bonus", "atk_bonus": 175, "stat_label": "+175 ATK"}
 	},
 
-	# ================= CHƯƠNG II: THƯỢNG GIỚI — LINH GIỚI TRANH HÙNG (Luyện Hư -> Tán Tiên) =================
+	# ================= CHƯƠNG II: THƯỢNG GIỚI — TÌM MẢNH THIÊN ĐẠO (Luyện Hư -> Tán Tiên) =================
 	{
 		"id": "story_10",
-		"name": "[Chương II.1] Uy Áp Thượng Giới — Trảm Yêu Luyện Hư",
-		"desc": "Chuyển Đại Truyền Tống Trận sang Thượng Giới và tiêu diệt 35 yêu thú Thượng Giới trên 5 Đại Đảo.",
+		"name": "[Hồi 10] Uy Áp Thượng Giới — Trảm Yêu Luyện Hư",
+		"story_intro": "Thượng Giới linh khí đậm đặc gấp bội, Tà Tu ngự không hoành hành. Hãy lập uy giữa quần đảo Thượng Giới!",
+		"desc": "Chuyển Đại Truyền Tống Trận sang Thượng Giới và tiêu diệt 35 yêu thú / Tà Tu Thượng Giới trên các Đại Đảo.",
 		"type": "kill_monster",
 		"target": 35,
 		"exp_reward": 24000,
 		"stone_reward": 1500,
-		"item_reward": {"name": "Tiên phẩm Đạo Y", "type": "Y Phục", "quality": "Tiên phẩm", "stat_type": "hp_bonus", "hp_bonus": 1400, "stat_label": "+1400 MAX_HP"}
+		"item_reward": {"name": "Tiên phẩm Giáp Huyết Long", "type": "Y Phục", "quality": "Tiên phẩm", "stat_type": "hp_bonus", "hp_bonus": 1400, "stat_label": "+1400 MAX_HP"}
 	},
 	{
 		"id": "story_11",
-		"name": "[Chương II.2] Tầm Bảo Thượng Giới — Khai Thác Tiên Mạch",
+		"name": "[Hồi 11] Tầm Bảo Thượng Giới — Khai Thác Tiên Mạch",
+		"story_intro": "Muốn rèn Tiên Phẩm đối kháng Thập Nhị Yêu Vương, cần gom đủ Tiên Thảo & Tinh Thiết từ những linh mạch cổ xưa.",
 		"desc": "Khai thác 10 mỏ Linh Thạch, Tiên Thảo hoặc Tinh Thiết tại Thượng Giới.",
 		"type": "gather",
 		"target": 10,
@@ -121,8 +132,9 @@ const STORY_QUESTS: Array[Dictionary] = [
 	},
 	{
 		"id": "story_12",
-		"name": "[Chương II.3] Thần Công Hợp Luyện — Chế Tạo Tiên Phẩm",
-		"desc": "Kết hợp Tiên Thảo/Tiên Khoáng với Nguyên Liệu Boss để luyện chế thành công 6 vật phẩm.",
+		"name": "[Hồi 12] Hợp Luyện Tiên Phẩm — Rèn Bảo Định Đạo",
+		"story_intro": "Dung hợp Yêu Đan Vương Thú cùng Tiên Khoáng để tạo nên bộ trang bị Tiên Phẩm sắc bén, sẵn sàng săn Thập Nhị Yêu Vương!",
+		"desc": "Kết hợp Tiên Thảo/Tiên Khoáng cùng Yêu Đan Vương Thú để luyện chế thành công 6 vật phẩm tại Tiên Thành.",
 		"type": "craft",
 		"target": 6,
 		"exp_reward": 45000,
@@ -131,39 +143,43 @@ const STORY_QUESTS: Array[Dictionary] = [
 	},
 	{
 		"id": "story_13",
-		"name": "[Chương II.4] Đại Thừa Đạo Quả — Trảm Thập Nhị Yêu Vương",
-		"desc": "Tiêu diệt tổng cộng 8 Yêu Vương Trấn Góc hoặc Ma Quân tại Thượng Giới.",
-		"type": "kill_boss",
-		"target": 8,
+		"name": "[Hồi 13] Thập Nhị Yêu Vương — Thu Thập Mảnh Thiên Đạo",
+		"story_intro": "12 Mảnh Thiên Đạo rơi vào tay 12 Yêu Vương Tam Giới! Hãy trảm Yêu Vương thu thập ít nhất 6 Mảnh Thiên Đạo đánh thức đạo vận!",
+		"desc": "Săn các Yêu Vương Trấn Góc tại Hạ Giới & Thượng Giới để thu thập đủ 6/12 Mảnh Thiên Đạo (mỗi Yêu Vương rơi mảnh riêng biệt!).",
+		"type": "thien_dao_shards",
+		"target": 6,
 		"exp_reward": 68000,
 		"stone_reward": 3000,
-		"item_reward": {"name": "Hậu Thiên Linh Bảo Bảo Kiếm", "type": "Pháp Bảo", "quality": "Hậu Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 425, "stat_label": "+425 ATK"}
+		"item_reward": {"name": "Hậu Thiên Linh Bảo Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Hậu Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 425, "stat_label": "+425 ATK"}
 	},
 	{
 		"id": "story_14",
-		"name": "[Chương II.5] Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới",
+		"name": "[Hồi 14] Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới",
+		"story_intro": "Đạo vận hội tụ! Tu luyện đạt Độ Kiếp Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp phá mở cổng Tiên Giới!",
 		"desc": "Tu luyện đạt Độ Kiếp Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp tại Lôi Kiếp Đài để tấn thăng Tán Tiên Kỳ và mở khóa Tiên Giới!",
 		"type": "realm",
 		"target": 9,
 		"exp_reward": 120000,
 		"stone_reward": 4200,
-		"item_reward": {"name": "Hậu Thiên Linh Bảo Đạo Y", "type": "Y Phục", "quality": "Hậu Thiên Linh Bảo", "stat_type": "hp_bonus", "hp_bonus": 3400, "stat_label": "+3400 MAX_HP"}
+		"item_reward": {"name": "Hậu Thiên Linh Bảo Giáp Huyết Long", "type": "Y Phục", "quality": "Hậu Thiên Linh Bảo", "stat_type": "hp_bonus", "hp_bonus": 3400, "stat_label": "+3400 MAX_HP"}
 	},
 
-	# ================= CHƯƠNG III: TIÊN GIỚI — CHỨNG ĐẠO THÁNH NHÂN (Chân Tiên -> Thánh Nhân) =================
+	# ================= CHƯƠNG III: TIÊN GIỚI — QUY TỤ THIÊN ĐẠO, CHỨNG THÁNH (Tán Tiên -> Thánh Nhân) =================
 	{
 		"id": "story_15",
-		"name": "[Chương III.1] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giới",
+		"name": "[Hồi 15] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giới",
+		"story_intro": "Đặt chân tới Tiên Giới Cửu Trùng Thiên, nơi tàn dư Thái Cổ Ma Long giấu 4 Mảnh Thiên Đạo tối thượng!",
 		"desc": "Chuyển Đại Truyền Tống Trận sang Tiên Giới, tiêu diệt 60 hung thú Tiên Giới trên các Đại Đảo.",
 		"type": "kill_monster",
 		"target": 60,
 		"exp_reward": 200000,
 		"stone_reward": 5500,
-		"item_reward": {"name": "Tiên Thiên Linh Bảo Bảo Kiếm", "type": "Pháp Bảo", "quality": "Tiên Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 1050, "stat_label": "+1050 ATK"}
+		"item_reward": {"name": "Tiên Thiên Linh Bảo Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Tiên Thiên Linh Bảo", "stat_type": "atk_bonus", "atk_bonus": 1050, "stat_label": "+1050 ATK"}
 	},
 	{
 		"id": "story_16",
-		"name": "[Chương III.2] Thái Cổ Tiên Mạch — Thu Thập Thần Tài",
+		"name": "[Hồi 16] Thái Cổ Tiên Mạch — Thu Thập Thần Tài",
+		"story_intro": "Khai thác Hỗn Độn Thần Thiết & Bất Tử Thần Dược để đúc thành Tiên Thiên Linh Bảo và Thánh Khí chấn thế!",
 		"desc": "Khai thác 18 mỏ Hỗn Độn Thần Thiết, Bất Tử Thần Dược và Tiên Tinh Thạch tại Tiên Giới.",
 		"type": "gather",
 		"target": 18,
@@ -173,17 +189,19 @@ const STORY_QUESTS: Array[Dictionary] = [
 	},
 	{
 		"id": "story_17",
-		"name": "[Chương III.3] Vạn Cổ Ma Vương — Thống Lĩnh Tam Giới",
-		"desc": "Trảm sát 15 Yêu Vương / Thái Cổ Ma Vương tại Tiên Giới.",
+		"name": "[Hồi 17] Vạn Cổ Ma Vương — Quy Tụ Thập Nhị Thiên Đạo",
+		"story_intro": "Trảm diệt chư Yêu Vương & Ma Vương Tiên Giới, hợp nhất 12 Mảnh Thiên Đạo trùng đúc Thiên Đạo Đỉnh!",
+		"desc": "Trảm sát 15 Yêu Vương / Thái Cổ Ma Vương tại Tiên Giới (sưu tầm trọn bộ 12 Mảnh Thiên Đạo!).",
 		"type": "kill_boss",
 		"target": 15,
 		"exp_reward": 420000,
 		"stone_reward": 8500,
-		"item_reward": {"name": "Thánh Khí Bảo Kiếm", "type": "Pháp Bảo", "quality": "Thánh Khí", "stat_type": "atk_bonus", "atk_bonus": 2600, "stat_label": "+2600 ATK"}
+		"item_reward": {"name": "Thánh Khí Thanh Vân Kiếm", "type": "Pháp Bảo", "quality": "Thánh Khí", "stat_type": "atk_bonus", "atk_bonus": 2600, "stat_label": "+2600 ATK"}
 	},
 	{
 		"id": "story_18",
-		"name": "[Chương III.4] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt",
+		"name": "[Hồi 18] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt",
+		"story_intro": "Từ kẻ xuyên không vô danh nay đã đứng trên đỉnh Tam Giới! Vượt kiếp cuối cùng, Chứng Đạo Thánh Nhân vạn cổ trường tồn!",
 		"desc": "Đột phá cảnh giới tối cao Thánh Nhân Kỳ, độc bá Thiên Đạo Quần Đảo!",
 		"type": "realm",
 		"target": 13,
@@ -306,6 +324,17 @@ func sync_retroactive_progress(silent: bool = false) -> void:
 			quest_progress[q_id] = st
 			changed = true
 			quest_updated.emit(q_id)
+		elif q["type"] == "thien_dao_shards":
+			var sh_cnt: int = Global.get_thien_dao_shard_count()
+			if sh_cnt > cur_val:
+				st["current"] = mini(target_val, sh_cnt)
+				quest_progress[q_id] = st
+				changed = true
+				quest_updated.emit(q_id)
+				if st["current"] >= target_val:
+					quest_completed.emit(q_id)
+					if not silent:
+						_on_quest_ready_to_claim(q)
 		elif q_id == "story_2" and cur_val < target_val and bag_gather_count > cur_val:
 			st["current"] = mini(target_val, bag_gather_count)
 			quest_progress[q_id] = st
@@ -357,6 +386,29 @@ func record_gather(_res_type: String = "") -> void:
 
 func record_craft(_craft_type: String = "") -> void:
 	_add_progress_by_type("craft", 1)
+
+func record_thien_dao_shard_collected(total_shards: int) -> void:
+	var changed: bool = false
+	for q in STORY_QUESTS:
+		if q["type"] == "thien_dao_shards":
+			var q_id: String = str(q["id"])
+			var st: Dictionary = quest_progress.get(q_id, {"current": 0, "claimed": false})
+			if not bool(st.get("claimed", false)):
+				var target_val: int = int(q["target"])
+				var next_v: int = mini(target_val, total_shards)
+				if next_v > int(st.get("current", 0)):
+					st["current"] = next_v
+					quest_progress[q_id] = st
+					changed = true
+					quest_updated.emit(q_id)
+					if next_v >= target_val:
+						quest_completed.emit(q_id)
+						_on_quest_ready_to_claim(q)
+	if changed:
+		_save_quest_data()
+		_update_tracker_display()
+		if is_ui_open:
+			_refresh_quest_list()
 
 func record_realm_breakthrough(realm_idx: int) -> void:
 	for q in STORY_QUESTS:

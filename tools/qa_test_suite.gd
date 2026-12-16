@@ -170,6 +170,8 @@ func _ready() -> void:
 	_suite_32_economy_arbitrage_mobile_and_balance_matrix()
 	await _suite_33_damage_accuracy_and_daily_resets()
 	await _suite_34_exp_autobattle_economy_party_coop()
+	await _suite_35_server_auth_auction_and_lt_anticheat()
+	await _suite_36_story_items_khilinh_flight_living_world()
 
 	# Khôi phục trạng thái Global sạch (không ghi đè save thật của người chơi)
 	if g and not orig_save.is_empty():
@@ -792,7 +794,7 @@ func _suite_13_world_boss_lifecycle() -> void:
 	wbm.set("damage_records", {"QA Đạo Hữu": 12000, "Tu Sĩ Giả": 3000})
 	wbm.call("on_world_boss_defeated", dummy_wb)
 	_check(g.count_all_linh_thach() > before_lt, "Tiêu diệt World Boss phát thưởng Linh Thạch & Trang Bị Top 1")
-	_check(int(qm.quest_progress.get("story_4", {}).get("current", 0)) >= 1, "Hạ World Boss cộng tiến độ nhiệm vụ kill_boss (story_4)")
+	_check(int(qm.quest_progress.get("story_6", {}).get("current", 0)) >= 1, "Hạ World Boss cộng tiến độ nhiệm vụ kill_boss (story_6)")
 
 	_cleanup_host(host)
 	_end_suite()
@@ -3624,5 +3626,293 @@ func _suite_34_exp_autobattle_economy_party_coop() -> void:
 
 	mob_tn.free()
 	g.current_bi_canh_realm = "Hạ Giới"
+	_cleanup_host(host)
+	_end_suite()
+
+# ==============================================================================
+# SUITE 35: SERVER-AUTHORITATIVE ĐẤU GIÁ & CHỐNG BƠM LINH THẠCH KHÔNG KHÓA
+# ==============================================================================
+func _suite_35_server_auth_auction_and_lt_anticheat() -> void:
+	_begin_suite("Suite 35: Server-Auth Auction & LT Anti-Cheat")
+	_reset_clean_state()
+	var host := _build_test_arena_host()
+	var g := _get_autoload("Global")
+	var nm := _get_autoload("NetworkManager")
+	var ui := host.get_node_or_null("CharacterUI")
+	var ws_script := load("res://core/world_state_relay.gd") as GDScript
+	var ws: Node = Node.new()
+	ws.set_script(ws_script)
+	host.add_child(ws)
+	await get_tree().process_frame
+
+	# Dựng kho đồ chuẩn Server cho Người Bán, Người Bid (nghèo/giàu) và Người Mua
+	var seller_inv: Array = []
+	seller_inv.resize(g.MAX_INVENTORY_SLOTS)
+	var eq_sell := VatPham.create_equipment("Pháp Bảo", "Cực phẩm")
+	var eq_bound := VatPham.create_equipment("Y Phục", "Thượng phẩm")
+	eq_bound["is_bound"] = true
+	seller_inv[0] = eq_sell.duplicate(true)
+	seller_inv[1] = eq_bound.duplicate(true)
+	ws_script.add_inv_linh_thach(seller_inv, 100, false)
+	var seller_peer: Dictionary = {"name": "Người Bán A", "account_id": "seller_a", "data": {"save_revision": 1, "inventory_slots": seller_inv}}
+
+	# 1. Server-Auth Create: chặn ô rỗng, chặn đồ Khóa, cho phép đồ hợp lệ & trừ đúng phí niêm yết 2% + xóa ô kho Server
+	var bad_empty: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "create", {"slot_idx": 5, "qty": 1, "start_price": 400, "duration_min": 60})
+	var bad_bound: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "create", {"slot_idx": 1, "qty": 1, "start_price": 200, "duration_min": 60})
+	var ok_create: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "create", {"slot_idx": 0, "qty": 1, "start_price": 400, "duration_min": 60})
+	var created_l: Dictionary = (ok_create.get("extra", {}) as Dictionary).get("listing", {})
+	var created_id: String = str(created_l.get("id", ""))
+	var seller_lt_after_fee: int = int(ws_script.count_inv_linh_thach(seller_peer["data"]["inventory_slots"], false))
+	_check((not bool(bad_empty["success"])) and (not bool(bad_bound["success"])) and bool(ok_create["success"]) and seller_peer["data"]["inventory_slots"][0] == null and seller_lt_after_fee == 92 and not created_id.is_empty(),
+		"Server-Auth Create: chặn ô trống/đồ Khóa, lấy item thật từ kho Server & trừ đúng phí 8 LT (100->92)",
+		"ok=%s lt=%d id=%s" % [ok_create["success"], seller_lt_after_fee, created_id])
+
+	# 2. Server-Auth Bid: chặn tài khoản thiếu LT trên Server (bỏ qua RAM client), trừ LT thật & hoàn tiền cho người bị trả cao hơn
+	var poor_inv: Array = []; poor_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(poor_inv, 100, false)
+	var poor_peer: Dictionary = {"name": "Kẻ Hack B", "account_id": "poor_b", "data": {"save_revision": 1, "inventory_slots": poor_inv}}
+	var rich1_inv: Array = []; rich1_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(rich1_inv, 1000, false)
+	var rich1_peer: Dictionary = {"name": "Đấu Giá C", "account_id": "rich_c", "data": {"save_revision": 1, "inventory_slots": rich1_inv}}
+	var rich2_inv: Array = []; rich2_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(rich2_inv, 1000, false)
+	var rich2_peer: Dictionary = {"name": "Đấu Giá D", "account_id": "rich_d", "data": {"save_revision": 1, "inventory_slots": rich2_inv}}
+
+	var bid_poor: Dictionary = ws.call("execute_authoritative_auction_action", poor_peer, "bid", {"id": created_id, "amount": 400})
+	var bid_r1: Dictionary = ws.call("execute_authoritative_auction_action", rich1_peer, "bid", {"id": created_id, "amount": 450})
+	var bid_r2: Dictionary = ws.call("execute_authoritative_auction_action", rich2_peer, "bid", {"id": created_id, "amount": 500})
+	var r1_lt_left: int = int(ws_script.count_inv_linh_thach(rich1_peer["data"]["inventory_slots"], false))
+	var r2_lt_left: int = int(ws_script.count_inv_linh_thach(rich2_peer["data"]["inventory_slots"], false))
+	var r1_refund: int = int((ws.get("auction_pending_revenues") as Dictionary).get("Đấu Giá C", 0))
+	_check((not bool(bid_poor["success"])) and bool(bid_r1["success"]) and bool(bid_r2["success"]) and r1_lt_left == 550 and r2_lt_left == 500 and r1_refund == 450,
+		"Server-Auth Bid: chặn kẻ thiếu tiền, trừ đúng LT Không Khóa trên Server (550/500) & hoàn 450 LT cho người bị vượt giá",
+		"poor=%s r1=%d r2=%d ref=%d" % [bid_poor["success"], r1_lt_left, r2_lt_left, r1_refund])
+
+	# 3. Server-Auth Buyout: trừ đúng giá mua ngay, trao đồ vào kho Server người mua, trả 92% cho người bán, hoàn bid & chặn mua đúp
+	var buyer_inv: Array = []; buyer_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(buyer_inv, 2000, false)
+	var buyer_peer: Dictionary = {"name": "Đại Gia E", "account_id": "buyer_e", "data": {"save_revision": 1, "inventory_slots": buyer_inv}}
+	var dup_inv: Array = []; dup_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(dup_inv, 2000, false)
+	var dup_peer: Dictionary = {"name": "Người Mua F", "account_id": "buyer_f", "data": {"save_revision": 1, "inventory_slots": dup_inv}}
+
+	var buyout_price: int = int(created_l.get("buyout_price", 800))
+	var buy_ok: Dictionary = ws.call("execute_authoritative_auction_action", buyer_peer, "buyout", {"id": created_id})
+	var buy_dup: Dictionary = ws.call("execute_authoritative_auction_action", dup_peer, "buyout", {"id": created_id})
+	var buyer_lt_after: int = int(ws_script.count_inv_linh_thach(buyer_peer["data"]["inventory_slots"], false))
+	var dup_lt_after: int = int(ws_script.count_inv_linh_thach(dup_peer["data"]["inventory_slots"], false))
+	var buyer_got_sword: bool = false
+	for sl in buyer_peer["data"]["inventory_slots"]:
+		if sl is Dictionary and str((sl as Dictionary).get("type", "")) == "Pháp Bảo":
+			buyer_got_sword = true
+			break
+	var expected_payout: int = buyout_price - int(ceil(float(buyout_price) * 0.08))
+	var seller_rev: int = int((ws.get("auction_pending_revenues") as Dictionary).get("Người Bán A", 0))
+	var r2_refund: int = int((ws.get("auction_pending_revenues") as Dictionary).get("Đấu Giá D", 0))
+	_check(bool(buy_ok["success"]) and (not bool(buy_dup["success"])) and buyer_lt_after == (2000 - buyout_price) and dup_lt_after == 2000 and buyer_got_sword and seller_rev == expected_payout and r2_refund == 500,
+		"Server-Auth Buyout: trừ %d LT thật, giao Pháp Bảo vào kho Server, trả %d LT (92%%) người bán & chặn mua đúp" % [buyout_price, expected_payout],
+		"ok=%s dup=%s blt=%d sw=%s rev=%d/%d ref=%d" % [buy_ok["success"], buy_dup["success"], buyer_lt_after, buyer_got_sword, seller_rev, expected_payout, r2_refund])
+
+	# 4. Server-Auth Cancel: chặn người lạ hủy, cho chính chủ hủy khi chưa có bid & hoàn vật phẩm về kho Server
+	var eq_sell2 := VatPham.create_equipment("Nón Mão", "Thượng phẩm")
+	seller_peer["data"]["inventory_slots"][0] = eq_sell2.duplicate(true)
+	var ok_c2: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "create", {"slot_idx": 0, "qty": 1, "start_price": 150, "duration_min": 60})
+	var id2: String = str(((ok_c2.get("extra", {}) as Dictionary).get("listing", {}) as Dictionary).get("id", ""))
+	var bad_can: Dictionary = ws.call("execute_authoritative_auction_action", buyer_peer, "cancel", {"id": id2})
+	var ok_can: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "cancel", {"id": id2})
+	var got_back_hat: bool = false
+	for sl in seller_peer["data"]["inventory_slots"]:
+		if sl is Dictionary and str((sl as Dictionary).get("type", "")) == "Nón Mão":
+			got_back_hat = true
+			break
+	_check(bool(ok_c2["success"]) and (not bool(bad_can["success"])) and bool(ok_can["success"]) and got_back_hat,
+		"Server-Auth Cancel: chặn người lạ hủy đơn, chính chủ hủy nhận lại Nón Mão vào kho Server")
+
+	# 5. Server-Auth Claim: cộng đúng doanh thu vào kho Server & chặn nhận đúp lần 2
+	var seller_lt_before_claim: int = int(ws_script.count_inv_linh_thach(seller_peer["data"]["inventory_slots"], false))
+	var cl1: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "claim", {})
+	var cl2: Dictionary = ws.call("execute_authoritative_auction_action", seller_peer, "claim", {})
+	var seller_lt_after_claim: int = int(ws_script.count_inv_linh_thach(seller_peer["data"]["inventory_slots"], false))
+	_check(bool(cl1["success"]) and (not bool(cl2["success"])) and seller_lt_after_claim == (seller_lt_before_claim + expected_payout),
+		"Server-Auth Claim: cộng đúng +%d LT vào kho Server & chặn double-claim lần 2" % expected_payout,
+		"c1=%s c2=%s lt=%d->%d" % [cl1["success"], cl2["success"], seller_lt_before_claim, seller_lt_after_claim])
+
+	# 6. Chống bơm Linh Thạch Không Khóa qua rpc_sync_player_snapshot (nhưng vẫn cho phép đổi Tiên Ngọc 1:10 + Boss drop hợp lệ)
+	var old_inv_ac: Array = []; old_inv_ac.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(old_inv_ac, 200, false)
+	var hacked_inv: Array = []; hacked_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(hacked_inv, 50200, false)
+	var legit_inv: Array = []; legit_inv.resize(g.MAX_INVENTORY_SLOTS); ws_script.add_inv_linh_thach(legit_inv, 3200, false) # +1000 từ 100 Ngọc + 2000 Boss
+	var ac_entry: Dictionary = {"account_id": "ac_test"}
+	var cur_d_ac: Dictionary = {"inventory_slots": old_inv_ac.duplicate(true)}
+	var merged_hack: Dictionary = {"inventory_slots": hacked_inv.duplicate(true)}
+	var hack_blocked: bool = not bool(nm.call("validate_snapshot_unbound_lt", ac_entry, cur_d_ac, merged_hack, 100, 100))
+	var hack_reverted_lt: int = int(ws_script.count_inv_linh_thach(merged_hack["inventory_slots"], false))
+	var merged_legit: Dictionary = {"inventory_slots": legit_inv.duplicate(true)}
+	var legit_allowed: bool = bool(nm.call("validate_snapshot_unbound_lt", ac_entry, cur_d_ac, merged_legit, 100, 0))
+	_check(hack_blocked and hack_reverted_lt == 200 and legit_allowed,
+		"Anti-Cheat Snapshot: chặn bơm +50,000 LT Không Khóa (khôi phục về 200 LT) & vẫn cho phép đổi 100 Tiên Ngọc + thưởng Boss",
+		"blk=%s rev_lt=%d legit=%s" % [hack_blocked, hack_reverted_lt, legit_allowed])
+
+	# 7. Global.apply_server_inventory_slots cập nhật tại chỗ, giữ nguyên tham chiếu CharacterUI.inventory_slots
+	g.apply_server_inventory_slots(seller_peer["data"]["inventory_slots"], 42)
+	var ref_ok: bool = (ui != null and ui.inventory_slots == g.inventory_slots)
+	var synced_lt_ok: bool = g.count_all_linh_thach(false) == seller_lt_after_claim and g.save_revision >= 42
+	_check(ref_ok and synced_lt_ok,
+		"Global.apply_server_inventory_slots() đồng bộ kho chuẩn Server (%d LT, rev %d) & giữ nguyên tham chiếu CharacterUI" % [g.count_all_linh_thach(false), g.save_revision])
+
+	# 8. Khóa cứng chế độ 100% Online-Only cho Mobile: Server là nguồn chân lý duy nhất (không cho cache cục bộ ghi đè), khóa chơi khi rớt mạng & ẩn ô sửa IP trên Mobile
+	g.set_meta("network_disconnected_lock", true)
+	var locked_hotkeys: bool = bool(g.call("is_hotkey_blocked"))
+	g.set_meta("network_disconnected_lock", false)
+	var nm_src_ol: String = FileAccess.get_file_as_string("res://core/network_manager.gd")
+	var am_src_ol: String = FileAccess.get_file_as_string("res://core/auction_manager.gd")
+	var auth_src_ol: String = FileAccess.get_file_as_string("res://systems/auth_character_creation.gd")
+	var no_cache_override: bool = nm_src_ol.find("is_snapshot_newer_than(local_cache") == -1 and nm_src_ol.find("OnlineDisconnectGuardOverlay") != -1
+	var auction_online_lock: bool = am_src_ol.find("is_local_offline_fallback_allowed") != -1
+	var mobile_server_lock: bool = auth_src_ol.find("is_mobile_prod") != -1 and auth_src_ol.find("Yêu cầu Internet 100%") != -1
+	_check(locked_hotkeys and no_cache_override and auction_online_lock and mobile_server_lock,
+		"Khóa cứng 100% Online-Only Mobile: Server là nguồn chân lý duy nhất, chặn chơi ngoại tuyến khi rớt mạng & ẩn ô sửa Server trên Mobile",
+		"lock=%s nocache=%s auc=%s mob=%s" % [locked_hotkeys, no_cache_override, auction_online_lock, mobile_server_lock])
+
+	ws.free()
+	_cleanup_host(host)
+	_end_suite()
+
+
+# ==============================================================================
+# SUITE 36: CHUẨN HÓA BỘ TRANG BỊ, 12 MẢNH THIÊN ĐẠO, CỐT TRUYỆN & KHÓA CẢNH GIỚI,
+#           KHÍ LINH + NGỰ KHÍ PHI HÀNH + MÂY BAY XUYÊN, ĐỐI THOẠI 15P & 18 NPC + AI
+# ==============================================================================
+func _suite_36_story_items_khilinh_flight_living_world() -> void:
+	_begin_suite("Suite 36: Storyline, 12 Shards, Khi Linh, Flight & Living World")
+	_reset_clean_state()
+	var g := _get_autoload("Global")
+	var host := _build_test_arena_host()
+	await get_tree().process_frame
+
+	# 1. Chuẩn hóa tên 6 Bộ Trang Bị (Mũ/Giáp/Giày/Phụ Kiện + Tên Bộ) & tương thích ngược bản lưu cũ
+	var expected_sets: Array[String] = ["Kim Long", "Huyết Long", "Huyền Vũ", "Chu Tước", "Tử Lôi", "Thanh Phong"]
+	var sets_ok: bool = true
+	for cat in ["Nón Mão", "Y Phục", "Giày", "Phụ Kiện"]:
+		var subs: Array = VatPham.EQUIP_SUBTYPES_DB.get(cat, [])
+		for s_nm in expected_sets:
+			var found_s: bool = false
+			for sub in subs:
+				if s_nm in str(sub.get("sub_name", "")):
+					found_s = true
+					break
+			if not found_s:
+				sets_ok = false
+	var legacy_item := {"type": "Y Phục", "name": "Cực phẩm Chiến Giáp", "quality": "Cực phẩm"}
+	var legacy_stat: String = VatPham.infer_item_stat_key(legacy_item)
+	var new_item := VatPham.create_equipment("Y Phục", "Cực phẩm", VatPham.EQUIP_SUBTYPES_DB["Y Phục"][1])
+	_check(sets_ok and legacy_stat == "def_bonus" and ("Giáp Kim Long" in str(new_item["name"])),
+		"Chuẩn hóa 6 Bộ Trang Bị (Kim Long/Huyết Long/Huyền Vũ/Chu Tước/Tử Lôi/Thanh Phong) đủ 4 món & tương thích ngược đồ cũ",
+		"sets=%s leg=%s new=%s" % [sets_ok, legacy_stat, new_item.get("name", "")])
+
+	# 2. 12 Mảnh Thiên Đạo + 12 file ảnh PNG trên đĩa + lưu/khôi phục + cộng thưởng thuộc tính
+	var shards_files_ok: bool = VatPham.THIEN_DAO_SHARDS_DB.size() == 12
+	for idx_s in range(1, 13):
+		var sh := VatPham.create_thien_dao_shard(idx_s, 1)
+		var ip: String = str(sh.get("icon", ""))
+		if not FileAccess.file_exists(ip) or str(sh.get("type", "")) != "Mảnh Thiên Đạo":
+			shards_files_ok = false
+			break
+	g.collected_thien_dao_shards.clear()
+	g.record_thien_dao_shard("shard_01")
+	g.record_thien_dao_shard("shard_05")
+	g.record_thien_dao_shard("shard_01") # không trùng
+	var snap_s: Dictionary = g.export_save_data()
+	g.collected_thien_dao_shards.clear()
+	g.import_save_data(snap_s)
+	var shard_persist_ok: bool = g.get_thien_dao_shard_count() == 2 and float(g.get_thien_dao_set_bonus().get("atk_pct", 0.0)) > 0.0
+	_check(shards_files_ok and shard_persist_ok,
+		"Đủ 12 Mảnh Thiên Đạo + 12 ảnh PNG thien_dao_shard_01..12.png + lưu/khôi phục & chống trùng",
+		"files=%s persist=%s cnt=%d" % [shards_files_ok, shard_persist_ok, g.get_thien_dao_shard_count()])
+
+	# 3. Cốt truyện 18 Hồi thống nhất + Pháp Bảo thưởng khớp hệ phái + Khóa cảnh giới Lôi Đài (Kim Đan >= 2) & Pháp Tướng (Hóa Thần >= 4)
+	var qm := get_node_or_null("/root/QuestManager")
+	var story_ok: bool = qm != null and qm.STORY_QUESTS.size() == 18 and str(qm.STORY_QUESTS[12].get("type", "")) == "thien_dao_shards"
+	g.selected_class = "Luyện Khí"
+	var resolved_pb: Dictionary = qm.call("_resolve_quest_reward_item", qm.STORY_QUESTS[2]["item_reward"])
+	var pb_class_match: bool = str(resolved_pb.get("weapon_base", "")) == "Thần Búa"
+	g.selected_class = "Kiếm Tu"
+
+	g.realm_index = 1 # Trúc Cơ -> bị chặn Lôi Đài!
+	var arena_gate_low: Dictionary = LoiDaiManager.can_enter_arena()
+	g.realm_index = 2 # Kim Đan -> mở Lôi Đài!
+	var arena_gate_kd: Dictionary = LoiDaiManager.can_enter_arena()
+	var pt_kd_tier: int = int(RealmAura3D.REALM_STYLES[2].get("avatar_tier", -1))
+	var pt_na_tier: int = int(RealmAura3D.REALM_STYLES[3].get("avatar_tier", -1))
+	var pt_ht_tier: int = int(RealmAura3D.REALM_STYLES[4].get("avatar_tier", -1))
+	_check(story_ok and pb_class_match and (not bool(arena_gate_low["ok"])) and bool(arena_gate_kd["ok"]) and pt_kd_tier == 0 and pt_na_tier == 0 and pt_ht_tier >= 2,
+		"Cốt truyện 18 Hồi (Hồi 13 thu Mảnh Thiên Đạo), Pháp Bảo khớp hệ phái, Lôi Đài khóa trước Kim Đan & Pháp Tướng chỉ mở từ Hóa Thần",
+		"st=%s pb=%s low=%s kd=%s pt=%d/%d/%d" % [story_ok, pb_class_match, arena_gate_low["ok"], arena_gate_kd["ok"], pt_kd_tier, pt_na_tier, pt_ht_tier])
+
+	# 4. Khí Linh Hướng Dẫn: đủ 8 mốc, lưu/khôi phục không lặp lại & khớp tên Khí Linh từng hệ phái
+	var kl := KhiLinhGuideUI.new()
+	host.add_child(kl)
+	g.seen_khi_linh_guides.clear()
+	g.realm_index = 1
+	var kl_prof_the := kl.get_spirit_profile("Thể Tu")
+	var kl_shown := kl.show_milestone("kl_unlock_truc_co", true)
+	var kl_seen_after: bool = g.has_seen_khi_linh_guide("kl_unlock_truc_co")
+	kl.dismiss_current_guide()
+	_check(kl.MILESTONES.size() == 8 and str(kl_prof_the.get("weapon", "")) == "Thần Côn" and kl_shown and kl_seen_after,
+		"Khí Linh Hướng Dẫn đủ 8 mốc cảnh giới, khớp vũ khí bản mệnh từng hệ phái & lưu trạng thái đã xem không lặp",
+		"m=%d wp=%s sh=%s seen=%s" % [kl.MILESTONES.size(), kl_prof_the.get("weapon", ""), kl_shown, kl_seen_after])
+
+	# 5. Ngự Khí Phi Hành (thay đám mây bằng Vũ Khí Bản Mệnh dưới chân) + Tầng mây/khói bay xuyên 0 va chạm
+	var cm_scn := load("res://player/CelestialCloudMount.tscn") as PackedScene
+	var cm := cm_scn.instantiate() as CelestialCloudMount
+	host.add_child(cm)
+	cm.set_weapon_spirit_for_class("Pháp Tu", Color(0.5, 0.9, 1.0))
+	var old_cloud_hidden: bool = (cm.cloud_mesh_root == null) or (not cm.cloud_mesh_root.visible)
+	var weapon_vis_present: bool = cm.active_weapon_base == "Phất Trần" and cm.get_node_or_null("WeaponSpiritFlightRoot/FlightWeaponVisual") != null
+	var wam := get_node_or_null("/root/WorldAtmosphere")
+	if wam and wam.has_method("_ensure_sky_clouds_in_scene"):
+		wam.call("_ensure_sky_clouds_in_scene", host)
+	var sky_layer := host.get_node_or_null("SkyCloudsLayer")
+	var sky_col_count: int = 0
+	if sky_layer:
+		var stk_c: Array = [sky_layer]
+		while not stk_c.is_empty():
+			var cur_n: Node = stk_c.pop_back()
+			if cur_n is CollisionObject3D or cur_n is CollisionShape3D:
+				sky_col_count += 1
+			for ch in cur_n.get_children():
+				stk_c.append(ch)
+	_check(old_cloud_hidden and weapon_vis_present and sky_layer != null and sky_layer.get_node_or_null("TranslucentSkyClouds") != null and sky_layer.get_node_or_null("TranslucentSkyMistWisps") != null and sky_col_count == 0,
+		"Ngự Khí Phi Hành thay mây dưới chân bằng Vũ Khí Bản Mệnh (Phất Trần) & Tầng Mây/Khói trời trong suốt 0 va chạm (2 MultiMesh)",
+		"hid=%s wp=%s sky=%s col=%d" % [old_cloud_hidden, weapon_vis_present, sky_layer != null, sky_col_count])
+
+	# 6. Hệ đối thoại 15 phút không trùng lặp: 80 lượt liên tiếp đa nhân cách + chat tự do tiếng Việt = 0 câu trùng!
+	NpcDialogueEngine.clear_history()
+	var seen_replies: Dictionary = {}
+	var dup_count: int = 0
+	var test_personas: Array[String] = ["luyen_dan", "luyen_khi", "luyen_tran", "phuong_thi", "dau_gia", "bounty", "arena", "chuong_mon", "tang_kinh", "tieu_dong", "an_si", "dao_huu_ai"]
+	var test_inputs: Array[String] = ["chao ban", "san boss o dau", "manh thien dao la gi", "do kiep can gi", "mua giap kim long", "bay tren may", "phap tuong", "loi dai 42 tang", "luyen dan 100%", "xuyen khong buon qua"]
+	for turn_i in range(80):
+		var pid: String = test_personas[turn_i % test_personas.size()]
+		var rep: String = ""
+		if turn_i % 2 == 0:
+			var choices := NpcDialogueEngine.get_rotating_topic_choices(pid, turn_i)
+			rep = NpcDialogueEngine.generate_reply(pid, str(choices[turn_i % choices.size()]["id"]), false)
+		else:
+			rep = NpcDialogueEngine.generate_reply(pid, test_inputs[turn_i % test_inputs.size()], true)
+		if rep.is_empty() or seen_replies.has(rep):
+			dup_count += 1
+		seen_replies[rep] = true
+	_check(dup_count == 0 and seen_replies.size() == 80 and NpcDialogueEngine.PERSONAS.size() >= 19,
+		"Hệ đối thoại thông minh: 80 lượt liên tiếp (~15-20 phút) đạt 0 câu trùng lặp trên 19 nhân cách (9 NPC chức năng + 9 sinh hoạt + Đạo Hữu AI)",
+		"uniq=%d/80 dup=%d personas=%d" % [seen_replies.size(), dup_count, NpcDialogueEngine.PERSONAS.size()])
+
+	# 7. Toàn bộ 9 NPC chức năng + 9 NPC sinh hoạt + Đạo Hữu AI tự co giãn theo số người chơi thật Online
+	var spawner := AmbientCultivatorSpawner.new()
+	host.add_child(spawner)
+	spawner.setup_map_population(true)
+	var ai_solo_city: int = spawner.reconcile_ai_for_peer_count(0)
+	var ai_mid_city: int = spawner.reconcile_ai_for_peer_count(3)
+	var ai_full_city: int = spawner.reconcile_ai_for_peer_count(6)
+	var npc_src: String = FileAccess.get_file_as_string("res://combat/npc_3d.gd")
+	var func_npc_chat_ok: bool = ("add_to_group(\"npc\")" in npc_src) and ("open_smart_dialogue" in npc_src) and ("Đàm Đạo / Trò Chuyện" in npc_src)
+	_check(AmbientCultivatorSpawner.CITY_AMBIENT_NPCS.size() == 6 and AmbientCultivatorSpawner.ISLAND_AMBIENT_NPCS.size() == 3 and ai_solo_city == 5 and ai_mid_city == 2 and ai_full_city == 0 and func_npc_chat_ok,
+		"6 NPC Tiên Thành + 3 NPC Đại Đảo + 9 NPC chức năng đều nói chuyện + Đạo Hữu AI tự co giãn (0 người->5 AI, 3 người->2 AI, 6 người->0 AI)",
+		"ai=%d/%d/%d func_chat=%s" % [ai_solo_city, ai_mid_city, ai_full_city, func_npc_chat_ok])
+
 	_cleanup_host(host)
 	_end_suite()

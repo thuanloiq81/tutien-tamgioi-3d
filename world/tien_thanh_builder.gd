@@ -81,6 +81,10 @@ func _ready() -> void:
 	_build_layer3_water()
 	_build_scenic_props_and_flora()
 	_build_rainbow_barrier_dome()
+	var pop_spawner := AmbientCultivatorSpawner.new()
+	pop_spawner.name = "CityLivingPopulation"
+	add_child(pop_spawner)
+	pop_spawner.setup_map_population(true)
 
 
 func _physics_process(delta: float) -> void:
