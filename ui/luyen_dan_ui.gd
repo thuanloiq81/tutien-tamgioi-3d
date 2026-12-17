@@ -65,6 +65,27 @@ func apply_ancient_ui_styling() -> void:
 		if not is_crafting:
 			panel.visible = false
 	)
+	var loc_ld := get_node_or_null("/root/Loc")
+	if loc_ld and loc_ld.has_signal("language_changed") and not loc_ld.language_changed.is_connected(_on_craft_lang_changed):
+		loc_ld.language_changed.connect(_on_craft_lang_changed)
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("t"):
+		return str(loc_n.call("t", key, args))
+	return key
+
+func _ltx(vi_s: String) -> String:
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("tx"):
+		return str(loc_n.call("tx", vi_s))
+	return vi_s
+
+func _on_craft_lang_changed(_lang: String) -> void:
+	refresh_recipe_ui()
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("apply_to_scene_tree"):
+		loc_n.call("apply_to_scene_tree", self)
 
 func setup_recipe_selector_ui() -> void:
 	var box := panel.get_node_or_null("RecipeBox") as VBoxContainer
@@ -408,7 +429,8 @@ func _refresh_aux_dropdowns(ui: Node) -> void:
 		if not is_instance_valid(opt):
 			return
 		opt.clear()
-		opt.add_item("%s: Không (+0%%)" % label_prefix, -1)
+		opt.remove_meta("_loc_orig_items")
+		opt.add_item(_lt("LD_AUX_NONE", [label_prefix]), -1)
 		var avail := counts.duplicate()
 		if selected_tier_idx >= 0 and selected_tier_idx < avail.size() and avail[selected_tier_idx] > 0:
 			avail[selected_tier_idx] -= 1
@@ -418,13 +440,13 @@ func _refresh_aux_dropdowns(ui: Node) -> void:
 		for ti in range(Global.QUALITY_TIERS.size()):
 			if avail[ti] > 0 or ti == cur_val:
 				var b_pct: int = int(round(get_aux_herb_bonus(selected_tier_idx, ti) * 100.0))
-				opt.add_item("%s: %s (+%d%% · Có %d)" % [label_prefix, Global.QUALITY_TIERS[ti], b_pct, avail[ti]], ti)
+				opt.add_item(_lt("LD_AUX_ITEM", [label_prefix, Global.QUALITY_TIERS[ti], b_pct, avail[ti]]), ti)
 				if ti == cur_val:
 					sel_idx = opt.item_count - 1
 		opt.selected = sel_idx
 
-	fill_opt.call(aux_option_1, aux_tier_1, aux_tier_2, "Phụ 1")
-	fill_opt.call(aux_option_2, aux_tier_2, aux_tier_1, "Phụ 2")
+	fill_opt.call(aux_option_1, aux_tier_1, aux_tier_2, _lt("LD_AUX_1"))
+	fill_opt.call(aux_option_2, aux_tier_2, aux_tier_1, _lt("LD_AUX_2"))
 
 func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 	var t_idx: int = clampi(target_tier, 0, Global.QUALITY_TIERS.size() - 1)
@@ -442,7 +464,7 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 		"missing_reasons": [] as Array[String]
 	}
 	if not ui:
-		res["missing_reasons"].append("Không tìm thấy túi đồ")
+		res["missing_reasons"].append(_lt("CRAFT_NO_BAG"))
 		return res
 
 	for i in range(ui.inventory_slots.size()):
@@ -462,9 +484,9 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 				res["boss_idx"] = i
 
 	if res["herb_idx"] == -1:
-		res["missing_reasons"].append("1 Chủ Dược Thảo Dược [%s] (có: 0)" % target_qual)
+		res["missing_reasons"].append(_lt("LD_MISS_MAIN", [target_qual]))
 	if needs_boss and res["boss_idx"] == -1:
-		res["missing_reasons"].append("1 Yêu Đan [%s] (có: 0)" % target_qual)
+		res["missing_reasons"].append(_lt("LD_MISS_CORE", [target_qual]))
 	res["can_craft"] = (res["missing_reasons"] as Array).is_empty()
 	return res
 
@@ -477,41 +499,42 @@ func _build_pill_stat_preview_text(target_qual: String, scan: Dictionary) -> Str
 	var total_pct: int = int(round(float(rate_info["total"]) * 100.0))
 	var lines: Array[String] = []
 	if b1_pct > 0 or b2_pct > 0:
-		lines.append("✦ Tỷ lệ thành đan [%s]: %d%% (Chủ) + %d%% (Phụ 1) + %d%% (Phụ 2) = %d%%" % [target_qual, base_pct, b1_pct, b2_pct, total_pct])
+		lines.append(_lt("LD_RATE_LINE", [target_qual, base_pct, b1_pct, b2_pct, total_pct]))
 	else:
-		lines.append("✦ Chỉ Số Dự Kiến [%s] (Tỷ lệ gốc: %d%% · Thêm 2 Phụ Dược tối đa 100%%)" % [target_qual, total_pct])
+		lines.append(_lt("LD_PREVIEW_HDR", [target_qual, total_pct]))
 	if selected_recipe_idx >= 0 and selected_recipe_idx < Global.PILL_SUBTYPES_DB.size():
 		var sub: Dictionary = Global.PILL_SUBTYPES_DB[selected_recipe_idx]
 		var sample: Dictionary = VatPham.create_pill(target_qual, sub)
-		lines.append("• Đan Dược: %s — %s" % [str(sample.get("name", "")), str(sample.get("stat_label", ""))])
+		lines.append("• %s: %s — %s" % [_ltx("Đan Dược"), _ltx(str(sample.get("name", ""))), _ltx(str(sample.get("stat_label", "")))])
 		if Global.selected_class == "Luyện Đan":
-			lines.append("• Nội tại Dược Vương: +30% hiệu quả uống & 20% nhảy bậc!")
+			lines.append(_lt("LD_PASSIVE_NOTE"))
 	else:
-		lines.append("• Ngẫu nhiên 1 trong 8 Đan Dược bậc %s:" % target_qual)
+		lines.append(_lt("LD_RAND_DESC", [target_qual]))
 		for sub in Global.PILL_SUBTYPES_DB:
 			var sample: Dictionary = VatPham.create_pill(target_qual, sub)
-			lines.append("  - %s: %s" % [str(sub["sub_name"]), str(sample.get("stat_label", ""))])
+			lines.append("  - %s: %s" % [_ltx(str(sub["sub_name"])), _ltx(str(sample.get("stat_label", "")))])
 	lines.append("──────────────────────────")
 	if bool(scan["needs_boss"]):
-		lines.append("Chủ dược: 1 Thảo Dược [%s] (Có %d) + 1 Yêu Đan [%s] (Có %d)" % [
-			target_qual, int(scan["herb_count"]), target_qual, int(scan["boss_count"])
-		])
+		lines.append(_lt("LD_REQ_BOSS", [target_qual, int(scan["herb_count"]), target_qual, int(scan["boss_count"])]))
 	else:
-		lines.append("Chủ dược: 1 Thảo Dược [%s] (Có %d) | Phụ dược: %d/2 ô" % [
-			target_qual, int(scan["herb_count"]), (1 if aux_tier_1 >= 0 else 0) + (1 if aux_tier_2 >= 0 else 0)
-		])
+		lines.append(_lt("LD_REQ_STD", [target_qual, int(scan["herb_count"]), (1 if aux_tier_1 >= 0 else 0) + (1 if aux_tier_2 >= 0 else 0)]))
 	var missing: Array = scan["missing_reasons"]
 	if missing.is_empty():
-		lines.append("✓ Đủ Chủ Dược bậc [%s] — Sẵn sàng khai lò!" % target_qual)
+		lines.append(_lt("LD_READY_OK", [target_qual]))
 	else:
-		lines.append("❌ Thiếu: " + ", ".join(missing))
+		lines.append(_lt("CRAFT_MISSING_PREFIX") + ", ".join(missing))
 	var ready_tiers: Array[String] = scan.get("ready_tiers", [])
 	if not ready_tiers.is_empty():
-		lines.append("📦 Bậc đang đủ NL trong túi: " + ", ".join(ready_tiers))
+		var tr_rt: Array[String] = []
+		for rt in ready_tiers:
+			tr_rt.append(_ltx(rt))
+		lines.append(_lt("CRAFT_READY_TIERS_PREFIX") + ", ".join(tr_rt))
 	return "\n".join(lines)
 
 func _refresh_tier_option_labels(ui: Node) -> Array[String]:
 	var ready_tiers: Array[String] = []
+	if is_instance_valid(tier_option):
+		tier_option.remove_meta("_loc_orig_items")
 	for ti in range(Global.QUALITY_TIERS.size()):
 		var q_name: String = Global.QUALITY_TIERS[ti]
 		var s := _scan_materials_for_tier(ui, ti)
@@ -519,8 +542,8 @@ func _refresh_tier_option_labels(ui: Node) -> Array[String]:
 		if ok:
 			ready_tiers.append(q_name)
 		if is_instance_valid(tier_option) and ti < tier_option.item_count:
-			var tag: String = "  ✓ (Có %d)" % int(s.get("herb_count", 0)) if ok else "  (Thiếu)"
-			tier_option.set_item_text(ti, q_name + tag)
+			var tag: String = _lt("CRAFT_OPT_HAVE", [int(s.get("herb_count", 0))]) if ok else _lt("CRAFT_OPT_MISSING")
+			tier_option.set_item_text(ti, _ltx(q_name) + tag)
 	return ready_tiers
 
 func _select_recipe(idx: int) -> void:
@@ -560,13 +583,13 @@ func refresh_recipe_ui() -> void:
 		stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(Global.get_quality_color(target_qual) if bool(scan["can_craft"]) else Color(0.95, 0.35, 0.32), 1))
 
 	if bool(scan["can_craft"]):
-		btn_luyen_dan.text = "🔥 Luyện %s [%s] — TL: %d%%\n(1 Chủ Dược + %d Phụ Dược%s)" % [
+		btn_luyen_dan.text = _lt("LD_BTN_CRAFT", [
 			target_name, target_qual, success_pct, aux_cnt,
-			(" + 1 Yêu Đan" if bool(scan["needs_boss"]) else "")
-		]
+			(" + 1 " + _ltx("Yêu Đan") if bool(scan["needs_boss"]) else "")
+		])
 		UITheme.apply_gold_button(btn_luyen_dan, true, Global.get_quality_color(target_qual))
 	else:
-		btn_luyen_dan.text = "❌ Thiếu Nguyên Liệu Bậc [%s]\n(Nhấn để xem tài nguyên còn thiếu)" % target_qual
+		btn_luyen_dan.text = _lt("CRAFT_BTN_MISSING_TIER", [target_qual])
 		UITheme.apply_gold_button(btn_luyen_dan, false, Color(0.95, 0.40, 0.35))
 
 func _input(event: InputEvent) -> void:
@@ -602,7 +625,7 @@ func _on_luyen_dan_pressed() -> void:
 		GameSFX.play("slam", -6.0)
 		if status_label:
 			var miss_str: String = ", ".join(pre_scan["missing_reasons"])
-			status_label.text = "❌ Không thể luyện bậc [%s]! Còn thiếu: %s" % [str(pre_scan["quality"]), miss_str]
+			status_label.text = _lt("LD_ERR_CANT", [str(pre_scan["quality"]), miss_str])
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		refresh_recipe_ui()
 		return
@@ -614,7 +637,7 @@ func _on_luyen_dan_pressed() -> void:
 	if not _has_space_for_pill(ui, pre_slots):
 		GameSFX.play("slam", -6.0)
 		if status_label:
-			status_label.text = "Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện đan!"
+			status_label.text = _lt("LD_BAG_FULL")
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		return
 		
@@ -628,7 +651,7 @@ func _on_luyen_dan_pressed() -> void:
 		if b: b.disabled = true
 	GameSFX.play("fire", -4.0)
 	if status_label:
-		status_label.text = "Đang vận chuyển đan hỏa luyện chế bậc [%s]..." % str(pre_scan["quality"])
+		status_label.text = _lt("LD_BREWING", [str(pre_scan["quality"])])
 		status_label.modulate = Color(1.0, 0.72, 0.25)
 	
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("luyendan"):
@@ -654,9 +677,9 @@ func _on_luyen_dan_pressed() -> void:
 	if not bool(scan["can_craft"]) or not _has_space_for_pill(ui, post_slots):
 		if status_label:
 			if not bool(scan["can_craft"]):
-				status_label.text = "❌ Thiếu tài nguyên bậc [%s]: %s" % [str(scan["quality"]), ", ".join(scan["missing_reasons"])]
+				status_label.text = _lt("CRAFT_ERR_MISSING_RES", [str(scan["quality"]), ", ".join(scan["missing_reasons"])])
 			else:
-				status_label.text = "Túi trữ vật đã đầy, không thể luyện chế!"
+				status_label.text = _lt("LD_BAG_FULL_SHORT")
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		is_crafting = false
 		btn_luyen_dan.disabled = false
@@ -720,7 +743,7 @@ func _on_luyen_dan_pressed() -> void:
 		ui.add_item(ash_item)
 		ui.refresh_inventory_ui()
 		if status_label:
-			status_label.text = "Luyện đan thất bại! Đan đỉnh bốc khói, hóa thành Đan Cặn."
+			status_label.text = _lt("LD_FAIL_MSG")
 			status_label.modulate = Color(1.0, 0.4, 0.4)
 	else:
 		# Thành công
@@ -743,9 +766,9 @@ func _on_luyen_dan_pressed() -> void:
 			if osm.has_method("check_all_achievements"):
 				osm.call("check_all_achievements")
 		if status_label:
-			var prefix := "Đan Đạo Thiên Thành! " if upgraded else "Thành công: "
-			var bound_tag := " (Khóa)" if used_bound else ""
-			status_label.text = prefix + new_pill["name"] + bound_tag
+			var prefix := _lt("LD_JUMP_PREFIX") if upgraded else _lt("CRAFT_SUCCESS_PREFIX")
+			var bound_tag := (" (" + _ltx("Khóa") + ")") if used_bound else ""
+			status_label.text = prefix + _ltx(str(new_pill["name"])) + bound_tag
 			status_label.modulate = Color(0.45, 1.0, 0.55)
 	
 	is_crafting = false

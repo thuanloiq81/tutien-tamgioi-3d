@@ -128,7 +128,35 @@ func _ready() -> void:
 	setup_item_detail_popup()
 	setup_cong_phap_cultivation_popup()
 	_connect_outfit_network_signals()
+	var loc_c := get_node_or_null("/root/Loc")
+	if loc_c and loc_c.has_signal("language_changed") and not loc_c.language_changed.is_connected(_on_char_language_changed):
+		loc_c.language_changed.connect(_on_char_language_changed)
 	refresh_inventory_ui.call_deferred()
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc_c := get_node_or_null("/root/Loc")
+	if loc_c and loc_c.has_method("t"):
+		return str(loc_c.call("t", key, args))
+	return key
+
+func _ltx(vi_s: String) -> String:
+	var loc_c := get_node_or_null("/root/Loc")
+	if loc_c and loc_c.has_method("tx"):
+		return str(loc_c.call("tx", vi_s))
+	return vi_s
+
+func _on_char_language_changed(_lang: String) -> void:
+	refresh_class_ui()
+	refresh_equipment_ui()
+	refresh_inventory_ui()
+	update_player_info()
+	if is_instance_valid(cong_phap_popup) and cong_phap_popup.visible:
+		refresh_cong_phap_popup()
+	if is_outfit_tab_active:
+		_refresh_outfit_section()
+	var loc_c := get_node_or_null("/root/Loc")
+	if loc_c and loc_c.has_method("apply_to_scene_tree"):
+		loc_c.call("apply_to_scene_tree", self)
 
 # TẠO STYLE VIỀN VÀNG DÙNG CACHE UITheme v2
 func _apply_gold_slot_style(btn: Button, is_equipment: bool = false) -> void:
@@ -152,7 +180,7 @@ func apply_ancient_ui_styling() -> void:
 		btn_close_panel.name = "BtnClosePanel"
 		panel.add_child(btn_close_panel)
 	UITheme.apply_close_button(btn_close_panel)
-	btn_close_panel.tooltip_text = "Đóng Túi Đồ [C / ESC]"
+	btn_close_panel.tooltip_text = "Đóng Túi Đồ"
 	btn_close_panel.z_index = 25
 	btn_close_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	if not btn_close_panel.pressed.is_connected(_on_close_panel_pressed):
@@ -283,7 +311,7 @@ func _assemble_responsive_layout() -> void:
 	equip_card.add_child(equip_wrap)
 
 	var equip_hdr := Label.new()
-	equip_hdr.text = "✦ XEM TRƯỚC 3D & TRANG BỊ ĐANG MẶC (Nhấn ô để tháo)"
+	equip_hdr.text = "✦ XEM TRƯỚC 3D & TRANG BỊ ĐANG MẶC (Chạm ô để xem)"
 	equip_hdr.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	equip_hdr.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 	equip_wrap.add_child(equip_hdr)
@@ -740,7 +768,7 @@ func _on_do_kiep_pressed() -> void:
 			return
 	if player and player.has_method("show_floating_text"):
 		var f_pos: Variant = player.global_position if player is Node3D else (player.global_position + Vector2(0, -150))
-		player.show_floating_text(f_pos, "Hãy di chuyển tới Lôi Kiếp Đài để Độ Kiếp!", Color(1.0, 0.85, 0.25))
+		player.show_floating_text(f_pos, _lt("CHAR_GO_TRIB_MSG"), Color(1.0, 0.85, 0.25))
 
 func _toggle_craft_window(node_name: String) -> void:
 	GameSFX.play("equip", -6.0)
@@ -765,7 +793,7 @@ func refresh_class_ui() -> void:
 		var btn = class_buttons[cls_name] as Button
 		btn.modulate = Color(1.0, 0.85, 0.25) if cls_name == cur_cls else Color.WHITE
 	if class_passive_label:
-		class_passive_label.text = CLASS_PASSIVES.get(cur_cls, "")
+		class_passive_label.text = _ltx(CLASS_PASSIVES.get(cur_cls, ""))
 	update_material_summary()
 
 func update_material_summary() -> void:
@@ -779,7 +807,7 @@ func update_material_summary() -> void:
 				"Khoáng Thạch": ore_cnt += qty
 				"Linh Thạch": stone_cnt += qty
 				"Nguyên Liệu Boss": boss_cnt += qty
-	material_summary_label.text = "Kho: Thảo Dược(%d)|Khoáng(%d)|Linh Thạch(%d)|NL Boss(%d)" % [herb_cnt, ore_cnt, stone_cnt, boss_cnt]
+	material_summary_label.text = _lt("CHAR_MAT_SUMMARY", [herb_cnt, ore_cnt, stone_cnt, boss_cnt])
 
 func setup_equipment_section() -> void:
 	var equip_sec = panel.get_node_or_null("EquipmentSection")
@@ -857,7 +885,7 @@ func handle_unequip_slot(type: String) -> void:
 			
 	if empty_idx == -1:
 		GameSFX.play("slam", -6.0)
-		Global.show_announcement("Túi đồ đã đầy (49/49 ô), không thể tháo trang bị!", Color(1.0, 0.42, 0.32))
+		Global.show_announcement(_lt("CHAR_BAG_FULL_UNEQUIP"), Color(1.0, 0.42, 0.32))
 		return
 		
 	var unequipped = player.unequip_gear(type, true)
@@ -1025,19 +1053,19 @@ func _open_equipped_detail_popup(slot_type: String) -> void:
 	var item: Dictionary = _get_equipped_item_by_slot(slot_type)
 	if item.is_empty():
 		GameSFX.play("equip", -9.0)
-		Global.show_announcement("Ô [%s] hiện đang trống — chọn trang bị trong Túi Đồ để mặc!" % slot_type, Color(0.85, 0.90, 1.0))
+		Global.show_announcement(_lt("CHAR_SLOT_EMPTY_HINT", [slot_type]), Color(0.85, 0.90, 1.0))
 		return
 	item_detail_index = -1
 	item_detail_equipped_slot = slot_type
 	var q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
-	var disp_name: String = VatPham.get_display_name(item)
+	var disp_name: String = _ltx(VatPham.get_display_name(item))
 	item_detail_icon.texture = VatPham.get_item_texture(item)
-	item_detail_title.text = "%s\n[Đang Mặc · %s · %s]" % [disp_name, slot_type, q]
+	item_detail_title.text = "%s\n[%s · %s · %s]" % [disp_name, _ltx("Đang Mặc"), _ltx(slot_type), _ltx(q)]
 	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q))
 
 	var lines: Array[String] = []
 	if bool(item.get("is_bound", false)):
-		lines.append("Trạng thái: Đã Khóa (Không thể giao dịch)")
+		lines.append(_lt("CHAR_ITEM_BOUND_STATE"))
 	var stat_info: String = _format_gear_suppressed_hint(item)
 	if not stat_info.is_empty():
 		lines.append(stat_info)
@@ -1045,24 +1073,24 @@ func _open_equipped_detail_popup(slot_type: String) -> void:
 		var cp_tier: int = VatPham.get_cong_phap_tier(item)
 		var cp_exp: int = VatPham.get_cong_phap_exp(item)
 		var cp_req: int = VatPham.get_cong_phap_req_exp(cp_tier)
-		lines.append("• Tu Luyện: Tầng %d/%d (+%d%% hiệu quả) · Ngộ Tính %d/%d" % [cp_tier, VatPham.MAX_CONG_PHAP_TIER, (cp_tier - 1) * 12, cp_exp, cp_req])
+		lines.append(_lt("CHAR_CP_LAYER_LINE", [cp_tier, VatPham.MAX_CONG_PHAP_TIER, (cp_tier - 1) * 12, cp_exp, cp_req]))
 	var vis_eq := VatPham.resolve_equipment_visual(item, Global.gender)
 	if not vis_eq.is_empty():
 		var pal_nm: String = str(vis_eq.get("palette_name", ""))
 		var br_lbl: String = str(vis_eq.get("branch_label", ""))
 		if not pal_nm.is_empty():
-			lines.append("• Biến thể sắc thái: %s (%s)" % [pal_nm, br_lbl])
+			lines.append(_lt("CHAR_VARIANT_LINE", [pal_nm, br_lbl]))
 	if lines.is_empty():
-		lines.append("Trang bị đang được nhân vật đeo trên người.")
+		lines.append(_lt("CHAR_EQUIPPED_DESC"))
 	item_detail_body.text = "\n".join(lines)
 
 	item_detail_btn_use.visible = true
-	item_detail_btn_use.text = "🔓 Tháo Ra"
+	item_detail_btn_use.text = _ltx("🔓 Tháo Ra")
 	UITheme.apply_gold_button(item_detail_btn_use, true, Color(1.0, 0.62, 0.28))
 
 	if slot_type == "Công Pháp":
 		item_detail_btn_discard.visible = true
-		item_detail_btn_discard.text = "📖 Tu Luyện"
+		item_detail_btn_discard.text = _lt("CHAR_BTN_CULTIVATE")
 		UITheme.apply_gold_button(item_detail_btn_discard, true, Color(0.42, 0.94, 1.0))
 	else:
 		item_detail_btn_discard.visible = false
@@ -1080,48 +1108,48 @@ func _open_item_detail_popup(index: int) -> void:
 	item_detail_index = index
 	item_detail_equipped_slot = ""
 	item_detail_btn_discard.visible = true
-	item_detail_btn_discard.text = "Vứt Bỏ"
+	item_detail_btn_discard.text = _lt("CHAR_DROP_BTN")
 	UITheme.apply_gold_button(item_detail_btn_discard, false, Color(1.0, 0.45, 0.45))
 	var q: String = Global.normalize_quality(str(item.get("quality", "Hạ phẩm")))
-	var disp_name: String = VatPham.get_display_name(item)
+	var disp_name: String = _ltx(VatPham.get_display_name(item))
 	var item_type: String = str(item.get("type", "Vật phẩm"))
 	var qty: int = maxi(1, int(item.get("count", 1)))
 	item_detail_icon.texture = VatPham.get_item_texture(item)
-	item_detail_title.text = "%s\n[%s · %s]" % [disp_name, item_type, q]
+	item_detail_title.text = "%s\n[%s · %s]" % [disp_name, _ltx(item_type), _ltx(q)]
 	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q))
 
 	var lines: Array[String] = []
 	if is_item_stackable(item):
-		lines.append("Số lượng: x%d / %d" % [qty, MAX_STACK])
+		lines.append(_lt("CHAR_QTY_LINE", [qty, MAX_STACK]))
 	if bool(item.get("is_bound", false)):
-		lines.append("Trạng thái: Đã Khóa (Không thể giao dịch)")
+		lines.append(_lt("CHAR_ITEM_BOUND_STATE"))
 	var stat_info: String = _format_gear_suppressed_hint(item)
 	if not stat_info.is_empty():
 		lines.append(stat_info)
 	if item.get("hp_restore", 0) > 0:
-		lines.append("• Hồi phục +%d Sinh Lực (HP)" % int(item["hp_restore"]))
+		lines.append(_lt("CHAR_RESTORE_HP", [int(item["hp_restore"])]))
 	if item.get("mp_restore", 0) > 0:
-		lines.append("• Hồi phục +%d Linh Lực (MP)" % int(item["mp_restore"]))
+		lines.append(_lt("CHAR_RESTORE_MP", [int(item["mp_restore"])]))
 	if item.get("exp_gain", 0) > 0:
-		lines.append("• Tăng +%d Tu Vi (EXP)" % int(item["exp_gain"]))
+		lines.append(_lt("CHAR_GAIN_EXP", [int(item["exp_gain"])]))
 	if lines.is_empty():
-		lines.append("Nguyên liệu tu tiên dùng cho Luyện Đan / Luyện Khí / Luyện Trận hoặc giao dịch Phường Thị.")
+		lines.append(_lt("CHAR_MAT_USAGE_DESC"))
 	item_detail_body.text = "\n".join(lines)
 
 	var is_consumable: bool = (item_type == "Đan Dược")
 	var is_gear: bool = item_type in ["Pháp Bảo", "Y Phục", "Nón Mão", "Phụ Kiện", "Giày", "Trận Bàn", "Công Pháp"]
 	item_detail_btn_use.visible = is_consumable or is_gear
 	if is_consumable:
-		item_detail_btn_use.text = "Dùng Đan"
+		item_detail_btn_use.text = _lt("CHAR_BTN_USE_PILL")
 		UITheme.apply_gold_button(item_detail_btn_use, true, Color(0.35, 1.0, 0.65))
 	else:
 		var cur_cls: String = str(player.selected_class) if (is_instance_valid(player) and "selected_class" in player) else str(Global.selected_class)
 		var cls_chk := VatPham.can_class_equip(item, cur_cls)
 		if bool(cls_chk.get("ok", true)):
-			item_detail_btn_use.text = "Trang Bị"
+			item_detail_btn_use.text = _ltx("Trang Bị")
 			UITheme.apply_gold_button(item_detail_btn_use, true, Color(0.35, 1.0, 0.65))
 		else:
-			item_detail_btn_use.text = "⛔ Lệch Hệ"
+			item_detail_btn_use.text = _lt("CHAR_BTN_MISMATCH")
 			UITheme.apply_gold_button(item_detail_btn_use, false, Color(1.0, 0.42, 0.35))
 	item_detail_popup.visible = true
 	item_detail_popup.move_to_front()
@@ -1159,7 +1187,7 @@ func quick_consume_pill(stat_key: String, silent_if_missing: bool = false) -> bo
 		if not player:
 			find_player()
 		if player and player.has_method("show_floating_text"):
-			var label_txt := "Không có Đan Hồi HP trong túi!" if stat_key == "hp_restore" else "Không có Đan Hồi MP trong túi!"
+			var label_txt := _lt("CHAR_NO_HP_PILL") if stat_key == "hp_restore" else _lt("CHAR_NO_MP_PILL")
 			player.show_floating_text(player.global_position, label_txt, Color(1.0, 0.45, 0.35))
 	return false
 
@@ -1203,7 +1231,7 @@ func use_item(index: int) -> void:
 		var cur_cls: String = str(player.selected_class) if (is_instance_valid(player) and "selected_class" in player) else str(Global.selected_class)
 		var cls_chk := VatPham.can_class_equip(item, cur_cls)
 		if not bool(cls_chk.get("ok", true)):
-			var err_msg: String = str(cls_chk.get("reason", "Không thể trang bị Pháp Bảo lệch hệ phái!"))
+			var err_msg: String = str(cls_chk.get("reason", _lt("CHAR_ERR_MISMATCH_PB")))
 			GameSFX.play("slam", -6.0)
 			Global.show_announcement(err_msg, Color(1.0, 0.42, 0.32))
 			if is_instance_valid(player) and player.has_method("show_floating_text"):
@@ -1234,7 +1262,7 @@ func discard_item(index: int) -> void:
 		return
 
 	discard_target_index = index
-	discard_title_label.text = "Vứt %s (Hiện có: x%d)" % [item.get("name", "Vật phẩm"), cur_qty]
+	discard_title_label.text = _lt("CHAR_DROP_ITEM_LBL", [str(item.get("name", "Vật phẩm")), cur_qty])
 	discard_slider.min_value = 1; discard_slider.max_value = cur_qty; discard_slider.value = cur_qty
 	discard_spin.min_value = 1; discard_spin.max_value = cur_qty; discard_spin.value = cur_qty
 	discard_popup.visible = true
@@ -1368,32 +1396,32 @@ func _format_gear_suppressed_hint(gear_data: Dictionary) -> String:
 	if "get_effective_item_stat_scale" in Global and gear_data.has("quality"):
 		var sc: float = float(Global.get_effective_item_stat_scale(str(gear_data["quality"])))
 		if sc < 0.9999:
-			base_tip += "\n[Áp Chế Giới: chỉ số còn %.0f%%]" % (sc * 100.0)
+			base_tip += _lt("CHAR_SUPPRESS_LINE", [int(round(sc * 100.0))])
 	if VatPham.is_repairable_equipment(gear_data):
 		var enh_lv: int = VatPham.get_enhance_level(gear_data)
 		if enh_lv > 0:
 			var g_info := VatPham.get_enhance_glow_info(gear_data)
-			var g_tag := (" · ✨ %s" % str(g_info["name"])) if int(g_info["tier"]) > 0 else ""
-			base_tip += "\n✨ Cường Hóa +%d (+%d%% chỉ số%s)" % [enh_lv, enh_lv * 5, g_tag]
+			var g_tag := (" · ✨ %s" % _ltx(str(g_info["name"]))) if int(g_info["tier"]) > 0 else ""
+			base_tip += _lt("CHAR_ENH_LINE_TAG", [enh_lv, enh_lv * 5, g_tag])
 		var dur_txt := VatPham.format_durability_text(gear_data)
 		if not dur_txt.is_empty():
 			base_tip += "\n" + dur_txt
 	elif str(gear_data.get("type", "")) == "Công Pháp":
 		var cp_tier: int = VatPham.get_cong_phap_tier(gear_data)
-		base_tip += "\n📖 Tầng %d/%d (+%d%% chỉ số Công Pháp)" % [cp_tier, VatPham.MAX_CONG_PHAP_TIER, (cp_tier - 1) * 12]
-	return base_tip
+		base_tip += _lt("CHAR_CP_TIP_LINE", [cp_tier, VatPham.MAX_CONG_PHAP_TIER, (cp_tier - 1) * 12])
+	return _ltx(base_tip)
 
 func _apply_equip_slot_visual(btn: Button, default_title: String, gear_data: Dictionary) -> void:
 	if not btn: return
 	if gear_data.is_empty():
-		btn.text = default_title
+		btn.text = _ltx(default_title)
 		btn.icon = null
 		btn.modulate = Color.WHITE
-		btn.tooltip_text = "Ô " + default_title + " (Trống)"
+		btn.tooltip_text = _lt("CHAR_EMPTY_SLOT_TIP", [default_title])
 		_apply_gold_slot_style(btn, true)
 	else:
 		var q := Global.normalize_quality(gear_data.get("quality", "Hạ phẩm"))
-		var disp_name: String = VatPham.get_display_name(gear_data)
+		var disp_name: String = _ltx(VatPham.get_display_name(gear_data))
 		var col := Global.get_quality_color(q)
 		var glow_info := VatPham.get_enhance_glow_info(gear_data)
 		if int(glow_info.get("tier", 0)) > 0:
@@ -1413,18 +1441,18 @@ func _apply_equip_slot_visual(btn: Button, default_title: String, gear_data: Dic
 			var ratio := VatPham.get_durability_ratio(gear_data)
 			var pct := int(round(ratio * 100.0))
 			if ratio <= 0.0:
-				disp_name += " [❌HỎNG]"
+				disp_name += _lt("CHAR_BROKEN_BADGE")
 				col = Color(1.0, 0.30, 0.28)
 			elif ratio <= 0.20:
 				disp_name += " [⚠%d%%]" % pct
 				col = Color(1.0, 0.72, 0.24)
 			else:
 				disp_name += " (%d%%)" % pct
-		btn.text = "%s: %s" % [default_title, disp_name]
+		btn.text = "%s: %s" % [_ltx(default_title), disp_name]
 		btn.icon = VatPham.get_item_texture(gear_data)
 		btn.expand_icon = true
 		btn.modulate = col
-		btn.tooltip_text = "[%s - %s]\n%s\n%s\n(Click để tháo về kho)" % [default_title, q, gear_data.get("name", ""), _format_gear_suppressed_hint(gear_data)]
+		btn.tooltip_text = _lt("CHAR_EQUIP_TIP_HINT", [default_title, q, str(gear_data.get("name", "")), _format_gear_suppressed_hint(gear_data)])
 
 func _refresh_3d_preview() -> void:
 	if is_instance_valid(char_preview_3d):
@@ -1577,12 +1605,12 @@ func refresh_inventory_ui(force_when_hidden: bool = false) -> void:
 				st.shadow_size = 3 + (q_idx - 4)
 			slot_btn.add_theme_stylebox_override("normal", st)
 
-			var tip = "[%s] %s" % [q, disp_name]
+			var tip = "[%s] %s" % [_ltx(q), _ltx(disp_name)]
 			if enh_lv > 0:
-				tip += "\n✨ Cường Hóa +%d (+%d%% chỉ số)" % [enh_lv, enh_lv * 5]
+				tip += _lt("CHAR_ENH_LINE_PLAIN", [enh_lv, enh_lv * 5])
 				if glow_tier > 0:
-					tip += " · %s" % str(glow_info.get("name", ""))
-			if is_item_stackable(item): tip += "\nSố lượng: x%d / %d" % [qty, MAX_STACK]
+					tip += " · %s" % _ltx(str(glow_info.get("name", "")))
+			if is_item_stackable(item): tip += "\n" + _lt("CHAR_QTY_LINE", [qty, MAX_STACK])
 			if item.has("stat_label") and not str(item["stat_label"]).is_empty(): tip += "\n" + _format_gear_suppressed_hint(item)
 			elif VatPham.is_repairable_equipment(item): tip += "\n" + VatPham.format_durability_text(item)
 			slot_btn.tooltip_text = tip
@@ -1702,56 +1730,56 @@ func update_player_info() -> void:
 	if not player: find_player()
 	if player:
 		refresh_class_ui()
-		var full_phys = CLASS_PHYSIQUE_FULL_NAMES.get(player.selected_class, player.selected_class)
-		canh_gioi_label.text = "Cảnh Giới: " + str(player.CANH_GIOI) + " (" + full_phys + ")"
+		var full_phys = _ltx(CLASS_PHYSIQUE_FULL_NAMES.get(player.selected_class, player.selected_class))
+		canh_gioi_label.text = _ltx("Cảnh Giới:") + " " + _ltx(str(player.CANH_GIOI)) + " (" + full_phys + ")"
 		
 		if btn_do_kiep and tribulation_info_label:
 			var r_idx: int = player.realm_index
 			var strikes_cnt: int = 9 if (r_idx == 4 or r_idx == 9) else 3
-			var loai_kiep: String = "Kiếp Phi Thăng (9 đạo)" if strikes_cnt == 9 else "Kiếp Thường (3 đạo)"
+			var loai_kiep: String = _lt("CHAR_TRIB_ASC") if strikes_cnt == 9 else _lt("CHAR_TRIB_NORM")
 			if player.get("is_ready_for_tribulation") == true:
 				btn_do_kiep.disabled = false
-				btn_do_kiep.text = "Tới Lôi Đài"
+				btn_do_kiep.text = _lt("CHAR_BTN_GO_TRIB")
 				btn_do_kiep.modulate = Color(1.0, 0.85, 0.25)
-				tribulation_info_label.text = "VIÊN MÃN! Tới Lôi Kiếp Đài vượt %s" % loai_kiep
+				tribulation_info_label.text = _lt("CHAR_TRIB_READY_MSG", [loai_kiep])
 				tribulation_info_label.modulate = Color(1.0, 0.85, 0.25)
 			else:
 				btn_do_kiep.disabled = true
-				btn_do_kiep.text = "Độ Kiếp"
+				btn_do_kiep.text = _ltx("Độ Kiếp")
 				btn_do_kiep.modulate = Color(0.6, 0.6, 0.6)
-				tribulation_info_label.text = "Đạt Tầng 9 đầy Tu Vi để tới Lôi Kiếp Đài (%s)" % loai_kiep
+				tribulation_info_label.text = _lt("CHAR_TRIB_NEED_MSG", [loai_kiep])
 				tribulation_info_label.modulate = Color(0.75, 0.85, 0.95)
 		
 		var quota_str := ""
 		if player.has_method("get_perm_pill_quota_text"):
-			quota_str = "\nĐan Vĩnh Viễn: " + player.get_perm_pill_quota_text()
+			quota_str = _lt("CHAR_PERM_PILL_LBL") + _ltx(str(player.get_perm_pill_quota_text()))
 
 		# --- HIỂN THỊ CHÍ MẠNG, TỰ ĐỘNG ÁP CHẾ GIỚI & SUY YẾU 120S ---
 		var extra_lines := ""
 		if player.has_method("get_total_crit_chance") and player.has_method("get_total_crit_multiplier"):
 			var c_pct: float = float(player.call("get_total_crit_chance")) * 100.0
 			var cd_pct: float = float(player.call("get_total_crit_multiplier")) * 100.0
-			extra_lines += "\nChí Mạng: %.1f%% | ST Chí Mạng: %.0f%%" % [c_pct, cd_pct]
+			extra_lines += "\n%s: %.1f%% | %s: %.0f%%" % [_ltx("Chí Mạng"), c_pct, _ltx("ST Chí Mạng"), cd_pct]
 		var sup_now: String = _sync_auto_realm_suppression()
 		if not sup_now.is_empty():
-			extra_lines += "\nÁp Chế Thiên Đạo: Tự động áp chế (%s)" % sup_now
+			extra_lines += _lt("CHAR_DAO_SUPPRESS_LBL", [sup_now])
 		var weak_rem: float = float(player.get("crit_weakened_timer")) if player.get("crit_weakened_timer") != null else 0.0
 		if weak_rem > 0.0:
-			extra_lines += "\n[SUY YẾU: %.0fs - Cấm hồi MP]" % ceil(weak_rem)
+			extra_lines += _lt("CHAR_WEAKEN_LBL", [int(ceil(weak_rem))])
 			
 		var fly_speed_txt := str(int(player.get_total_fly_speed()))
 		if int(player.get("realm_index")) < 1:
-			fly_speed_txt += " (Cần Trúc Cơ)"
+			fly_speed_txt += _lt("CHAR_NEED_FOUNDATION")
 		var combat_spd_txt := str(int(round(float(player.call("get_combat_speed"))))) if player.has_method("get_combat_speed") else "100"
 		var ap_pct: int = int(round(float(player.call("get_total_armor_pierce")) * 100.0)) if player.has_method("get_total_armor_pierce") else 0
-		var ap_txt: String = (" | Xuyên Giáp: %d%%" % ap_pct) if ap_pct > 0 else ""
-		stats_label.text = "Máu (HP): " + str(player.current_hp) + "/" + str(player.MAX_HP) + \
-						   "\nMana (MP): " + str(int(player.current_mp)) + "/" + str(player.MAX_MP) + \
-						   "\nSát Thương (ATK): " + str(player.get_total_atk()) + ap_txt + \
-						   "\nPhòng Thủ (DEF): " + str(player.get_total_def()) + \
-						   "\nTốc Đánh (ATK_SPD): " + str(snapped(player.get_total_atk_speed(), 0.01)) + \
-						   "\nTốc Độ: Đất " + str(int(player.get_total_move_speed())) + " | Bay " + fly_speed_txt + " | Thân Pháp " + combat_spd_txt + \
-						   "\nTu Vi (EXP): " + str(player.current_exp) + "/" + str(player.max_exp) + quota_str + extra_lines
+		var ap_txt: String = (" | %s: %d%%" % [_ltx("Xuyên Giáp"), ap_pct]) if ap_pct > 0 else ""
+		stats_label.text = _lt("CHAR_STAT_HP_PREFIX") + str(player.current_hp) + "/" + str(player.MAX_HP) + \
+						   "\n" + _ltx("Mana (MP):") + " " + str(int(player.current_mp)) + "/" + str(player.MAX_MP) + \
+						   "\n" + _ltx("Sát Thương") + " (ATK): " + str(player.get_total_atk()) + ap_txt + \
+						   "\n" + _ltx("Phòng Thủ") + " (DEF): " + str(player.get_total_def()) + \
+						   "\n" + _ltx("Tốc Đánh") + " (ATK_SPD): " + str(snapped(player.get_total_atk_speed(), 0.01)) + \
+						   _lt("CHAR_STAT_SPD_LINE", [int(player.get_total_move_speed()), fly_speed_txt]) + _lt("CHAR_STAT_AGIL_SEP") + combat_spd_txt + \
+						   "\n" + _ltx("Tu Vi") + " (EXP): " + str(player.current_exp) + "/" + str(player.max_exp) + quota_str + extra_lines
 
 # ==============================================================================
 # HỆ THỐNG LĨNH NGỘ & ĐỘT PHÁ TẦNG CÔNG PHÁP (TẦNG 1 -> TẦNG 9)
@@ -1825,8 +1853,8 @@ func setup_cong_phap_cultivation_popup() -> void:
 	vb.add_child(btn_hb)
 
 	cp_btn_study = Button.new()
-	cp_btn_study.text = "📖 Giữ để Lĩnh Ngộ (+50 · 25 LT)"
-	cp_btn_study.tooltip_text = "Nhấn hoặc nhấn giữ (chuột / chạm / Space) để lĩnh ngộ Công Pháp liên tục.\nTự dừng và lưu tiến độ khi thả nút, đầy Ngộ Tính hoặc hết Linh Thạch."
+	cp_btn_study.text = _lt("CP_UI_HOLD_BTN", [25])
+	cp_btn_study.tooltip_text = _lt("CP_UI_HOLD_TIP")
 	cp_btn_study.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cp_btn_study.custom_minimum_size = Vector2(0, 36)
 	cp_btn_study.add_theme_font_size_override("font_size", 11)
@@ -1921,9 +1949,9 @@ func _stop_cp_hold() -> void:
 			var exp_cur: int = VatPham.get_cong_phap_exp(cp) if not cp.is_empty() else 0
 			var exp_req: int = VatPham.get_cong_phap_req_exp(tier) if not cp.is_empty() else 100
 			if not cp.is_empty() and exp_cur >= exp_req and tier < VatPham.MAX_CONG_PHAP_TIER:
-				cp_feedback_lbl.text = "⚡ Đã đầy Ngộ Tính (+%d · -%d LT)! Hãy bấm Đột Phá Tầng." % [total_exp, total_cost]
+				cp_feedback_lbl.text = _lt("CP_UI_FULL_INSIGHT", [total_exp, total_cost])
 			else:
-				cp_feedback_lbl.text = "✦ Đã lưu tiến độ Lĩnh Ngộ (+%d Ngộ Tính · -%d LT · %d lần)." % [total_exp, total_cost, total_ticks]
+				cp_feedback_lbl.text = _lt("CP_UI_SAVED_PROG", [total_exp, total_cost, total_ticks])
 		refresh_inventory_ui()
 	if was_active or was_dirty:
 		refresh_cong_phap_popup()
@@ -1934,8 +1962,8 @@ func refresh_cong_phap_popup() -> void:
 	var cp: Dictionary = player.active_cong_phap if (player and "active_cong_phap" in player) else Global.active_cong_phap
 	var total_lt: int = Global.count_all_linh_thach()
 	if cp.is_empty():
-		cp_tier_lbl.text = "⚠ Bạn chưa trang bị Công Pháp nào! (Hãy đeo bí tịch từ Túi Đồ)"
-		cp_bonus_lbl.text = "Linh Thạch hiện có: %d LT" % total_lt
+		cp_tier_lbl.text = _lt("CP_UI_WARN_NONE")
+		cp_bonus_lbl.text = _lt("CP_UI_LT_OWNED", [total_lt])
 		cp_prog_bar.max_value = 100
 		cp_prog_bar.value = 0
 		cp_prog_lbl.text = "0 / 100"
@@ -1956,22 +1984,22 @@ func refresh_cong_phap_popup() -> void:
 	if int(cp.get("mp_bonus", 0)) > 0:
 		eff_parts.append("+%d MP" % int(round(float(cp["mp_bonus"]) * cp_mult)))
 	if int(cp.get("atk_bonus", 0)) > 0:
-		eff_parts.append("+%d Công" % int(round(float(cp["atk_bonus"]) * cp_mult)))
+		eff_parts.append(_lt("CP_UI_ATK_PLUS", [int(round(float(cp["atk_bonus"]) * cp_mult))]))
 	if int(cp.get("def_bonus", 0)) > 0:
-		eff_parts.append("+%d Thủ" % int(round(float(cp["def_bonus"]) * cp_mult)))
-	var eff_line: String = ("Hiệu lực Tầng %d: %s" % [tier, " · ".join(eff_parts)]) if not eff_parts.is_empty() else str(cp.get("stat_label", ""))
+		eff_parts.append(_lt("CP_UI_DEF_PLUS", [int(round(float(cp["def_bonus"]) * cp_mult))]))
+	var eff_line: String = _lt("CP_UI_TIER_EFF", [tier, " · ".join(eff_parts)]) if not eff_parts.is_empty() else _ltx(str(cp.get("stat_label", "")))
 
-	cp_tier_lbl.text = "✦ %s  |  Tầng %d / %d (+%d%% Chỉ số Công Pháp)" % [str(cp.get("name", "Công Pháp")), tier, VatPham.MAX_CONG_PHAP_TIER, pct_bonus]
-	cp_bonus_lbl.text = "%s\n%s\n💎 Linh Thạch hiện có: %d LT" % [str(cp.get("stat_label", "")), eff_line, total_lt]
+	cp_tier_lbl.text = _lt("CP_UI_HDR_LINE", [str(cp.get("name", "Công Pháp")), tier, VatPham.MAX_CONG_PHAP_TIER, pct_bonus])
+	cp_bonus_lbl.text = _lt("CP_UI_BODY_LINE", [str(cp.get("stat_label", "")), eff_line, total_lt])
 	cp_prog_bar.max_value = exp_req
 	cp_prog_bar.value = exp_req if is_max else mini(exp_cur, exp_req)
 	var pct_prog: int = 100 if is_max else int(round(clampf(float(exp_cur) / maxf(1.0, float(exp_req)), 0.0, 1.0) * 100.0))
-	cp_prog_lbl.text = "✦ VIÊN MÃN TẦNG 9 ✦" if is_max else ("Ngộ Tính: %d / %d (%d%%)" % [exp_cur, exp_req, pct_prog])
+	cp_prog_lbl.text = _lt("CP_UI_MAX_BAR") if is_max else _lt("CP_UI_INSIGHT_BAR", [exp_cur, exp_req, pct_prog])
 
 	var study_cost: int = 25 * tier
-	cp_btn_study.text = ("🔥 Đang Lĩnh Ngộ... (+50 · %d LT)" % study_cost) if _cp_hold_active else ("📖 Giữ để Lĩnh Ngộ (+50 · %d LT)" % study_cost)
+	cp_btn_study.text = _lt("CP_UI_HOLD_ACTIVE", [study_cost]) if _cp_hold_active else _lt("CP_UI_HOLD_BTN", [study_cost])
 	cp_btn_study.disabled = is_max or (exp_cur >= exp_req) or (total_lt < study_cost)
-	cp_btn_breakthrough.text = "✦ Đã Viên Mãn" if is_max else ("⚡ Đột Phá Tầng %d" % (tier + 1))
+	cp_btn_breakthrough.text = _lt("CP_UI_MAX_BTN") if is_max else _lt("CP_UI_BT_BTN_N", [tier + 1])
 	cp_btn_breakthrough.disabled = is_max or (exp_cur < exp_req)
 
 func study_active_cong_phap(is_hold_tick: bool = false) -> Dictionary:
@@ -1983,19 +2011,19 @@ func study_active_cong_phap(is_hold_tick: bool = false) -> Dictionary:
 	var tier: int = VatPham.get_cong_phap_tier(cp)
 	if tier >= VatPham.MAX_CONG_PHAP_TIER:
 		if is_instance_valid(cp_feedback_lbl):
-			cp_feedback_lbl.text = "✦ Công Pháp đã đạt Tầng 9 viên mãn!"
+			cp_feedback_lbl.text = _lt("CP_UI_MSG_MAXED")
 		return {"success": false, "reason": "max_tier"}
 	var exp_cur: int = VatPham.get_cong_phap_exp(cp)
 	var exp_req: int = VatPham.get_cong_phap_req_exp(tier)
 	if exp_cur >= exp_req:
 		if is_instance_valid(cp_feedback_lbl):
-			cp_feedback_lbl.text = "⚡ Đã đầy Ngộ Tính! Hãy bấm nút Đột Phá Tầng."
+			cp_feedback_lbl.text = _lt("CP_UI_MSG_FULL")
 		refresh_cong_phap_popup()
 		return {"success": false, "reason": "ready_breakthrough"}
 	var cost: int = 25 * tier
 	if not Global.spend_linh_thach(cost):
 		if is_instance_valid(cp_feedback_lbl):
-			cp_feedback_lbl.text = "❌ Không đủ Linh Thạch! Cần %d LT để lĩnh ngộ." % cost
+			cp_feedback_lbl.text = _lt("CP_UI_MSG_NO_LT", [cost])
 		refresh_cong_phap_popup()
 		return {"success": false, "reason": "no_linh_thach"}
 	cp["cong_phap_exp"] = VatPham.get_cong_phap_exp(cp) + 50
@@ -2009,9 +2037,9 @@ func study_active_cong_phap(is_hold_tick: bool = false) -> Dictionary:
 			GameSFX.play("rune", -5.0 if _cp_hold_ticks == 1 else -8.0)
 		if is_instance_valid(cp_feedback_lbl):
 			if new_exp >= exp_req:
-				cp_feedback_lbl.text = "⚡ Đã đầy Ngộ Tính (+%d · -%d LT)! Hãy bấm Đột Phá Tầng." % [_cp_hold_total_exp, _cp_hold_total_cost]
+				cp_feedback_lbl.text = _lt("CP_UI_FULL_INSIGHT", [_cp_hold_total_exp, _cp_hold_total_cost])
 			else:
-				cp_feedback_lbl.text = "🔥 Đang giữ Lĩnh Ngộ... (+%d Ngộ Tính · -%d LT · %d lần)" % [_cp_hold_total_exp, _cp_hold_total_cost, _cp_hold_ticks]
+				cp_feedback_lbl.text = _lt("CP_UI_MSG_HOLDING", [_cp_hold_total_exp, _cp_hold_total_cost, _cp_hold_ticks])
 		if _cp_hold_ticks % 6 == 0:
 			if player and player.has_method("save_data_to_global"):
 				player.call("save_data_to_global")
@@ -2020,7 +2048,7 @@ func study_active_cong_phap(is_hold_tick: bool = false) -> Dictionary:
 		return {"success": true, "exp": new_exp, "ready_breakthrough": new_exp >= exp_req}
 	GameSFX.play("rune", -4.0)
 	if is_instance_valid(cp_feedback_lbl):
-		cp_feedback_lbl.text = "✦ Lĩnh ngộ thành công (+50 Ngộ Tính, -%d LT)!" % cost
+		cp_feedback_lbl.text = _lt("CP_UI_MSG_ONE", [cost])
 	if player and player.has_method("save_data_to_global"):
 		player.call("save_data_to_global")
 	refresh_cong_phap_popup()
@@ -2050,7 +2078,7 @@ func breakthrough_active_cong_phap() -> Dictionary:
 		if player.has_method("save_data_to_global"):
 			player.call("save_data_to_global", true)
 	if is_instance_valid(cp_feedback_lbl):
-		cp_feedback_lbl.text = "⚡ Đột phá thành công [%s] lên Tầng %d (+%d%% chỉ số)!" % [str(cp.get("name", "Công Pháp")), tier + 1, tier * 12]
+		cp_feedback_lbl.text = _lt("CP_UI_MSG_BT_OK", [str(cp.get("name", "Công Pháp")), tier + 1, tier * 12])
 	refresh_equipment_ui()
 	update_player_info()
 	refresh_cong_phap_popup()
@@ -2127,12 +2155,12 @@ func setup_outfit_section() -> void:
 	var dye_count: int = mini(OutfitDye3D.BASE_DYE_COUNT, OutfitDye3D.OUTFIT_PRESETS.size())
 	for i in range(dye_count):
 		var preset: Dictionary = OutfitDye3D.OUTFIT_PRESETS[i]
-		var preset_name: String = str(preset.get("name", "Màu %d" % i))
+		var preset_name: String = str(preset.get("name", _lt("OUTFIT_COLOR_N", [i])))
 		var col_main: Color = preset.get("main", Color.WHITE)
 
 		var d_btn := Button.new()
-		d_btn.text = preset_name
-		d_btn.tooltip_text = preset_name + " (Áp dụng lên mọi bộ trang phục & bộ giáp Hóa Thân)"
+		d_btn.text = _ltx(preset_name)
+		d_btn.tooltip_text = _ltx(preset_name) + _lt("OUTFIT_ALL_ARMOR_NOTE")
 		d_btn.custom_minimum_size = Vector2(92, 32)
 		d_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		d_btn.clip_text = true
@@ -2175,7 +2203,7 @@ func setup_outfit_section() -> void:
 
 	# --- Phần 3: Nút nhận ngọc quảng cáo (móc nối AdMob SDK & xác thực Server) ---
 	var ad_btn := Button.new()
-	ad_btn.text = "Xem Quảng Cáo (+%d Tiên Ngọc)" % OnlineSystemsManager.AD_REWARD_TIEN_NGOC
+	ad_btn.text = _lt("OUTFIT_WATCH_AD", [OnlineSystemsManager.AD_REWARD_TIEN_NGOC])
 	ad_btn.custom_minimum_size = Vector2(0, 32)
 	ad_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ad_btn.add_theme_font_size_override("font_size", 11)
@@ -2269,16 +2297,16 @@ func _refresh_outfit_section() -> void:
 			info_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			info_lbl.add_theme_font_size_override("font_size", 11)
-			var sub_tag := (" · " + otier) if not otier.is_empty() else ""
-			var desc_line := ("\n" + odesc) if not odesc.is_empty() else ""
+			var sub_tag := (" · " + _ltx(otier)) if not otier.is_empty() else ""
+			var desc_line := ("\n" + _ltx(odesc)) if not odesc.is_empty() else ""
 			if is_active:
-				info_lbl.text = "%s%s\n[Đang áp dụng đa sắc]%s" % [oname, sub_tag, desc_line]
+				info_lbl.text = _lt("OUTFIT_ACTIVE_TAG", [_ltx(oname), sub_tag, desc_line])
 				info_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.72))
 			elif is_owned:
-				info_lbl.text = "%s%s\n[Đã sở hữu]%s" % [oname, sub_tag, desc_line]
+				info_lbl.text = "%s%s\n[%s]%s" % [_ltx(oname), sub_tag, _ltx("Đã sở hữu"), desc_line]
 				info_lbl.add_theme_color_override("font_color", Color(0.88, 0.93, 1.0))
 			else:
-				info_lbl.text = "%s%s\n[Giá: %d Tiên Ngọc]%s" % [oname, sub_tag, ocost, desc_line]
+				info_lbl.text = _lt("OUTFIT_PRICE_TAG", [_ltx(oname), sub_tag, ocost, desc_line])
 				info_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
 			hbox.add_child(info_lbl)
 
@@ -2290,15 +2318,15 @@ func _refresh_outfit_section() -> void:
 
 			if is_owned:
 				if is_active:
-					act_btn.text = "Đang Dùng"
+					act_btn.text = _lt("OUTFIT_BTN_ACTIVE")
 					act_btn.disabled = true
 				else:
-					act_btn.text = "Áp Dụng"
+					act_btn.text = _lt("OUTFIT_BTN_APPLY")
 					var cap_id: String = oid
 					var cap_name: String = oname
 					act_btn.pressed.connect(func(): _on_equip_outfit_pressed(cap_id, cap_name))
 			else:
-				act_btn.text = "Mở Khóa (%d)" % ocost
+				act_btn.text = "%s (%d)" % [_ltx("Mở Khóa"), ocost]
 				var cap_id: String = oid
 				var cap_name: String = oname
 				var cap_cost: int = ocost
@@ -2346,9 +2374,9 @@ func _on_dye_preset_pressed(idx: int) -> void:
 	if nm and nm.has_method("schedule_sync_player_snapshot"):
 		nm.call("schedule_sync_player_snapshot", false)
 	GameSFX.play("equip", -5.0)
-	Global.show_announcement("Đã nhuộm: " + preset_name, Color.CYAN)
+	Global.show_announcement(_lt("OUTFIT_DYED_MSG", [preset_name]), Color.CYAN)
 	if is_instance_valid(outfit_feedback_label):
-		outfit_feedback_label.text = "Đã nhuộm: " + preset_name
+		outfit_feedback_label.text = _lt("OUTFIT_DYED_MSG", [preset_name])
 		outfit_feedback_label.add_theme_color_override("font_color", Color.CYAN)
 	_refresh_outfit_section()
 	_refresh_3d_preview()
@@ -2358,7 +2386,7 @@ func _on_equip_outfit_pressed(outfit_id: String, outfit_name: String) -> void:
 	if not is_instance_valid(player):
 		find_player()
 	if outfit_id != "default" and not (outfit_id in Global.unlocked_outfits):
-		Global.show_announcement("Bạn chưa sở hữu ngoại trang này!", Color.RED)
+		Global.show_announcement(_lt("OUTFIT_NOT_OWNED"), Color.RED)
 		return
 	Global.active_outfit_id = outfit_id
 	Global.save_online_cache()
@@ -2370,13 +2398,13 @@ func _on_equip_outfit_pressed(outfit_id: String, outfit_name: String) -> void:
 		equipped_ok = bool(player.call("equip_outfit_3d", outfit_id))
 	GameSFX.play("equip", -4.0)
 	if not equipped_ok and outfit_id != "default":
-		var wait_msg: String = "Đã chọn ngoại trang (chờ nạp model 3D)"
+		var wait_msg: String = _lt("OUTFIT_WAIT_3D")
 		Global.show_announcement(wait_msg, Color(1.0, 0.85, 0.35))
 		if is_instance_valid(outfit_feedback_label):
 			outfit_feedback_label.text = wait_msg
 			outfit_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	else:
-		var ok_msg: String = "Đã trang bị: " + outfit_name
+		var ok_msg: String = _lt("OUTFIT_EQUIPPED_MSG", [outfit_name])
 		Global.show_announcement(ok_msg, Color.CYAN)
 		if is_instance_valid(outfit_feedback_label):
 			outfit_feedback_label.text = ok_msg
@@ -2387,7 +2415,7 @@ func _on_equip_outfit_pressed(outfit_id: String, outfit_name: String) -> void:
 
 func _on_unlock_outfit_pressed(outfit_id: String, outfit_name: String, cost: int) -> void:
 	if Global.tien_ngoc < cost:
-		var err_msg: String = "Không đủ Tiên Ngọc!"
+		var err_msg: String = _lt("OUTFIT_NO_JADE")
 		Global.show_announcement(err_msg, Color.RED)
 		if is_instance_valid(outfit_feedback_label):
 			outfit_feedback_label.text = err_msg
@@ -2397,12 +2425,12 @@ func _on_unlock_outfit_pressed(outfit_id: String, outfit_name: String, cost: int
 	if nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and Global.get_meta("has_authenticated", false):
 		# Gửi yêu cầu xác thực mở khóa lên Server (tránh client tự trừ/mở khóa cục bộ)
 		if nm.has_method("request_unlock_outfit") and nm.call("request_unlock_outfit", outfit_id) == true:
-			var wait_msg: String = "⏳ Đang gửi yêu cầu mở khóa [%s] lên Server..." % outfit_name
+			var wait_msg: String = _lt("OUTFIT_SENDING_SRV", [outfit_name])
 			if is_instance_valid(outfit_feedback_label):
 				outfit_feedback_label.text = wait_msg
 				outfit_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 			return
-	var off_msg: String = "❌ Cần kết nối Server Online để mở khóa Ngoại Trang!"
+	var off_msg: String = _lt("OUTFIT_NEED_ONLINE")
 	Global.show_announcement(off_msg, Color.RED)
 	if is_instance_valid(outfit_feedback_label):
 		outfit_feedback_label.text = off_msg
@@ -2412,7 +2440,7 @@ func _on_unlock_outfit_pressed(outfit_id: String, outfit_name: String, cost: int
 func _on_watch_ad_jade_pressed() -> void:
 	# TODO: Móc nối AdMob Rewarded Video SDK tại đây — sau khi xem xong mới gọi claim_ad_reward_tien_ngoc()
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
-	var msg: String = "❌ Không tìm thấy OnlineSystemsManager!"
+	var msg: String = _lt("OUTFIT_NO_OSM")
 	if osm and osm.has_method("claim_ad_reward_tien_ngoc"):
 		msg = str(osm.call("claim_ad_reward_tien_ngoc"))
 	if is_instance_valid(outfit_feedback_label):

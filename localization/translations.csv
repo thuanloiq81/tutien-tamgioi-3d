@@ -825,3 +825,505 @@ Down","▼
 下降"
 HUD_CURRENCY_INIT,💎 0 LT  |  🔒 0 Khóa  |  ✦ 0 Ngọc,💎 0 SS  |  🔒 0 Bound  |  ✦ 0 Jade,💎 0 靈石  |  🔒 0 綁定  |  ✦ 0 仙玉
 LOCK_ELAPSED_PREFIX,Đã treo:,AFK Time:,已掛機：
+VP_DURA_BROKEN,❌ ĐỘ BỀN: 0/{0} (ĐÃ HỎNG — Mất chỉ số! Mang tới Lò Luyện Khí sửa),❌ DURABILITY: 0/{0} (BROKEN — Stats disabled! Repair at Artifact Forge),❌ 耐久度：0/{0}（已損毀 — 屬性失效！請至煉器爐修理）
+VP_DURA_LOW,"⚠ Độ bền: {0}/{1} ({2}% — Sắp hỏng, còn 75% chỉ số!)","⚠ Durability: {0}/{1} ({2}% — Low Durability, 75% stats!)",⚠ 耐久度：{0}/{1}（{2}% — 即將損毀，屬性僅剩 75%！）
+VP_STAT_ATK,Tăng ATK (Sát Thương),Increases ATK (Attack Power),提升攻擊力 (ATK)
+VP_STAT_CRIT,Tăng Tỷ Lệ Chí Mạng,Increases Crit Rate,提升暴擊率
+VP_STAT_MP,Tăng MAX_MP (Linh Lực),Increases MAX_MP (Spiritual Qi),提升最大靈力 (MAX_MP)
+VP_STAT_ASPD,Tăng ATK_SPEED (Tốc Đánh),Increases ATK_SPEED (Attack Speed),提升攻擊速度 (ATK_SPEED)
+VP_STAT_HP,Tăng MAX_HP (Sinh Lực),Increases MAX_HP (Vitality),提升最大氣血 (MAX_HP)
+VP_STAT_DEF,Tăng DEF (Phòng Thủ),Increases DEF (Defense),提升防禦力 (DEF)
+VP_STAT_CDMG,Tăng Sát Thương Chí Mạng,Increases Crit Damage,提升暴擊傷害
+VP_STAT_MSPD,Tăng MOVE_SPEED (Tốc Chạy),Increases MOVE_SPEED (Move Speed),提升移動速度 (MOVE_SPEED)
+SHARD_DESC_01,"Kết tinh phong linh cổ sơ từ Đồng Bằng Hạ Giới, ẩn chứa đạo vận Ngự Phong.","Primordial Wind Spirit crystal from Lower Plains, imbued with Wind-Riding Dao.",凝結自下界平原的上古風靈，蘊含御風道韻。
+SHARD_DESC_02,"Kết tinh linh mộc và đại địa từ Cổ Lâm Hạ Giới, trầm hậu bất động.","Spirit-wood & earth essence from Lower Ancient Forest, steadfast and unyielding.",凝結自下界古林的靈木大地精華，沉厚不動。
+SHARD_DESC_03,"Kết tinh hỏa sa chước nhiệt từ Sa Mạc Hạ Giới, đốt cháy vạn vật.","Scorching flame-sand crystal from Lower Crimson Desert, incinerating all things.",凝結自下界赤沙的灼熱火煞，焚盡萬物。
+SHARD_DESC_04,"Kết tinh u thủy ngàn năm từ Đầm Lầy Hạ Giới, nhu hòa mà sắc bén.","Millennium abyssal-water crystal from Lower Mystic Swamp, gentle yet razor-sharp.",凝結自下界幽澤的千年幽水，柔中帶剛。
+SHARD_DESC_05,"Mảnh thiên lôi Thượng Giới, ẩn chứa uy áp thiên phạt đánh tan ma khí.","Upper Realm heavenly thunder shard, radiating divine judgment that purges demonic Qi.",上界天雷碎片，蘊含天罰威壓可蕩滅魔氣。
+SHARD_DESC_06,"Tinh phách hàn băng vạn năm Thượng Giới, đóng băng cả thần thức.","Ten-thousand-year frost spirit from Upper Realm, capable of freezing Divine Sense.",上界萬年寒冰精魄，足以冰封神識。
+SHARD_DESC_07,"Chân hỏa Thái Dương Thượng Giới, tinh luyện vạn bảo thành Tiên Khí.","Upper Realm True Solar Flame, capable of refining myriad treasures into Immortal Artifacts.",上界太陽真火，可將萬寶淬煉成仙器。
+SHARD_DESC_08,"Khe nứt không gian Thượng Giới, chứa đựng pháp tắc xuyên giới.","Upper Realm spatial rift shard, holding the laws of cross-realm traversal.",上界空間裂隙碎片，蘊藏跨界法則。
+SHARD_DESC_09,"Thần vận bất hoại của Tiên Giới, vạn kiếp bất ma.","Indestructible divine resonance of the Immortal Realm, untouched by ten thousand tribulations.",仙界不壞神韻，歷萬劫而不磨。
+SHARD_DESC_10,"Cội nguồn sinh cơ Tiên Giới, tái tạo huyết mạch vạn linh.","Wellspring of Immortal Realm vitality, regenerating the bloodlines of all spirits.",仙界生機本源，可重塑萬靈血脈。
+SHARD_DESC_11,"Sợi quang âm lưu chuyển của Tiên Giới, thoáng chốc nghìn năm.","Flowing thread of Immortal Realm Time, a thousand years passing in a single blink.",仙界流轉光陰之絲，彈指千年。
+SHARD_DESC_12,Mảnh bản nguyên tối thượng của Thiên Đạo Đỉnh — hợp nhất 12 mảnh để chứng Thánh!,Supreme origin shard of the Heavenly Dao Cauldron — unite all 12 to attain Sainthood!,天道鼎至高本源碎片 — 合一十二塊即可證道成聖！
+VAR_BKTV,Bạch Kim Thanh Vân,Platinum Azure Cloud,白金青雲
+VAR_TLPQ,Tử Lôi Phá Quân,Violet Thunder Breaker,紫雷破軍
+VAR_HBLT,Hàn Băng Linh Trần,Frost Spirit Whisk,寒冰靈塵
+VAR_TPBT,Thanh Phong Bích Trần,Azure Wind Jade Whisk,清風碧塵
+VAR_HKKC,Hoàng Kim Kim Cang,Golden Vajra,黃金金剛
+VAR_LLTH,Lưu Ly Tinh Hà Búa,Starry Glaze Waraxe,琉璃星河斧
+VAR_HTKK,Huyền Thiết Kim Khôi,Black Iron Golden Helm,玄鐵金盔
+VAR_XHCK,Xích Huyết Chiến Khôi,Crimson Blood Warhelm,赤血戰盔
+VAR_HLHK,Hàn Lam Huyền Khôi,Frost Azure Mystic Helm,寒藍玄盔
+VAR_HDKQ,Hỏa Diễm Kim Quan,Blazing Flame Crown,火焰金冠
+VAR_TPBQ,Thanh Phong Bích Quan,Azure Wind Jade Crown,清風碧冠
+VAR_HKTG,Hắc Kim Trọng Giáp,Obsidian Gold Heavy Armor,黑金重甲
+VAR_CSHK,Chu Sa Hoàng Kim Giáp,Cinnabar Gold Armor,硃砂黃金甲
+VAR_TLVG,Thiên Lam Vương Giáp,Sky Azure Sovereign Armor,天藍王甲
+VAR_TDCY,Tử Điện Chiến Y,Violet Lightning Raiment,紫電戰衣
+VAR_BNTY,Bích Ngọc Thanh Y,Emerald Jade Robe,碧玉青衣
+VAR_LLTT,Lưu Ly Thủy Thần Y,Glaze Water-God Robe,琉璃水神衣
+VAR_TBLN,Thanh Bích Linh Ngọc Bội,Emerald Spirit Jade Pendant,青碧靈玉佩
+VAR_HNHT,Huyết Ngọc Hộ Tâm Bội,Blood Jade Heart-Guard,血玉護心佩
+VAR_TQLH,Tử Quang Linh Hoàn,Violet Radiance Spirit Ring,紫光靈環
+VAR_PVTH,Phong Vân Tật Hoàn,Wind-Cloud Swift Ring,風雲疾環
+VAR_XDCH,Xích Diễm Chiến Hoàn,Scarlet Flame War Ring,赤焰戰環
+VAR_HKHT,Hoàng Kim Hộ Thể Hoàn,Golden Aegis Ring,黃金護體環
+VAR_HTCN,Huyền Thiết Chiến Ngoa,Black Iron Warboots,玄鐵戰靴
+VAR_XKTN,Xích Kim Trọng Ngoa,Crimson Gold Greaves,赤金重靴
+VAR_HBLN,Hàn Băng Linh Ngoa,Frost Spirit Boots,寒冰靈靴
+VAR_TPTH,Thanh Phong Thần Hành Ngoa,Azure Wind Gale Boots,清風神行靴
+VAR_HLPC,Hỏa Liệt Phá Cực Ngoa,Blazing Apex Boots,火烈破極靴
+VAR_TLTN,Tử Lôi Tật Ngoa,Violet Thunder Boots,紫雷疾靴
+VAR_STHT,Sát Thần Huyết Trận,God-Slayer Blood Array,殺神血陣
+VAR_BHSM,Bát Hoang Sinh Mệnh,Eight-Wastes Vitality,八荒生命
+VAR_BQKC,Bát Quái Kim Cang,Bagua Vajra,八卦金剛
+VAR_TLTH,Tụ Linh Thiên Hà,Celestial River Qi Array,聚靈天河
+VAR_CCTD,Cửu Cung Tử Điện,Nine-Palace Violet Bolt,九宮紫電
+VAR_PSBT,Phong Sương Bích Trận,Frost-Wind Jade Array,風霜碧陣
+VAR_TCTT,Thiên Cơ Tinh Tú,Heavenly Mystery Starry,天機星宿
+VAR_TTLD,Tru Tiên Liệt Diễm,Immortal-Slayer Inferno,誅仙烈焰
+VAR_HLLT,Huyết Long Luyện Thể,Blood Dragon Body Tempering,血龍煉體
+VAR_TTKY,Tru Tiên Kiếm Ý,Immortal-Slayer Sword Intent,誅仙劍意
+VAR_KCHG,Kim Cang Huyền Giáp,Vajra Mystic Armor,金剛玄甲
+VAR_TTTL,Thái Thanh Tụ Linh,Supreme Clarity Qi-Gathering,太清聚靈
+VAR_NPTH,Ngự Phong Thần Hành,Wind-Riding Divine Stride,御風神行
+VAR_HDND,Hỗn Độn Ngộ Đạo,Primordial Chaos Enlightenment,混沌悟道
+VP_PILL_D1,Hồi Sinh Lực (HP) & Tăng Tu Vi,Restores HP & Grants Cultivation EXP,回復氣血並增加修為
+VP_PILL_D2,Hồi Linh Lực (MP) & Tăng Tu Vi,Restores MP & Grants Cultivation EXP,回復靈力並增加修為
+VP_PILL_D3,Tăng vĩnh viễn ATK (Sát Thương),Permanently increases ATK,永久提升攻擊力 (ATK)
+VP_PILL_D4,Tăng vĩnh viễn DEF (Phòng Thủ),Permanently increases DEF,永久提升防禦力 (DEF)
+VP_PILL_D5,Tăng vĩnh viễn ATK_SPEED (Tốc Đánh),Permanently increases Attack Speed,永久提升攻擊速度
+VP_PILL_D6,Tăng vĩnh viễn MOVE_SPEED (Tốc Chạy),Permanently increases Move Speed,永久提升移動速度
+VP_PILL_D7,Tăng tạm thời % Chí Mạng (hết giờ suy yếu 120s),Temporarily boosts Crit Rate (120s cooldown weakness),暫時提升暴擊率（結束後虛弱 120 秒）
+VP_PILL_D8,Tăng tạm thời % ST Chí Mạng (hết giờ suy yếu 120s),Temporarily boosts Crit DMG (120s cooldown weakness),暫時提升暴擊傷害（結束後虛弱 120 秒）
+VP_CP_ST1,Chuyên Sinh Lực (MAX_HP & Hồi HP),Vitality Focus (MAX_HP & HP Regen),專精氣血（最大氣血與回血）
+VP_CP_ST2,Chuyên Sát Thương (ATK & Chí Mạng),Offense Focus (ATK & Crit Rate),專精攻擊（攻擊與暴擊）
+VP_CP_ST3,Chuyên Phòng Thủ (DEF & Hộ Thể),Defense Focus (DEF & Body Guard),專精防禦（防禦與護體）
+VP_CP_ST4,Chuyên Linh Lực (MAX_MP & Hồi MP),Qi Focus (MAX_MP & Qi Regen),專精靈力（最大靈力與回藍）
+VP_CP_ST5,Chuyên Thân Pháp (Tốc Chạy & Tốc Đánh),Agility Focus (Move Speed & Atk Speed),專精身法（移速與攻速）
+VP_CP_ST6,Chuyên Ngộ Đạo (+55% Tu Vi Tọa Thiền),Dao Enlightenment (+55% Meditation EXP),專精悟道（打坐修為 +55%）
+VP_CP_TAG_TT,Tru Tiên,Immortal-Slayer,誅仙
+VP_CP_TAG_TTH,Thái Thanh,Supreme Clarity,太清
+VP_CP_TAG_NP,Ngự Phong,Wind-Riding,御風
+VP_CP_TAG_HD,Hỗn Độn,Primordial Chaos,混沌
+CP_BOOK_01,Khí Cảm Quyết,Qi-Sensing Formula,氣感訣
+CP_BOOK_02,Dưỡng Khí Kinh,Qi-Nourishing Scripture,養氣經
+CP_BOOK_03,Quy Nguyên Quyết,Origin-Returning Formula,歸元訣
+CP_BOOK_04,Tụ Linh Pháp,Spirit-Gathering Art,聚靈法
+CP_BOOK_05,Quy Nguyên Kinh,Origin-Returning Scripture,歸元經
+CP_BOOK_06,Ngũ Hành Chân Quyết,Five-Elements True Formula,五行真訣
+CP_BOOK_07,Bồi Nguyên Điển,Origin-Cultivating Codex,培元典
+CP_BOOK_08,Thanh Tâm Quyết,Clear-Heart Formula,清心訣
+CP_BOOK_09,Hỗn Nguyên Công,Primordial Origin Art,混元功
+CP_BOOK_10,Tử Hà Tâm Pháp,Purple Cloud Heart-Sutra,紫霞心法
+CP_BOOK_11,Huyền Minh Quyết,Mystic Nether Formula,玄冥訣
+CP_BOOK_12,Hóa Nguyên Chân Kinh,Origin-Transforming Scripture,化元真經
+CP_BOOK_13,Thuần Dương Điển,Pure-Yang Codex,純陽典
+CP_BOOK_14,Cửu Chuyển Huyền Công,Nine-Revolutions Mystic Art,九轉玄功
+CP_BOOK_15,Thiên Cương Bí Điển,Heavenly Dipper Secret Codex,天罡秘典
+CP_BOOK_16,Thái Cực Chân Quyết,Taiji True Formula,太極真訣
+CP_BOOK_17,Thái Thanh Tâm Pháp,Supreme Clarity Heart-Sutra,太清心法
+CP_BOOK_18,Bát Hoang Thần Quyết,Eight-Wastes Divine Formula,八荒神訣
+CP_BOOK_19,Thái Cổ Thần Quyết,Primordial Era Divine Formula,太古神訣
+CP_BOOK_20,Hư Không Tiên Kinh,Void Immortal Scripture,虛空仙經
+CP_BOOK_21,Vạn Kiếp Bất Diệt Kinh,Myriad-Tribulations Undying Sutra,萬劫不滅經
+CP_BOOK_22,Hư Không Đại Diễn Điển,Great Void Evolution Codex,虛空大衍典
+CP_BOOK_23,Chân Vũ Thần Điển,True Martial Divine Codex,真武神典
+CP_BOOK_24,Cửu U Linh Bảo Điển,Nine-Nether Spirit Treasure Codex,九幽靈寶典
+CP_BOOK_25,Chu Thiên Tinh Đẩu Quyết,Celestial Stars Circuit Formula,周天星斗訣
+CP_BOOK_26,Hỗn Độn Tiên Thiên Điển,Chaos Innate Dao Codex,混沌先天典
+CP_BOOK_27,Vạn Hóa Thần Quyết,Myriad-Transformations Divine Formula,萬化神訣
+CP_BOOK_28,Vô Thượng Tiên Quyết,Peerless Immortal Formula,無上仙訣
+CP_BOOK_29,Hồng Mông Khai Thiên Điển,Grandmist Heaven-Opening Codex,鴻蒙開天典
+CP_BOOK_30,Thái Sơ Vô Thượng Kinh,Primordial Beginning Supreme Sutra,太初無上經
+CP_BOOK_31,Hỗn Độn Bất Diệt Thánh Điển,Chaos Undying Saint Codex,混沌不滅聖典
+CP_BOOK_32,Chư Thiên Vạn Đạo Quyết,All-Heavens Myriad Dao Formula,諸天萬道訣
+CP_BOOK_DEF,Huyền Môn Quy Nguyên Điển,Mystic Gate Origin Codex,玄門歸元典
+VP_SHOP_D1,Hồi 87 HP & +150 Tu Vi.,Restores 87 HP & +150 Cultivation EXP.,回復 87 氣血並 +150 修為。
+VP_SHOP_D1S,Hồi 87 HP & +150 EXP,Restores 87 HP & +150 EXP,回復 87 氣血｜+150 修為
+VP_SHOP_D2,Hồi 75 MP & +150 Tu Vi.,Restores 75 MP & +150 Cultivation EXP.,回復 75 靈力並 +150 修為。
+VP_SHOP_D2S,Hồi 75 MP & +150 EXP,Restores 75 MP & +150 EXP,回復 75 靈力｜+150 修為
+VP_SHOP_D3,Tăng vĩnh viễn +6 ATK.,Permanently +6 ATK.,永久增加 +6 攻擊力。
+VP_SHOP_D3S,+6 ATK Vĩnh Viễn | +450 EXP,+6 Permanent ATK | +450 EXP,永久 +6 攻擊｜+450 修為
+VP_SHOP_D4,Pháp bảo Hạ Giới (+30 ATK).,Lower Realm Dharma Artifact (+30 ATK).,下界法寶（+30 攻擊）。
+VP_SHOP_D5,Tăng vĩnh viễn +14 ATK.,Permanently +14 ATK.,永久增加 +14 攻擊力。
+VP_SHOP_D5S,+14 ATK Vĩnh Viễn | +1200 EXP,+14 Permanent ATK | +1200 EXP,永久 +14 攻擊｜+1200 修為
+VP_SHOP_D6,Chiến giáp bộ Huyết Long (+560 MAX_HP).,Blood Dragon Set War-Armor (+560 MAX_HP).,血龍套裝戰甲（+560 最大氣血）。
+VP_SHOP_D7,Trận bàn cường hóa (+56 ATK).,Enhanced Formation Disk (+56 ATK).,強化陣盤（+56 攻擊）。
+VP_SHOP_D8,Nguyên liệu Boss hợp luyện Tiên Phẩm!,Boss Material for Immortal-Grade synthesis!,合煉仙品專用首領材料！
+VP_SHOP_D8S,Nguyên liệu Boss dùng hợp luyện bậc Tiên Phẩm+,Boss Material for Immortal-Grade+ crafting,用於合煉仙品以上裝備的首領材料
+VP_SHOP_D9,Tiên đan tăng vĩnh viễn +35 ATK.,Immortal Elixir permanently +35 ATK.,仙丹永久增加 +35 攻擊力。
+VP_SHOP_D9S,+35 ATK Vĩnh Viễn | +4000 EXP,+35 Permanent ATK | +4000 EXP,永久 +35 攻擊｜+4000 修為
+VP_SHOP_D10,Linh bảo Tiên Giới (+425 ATK).,Immortal Realm Spirit Treasure (+425 ATK).,仙界靈寶（+425 攻擊）。
+VP_SHOP_D11,Tinh huyết Thần Thú rèn Thánh Khí!,Divine Beast Blood Essence to forge Saint Artifacts!,鍛造聖器的神獸精血！
+VP_SHOP_D11S,Nguyên liệu Boss đỉnh cấp rèn Linh Bảo & Thánh Khí,Apex Boss Material for Spirit Treasures & Saint Artifacts,鍛造靈寶與聖器的頂級首領材料
+VP_ENH_TIER_15,Tiên Quang Đế Tôn,Imperial Immortal Radiance,仙光帝尊
+VP_ENH_TIER_10,Hoàng Kim Hào Quang,Golden Halo,黃金豪光
+VP_ENH_TIER_5,Tử Quang Linh Khí,Violet Qi Glow,紫光靈氣
+VP_LT_BOUND_DESC,"Linh thạch Khóa dùng mua đồ NPC, cường hóa & tu luyện","Bound Spirit Stones for NPC shops, enhancing & cultivation",綁定靈石，用於 NPC 商店、強化與修煉
+VP_LT_FREE_DESC,Linh thạch Không Khóa dùng giao dịch Sàn Đấu Giá & tu luyện,Unbound Spirit Stones for Auction House trading & cultivation,非綁定靈石，用於拍賣行交易與修煉
+VP_HERB_DEF,Tiên Thảo,Immortal Herb,仙草
+VP_ORE_DEF,Thần Thiết,Divine Iron,神鐵
+VP_YEODAN_DESC,"Yêu Đan cốt lõi dùng Rèn Trang Bị, Luyện Trận, Cường Hóa (+6↑) & Đột Phá Thú Cưỡi","Core Beast Pill for Forging, Arrays, Enhancing (+6↑) & Mount Breakthrough",核心妖丹，用於煉器、煉陣、強化（+6以上）與坐騎突破
+VP_HERB_DESC_FMT,Thảo dược quý{0} dùng để Luyện Đan,Rare Spirit Herb{0} used for Alchemy,珍稀靈草{0}，用於煉丹
+VP_ORE_DESC_FMT,Khoáng thạch quý{0} dùng để Luyện Khí,Rare Spirit Ore{0} used for Artifact Forging,珍稀靈礦{0}，用於煉器
+VP_EQUIP_MISMATCH,"Không thể trang bị! Pháp Bảo [{0}] chỉ dành cho hệ: {1}. Bạn vẫn có thể giữ trong túi, bán tại Phường Thị hoặc đăng lên Sàn Đấu Giá!","Cannot equip! Dharma Artifact [{0}] is exclusive to: {1}. You may keep, sell at Market, or list on Auction House!",無法裝備！法寶 [{0}] 僅限流派：{1}。您仍可保留、售予坊市或上架拍賣行！
+VP_REQ_CLS_MISMATCH,⛔ Yêu cầu hệ: {0} (Lệch hệ — có thể bán/đấu giá),⛔ Class Req: {0} (Mismatch — can sell/auction),⛔ 流派限制：{0}（非本流派 — 可出售／拍賣）
+VP_REQ_CLS_OK,⚔ Hệ sử dụng: {0} ({1}),⚔ Class: {0} ({1}),⚔ 適用流派：{0}（{1}）
+VP_REQ_ALL_GEAR,✦ Dùng chung mọi hệ phái · {0} ({1}),✦ Usable by all paths · {0} ({1}),✦ 全流派通用 · {0}（{1}）
+VP_REQ_ALL_ARRAY,✦ Dùng chung mọi hệ phái · Trận Bàn ({0}),✦ Usable by all paths · Formation Disk ({0}),✦ 全流派通用 · 陣盤（{0}）
+VP_REQ_ALL_CP,✦ Dùng chung mọi hệ phái · Chuyên tu {0},✦ Usable by all paths · Focus: {0},✦ 全流派通用 · 專修 {0}
+VP_ARRAY_DEF,Hộ Pháp Trận,Guardian Array,護法陣
+VP_ORIG_STYLE,Nguyên Bản,Original,原版
+VP_PILL_EFF_HP,Hồi {0} HP & +{1} Tu Vi,Restores {0} HP & +{1} Cultivation EXP,回復 {0} 氣血並 +{1} 修為
+VP_PILL_EFF_MP,Hồi {0} MP & +{1} Tu Vi,Restores {0} MP & +{1} Cultivation EXP,回復 {0} 靈力並 +{1} 修為
+VP_PILL_EFF_ATK,+{0} ATK vĩnh viễn & +{1} Tu Vi,+{0} Permanent ATK & +{1} Cultivation EXP,永久 +{0} 攻擊並 +{1} 修為
+VP_PILL_EFF_DEF,+{0} DEF vĩnh viễn & +{1} Tu Vi,+{0} Permanent DEF & +{1} Cultivation EXP,永久 +{0} 防禦並 +{1} 修為
+VP_PILL_EFF_ASPD,+{0} Tốc Đánh vĩnh viễn & +{1} Tu Vi,+{0} Permanent Atk Speed & +{1} Cultivation EXP,永久 +{0} 攻速並 +{1} 修為
+VP_PILL_EFF_MSPD,+{0} Tốc Chạy vĩnh viễn & +{1} Tu Vi,+{0} Permanent Move Speed & +{1} Cultivation EXP,永久 +{0} 移速並 +{1} 修為
+VP_PILL_EFF_CRIT,"+{0}% Chí Mạng, +{1}% STCM ({2}s, hết giờ suy yếu 120s)","+{0}% Crit Rate, +{1}% Crit DMG ({2}s, 120s cooldown weakness)",+{0}% 暴擊率、+{1}% 暴傷（{2}秒，結束後虛弱 120 秒）
+VP_PILL_EFF_CDMG,"+{0}% STCM, +{1}% Chí Mạng ({2}s, hết giờ suy yếu 120s)","+{0}% Crit DMG, +{1}% Crit Rate ({2}s, 120s cooldown weakness)",+{0}% 暴傷、+{1}% 暴擊率（{2}秒，結束後虛弱 120 秒）
+VP_CP_DESC_FMT,"[{0}] {1} | Hồi {2} HP, {3} MP, {4} EXP/s","[{0}] {1} | Regen {2} HP, {3} MP, {4} EXP/s",[{0}] {1}｜每秒回復 {2} 血、{3} 藍、{4} 修為
+VP_SUB_STAT,Phụ: {0},Sub: {0},副詞條：{0}
+VP_SPEC_STAT,Đặc Hữu: {0},Unique: {0},專屬特效：{0}
+VP_SUB_PHAP_KHI,Pháp Khí,Magic Tool,法器
+VP_SUB_BAO_KIEM,Bảo Kiếm,Spirit Sword,寶劍
+VP_SUB_VONG_TAY,Vòng Tay,Spirit Bracelet,靈鐲
+VP_SUB_LINH_BOI,Linh Bội,Spirit Pendant,靈佩
+VP_SUB_NGOC_BOI,Ngọc Bội,Jade Pendant,玉佩
+VP_SUB_GIAP_NANG,Giáp Nặng,Heavy Armor,重甲
+VP_SUB_GIAP_NHE,Giáp Nhẹ,Light Armor,輕甲
+DYE_0,Nguyên Bản (Mặc Định),Original (Default),原色（預設）
+DYE_1,1. Xích Diễm (Đỏ Chu Sa),1. Scarlet Flame (Cinnabar),1. 赤焰（硃砂紅）
+DYE_2,2. Hoàng Kim (Vàng Cổ),2. Imperial Gold (Antique Gold),2. 黃金（古銅金）
+DYE_3,3. Hàn Băng (Lam Ngọc),3. Glacial Frost (Ice Jade),3. 寒冰（冰藍玉）
+DYE_4,4. Tử Cực (Tím Huyền),4. Purple Apex (Mystic Violet),4. 紫極（玄紫）
+DYE_5,5. Bích Ngọc (Lục Bảo),5. Emerald Jade (Verdant),5. 碧玉（翠綠）
+DYE_6,6. Đào Hoa (Hồng Liên),6. Peach Blossom (Pink Lotus),6. 桃花（粉蓮）
+DYE_7,7. Liệt Hỏa (Cam Phượng),7. Blazing Sun (Phoenix Amber),7. 烈火（鳳凰橙）
+DYE_8,8. Tuyết Ngân (Bạch Kim),8. Snow Silver (Platinum),8. 雪銀（白金）
+CHROMA_01_N,★ Đa Sắc: Huyền Thiên Đế Bào,★ Chroma: Profound Heaven Sovereign,★ 幻彩：玄天帝袍
+CHROMA_01_T,Hắc Kim Đế Vương,Obsidian-Gold Monarch,黑金帝王
+CHROMA_01_D,"Phối Hắc Kim quyền uy, lót Đỏ Hoàng Gia & viền Vàng Đế Vương (áp dụng mọi bộ giáp + Phi Phong).",Regal Obsidian-Gold palette with Royal Crimson lining & Imperial Gold trim (applies to all armors + Cape).,威嚴黑金配色、皇家緋紅內襯與帝王金邊（適用全套戰甲＋披風）。
+CHROMA_02_N,★ Đa Sắc: Cửu U Ma Tôn,★ Chroma: Nine-Nether Demon Lord,★ 幻彩：九幽魔尊
+CHROMA_02_T,Ma Đạo Huyết Nguyệt,Blood-Moon Demon Path,魔道血月
+CHROMA_02_D,Đa sắc Hắc Ma phối lót Huyết Đỏ & viền phát sáng trên mọi bộ giáp + Phi Phong Ma Tôn.,Dark Demonic palette with Blood-Red lining & glowing trim across all armors + Demon Lord Cape.,黑魔血紅內襯與流光魔紋，適用所有戰甲＋魔尊披風。
+CHROMA_03_N,★ Đa Sắc: Thái Bạch Kiếm Tiên,★ Chroma: Grand White Sword Immortal,★ 幻彩：太白劍仙
+CHROMA_03_T,Tiên Phong Thanh Nguyệt,Clear-Moon Immortal Grace,仙風清月
+CHROMA_03_D,Đa sắc Bạch Ngọc phối Lam Đêm & viền Băng Thanh trên mọi bộ giáp + Phi Phong Đuôi Én.,White Jade & Midnight Blue with Frost-Cyan trim across all armors + Swallowtail Cape.,白玉配夜藍與冰青銀邊，適用所有戰甲＋燕尾仙披。
+CHROMA_04_N,★ Đa Sắc: Phượng Hoàng Niết Bàn,★ Chroma: Nirvana Phoenix,★ 幻彩：鳳凰涅槃
+CHROMA_04_T,Thần Hỏa Phượng Vũ,Divine Flame Phoenix Plume,神火鳳羽
+CHROMA_04_D,Đa sắc Đỏ Chu Sa ánh Lửa Vàng trên mọi bộ giáp + Phi Phong 3 vạt Lông Phượng.,Cinnabar Red & Golden Flame aura across all armors + 3-Tail Phoenix Plume Cape.,硃砂紅配金焰神光，適用所有戰甲＋三尾鳳羽披風。
+CHROMA_05_N,★ Đa Sắc: Tinh Hà Đạo Tôn,★ Chroma: Starry River Dao Sovereign,★ 幻彩：星河道尊
+CHROMA_05_T,Ngân Hà Vũ Trụ,Cosmic Milky Way,銀河宇宙
+CHROMA_05_D,Đa sắc Lam Tinh Tú phối Tử Đêm & ánh sao trên mọi bộ giáp + Phi Phong Ngân Hà.,Starlight Blue & Cosmic Violet with stardust glow across all armors + Starry Cape.,星宿藍配夜紫星芒，適用所有戰甲＋銀河披風。
+CHROMA_06_N,★ Đa Sắc: Thanh Long Ngọc Y,★ Chroma: Azure Dragon Jade Robe,★ 幻彩：青龍玉衣
+CHROMA_06_T,Thần Long Lam Ngọc,Divine Dragon Emerald,神龍藍玉
+CHROMA_06_D,Đa sắc Lục Ngọc Thẫm viền Kim Lân trên mọi bộ giáp + Phi Phong Thanh Long.,Deep Emerald Jade with Golden Dragon-Scale trim across all armors + Azure Dragon Cape.,深翠碧玉配金鱗龍紋，適用所有戰甲＋青龍披風。
+CHROMA_07_N,★ Đa Sắc: Bạch Cốt Minh Vương,★ Chroma: Pale Bone Underworld King,★ 幻彩：白骨冥王
+CHROMA_07_T,Minh Giới U Linh,Netherworld Specter,冥界幽靈
+CHROMA_07_D,Đa sắc Bạch Cốt phối Hắc Minh & viền Hồn Hỏa lục lam trên mọi bộ giáp + Phi Phong U Minh.,Ivory Bone & Abyssal Black with Cyan Soul-Flame trim across all armors + Nether Cape.,白骨黑冥配青藍魂火，適用所有戰甲＋幽冥披風。
+CHROMA_08_N,★ Đa Sắc: Thiên Lôi Chiến Thần,★ Chroma: Heavenly Thunder War God,★ 幻彩：天雷戰神
+CHROMA_08_T,Lôi Đình Chiến Giáp,Thunderbolt War-Plate,雷霆戰甲
+CHROMA_08_D,Đa sắc Chàm Thép viền Tử Lôi phát sáng trên mọi bộ giáp + Phi Phong Chiến Thần.,Steel Indigo with glowing Violet Lightning trim across all armors + War-God Cape.,靛藍鋼鐵配紫雷流光，適用所有戰甲＋戰神披風。
+CHROMA_09_N,★ Đa Sắc: Nguyệt Ảnh Tiên Cơ,★ Chroma: Moonshadow Fairy Maiden,★ 幻彩：月影仙姬
+CHROMA_09_T,Bạch Nguyệt Hoa Anh,Silver Moon & Sakura,白月花櫻
+CHROMA_09_D,Đa sắc Bạch Nguyệt phối Tử Anh mộng ảo trên mọi bộ giáp + Phi Phong Lụa Đuôi Én.,Silver Moon & Dreamy Sakura-Violet across all armors + Silk Swallowtail Cape.,白月配夢幻紫櫻，適用所有戰甲＋絲綢燕尾披風。
+CHROMA_10_N,★ Đa Sắc: Hỗn Độn Chí Tôn,★ Chroma: Primordial Chaos Supreme,★ 幻彩：混沌至尊
+CHROMA_10_T,Chí Tôn Thần Đế,Supreme Divine Emperor,至尊神帝
+CHROMA_10_D,Đa sắc Chí Tôn Hắc Kim ánh Thần Quang trên mọi bộ giáp + Phi Phong 3 Vạt rải tinh quang.,Supreme Obsidian-Gold radiating Divine Light across all armors + 3-Tail Starlight Cape.,至尊黑金散發神光，適用所有戰甲＋三尾星光披風。
+CHROMA_TIER_HIGH,Cao Cấp,Premium,高階
+CHAR_SCRAP,Phế Liệu,Crafting Scrap,廢料
+CHAR_MATERIALS,Nguyên Liệu,Materials,材料
+CHAR_MAT_LOWER,Nguyên liệu,Materials,材料
+CHAR_EQUIP_LOWER,Trang bị,Gear,裝備
+CHAR_PILL_LOWER,Đan dược,Elixirs,丹藥
+CHAR_SORT_BTN,Sắp Xếp,Sort,整理
+CHAR_CHROMA_TAB,Đa Sắc,Chroma,幻彩
+CHAR_DROP_TITLE,Chọn số lượng vứt bỏ:,Select quantity to discard:,選擇丟棄數量：
+CHAR_DROP_BTN,Vứt Bỏ,Discard,丟棄
+CHAR_RENAME_BTN,🔄 Đổi Đạo Hiệu,🔄 Rename,🔄 更改道號
+CHAR_CLOSE_TIP,Đóng Túi Đồ,Close Inventory,關閉背包
+CHAR_3D_HEADER,✦ XEM TRƯỚC 3D & TRANG BỊ ĐANG MẶC (Chạm ô để xem),✦ 3D PREVIEW & EQUIPPED GEAR (Tap slot to inspect),✦ 3D 預覽與已穿裝備（點擊槽位查看）
+CHAR_PHYS_S1,⚔️ Kiếm Thể,⚔️ Sword Body,⚔️ 劍體
+CHAR_PHYS_S2,⚡ Linh Thể,⚡ Spirit Body,⚡ 靈體
+CHAR_PHYS_S3,🛡️ Hoang Thể,🛡️ Desolate Body,🛡️ 荒體
+CHAR_PHYS_S4,🧪 Dược Thể,🧪 Pill Body,🧪 藥體
+CHAR_PHYS_S5,🔨 Khôi Thể,🔨 Forge Body,🔨 傀體
+CHAR_PHYS_S6,🌀 Đạo Thể,🌀 Dao Body,🌀 道體
+CHAR_PASSIVE_1,Nội tại [Hỗn Nguyên Kiếm Thể]: +15% Sát Thương (ATK) & +20% tốc độ ngự kiếm.,Passive [Primordial Sword Physique]: +15% ATK & +20% Sword Flight Speed.,被動【混元劍體】：+15% 攻擊力 (ATK) 與 +20% 御劍速度。
+CHAR_PASSIVE_2,Nội tại [Cửu Tiêu Linh Thể]: +25% Linh Lực tối đa (MAX_MP) & +15% tầm thi triển kỹ năng.,Passive [Nine-Heavens Spirit Physique]: +25% MAX_MP & +15% Skill Range.,被動【九霄靈體】：+25% 最大靈力 (MAX_MP) 與 +15% 施法距離。
+CHAR_PASSIVE_3,Nội tại [Bất Diệt Hoang Thể]: +25% Sinh Lực tối đa (MAX_HP) & +35% Phòng Thủ (DEF).,Passive [Undying Desolate Physique]: +25% MAX_HP & +35% Defense (DEF).,被動【不滅荒體】：+25% 最大氣血 (MAX_HP) 與 +35% 防禦力 (DEF)。
+CHAR_PASSIVE_4,"Nội tại [Dược Vương Thánh Thể]: +30% hiệu quả dùng Đan Dược, +10% HP, +15% MP & 20% nhảy bậc luyện đan.","Passive [Pill King Sacred Physique]: +30% Elixir effect, +10% HP, +15% MP & +20% Alchemy grade jump.",被動【藥王聖體】：丹藥效果 +30%、氣血 +10%、靈力 +15% 且煉丹躍品率 +20%。
+CHAR_PASSIVE_5,"Nội tại [Thần Công Khôi Thể]: +18% chỉ số từ Trang Bị, +5% ATK, +10% DEF & 20% thăng bậc rèn đồ.","Passive [Divine Artificer Physique]: +18% Gear stats, +5% ATK, +10% DEF & +20% Forging grade jump.",被動【神工傀體】：裝備屬性 +18%、攻擊 +5%、防禦 +10% 且煉器升品率 +20%。
+CHAR_PASSIVE_6,"Nội tại [Thiên Cơ Đạo Thể]: +30% chỉ số từ Trận Bàn, +10% MP, +0.15 Tốc Đánh & 20% thăng bậc luyện trận.","Passive [Heavenly Mystery Dao Physique]: +30% Array stats, +10% MP, +0.15 Atk Speed & +20% Array grade jump.",被動【天機道體】：陣盤屬性 +30%、靈力 +10%、攻速 +0.15 且煉陣升品率 +20%。
+CHAR_BASE_CHROMA_DESC,Dùng bảng màu cơ bản ở trên cho mọi bộ trang phục đang mặc.,Uses the basic color palette above on all equipped armor sets.,套用上方基礎配色至目前穿戴的所有戰甲外觀。
+CHAR_GO_TRIB_MSG,Hãy di chuyển tới Lôi Kiếp Đài để Độ Kiếp!,Head to the Tribulation Altar to face Lightning Tribulation!,請前往雷劫台進行渡劫突破！
+CHAR_MAT_SUMMARY,Kho: Thảo Dược({0})|Khoáng({1})|Linh Thạch({2})|NL Boss({3}),Stash: Herbs({0}) | Ores({1}) | Stones({2}) | Boss({3}),庫存：靈草({0})｜靈礦({1})｜靈石({2})｜妖丹({3})
+CHAR_BAG_FULL_UNEQUIP,"Túi đồ đã đầy (49/49 ô), không thể tháo trang bị!",Inventory is full (49/49 slots) — cannot unequip!,背包已滿（49/49格），無法卸下裝備！
+CHAR_SLOT_EMPTY_HINT,Ô [{0}] hiện đang trống — chọn trang bị trong Túi Đồ để mặc!,Slot [{0}] is empty — select gear in your Inventory to equip!,【{0}】槽位目前為空 — 請從背包選擇裝備穿戴！
+CHAR_ITEM_BOUND_STATE,Trạng thái: Đã Khóa (Không thể giao dịch),Status: Bound (Non-tradable),狀態：已綁定（不可交易）
+CHAR_CP_LAYER_LINE,• Tu Luyện: Tầng {0}/{1} (+{2}% hiệu quả) · Ngộ Tính {3}/{4},• Cultivation: Tier {0}/{1} (+{2}% effect) · Insight {3}/{4},• 修煉：第 {0}/{1} 層（+{2}% 效果）· 悟性 {3}/{4}
+CHAR_VARIANT_LINE,• Biến thể sắc thái: {0} ({1}),• Style Variant: {0} ({1}),• 外觀變體：{0}（{1}）
+CHAR_EQUIPPED_DESC,Trang bị đang được nhân vật đeo trên người.,Currently equipped on your cultivator.,目前正穿戴於角色身上。
+CHAR_BTN_CULTIVATE,📖 Tu Luyện,📖 Cultivate,📖 修煉功法
+CHAR_QTY_LINE,Số lượng: x{0} / {1},Quantity: x{0} / {1},數量：x{0} / {1}
+CHAR_RESTORE_HP,• Hồi phục +{0} Sinh Lực (HP),• Restores +{0} Vitality (HP),• 回復 +{0} 氣血 (HP)
+CHAR_RESTORE_MP,• Hồi phục +{0} Linh Lực (MP),• Restores +{0} Spiritual Qi (MP),• 回復 +{0} 靈力 (MP)
+CHAR_GAIN_EXP,• Tăng +{0} Tu Vi (EXP),• Grants +{0} Cultivation EXP,• 增加 +{0} 修為 (EXP)
+CHAR_MAT_USAGE_DESC,Nguyên liệu tu tiên dùng cho Luyện Đan / Luyện Khí / Luyện Trận hoặc giao dịch Phường Thị.,Cultivation material used for Alchemy / Artifact Forging / Array Engraving or Market trading.,修仙靈材，可用於煉丹／煉器／煉陣或坊市交易。
+CHAR_BTN_USE_PILL,Dùng Đan,Consume,服用丹藥
+CHAR_BTN_MISMATCH,⛔ Lệch Hệ,⛔ Wrong Path,⛔ 流派不符
+CHAR_NO_HP_PILL,Không có Đan Hồi HP trong túi!,No HP Elixir in your bag!,背包中沒有回血丹！
+CHAR_NO_MP_PILL,Không có Đan Hồi MP trong túi!,No Qi Elixir in your bag!,背包中沒有回藍丹！
+CHAR_ERR_MISMATCH_PB,Không thể trang bị Pháp Bảo lệch hệ phái!,Cannot equip a Dharma Artifact from another path!,無法穿戴非本流派的法寶！
+CHAR_DROP_ITEM_LBL,Vứt {0} (Hiện có: x{1}),Discard {0} (Owned: x{1}),丟棄 {0}（現有：x{1}）
+CHAR_SUPPRESS_LINE,"
+[Áp Chế Giới: chỉ số còn {0}%]","
+[Realm Suppression: stats at {0}%]","
+[境界壓制：屬性剩餘 {0}%]"
+CHAR_ENH_LINE_TAG,"
+✨ Cường Hóa +{0} (+{1}% chỉ số{2})","
+✨ Enhanced +{0} (+{1}% stats{2})","
+✨ 強化 +{0}（+{1}% 屬性{2}）"
+CHAR_ENH_LINE_PLAIN,"
+✨ Cường Hóa +{0} (+{1}% chỉ số)","
+✨ Enhanced +{0} (+{1}% stats)","
+✨ 強化 +{0}（+{1}% 屬性）"
+CHAR_CP_TIP_LINE,"
+📖 Tầng {0}/{1} (+{2}% chỉ số Công Pháp)","
+📖 Tier {0}/{1} (+{2}% Technique stats)","
+📖 第 {0}/{1} 層（+{2}% 功法屬性）"
+CHAR_EMPTY_SLOT_TIP,Ô {0} (Trống),{0} Slot (Empty),{0} 槽位（空）
+CHAR_BROKEN_BADGE, [❌HỎNG], [❌BROKEN], [❌損毀]
+CHAR_EQUIP_TIP_HINT,"[{0} - {1}]
+{2}
+{3}
+(Chạm để xem hoặc tháo)","[{0} - {1}]
+{2}
+{3}
+(Tap to inspect or unequip)","[{0} - {1}]
+{2}
+{3}
+（點擊查看或卸下）"
+CHAR_TRIB_ASC,Kiếp Phi Thăng (9 đạo),Ascension Tribulation (9 Bolts),飛升天劫（九道天雷）
+CHAR_TRIB_NORM,Kiếp Thường (3 đạo),Tribulation (3 Bolts),渡劫天雷（三道天雷）
+CHAR_BTN_GO_TRIB,Tới Kiếp Đài,To Altar,前往雷劫台
+CHAR_TRIB_READY_MSG,VIÊN MÃN! Tới Lôi Kiếp Đài vượt {0},PEAK REACHED! Visit Tribulation Altar for {0},修為圓滿！前往雷劫台渡過 {0}
+CHAR_TRIB_NEED_MSG,Đạt Tầng 9 đầy Tu Vi để tới Lôi Kiếp Đài ({0}),Reach Layer 9 full EXP to face {0},達第九層圓滿修為即可渡 {0}
+CHAR_PERM_PILL_LBL,"
+Đan Vĩnh Viễn: ","
+Permanent Elixirs: ","
+永久丹藥加成："
+CHAR_DAO_SUPPRESS_LBL,"
+Áp Chế Thiên Đạo: Tự động áp chế ({0})","
+Heavenly Suppression: Active ({0})","
+天道壓制：自動壓制（{0}）"
+CHAR_WEAKEN_LBL,"
+[SUY YẾU: {0}s - Cấm hồi MP]","
+[WEAKENED: {0}s - No Qi Regen]","
+[虛弱：{0}秒 — 禁止回藍]"
+CHAR_NEED_FOUNDATION, (Cần Trúc Cơ), (Needs Foundation),（需築基期）
+CHAR_STAT_HP_PREFIX,Máu (HP): ,Vitality (HP): ,氣血 (HP)：
+CHAR_STAT_SPD_LINE,"
+Tốc Độ: Đất {0} | Bay {1}","
+Speed: Ground {0} | Flight {1}","
+速度：地面 {0}｜御空 {1}"
+CHAR_STAT_AGIL_SEP, | Thân Pháp , | Agility ,｜身法 
+CP_UI_TITLE,📖 LĨNH NGỘ & ĐỘT PHÁ CÔNG PHÁP,📖 TECHNIQUE ENLIGHTENMENT & BREAKTHROUGH,📖 功法領悟與突破
+CP_UI_NONE,Chưa trang bị Công Pháp,No Cultivation Technique equipped,尚未裝備功法
+CP_UI_HOLD_BTN,📖 Giữ để Lĩnh Ngộ (+50 · {0} LT),📖 Hold to Enlighten (+50 · {0} SS),📖 長按領悟（+50 · {0} 靈石）
+CP_UI_HOLD_ACTIVE,🔥 Đang Lĩnh Ngộ... (+50 · {0} LT),🔥 Enlightening... (+50 · {0} SS),🔥 正在領悟…（+50 · {0} 靈石）
+CP_UI_HOLD_TIP,"Nhấn hoặc nhấn giữ để lĩnh ngộ Công Pháp liên tục.
+Tự dừng và lưu tiến độ khi thả nút, đầy Ngộ Tính hoặc hết Linh Thạch.","Tap or hold to continuously enlighten your Technique.
+Auto-stops and saves on release, max Insight, or out of Spirit Stones.","點擊或長按可連續領悟功法。
+鬆手、悟性已滿或靈石不足時自動停止並存檔。"
+CP_UI_BT_BTN,⚡ Đột Phá Tầng,⚡ Breakthrough Tier,⚡ 突破層數
+CP_UI_BT_BTN_N,⚡ Đột Phá Tầng {0},⚡ Break to Tier {0},⚡ 突破第 {0} 層
+CP_UI_MAX_BTN,✦ Đã Viên Mãn,✦ Perfected,✦ 已圓滿
+CP_UI_INFO_FOOTER,Mỗi tầng Công Pháp tăng +12% toàn bộ chỉ số của Công Pháp (Tối đa Tầng 9 = +96%).,Each Technique tier boosts all Technique stats by +12% (Max Tier 9 = +96%).,每突破一層提升功法全部屬性 +12%（滿級第九層 +96%）。
+CP_UI_FULL_INSIGHT,⚡ Đã đầy Ngộ Tính (+{0} · -{1} LT)! Hãy bấm Đột Phá Tầng.,⚡ Insight Full (+{0} · -{1} SS)! Tap Breakthrough Tier.,⚡ 悟性已滿（+{0} · -{1} 靈石）！請點擊突破層數。
+CP_UI_SAVED_PROG,✦ Đã lưu tiến độ Lĩnh Ngộ (+{0} Ngộ Tính · -{1} LT · {2} lần).,✦ Enlightenment saved (+{0} Insight · -{1} SS · {2}x).,✦ 已保存領悟進度（+{0} 悟性 · -{1} 靈石 · {2}次）。
+CP_UI_WARN_NONE,⚠ Bạn chưa trang bị Công Pháp nào! (Hãy đeo bí tịch từ Túi Đồ),⚠ No Technique equipped! Equip a manual from your Bag first.,⚠ 尚未裝備任何功法！（請先從背包穿戴秘笈）
+CP_UI_LT_OWNED,Linh Thạch hiện có: {0} LT,Spirit Stones Owned: {0} SS,現有靈石：{0} 靈石
+CP_UI_ATK_PLUS,+{0} Công,+{0} ATK,+{0} 攻擊
+CP_UI_DEF_PLUS,+{0} Thủ,+{0} DEF,+{0} 防禦
+CP_UI_TIER_EFF,Hiệu lực Tầng {0}: {1},Tier {0} Effect: {1},第 {0} 層效果：{1}
+CP_UI_HDR_LINE,✦ {0}  |  Tầng {1} / {2} (+{3}% Chỉ số Công Pháp),✦ {0}  |  Tier {1} / {2} (+{3}% Technique Stats),✦ {0}  |  第 {1} / {2} 層（+{3}% 功法屬性）
+CP_UI_BODY_LINE,"{0}
+{1}
+💎 Linh Thạch hiện có: {2} LT","{0}
+{1}
+💎 Spirit Stones Owned: {2} SS","{0}
+{1}
+💎 現有靈石：{2} 靈石"
+CP_UI_MAX_BAR,✦ VIÊN MÃN TẦNG 9 ✦,✦ TIER 9 PERFECTED ✦,✦ 第九層圓滿 ✦
+CP_UI_INSIGHT_BAR,Ngộ Tính: {0} / {1} ({2}%),Insight: {0} / {1} ({2}%),悟性：{0} / {1}（{2}%）
+CP_UI_MSG_MAXED,✦ Công Pháp đã đạt Tầng 9 viên mãn!,✦ Technique has reached Tier 9 perfection!,✦ 功法已達第九層圓滿！
+CP_UI_MSG_FULL,⚡ Đã đầy Ngộ Tính! Hãy bấm nút Đột Phá Tầng.,⚡ Insight is full! Tap Breakthrough Tier.,⚡ 悟性已滿！請點擊突破層數。
+CP_UI_MSG_NO_LT,❌ Không đủ Linh Thạch! Cần {0} LT để lĩnh ngộ.,❌ Insufficient Spirit Stones! Need {0} SS.,❌ 靈石不足！領悟需 {0} 靈石。
+CP_UI_MSG_HOLDING,🔥 Đang giữ Lĩnh Ngộ... (+{0} Ngộ Tính · -{1} LT · {2} lần),🔥 Holding Enlightenment... (+{0} Insight · -{1} SS · {2}x),🔥 持續領悟中…（+{0} 悟性 · -{1} 靈石 · {2}次）
+CP_UI_MSG_ONE,"✦ Lĩnh ngộ thành công (+50 Ngộ Tính, -{0} LT)!","✦ Enlightenment succeeded (+50 Insight, -{0} SS)!",✦ 領悟成功（+50 悟性，-{0} 靈石）！
+CP_UI_MSG_BT_OK,⚡ Đột phá thành công [{0}] lên Tầng {1} (+{2}% chỉ số)!,⚡ Broke through [{0}] to Tier {1} (+{2}% stats)!,⚡ 成功突破 [{0}] 至第 {1} 層（+{2}% 屬性）！
+OUTFIT_BASE_HDR,✦ Đa Sắc Cơ Bản (Áp Dụng Mọi Bộ Trang Phục),✦ Basic Chroma Palettes (All Armor Sets),✦ 基礎幻彩配色（適用全部戰甲）
+OUTFIT_COLOR_N,Màu {0},Color {0},配色 {0}
+OUTFIT_ALL_ARMOR_NOTE, (Áp dụng lên mọi bộ trang phục & bộ giáp Hóa Thân), (Applies to all outfits & transformed Armor Sets),（套用於全部服飾與幻化戰甲套裝）
+OUTFIT_PREM_HDR,✦ Gói Đa Sắc Cao Cấp (Mọi Bộ Giáp),✦ Premium Chroma Packs (All Armor Sets),✦ 高階幻彩套組（適用全戰甲）
+OUTFIT_WATCH_AD,Xem Quảng Cáo (+{0} Tiên Ngọc),Watch Ad (+{0} Immortal Jade),觀看廣告（+{0} 仙玉）
+OUTFIT_ACTIVE_TAG,"{0}{1}
+[Đang áp dụng đa sắc]{2}","{0}{1}
+[Chroma Active]{2}","{0}{1}
+[目前套用中]{2}"
+OUTFIT_PRICE_TAG,"{0}{1}
+[Giá: {2} Tiên Ngọc]{3}","{0}{1}
+[Price: {2} Immortal Jade]{3}","{0}{1}
+[價格：{2} 仙玉]{3}"
+OUTFIT_BTN_ACTIVE,Đang Dùng,Active,使用中
+OUTFIT_BTN_APPLY,Áp Dụng,Apply,套用
+OUTFIT_DYED_MSG,Đã nhuộm: {0},Applied Chroma: {0},已套用配色：{0}
+OUTFIT_NOT_OWNED,Bạn chưa sở hữu ngoại trang này!,You do not own this chroma pack yet!,您尚未擁有此幻彩外觀！
+OUTFIT_WAIT_3D,Đã chọn ngoại trang (chờ nạp model 3D),Chroma selected (loading 3D model),已選擇外觀（等待載入 3D 模型）
+OUTFIT_EQUIPPED_MSG,Đã trang bị: {0},Equipped: {0},已穿戴：{0}
+OUTFIT_NO_JADE,Không đủ Tiên Ngọc!,Insufficient Immortal Jade!,仙玉不足！
+OUTFIT_SENDING_SRV,⏳ Đang gửi yêu cầu mở khóa [{0}] lên Server...,⏳ Requesting server unlock for [{0}]...,⏳ 正在向伺服器請求解鎖 [{0}]…
+OUTFIT_NEED_ONLINE,❌ Cần kết nối Server Online để mở khóa Ngoại Trang!,❌ Online Server connection required to unlock Chroma!,❌ 需連線至伺服器方可解鎖幻彩外觀！
+OUTFIT_NO_OSM,❌ Không tìm thấy OnlineSystemsManager!,❌ OnlineSystemsManager not found!,❌ 找不到線上系統管理器！
+PREV_TRANSFORM_33,✨ Hóa Thân: {0} (3/3),✨ Transformed: {0} (3/3),✨ 戰甲幻化：{0} (3/3)
+PREV_SET_FULL,★ Đủ Bộ {0} (3/3),★ Full Set {0} (3/3),★ 齊全套裝 {0} (3/3)
+PREV_SET_PROG,Bộ {0}: {1}/3 (Đủ 3 món → Hóa Thân),{0} Set: {1}/3 (3/3 → Transform),{0} 套裝：{1}/3（齊3件→幻化）
+CRAFT_RAND_8,Ngẫu Nhiên (8 Loại),Random (8 Types),隨機（8 種）
+CRAFT_NO_BAG,Không tìm thấy túi đồ,Inventory not found,找不到背包
+CRAFT_MISSING_PREFIX,❌ Thiếu: ,❌ Missing: ,❌ 缺少：
+CRAFT_READY_TIERS_PREFIX,📦 Bậc đang đủ NL trong túi: ,📦 Ready Tiers in Bag: ,📦 背包材料充足品階：
+CRAFT_OPT_HAVE,  ✓ (Có {0}),  ✓ (Have {0}),  ✓（持有 {0}）
+CRAFT_OPT_MISSING,  (Thiếu),  (Missing),  （不足）
+CRAFT_BTN_MISSING_TIER,"❌ Thiếu Nguyên Liệu Bậc [{0}]
+(Chạm để xem tài nguyên còn thiếu)","❌ Missing [{0}] Materials
+(Tap to inspect needed items)","❌ 缺少 [{0}] 材料
+（點擊查看欠缺項目）"
+CRAFT_ERR_MISSING_RES,❌ Thiếu tài nguyên bậc [{0}]: {1},❌ Missing [{0}] materials: {1},❌ 缺少 [{0}] 煉製材料：{1}
+CRAFT_CHOOSE_TIER,Chọn bậc luyện:,Select Crafting Tier:,選擇煉製品階：
+CRAFT_SUCCESS_PREFIX,Thành công: ,Crafted: ,煉製成功：
+LD_RECIPE_HDR,Chọn Đan Phương (1 Chủ Dược cùng phẩm + tối đa 2 Phụ Dược tăng tỷ lệ):,Select Elixir Formula (1 Main Herb + up to 2 Aux Herbs for bonus rate):,選擇丹方（1 株同品主藥 ＋ 最多 2 株輔藥提升成丹率）：
+LD_MAIN_HERB_LBL,Chủ Dược:,Main Herb:,主藥：
+LD_BTN_AUTO_AUX,⚡ +2 Phụ,⚡ +2 Aux,⚡ +2 輔藥
+LD_BTN_AUTO_AUX_TIP,Tự chọn 2 Phụ Dược cùng phẩm để cộng thêm tỷ lệ thành đan (tối đa 100%),Auto-select 2 matching Auxiliary Herbs to boost Alchemy rate (max 100%),自動選入 2 株同品輔藥以提升成丹率（最高 100%）
+LD_IDLE_STATUS,Sẵn sàng khai lò luyện đan...,Ready to ignite the Alchemy Cauldron...,丹爐已備妥，隨時可開爐煉丹…
+LD_PICK_HINT,Chọn đan phương & cấp bậc muốn luyện...,Select formula & grade to refine...,請選擇丹方與煉製品階…
+LD_AUX_NONE,{0}: Không (+0%),{0}: None (+0%),{0}：無（+0%）
+LD_AUX_ITEM,{0}: {1} (+{2}% · Có {3}),{0}: {1} (+{2}% · Have {3}),{0}：{1}（+{2}% · 持有 {3}）
+LD_AUX_1,Phụ 1,Aux 1,輔藥 1
+LD_AUX_2,Phụ 2,Aux 2,輔藥 2
+LD_MISS_MAIN,1 Chủ Dược Thảo Dược [{0}] (có: 0),1 Main Spirit Herb [{0}] (have: 0),1 株主藥靈草 [{0}]（持有：0）
+LD_MISS_CORE,1 Yêu Đan [{0}] (có: 0),1 Beast Core [{0}] (have: 0),1 顆妖丹 [{0}]（持有：0）
+LD_RATE_LINE,✦ Tỷ lệ thành đan [{0}]: {1}% (Chủ) + {2}% (Phụ 1) + {3}% (Phụ 2) = {4}%,✦ Alchemy Rate [{0}]: {1}% (Main) + {2}% (Aux 1) + {3}% (Aux 2) = {4}%,✦ [{0}] 成丹率：{1}%（主）+ {2}%（輔1）+ {3}%（輔2）= {4}%
+LD_PREVIEW_HDR,✦ Chỉ Số Dự Kiến [{0}] (Tỷ lệ gốc: {1}% · Thêm 2 Phụ Dược tối đa 100%),✦ Expected Stats [{0}] (Base Rate: {1}% · Add 2 Aux Herbs up to 100%),✦ [{0}] 預計屬性（基礎率：{1}% · 加 2 輔藥最高 100%）
+LD_PASSIVE_NOTE,• Nội tại Dược Vương: +30% hiệu quả uống & 20% nhảy bậc!,• Pill King Passive: +30% Elixir effect & 20% Grade Breakthrough!,• 藥王聖體被動：服用效果 +30% 且躍品機率 +20%！
+LD_RAND_DESC,• Ngẫu nhiên 1 trong 8 Đan Dược bậc {0}:,• Random 1 of 8 [{0}] Elixirs:,• 隨機煉成 8 種 [{0}] 丹藥之一：
+LD_REQ_BOSS,Chủ dược: 1 Thảo Dược [{0}] (Có {1}) + 1 Yêu Đan [{2}] (Có {3}),Main: 1 Spirit Herb [{0}] (Have {1}) + 1 Beast Core [{2}] (Have {3}),主材：1 株靈草 [{0}]（持有 {1}）+ 1 顆妖丹 [{2}]（持有 {3}）
+LD_REQ_STD,Chủ dược: 1 Thảo Dược [{0}] (Có {1}) | Phụ dược: {2}/2 ô,Main: 1 Spirit Herb [{0}] (Have {1}) | Aux Herbs: {2}/2 slots,主材：1 株靈草 [{0}]（持有 {1}）｜輔藥：{2}/2 槽
+LD_READY_OK,✓ Đủ Chủ Dược bậc [{0}] — Sẵn sàng khai lò!,✓ [{0}] Main Herb ready — ignite the cauldron!,✓ [{0}] 主藥齊備 — 隨時可以開爐！
+LD_BTN_CRAFT,"🔥 Luyện {0} [{1}] — TL: {2}%
+(1 Chủ Dược + {3} Phụ Dược{4})","🔥 Refine {0} [{1}] — Rate: {2}%
+(1 Main + {3} Aux{4})","🔥 煉製 {0} [{1}] — 成功率：{2}%
+（1 主藥 ＋ {3} 輔藥{4}）"
+LD_ERR_CANT,❌ Không thể luyện bậc [{0}]! Còn thiếu: {1},❌ Cannot refine [{0}]! Missing: {1},❌ 無法煉製 [{0}]！尚缺：{1}
+LD_BAG_FULL,"Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện đan!",Inventory full (49/49) — free a slot before refining!,背包已滿（49/49格），請清理後再煉丹！
+LD_BREWING,Đang vận chuyển đan hỏa luyện chế bậc [{0}]...,Channeling Pill Flame to refine [{0}]...,正在運轉丹火煉製 [{0}] 丹藥…
+LD_BAG_FULL_SHORT,"Túi trữ vật đã đầy, không thể luyện chế!",Storage Bag is full — cannot refine!,儲物袋已滿，無法煉製！
+LD_SCRAP_NAME,Đan Cặn,Pill Dregs,丹渣
+LD_SCRAP_DESC,Dược cặn sinh ra do luyện đan thất bại (Đan Bạo).,Burnt herbal dregs from a failed Alchemy attempt.,煉丹失敗炸爐所殘留的廢棄藥渣。
+LD_FAIL_MSG,"Luyện đan thất bại! Đan đỉnh bốc khói, hóa thành Đan Cặn.","Alchemy failed! Smoke billowed from the cauldron, leaving Pill Dregs.",煉丹失敗！丹鼎冒煙，化作一團丹渣。
+LD_JUMP_PREFIX,Đan Đạo Thiên Thành! ,Miraculous Grade Breakthrough! ,丹道天成！躍品成功：
+LK_TAB_FORGE,🔥 Rèn Mới,🔥 Forge New,🔥 鍛造新裝
+LK_DURA_WARN,⚠ Độ bền ≤20%: còn 75% chỉ số · 0%: mất chỉ số,⚠ Durability ≤20%: 75% stats · 0%: stats disabled,⚠ 耐久 ≤20%：屬性剩 75% · 0%：屬性失效
+LK_REPAIR_HINT,Chọn món cần tu sửa hoặc bấm Sửa Tất Cả.,Select gear to repair or tap Repair All.,選擇欲修理的裝備或點擊全部修理。
+LK_REPAIR_ALL_0,⚒ Sửa Tất Cả (0 LT),⚒ Repair All (0 SS),⚒ 全部修理（0 靈石）
+LK_ENH_BAR_INIT,💎 Linh Thạch: 0 LT | ⛏ Khoáng & 🔮 Yêu Đan CÙNG BẬC trang bị (+6↑ cần Yêu Đan · Thất bại không vỡ đồ),💎 Spirit Stones: 0 SS | ⛏ Matching Ore & 🔮 Beast Core (+6↑ requires Beast Core · Safe on fail),💎 靈石：0｜⛏ 同品靈礦與 🔮 妖丹（+6以上需妖丹 · 失敗不碎裝）
+LK_ENH_RULE_NOTE,"✦ +1→+3 tỷ lệ 100%, +4→+15 giảm dần tới 6% (+6↑ cần thêm Yêu Đan cùng bậc, thất bại giữ nguyên cấp).","✦ +1→+3 is 100%, +4→+15 scales down to 6% (+6↑ needs matching Beast Core; gear never downgrades).",✦ +1→+3 成功率 100%，+4→+15 遞減至 6%（+6以上需同品妖丹，失敗保留原強化等級）。
+LK_DIS_HDR,♻ Phân giải trang bị chưa mặc trong túi để thu hồi Linh Thạch & Khoáng Thạch!,♻ Dismantle unequipped gear in your bag to recover Spirit Stones & Spirit Ores!,♻ 分解背包內未穿戴的裝備，回收靈石與靈礦！
+LK_DIS_QUICK_BTN,♻ Phân Giải Đồ Hạ/Trung,♻ Dismantle Low/Mid,♻ 一鍵分解下／中品
+LK_DIS_HINT,Chọn trang bị thừa cần phân giải.,Select excess gear to dismantle.,選擇多餘裝備進行分解。
+LK_TAG_WORN,Đang Đeo,Equipped,穿戴中
+LK_TAG_BAG,Trong Túi,In Bag,背包內
+LK_LT_OWNED,💎 Linh Thạch hiện có: {0} LT,💎 Spirit Stones Owned: {0} SS,💎 現有靈石：{0} 靈石
+LK_NO_GEAR,"Bạn chưa có trang bị nào (Pháp Bảo, Y Phục, Nón Mão, Phụ Kiện, Giày, Trận Bàn).","You have no equipment yet (Artifact, Armor, Helm, Accessory, Boots, Array).",目前尚無任何裝備（法寶、戰甲、頭盔、飾品、戰靴、陣盤）。
+LK_ST_BROKEN,❌ ĐÃ HỎNG (0/{0}) — Mất toàn bộ chỉ số!,❌ BROKEN (0/{0}) — All stats disabled!,❌ 已損毀（0/{0}）— 全部屬性失效！
+LK_ST_LOW,⚠ Sắp hỏng: {0}/{1} ({2}%) — Chỉ số giảm còn 75%,⚠ Low Durability: {0}/{1} ({2}%) — Stats at 75%,⚠ 即將損毀：{0}/{1}（{2}%）— 屬性降為 75%
+LK_BTN_INTACT,✓ Nguyên Vẹn,✓ Intact,✓ 完好
+LK_BTN_REPAIR_ONE,🔧 Sửa ({0} LT),🔧 Repair ({0} SS),🔧 修理（{0} 靈石）
+LK_BTN_ALL_INTACT,✓ Toàn Bộ Nguyên Vẹn,✓ All Gear Intact,✓ 全身裝備完好
+LK_BTN_REPAIR_ALL,⚒ Sửa Tất Cả ({0} món · {1} LT),⚒ Repair All ({0} pcs · {1} SS),⚒ 全部修理（{0} 件 · {1} 靈石）
+LK_ERR_REPAIR_LT,❌ Không đủ Linh Thạch! Cần {0} LT để sửa {1}.,❌ Insufficient Spirit Stones! Need {0} SS to repair {1}.,❌ 靈石不足！修理 {1} 需 {0} 靈石。
+LK_OK_REPAIR_ONE,✦ Đã tu sửa [{0}] về 100% độ bền (-{1} LT)!,✦ Repaired [{0}] to 100% durability (-{1} SS)!,✦ 已將 [{0}] 修復至 100% 耐久（-{1} 靈石）！
+LK_ERR_REPAIR_ALL_LT,❌ Không đủ Linh Thạch! Cần tổng cộng {0} LT để sửa toàn bộ.,❌ Insufficient Spirit Stones! Need {0} SS to repair all.,❌ 靈石不足！全部修理共需 {0} 靈石。
+LK_OK_REPAIR_ALL,✦ Thần Công Tu Phục: Đã sửa toàn bộ {0} trang bị về 100% (-{1} LT)!,✦ Masterwork Repair: Restored all {0} items to 100% (-{1} SS)!,✦ 神工修復：已將全部 {0} 件裝備修至 100%（-{1} 靈石）！
+LK_ENH_BAR,💎 Linh Thạch: {0} LT  |  ⛏ Tổng Khoáng: {1}  |  Cần Khoáng & Yêu Đan CÙNG BẬC (+6↑ cần Yêu Đan),💎 Spirit Stones: {0} SS  |  ⛏ Total Ores: {1}  |  Needs Matching Ore & Core (+6↑ Core),💎 靈石：{0}  |  ⛏ 總靈礦：{1}  |  需同品靈礦與妖丹（+6以上需妖丹）
+LK_ENH_NO_GEAR,Bạn chưa có trang bị nào để cường hóa.,You have no equipment to enhance.,目前尚無可強化的裝備。
+LK_ENH_MAXED,✦ Đã đạt Đỉnh Phong +15 (+75% chỉ số · Tiên Quang Đế Tôn)!,✦ Reached Peak +15 (+75% stats · Imperial Immortal Radiance)!,✦ 已達強化巔峰 +15（+75% 屬性 · 仙光帝尊）！
+LK_ENH_CORE_PART, + {0} Yêu Đan [{1}] (Có {2}), + {0} Beast Core [{1}] (Have {2}), + {0} 妖丹 [{1}]（持有 {2}）
+LK_ENH_COST_LINE,+{0}%→+{1}% | TL: {2}% | Cần: {3} LT + {4} Khoáng [{5}] (Có {6}){7},+{0}%→+{1}% | Rate: {2}% | Need: {3} SS + {4} Ore [{5}] (Have {6}){7},+{0}%→+{1}%｜機率：{2}%｜需：{3} 靈石 + {4} 靈礦 [{5}]（持有 {6}）{7}
+LK_ENH_BTN,✨ Lên +{0},✨ To +{0},✨ 強化 +{0}
+LK_ENH_ERR_MAT,❌ Thiếu nguyên liệu! Cần {0} LT + {1} Khoáng [{2}]{3}.,❌ Missing materials! Need {0} SS + {1} Ore [{2}]{3}.,❌ 材料不足！需要 {0} 靈石 + {1} 靈礦 [{2}]{3}。
+LK_ENH_OK,✦ Cường hóa thành công [{0}] (+{1}% chỉ số)!,✦ Enhanced [{0}] successfully (+{1}% stats)!,✦ 成功強化 [{0}]（+{1}% 屬性）！
+LK_ENH_FAIL,⚠ Cường hóa thất bại (TL {0}%)! Trang bị [{1}] được bảo toàn nguyên cấp +{2}.,⚠ Enhance failed ({0}% rate)! [{1}] remains safely at +{2}.,⚠ 強化失敗（機率 {0}%）！[{1}] 維持原等級 +{2}。
+LK_DIS_YIELD_ORE,Thu hồi: +{0} LT  &  +{1} Khoáng Thạch ({2}),Yields: +{0} SS  &  +{1} Spirit Ore ({2}),回收：+{0} 靈石 與 +{1} 靈礦（{2}）
+LK_DIS_YIELD_LT,Thu hồi: +{0} LT (Khóa),Yields: +{0} SS (Bound),回收：+{0} 綁定靈石
+LK_DIS_EMPTY,Không có trang bị thừa nào trong túi đồ (chỉ hiển thị trang bị chưa mặc).,No spare gear in bag (only unequipped gear is shown).,背包內無多餘裝備（僅顯示未穿戴裝備）。
+LK_DIS_QUICK_CNT,♻ Phân Giải Hạ/Trung ({0}),♻ Dismantle Low/Mid ({0}),♻ 分解下／中品（{0}）
+LK_DIS_BAG_FULL,"❌ Túi đồ quá đầy, cần thêm ô trống để chứa tài nguyên thu hồi!",❌ Bag is full — free a slot to receive salvaged materials!,❌ 背包已滿，請騰出空間以接收分解材料！
+LK_DIS_OK_ORE,✦ Đã phân giải [{0}] → +{1} LT & +{2} Khoáng Thạch ({3})!,✦ Dismantled [{0}] → +{1} SS & +{2} Spirit Ore ({3})!,✦ 已分解 [{0}] → +{1} 靈石與 +{2} 靈礦（{3}）！
+LK_DIS_OK_LT,✦ Đã phân giải [{0}] → +{1} LT (Khóa)!,✦ Dismantled [{0}] → +{1} Bound SS!,✦ 已分解 [{0}] → +{1} 綁定靈石！
+LK_DIS_BATCH_FULL,❌ Túi đồ không đủ chỗ trống để nhận khoáng thạch sau phân giải!,❌ Not enough bag space for salvaged ores!,❌ 背包空間不足，無法接收分解靈礦！
+LK_DIS_BATCH_OK,✦ Đã phân giải nhanh {0} món Hạ/Trung Phẩm → +{1} LT & +{2} Khoáng Thạch!,✦ Quick-dismantled {0} Low/Mid items → +{1} SS & +{2} Spirit Ores!,✦ 已一鍵分解 {0} 件下／中品裝備 → +{1} 靈石與 +{2} 靈礦！
+LK_MISS_ORE,{0} Khoáng Thạch [{1}] (có: {2}),{0} Spirit Ore [{1}] (have: {2}),{0} 靈礦 [{1}]（持有：{2}）
+LK_MISS_CORE,{0} Yêu Đan [{1}] (có: {2}),{0} Beast Core [{1}] (have: {2}),{0} 妖丹 [{1}]（持有：{2}）
+LK_PREVIEW_HDR,✦ Chỉ Số {0} [{1}] (TL: {2}% · Bền: {3}),✦ Stats: {0} [{1}] (Rate: {2}% · Dura: {3}),✦ {0} [{1}] 屬性（成功率：{2}% · 耐久：{3}）
+LK_PASSIVE_NOTE,• Nội tại Khôi Thể: +18% chỉ số trang bị & 20% nhảy bậc!,• Artificer Passive: +18% Gear stats & 20% Grade Jump!,• 神工傀體被動：裝備屬性 +18% 且升品率 +20%！
+LK_REQ_LINE,Cần: {0} Khoáng [{1}] (Có: {2}) + {3} Yêu Đan [{4}] (Có: {5}),Need: {0} Ore [{1}] (Have: {2}) + {3} Beast Core [{4}] (Have: {5}),需求：{0} 靈礦 [{1}]（持有：{2}）+ {3} 妖丹 [{4}]（持有：{5}）
+LK_READY_OK,✓ Đủ tài nguyên bậc [{0}] — Sẵn sàng rèn!,✓ [{0}] materials ready — strike the anvil!,✓ [{0}] 材料齊備 — 隨時可以開爐鍛造！
+LK_OPT_HAVE,  ✓ (K:{0} · YĐ:{1}),  ✓ (Ore:{0} · Core:{1}),  ✓（礦:{0} · 丹:{1}）
+LK_BTN_FORGE,"🔥 Rèn {0} [{1}] — TL: {2}%
+(Khoáng: {3}/{4} + Yêu Đan: {5}/{6})","🔥 Forge {0} [{1}] — Rate: {2}%
+(Ore: {3}/{4} + Core: {5}/{6})","🔥 鍛造 {0} [{1}] — 成功率：{2}%
+（靈礦：{3}/{4} ＋ 妖丹：{5}/{6}）"
+LK_ERR_CANT,❌ Không thể rèn bậc [{0}]! Còn thiếu: {1},❌ Cannot forge [{0}]! Missing: {1},❌ 無法鍛造 [{0}]！尚缺：{1}
+LK_BAG_FULL,"Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện khí!",Inventory full (49/49) — free a slot before forging!,背包已滿（49/49格），請清理後再煉器！
+LK_FORGING,Đang nung chảy khoáng thạch rèn bậc [{0}]...,Smelting spirit ores to forge [{0}]...,正在熔煉靈礦鍛造 [{0}] 裝備…
+LK_BAG_FULL_SHORT,"Túi trữ vật đã đầy, không thể luyện khí!",Storage Bag is full — cannot forge!,儲物袋已滿，無法煉器！
+LK_SCRAP_NAME,Thiết Tiêu Vụn,Shattered Slag,碎鐵渣
+LK_SCRAP_DESC,Phế liệu sinh ra do lò đúc luyện khí bị vỡ (Luyện Khí Thất Bại).,Shattered slag left behind from a failed forging attempt.,煉器爐炸裂後殘留的廢鐵碎渣。
+LK_FAIL_MSG,"Luyện khí thất bại! Phôi đúc bị nứt vỡ, hóa thành Thiết Tiêu Vụn.",Forging failed! The billet cracked into Shattered Slag.,煉器失敗！器胚龜裂，化作碎鐵渣。
+LK_JUMP_PREFIX,Thần Công Quỷ Phủ! ,Divine Masterwork! Grade Jump: ,神工鬼斧！躍品成功：
+LK_OK_PREFIX,Rèn thành công: ,Forged: ,鍛造成功：
+LK_MISMATCH_BOUND, (Lệch hệ · Khóa — chỉ dùng để phân giải/bán NPC!), (Wrong Path · Bound — salvage or sell to NPC!),（非本流派 · 綁定 — 可分解或售予坊市！）
+LK_MISMATCH_FREE, (Lệch hệ — có thể bán Phường Thị hoặc đăng Đấu Giá!), (Wrong Path — can sell at Market or Auction!),（非本流派 — 可售予坊市或上架拍賣行！）
+LK_IDLE_HINT,Tiên Phẩm+ cần Khoáng Thạch Tiên Phẩm + Nguyên Liệu Boss.,Immortal-Grade+ requires Immortal Ore & Beast Cores.,仙品以上裝備需仙品靈礦與首領妖丹。
+LK_ORE_BOUND_FALLBACK,Tinh Thiết (Khóa),Refined Iron (Bound),精鐵（綁定）
+LT_RECIPE_HDR,Chọn Trận Đồ (Cần Linh Thạch + Khoáng + Yêu Đan cùng bậc):,Select Formation Blueprint (Needs matching Stones + Ores + Beast Cores):,選擇陣圖（需同品靈石＋靈礦＋妖丹）：
+LT_IDLE_STATUS,Sẵn sàng khắc họa trận văn linh lực...,Ready to engrave spirit array runes...,陣台已就緒，隨時可刻畫靈陣…
+LT_PICK_HINT,Chọn trận đồ & cấp bậc muốn khắc họa...,Select blueprint & grade to engrave...,請選擇陣圖與刻畫品階…
+LT_MISS_LT,{0} Linh Thạch [{1}] (có: {2}),{0} Spirit Stones [{1}] (have: {2}),{0} 靈石 [{1}]（持有：{2}）
+LT_MISS_ORE,{0} Khoáng [{1}] (có: {2}),{0} Spirit Ore [{1}] (have: {2}),{0} 靈礦 [{1}]（持有：{2}）
+LT_MISS_CORE,{0} Yêu Đan [{1}] (có: {2}),{0} Beast Core [{1}] (have: {2}),{0} 妖丹 [{1}]（持有：{2}）
+LT_PREVIEW_HDR,✦ Chỉ Số Trận Bàn [{0}] (TL: {1}% · Bền: {2}),✦ Formation Disk Stats [{0}] (Rate: {1}% · Dura: {2}),✦ 陣盤屬性 [{0}]（成功率：{1}% · 耐久：{2}）
+LT_BASE_EFF,• Hiệu ứng gốc: {0},• Base Effect: {0},• 基礎效果：{0}
+LT_PASSIVE_NOTE,• Nội tại Đạo Thể: +30% chỉ số Trận Bàn & 20% nhảy bậc!,• Dao Physique Passive: +30% Array stats & 20% Grade Jump!,• 天機道體被動：陣盤屬性 +30% 且升品率 +20%！
+LT_RAND_DESC,• Ngẫu nhiên 1 trong 8 Trận Bàn bậc {0}:,• Random 1 of 8 [{0}] Formation Disks:,• 隨機刻畫 8 種 [{0}] 陣盤之一：
+LT_REQ_LINE,Cần: {0} LT [{1}] (Có {2}) + {3} Khoáng [{4}] (Có {5}) + {6} Yêu Đan [{7}] (Có {8}),Need: {0} SS [{1}] (Have {2}) + {3} Ore [{4}] (Have {5}) + {6} Core [{7}] (Have {8}),需求：{0} 靈石 [{1}]（持有 {2}）+ {3} 靈礦 [{4}]（持有 {5}）+ {6} 妖丹 [{7}]（持有 {8}）
+LT_READY_OK,✓ Đủ tài nguyên bậc [{0}] — Sẵn sàng khắc trận!,✓ [{0}] materials ready — engrave the array!,✓ [{0}] 材料齊備 — 隨時可以刻陣！
+LT_BTN_CRAFT,"🌀 Luyện {0} [{1}] — TL: {2}%
+(LT:{3}/{4} · Khoáng:{5}/{6} · YĐ:{7}/{8})","🌀 Engrave {0} [{1}] — Rate: {2}%
+(SS:{3}/{4} · Ore:{5}/{6} · Core:{7}/{8})","🌀 煉陣 {0} [{1}] — 成功率：{2}%
+（靈石:{3}/{4} · 礦:{5}/{6} · 丹:{7}/{8}）"
+LT_ERR_CANT,❌ Không thể luyện trận bậc [{0}]! Còn thiếu: {1},❌ Cannot engrave [{0}]! Missing: {1},❌ 無法煉陣 [{0}]！尚缺：{1}
+LT_BAG_FULL,"Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện trận!",Inventory full (49/49) — free a slot before engraving!,背包已滿（49/49格），請清理後再煉陣！
+LT_ENGRAVING,Đang khắc họa trận văn linh lực bậc [{0}]...,Inscribing spirit array runes for [{0}]...,正在刻畫 [{0}] 靈陣陣紋…
+LT_BAG_FULL_SHORT,"Túi trữ vật đã đầy, không thể luyện trận!",Storage Bag is full — cannot engrave!,儲物袋已滿，無法煉陣！
+LT_SCRAP_NAME,Trận Văn Toái Phiến,Shattered Array Shard,陣紋碎片
+LT_SCRAP_DESC,Mảnh vỡ trận thạch sinh ra do khắc trận văn thất bại.,Fractured array stone from a failed engraving attempt.,刻畫陣紋失敗碎裂而成的廢棄陣石碎片。
+LT_FAIL_MSG,"Luyện trận thất bại! Trận văn phản phệ, trận bàn vỡ nát thành Toái Phiến.",Array engraving failed! Rune backlash shattered it into Array Shards.,煉陣失敗！陣紋反噬，陣盤碎裂成陣紋碎片。
+LT_JUMP_PREFIX,Trận Đạo Thông Thần! ,Divine Array Mastery! Grade Jump: ,陣道通神！躍品成功：
+LT_OK_PREFIX,Luyện thành công: ,Engraved: ,煉陣成功：

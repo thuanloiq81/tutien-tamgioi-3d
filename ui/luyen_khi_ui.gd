@@ -65,6 +65,27 @@ func _ready() -> void:
 	btn_luyen_khi.pressed.connect(_on_luyen_khi_pressed)
 	_switch_mode("craft")
 	refresh_recipe_ui()
+	var loc_lk := get_node_or_null("/root/Loc")
+	if loc_lk and loc_lk.has_signal("language_changed") and not loc_lk.language_changed.is_connected(_on_forge_lang_changed):
+		loc_lk.language_changed.connect(_on_forge_lang_changed)
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("t"):
+		return str(loc_n.call("t", key, args))
+	return key
+
+func _ltx(vi_s: String) -> String:
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("tx"):
+		return str(loc_n.call("tx", vi_s))
+	return vi_s
+
+func _on_forge_lang_changed(_lang: String) -> void:
+	refresh_recipe_ui()
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("apply_to_scene_tree"):
+		loc_n.call("apply_to_scene_tree", self)
 
 func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
@@ -464,7 +485,7 @@ func refresh_repair_ui() -> void:
 
 	var total_lt: int = Global.count_all_linh_thach()
 	if is_instance_valid(repair_lt_label):
-		repair_lt_label.text = "💎 Linh Thạch hiện có: %d LT" % total_lt
+		repair_lt_label.text = _lt("LK_LT_OWNED", [total_lt])
 
 	var entries := _collect_repairable_entries()
 	var total_repair_cost: int = 0
@@ -472,7 +493,7 @@ func refresh_repair_ui() -> void:
 
 	if entries.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "Bạn chưa có trang bị nào (Pháp Bảo, Y Phục, Nón Mão, Phụ Kiện, Giày, Trận Bàn)."
+		empty_lbl.text = _lt("LK_NO_GEAR")
 		empty_lbl.add_theme_font_size_override("font_size", 12)
 		empty_lbl.add_theme_color_override("font_color", Color(0.75, 0.80, 0.88))
 		repair_list_vbox.add_child(empty_lbl)
@@ -510,20 +531,20 @@ func refresh_repair_ui() -> void:
 			hb.add_child(info_vb)
 
 			var name_l := Label.new()
-			name_l.text = "[%s] %s" % [str(ent["source"]), VatPham.get_display_name(item)]
+			name_l.text = "[%s] %s" % [_ltx(str(ent["source"])), _ltx(VatPham.get_display_name(item))]
 			name_l.add_theme_font_size_override("font_size", 12)
 			name_l.add_theme_color_override("font_color", Global.get_quality_color(str(item.get("quality", "Hạ phẩm"))))
 			info_vb.add_child(name_l)
 
 			var dur_l := Label.new()
 			if cur_d <= 0:
-				dur_l.text = "❌ ĐÃ HỎNG (0/%d) — Mất toàn bộ chỉ số!" % max_d
+				dur_l.text = _lt("LK_ST_BROKEN", [max_d])
 				dur_l.add_theme_color_override("font_color", Color(1.0, 0.34, 0.30))
 			elif pct <= 20:
-				dur_l.text = "⚠ Sắp hỏng: %d/%d (%d%%) — Chỉ số giảm còn 75%%" % [cur_d, max_d, pct]
+				dur_l.text = _lt("LK_ST_LOW", [cur_d, max_d, pct])
 				dur_l.add_theme_color_override("font_color", Color(1.0, 0.78, 0.26))
 			else:
-				dur_l.text = "⚒ Độ bền: %d/%d (%d%%)" % [cur_d, max_d, pct]
+				dur_l.text = "⚒ %s %d/%d (%d%%)" % [_ltx("Độ bền:"), cur_d, max_d, pct]
 				dur_l.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68) if cost == 0 else Color(0.85, 0.92, 1.0))
 			dur_l.add_theme_font_size_override("font_size", 11)
 			info_vb.add_child(dur_l)
@@ -542,11 +563,11 @@ func refresh_repair_ui() -> void:
 			btn_fix.focus_mode = Control.FOCUS_NONE
 			btn_fix.add_theme_font_size_override("font_size", 11)
 			if cost <= 0:
-				btn_fix.text = "✓ Nguyên Vẹn"
+				btn_fix.text = _lt("LK_BTN_INTACT")
 				btn_fix.disabled = true
 				UITheme.apply_gold_button(btn_fix, false)
 			else:
-				btn_fix.text = "🔧 Sửa (%d LT)" % cost
+				btn_fix.text = _lt("LK_BTN_REPAIR_ONE", [cost])
 				btn_fix.disabled = (total_lt < cost)
 				UITheme.apply_gold_button(btn_fix, total_lt >= cost, Color(1.0, 0.85, 0.35))
 				var captured_item: Dictionary = item
@@ -555,10 +576,10 @@ func refresh_repair_ui() -> void:
 
 	if is_instance_valid(btn_repair_all):
 		if damaged_count <= 0:
-			btn_repair_all.text = "✓ Toàn Bộ Nguyên Vẹn"
+			btn_repair_all.text = _lt("LK_BTN_ALL_INTACT")
 			btn_repair_all.disabled = true
 		else:
-			btn_repair_all.text = "⚒ Sửa Tất Cả (%d món · %d LT)" % [damaged_count, total_repair_cost]
+			btn_repair_all.text = _lt("LK_BTN_REPAIR_ALL", [damaged_count, total_repair_cost])
 			btn_repair_all.disabled = (total_lt < total_repair_cost)
 
 func _sync_after_repair() -> void:
@@ -589,13 +610,13 @@ func repair_single_item(item: Dictionary) -> bool:
 		return false
 	if not Global.spend_linh_thach(cost):
 		if is_instance_valid(repair_feedback_label):
-			repair_feedback_label.text = "❌ Không đủ Linh Thạch! Cần %d LT để sửa %s." % [cost, str(item.get("name", "Trang Bị"))]
+			repair_feedback_label.text = _lt("LK_ERR_REPAIR_LT", [cost, str(item.get("name", "Trang Bị"))])
 			repair_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
 		return false
 	VatPham.repair_equipment(item)
 	GameSFX.play("craft", -2.0)
 	if is_instance_valid(repair_feedback_label):
-		repair_feedback_label.text = "✦ Đã tu sửa [%s] về 100%% độ bền (-%d LT)!" % [str(item.get("name", "Trang Bị")), cost]
+		repair_feedback_label.text = _lt("LK_OK_REPAIR_ONE", [str(item.get("name", "Trang Bị")), cost])
 		repair_feedback_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60))
 	_sync_after_repair()
 	return true
@@ -613,14 +634,14 @@ func repair_all_equipment() -> Dictionary:
 		return {"success": false, "repaired": 0, "cost": 0}
 	if not Global.spend_linh_thach(total_cost):
 		if is_instance_valid(repair_feedback_label):
-			repair_feedback_label.text = "❌ Không đủ Linh Thạch! Cần tổng cộng %d LT để sửa toàn bộ." % total_cost
+			repair_feedback_label.text = _lt("LK_ERR_REPAIR_ALL_LT", [total_cost])
 			repair_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
 		return {"success": false, "repaired": 0, "cost": total_cost}
 	for g in to_fix:
 		VatPham.repair_equipment(g)
 	GameSFX.play("craft", -1.5)
 	if is_instance_valid(repair_feedback_label):
-		repair_feedback_label.text = "✦ Thần Công Tu Phục: Đã sửa toàn bộ %d trang bị về 100%% (-%d LT)!" % [to_fix.size(), total_cost]
+		repair_feedback_label.text = _lt("LK_OK_REPAIR_ALL", [to_fix.size(), total_cost])
 		repair_feedback_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.60))
 	_sync_after_repair()
 	return {"success": true, "repaired": to_fix.size(), "cost": total_cost}
@@ -709,12 +730,12 @@ func refresh_enhance_ui() -> void:
 	var total_lt: int = Global.count_all_linh_thach()
 	var total_ores: int = _count_total_ores()
 	if is_instance_valid(enhance_res_label):
-		enhance_res_label.text = "💎 Linh Thạch: %d LT  |  ⛏ Tổng Khoáng: %d  |  Cần Khoáng & Yêu Đan CÙNG BẬC (+6↑ cần Yêu Đan)" % [total_lt, total_ores]
+		enhance_res_label.text = _lt("LK_ENH_BAR", [total_lt, total_ores])
 
 	var entries := _collect_repairable_entries()
 	if entries.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "Bạn chưa có trang bị nào để cường hóa."
+		empty_lbl.text = _lt("LK_ENH_NO_GEAR")
 		empty_lbl.add_theme_font_size_override("font_size", 12)
 		enhance_list_vbox.add_child(empty_lbl)
 		return
@@ -752,23 +773,21 @@ func refresh_enhance_ui() -> void:
 		hb.add_child(info_vb)
 
 		var name_l := Label.new()
-		name_l.text = "[%s] %s" % [str(ent["source"]), VatPham.get_display_name(item)]
+		name_l.text = "[%s] %s" % [_ltx(str(ent["source"])), _ltx(VatPham.get_display_name(item))]
 		name_l.add_theme_font_size_override("font_size", 12)
 		name_l.add_theme_color_override("font_color", Global.get_quality_color(str(item.get("quality", "Hạ phẩm"))))
 		info_vb.add_child(name_l)
 
 		var sub_l := Label.new()
 		if is_max:
-			sub_l.text = "✦ Đã đạt Đỉnh Phong +15 (+75%% chỉ số · Tiên Quang Đế Tôn)!"
+			sub_l.text = _lt("LK_ENH_MAXED")
 			sub_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
 		else:
 			var pct_now: int = cur_lv * 5
 			var pct_next: int = int(cost_info["next_lv"]) * 5
 			var rate_pct: int = int(round(float(cost_info["rate"]) * 100.0))
-			var boss_part: String = (" + %d Yêu Đan [%s] (Có %d)" % [req_boss, item_qual, have_boss]) if req_boss > 0 else ""
-			sub_l.text = "+%d%%→+%d%% | TL: %d%% | Cần: %d LT + %d Khoáng [%s] (Có %d)%s" % [
-				pct_now, pct_next, rate_pct, int(cost_info["lt"]), req_ore, item_qual, have_ore, boss_part
-			]
+			var boss_part: String = _lt("LK_ENH_CORE_PART", [req_boss, item_qual, have_boss]) if req_boss > 0 else ""
+			sub_l.text = _lt("LK_ENH_COST_LINE", [pct_now, pct_next, rate_pct, int(cost_info["lt"]), req_ore, item_qual, have_ore, boss_part])
 			sub_l.add_theme_color_override("font_color", Color(0.82, 0.92, 1.0))
 		sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub_l.add_theme_font_size_override("font_size", 11)
@@ -793,7 +812,7 @@ func refresh_enhance_ui() -> void:
 			UITheme.apply_gold_button(btn_enh, false)
 		else:
 			var can_pay: bool = (total_lt >= int(cost_info["lt"])) and (have_ore >= req_ore) and (have_boss >= req_boss)
-			btn_enh.text = "✨ Lên +%d" % int(cost_info["next_lv"])
+			btn_enh.text = _lt("LK_ENH_BTN", [int(cost_info["next_lv"])])
 			btn_enh.disabled = not can_pay
 			UITheme.apply_gold_button(btn_enh, can_pay, Color(1.0, 0.85, 0.30))
 			var cap_item: Dictionary = item
@@ -824,8 +843,8 @@ func enhance_equipment_item(item: Dictionary) -> Dictionary:
 	var have_boss: int = _count_material_by_quality("Nguyên Liệu Boss", item_qual) if boss_qty > 0 else 0
 	if Global.count_all_linh_thach() < lt_cost or have_ore < ore_qty or have_boss < boss_qty:
 		if is_instance_valid(enhance_feedback_label):
-			var boss_msg: String = (" + %d Yêu Đan [%s]" % [boss_qty, item_qual]) if boss_qty > 0 else ""
-			enhance_feedback_label.text = "❌ Thiếu nguyên liệu! Cần %d LT + %d Khoáng [%s]%s." % [lt_cost, ore_qty, item_qual, boss_msg]
+			var boss_msg: String = (" + %d %s [%s]" % [boss_qty, _ltx("Yêu Đan"), _ltx(item_qual)]) if boss_qty > 0 else ""
+			enhance_feedback_label.text = _lt("LK_ENH_ERR_MAT", [lt_cost, ore_qty, item_qual, boss_msg])
 			enhance_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
 		return {"success": false, "reason": "resources"}
 	if not Global.spend_linh_thach(lt_cost):
@@ -846,12 +865,12 @@ func enhance_equipment_item(item: Dictionary) -> Dictionary:
 		item["enhance_level"] = next_lv
 		GameSFX.play("craft", -1.5)
 		if is_instance_valid(enhance_feedback_label):
-			enhance_feedback_label.text = "✦ Cường hóa thành công [%s] (+%d%% chỉ số)!" % [VatPham.get_display_name(item), next_lv * 5]
+			enhance_feedback_label.text = _lt("LK_ENH_OK", [VatPham.get_display_name(item), next_lv * 5])
 			enhance_feedback_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
 	else:
 		GameSFX.play("slam", -5.0)
 		if is_instance_valid(enhance_feedback_label):
-			enhance_feedback_label.text = "⚠ Cường hóa thất bại (TL %d%%)! Trang bị [%s] được bảo toàn nguyên cấp +%d." % [int(round(float(cost_info["rate"]) * 100.0)), str(item.get("name", "Trang Bị")), cur_lv]
+			enhance_feedback_label.text = _lt("LK_ENH_FAIL", [int(round(float(cost_info["rate"]) * 100.0)), str(item.get("name", "Trang Bị")), cur_lv])
 			enhance_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.72, 0.28))
 	_sync_after_repair()
 	refresh_enhance_ui()
@@ -895,16 +914,16 @@ func refresh_dismantle_ui() -> void:
 			hb.add_child(info_vb)
 
 			var name_l := Label.new()
-			name_l.text = VatPham.get_display_name(item)
+			name_l.text = _ltx(VatPham.get_display_name(item))
 			name_l.add_theme_font_size_override("font_size", 12)
 			name_l.add_theme_color_override("font_color", Global.get_quality_color(norm_q))
 			info_vb.add_child(name_l)
 
 			var sub_l := Label.new()
 			if int(yld["ore_qty"]) > 0:
-				sub_l.text = "Thu hồi: +%d LT  &  +%d Khoáng Thạch (%s)" % [int(yld["lt"]), int(yld["ore_qty"]), str(yld["ore_quality"])]
+				sub_l.text = _lt("LK_DIS_YIELD_ORE", [int(yld["lt"]), int(yld["ore_qty"]), str(yld["ore_quality"])])
 			else:
-				sub_l.text = "Thu hồi: +%d LT (Khóa)" % int(yld["lt"])
+				sub_l.text = _lt("LK_DIS_YIELD_LT", [int(yld["lt"])])
 			sub_l.add_theme_font_size_override("font_size", 11)
 			sub_l.add_theme_color_override("font_color", Color(0.65, 0.96, 0.78))
 			info_vb.add_child(sub_l)
@@ -930,14 +949,14 @@ func refresh_dismantle_ui() -> void:
 
 	if count_found == 0:
 		var empty_l := Label.new()
-		empty_l.text = "Không có trang bị thừa nào trong túi đồ (chỉ hiển thị trang bị chưa mặc)."
+		empty_l.text = _lt("LK_DIS_EMPTY")
 		empty_l.add_theme_font_size_override("font_size", 12)
 		empty_l.add_theme_color_override("font_color", Color(0.76, 0.82, 0.90))
 		dismantle_list_vbox.add_child(empty_l)
 
 	if is_instance_valid(btn_dismantle_low):
 		btn_dismantle_low.disabled = (low_count == 0)
-		btn_dismantle_low.text = "♻ Phân Giải Hạ/Trung (%d)" % low_count
+		btn_dismantle_low.text = _lt("LK_DIS_QUICK_CNT", [low_count])
 
 func dismantle_bag_slot(slot_idx: int) -> Dictionary:
 	if is_crafting:
@@ -965,7 +984,7 @@ func dismantle_bag_slot(slot_idx: int) -> Dictionary:
 	if not ore_ok or not Global.can_fit_linh_thach_value(int(yld["lt"]), true):
 		inv[slot_idx] = saved_item
 		if is_instance_valid(dismantle_feedback_label):
-			dismantle_feedback_label.text = "❌ Túi đồ quá đầy, cần thêm ô trống để chứa tài nguyên thu hồi!"
+			dismantle_feedback_label.text = _lt("LK_DIS_BAG_FULL")
 			dismantle_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
 		return {"success": false, "reason": "bag_full"}
 	if out_ore_qty > 0 and not ore_item.is_empty():
@@ -975,16 +994,16 @@ func dismantle_bag_slot(slot_idx: int) -> Dictionary:
 				_consume_material_by_quality("Khoáng Thạch", out_ore_qual, out_ore_qty)
 			inv[slot_idx] = saved_item
 			if is_instance_valid(dismantle_feedback_label):
-				dismantle_feedback_label.text = "❌ Túi đồ quá đầy, cần thêm ô trống để chứa tài nguyên thu hồi!"
+				dismantle_feedback_label.text = _lt("LK_DIS_BAG_FULL")
 				dismantle_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.32))
 			return {"success": false, "reason": "bag_full"}
 	Global.add_linh_thach_value(int(yld["lt"]), true)
 	GameSFX.play("craft", -3.0)
 	if is_instance_valid(dismantle_feedback_label):
 		if out_ore_qty > 0:
-			dismantle_feedback_label.text = "✦ Đã phân giải [%s] → +%d LT & +%d Khoáng Thạch (%s)!" % [item_name, int(yld["lt"]), out_ore_qty, out_ore_qual]
+			dismantle_feedback_label.text = _lt("LK_DIS_OK_ORE", [item_name, int(yld["lt"]), out_ore_qty, out_ore_qual])
 		else:
-			dismantle_feedback_label.text = "✦ Đã phân giải [%s] → +%d LT (Khóa)!" % [item_name, int(yld["lt"])]
+			dismantle_feedback_label.text = _lt("LK_DIS_OK_LT", [item_name, int(yld["lt"])])
 		dismantle_feedback_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
 	_sync_after_repair()
 	refresh_dismantle_ui()
@@ -1022,7 +1041,7 @@ func dismantle_low_quality_items() -> Dictionary:
 	var needed_slots: int = ore_by_qual.size() + (1 if total_lt > 0 else 0)
 	if empty_before + target_indices.size() < needed_slots:
 		if is_instance_valid(dismantle_feedback_label):
-			dismantle_feedback_label.text = "❌ Túi đồ không đủ chỗ trống để nhận khoáng thạch sau phân giải!"
+			dismantle_feedback_label.text = _lt("LK_DIS_BATCH_FULL")
 			dismantle_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.42, 0.42))
 		return {"success": false, "count": 0}
 	for idx in target_indices:
@@ -1035,7 +1054,7 @@ func dismantle_low_quality_items() -> Dictionary:
 	Global.add_linh_thach_value(total_lt, true)
 	GameSFX.play("craft", -1.5)
 	if is_instance_valid(dismantle_feedback_label):
-		dismantle_feedback_label.text = "✦ Đã phân giải nhanh %d món Hạ/Trung Phẩm → +%d LT & +%d Khoáng Thạch!" % [total_cnt, total_lt, total_ore]
+		dismantle_feedback_label.text = _lt("LK_DIS_BATCH_OK", [total_cnt, total_lt, total_ore])
 		dismantle_feedback_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
 	_sync_after_repair()
 	refresh_dismantle_ui()
@@ -1164,7 +1183,7 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 		"missing_reasons": [] as Array[String]
 	}
 	if not ui:
-		res["missing_reasons"].append("Không tìm thấy túi đồ")
+		res["missing_reasons"].append(_lt("CRAFT_NO_BAG"))
 		return res
 
 	for i in range(ui.inventory_slots.size()):
@@ -1184,9 +1203,9 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 				res["boss_idx"] = i
 
 	if int(res["ore_count"]) < ore_req:
-		res["missing_reasons"].append("%d Khoáng Thạch [%s] (có: %d)" % [ore_req, target_qual, int(res["ore_count"])])
+		res["missing_reasons"].append(_lt("LK_MISS_ORE", [ore_req, target_qual, int(res["ore_count"])]))
 	if boss_req > 0 and int(res["boss_count"]) < boss_req:
-		res["missing_reasons"].append("%d Yêu Đan [%s] (có: %d)" % [boss_req, target_qual, int(res["boss_count"])])
+		res["missing_reasons"].append(_lt("LK_MISS_CORE", [boss_req, target_qual, int(res["boss_count"])]))
 	res["can_craft"] = (res["missing_reasons"] as Array).is_empty()
 	return res
 
@@ -1196,32 +1215,35 @@ func _build_gear_stat_preview_text(target_qual: String, scan: Dictionary) -> Str
 	var ore_req: int = int(scan.get("ore_req", ORE_CRAFT_COST))
 	var boss_req: int = int(scan.get("boss_req", 1))
 	var lines: Array[String] = []
-	lines.append("✦ Chỉ Số %s [%s] (TL: %d%% · Bền: %d)" % [selected_category, target_qual, success_pct, max_dur])
+	lines.append(_lt("LK_PREVIEW_HDR", [selected_category, target_qual, success_pct, max_dur]))
 	var sub_list: Array = VatPham.EQUIP_SUBTYPES_DB.get(selected_category, [])
 	for sub in sub_list:
 		var sample: Dictionary = VatPham.create_equipment(selected_category, target_qual, sub)
 		var st_key: String = str(sub["stat"])
-		var piece_txt: String = VatPham.format_stat_piece(st_key, float(sample.get(st_key, 0.0)))
-		var wb_note: String = (" (%s)" % str(sub.get("weapon_base", ""))) if selected_category == "Pháp Bảo" else ""
-		lines.append("  • %s%s: %s" % [str(sub["sub_name"]), wb_note, piece_txt])
+		var piece_txt: String = _ltx(VatPham.format_stat_piece(st_key, float(sample.get(st_key, 0.0))))
+		var wb_note: String = (" (%s)" % _ltx(str(sub.get("weapon_base", "")))) if selected_category == "Pháp Bảo" else ""
+		lines.append("  • %s%s: %s" % [_ltx(str(sub["sub_name"])), wb_note, piece_txt])
 	if Global.selected_class == "Luyện Khí":
-		lines.append("• Nội tại Khôi Thể: +18% chỉ số trang bị & 20% nhảy bậc!")
+		lines.append(_lt("LK_PASSIVE_NOTE"))
 	lines.append("──────────────────────────")
-	lines.append("Cần: %d Khoáng [%s] (Có: %d) + %d Yêu Đan [%s] (Có: %d)" % [
-		ore_req, target_qual, int(scan["ore_count"]), boss_req, target_qual, int(scan["boss_count"])
-	])
+	lines.append(_lt("LK_REQ_LINE", [ore_req, target_qual, int(scan["ore_count"]), boss_req, target_qual, int(scan["boss_count"])]))
 	var missing: Array = scan["missing_reasons"]
 	if missing.is_empty():
-		lines.append("✓ Đủ tài nguyên bậc [%s] — Sẵn sàng rèn!" % target_qual)
+		lines.append(_lt("LK_READY_OK", [target_qual]))
 	else:
-		lines.append("❌ Thiếu: " + ", ".join(missing))
+		lines.append(_lt("CRAFT_MISSING_PREFIX") + ", ".join(missing))
 	var ready_tiers: Array[String] = scan.get("ready_tiers", [])
 	if not ready_tiers.is_empty():
-		lines.append("📦 Bậc đang đủ NL trong túi: " + ", ".join(ready_tiers))
+		var tr_rt: Array[String] = []
+		for rt in ready_tiers:
+			tr_rt.append(_ltx(rt))
+		lines.append(_lt("CRAFT_READY_TIERS_PREFIX") + ", ".join(tr_rt))
 	return "\n".join(lines)
 
 func _refresh_tier_option_labels(ui: Node) -> Array[String]:
 	var ready_tiers: Array[String] = []
+	if is_instance_valid(tier_option):
+		tier_option.remove_meta("_loc_orig_items")
 	for ti in range(Global.QUALITY_TIERS.size()):
 		var q_name: String = Global.QUALITY_TIERS[ti]
 		var s := _scan_materials_for_tier(ui, ti)
@@ -1229,8 +1251,8 @@ func _refresh_tier_option_labels(ui: Node) -> Array[String]:
 		if ok:
 			ready_tiers.append(q_name)
 		if is_instance_valid(tier_option) and ti < tier_option.item_count:
-			var tag: String = "  ✓ (K:%d · YĐ:%d)" % [int(s.get("ore_count", 0)), int(s.get("boss_count", 0))] if ok else "  (Thiếu)"
-			tier_option.set_item_text(ti, q_name + tag)
+			var tag: String = _lt("LK_OPT_HAVE", [int(s.get("ore_count", 0)), int(s.get("boss_count", 0))]) if ok else _lt("CRAFT_OPT_MISSING")
+			tier_option.set_item_text(ti, _ltx(q_name) + tag)
 	return ready_tiers
 
 func refresh_recipe_ui() -> void:
@@ -1266,14 +1288,14 @@ func refresh_recipe_ui() -> void:
 		stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(Global.get_quality_color(target_qual) if bool(scan["can_craft"]) else Color(0.95, 0.35, 0.32), 1))
 
 	if bool(scan["can_craft"]):
-		btn_luyen_khi.text = "🔥 Rèn %s [%s] — TL: %d%%\n(Khoáng: %d/%d + Yêu Đan: %d/%d)" % [
+		btn_luyen_khi.text = _lt("LK_BTN_FORGE", [
 			selected_category, target_qual, success_pct,
 			int(scan["ore_count"]), int(scan["ore_req"]),
 			int(scan["boss_count"]), int(scan["boss_req"])
-		]
+		])
 		UITheme.apply_gold_button(btn_luyen_khi, true, Global.get_quality_color(target_qual))
 	else:
-		btn_luyen_khi.text = "❌ Thiếu Nguyên Liệu Bậc [%s]\n(Nhấn để xem tài nguyên còn thiếu)" % target_qual
+		btn_luyen_khi.text = _lt("CRAFT_BTN_MISSING_TIER", [target_qual])
 		UITheme.apply_gold_button(btn_luyen_khi, false, Color(0.95, 0.40, 0.35))
 
 func _input(event: InputEvent) -> void:
@@ -1308,7 +1330,7 @@ func _on_luyen_khi_pressed() -> void:
 		GameSFX.play("slam", -6.0)
 		if status_label:
 			var miss_str: String = ", ".join(pre_scan["missing_reasons"])
-			status_label.text = "❌ Không thể rèn bậc [%s]! Còn thiếu: %s" % [str(pre_scan["quality"]), miss_str]
+			status_label.text = _lt("LK_ERR_CANT", [str(pre_scan["quality"]), miss_str])
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		refresh_recipe_ui()
 		return
@@ -1316,7 +1338,7 @@ func _on_luyen_khi_pressed() -> void:
 	if not _has_space_after_consume_qty(ui, str(pre_scan["quality"]), int(pre_scan["ore_req"]), int(pre_scan["boss_req"])):
 		GameSFX.play("slam", -6.0)
 		if status_label:
-			status_label.text = "Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện khí!"
+			status_label.text = _lt("LK_BAG_FULL")
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		return
 		
@@ -1327,7 +1349,7 @@ func _on_luyen_khi_pressed() -> void:
 		if b: b.disabled = true
 	GameSFX.play("slam", -4.0)
 	if status_label:
-		status_label.text = "Đang nung chảy khoáng thạch rèn bậc [%s]..." % str(pre_scan["quality"])
+		status_label.text = _lt("LK_FORGING", [str(pre_scan["quality"])])
 		status_label.modulate = Color(1.0, 0.72, 0.25)
 	
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("luyenkhi"):
@@ -1351,9 +1373,9 @@ func _on_luyen_khi_pressed() -> void:
 	if not bool(scan["can_craft"]) or not has_space_post:
 		if status_label:
 			if not bool(scan["can_craft"]):
-				status_label.text = "❌ Thiếu tài nguyên bậc [%s]: %s" % [str(scan["quality"]), ", ".join(scan["missing_reasons"])]
+				status_label.text = _lt("CRAFT_ERR_MISSING_RES", [str(scan["quality"]), ", ".join(scan["missing_reasons"])])
 			else:
-				status_label.text = "Túi trữ vật đã đầy, không thể luyện khí!"
+				status_label.text = _lt("LK_BAG_FULL_SHORT")
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		is_crafting = false
 		btn_luyen_khi.disabled = false
@@ -1394,7 +1416,7 @@ func _on_luyen_khi_pressed() -> void:
 		ui.add_item(scrap_item)
 		ui.refresh_inventory_ui()
 		if status_label:
-			status_label.text = "Luyện khí thất bại! Phôi đúc bị nứt vỡ, hóa thành Thiết Tiêu Vụn."
+			status_label.text = _lt("LK_FAIL_MSG")
 			status_label.modulate = Color(1.0, 0.4, 0.4)
 	else:
 		# Thành công (đồng bộ 3 chặng: Rèn Luyện Khí -> Túi đồ -> Mặc lên người 3D)
@@ -1409,19 +1431,19 @@ func _on_luyen_khi_pressed() -> void:
 		if qm and qm.has_method("record_craft"):
 			qm.record_craft()
 		if status_label:
-			var prefix := "Thần Công Quỷ Phủ! " if upgraded else "Rèn thành công: "
+			var prefix := _lt("LK_JUMP_PREFIX") if upgraded else _lt("LK_OK_PREFIX")
 			var vis_info: Dictionary = VatPham.resolve_equipment_visual(new_gear)
 			var detail_note := ""
 			if not vis_info.is_empty():
-				detail_note = " [%s · %s]" % [str(vis_info.get("branch_label", "")), str(vis_info.get("palette_name", ""))]
-			var bound_tag := " (Khóa)" if used_bound else ""
+				detail_note = " [%s · %s]" % [_ltx(str(vis_info.get("branch_label", ""))), _ltx(str(vis_info.get("palette_name", "")))]
+			var bound_tag := (" (" + _ltx("Khóa") + ")") if used_bound else ""
 			var eq_chk := VatPham.can_class_equip(new_gear, Global.selected_class)
 			if not bool(eq_chk.get("ok", true)):
-				var market_note := " (Lệch hệ · Khóa — chỉ dùng để phân giải/bán NPC!)" if used_bound else " (Lệch hệ — có thể bán Phường Thị hoặc đăng Đấu Giá!)"
-				status_label.text = prefix + new_gear["name"] + detail_note + bound_tag + market_note
+				var market_note := _lt("LK_MISMATCH_BOUND") if used_bound else _lt("LK_MISMATCH_FREE")
+				status_label.text = prefix + _ltx(str(new_gear["name"])) + detail_note + bound_tag + market_note
 				status_label.modulate = Color(1.0, 0.78, 0.35)
 			else:
-				status_label.text = prefix + new_gear["name"] + detail_note + bound_tag
+				status_label.text = prefix + _ltx(str(new_gear["name"])) + detail_note + bound_tag
 				status_label.modulate = Color(0.45, 1.0, 0.55)
 	
 	is_crafting = false

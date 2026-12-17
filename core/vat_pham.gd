@@ -125,6 +125,24 @@ static func repair_equipment(item: Dictionary) -> void:
 	ensure_durability(item)
 	item["durability"] = int(item["max_durability"])
 
+static func _loc_node() -> Node:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("Loc")
+	return null
+
+static func _lt(key: String, args: Array = []) -> String:
+	var ln := _loc_node()
+	if ln and ln.has_method("t"):
+		return str(ln.call("t", key, args))
+	return key
+
+static func _ltx(vi_s: String) -> String:
+	var ln := _loc_node()
+	if ln and ln.has_method("tx"):
+		return str(ln.call("tx", vi_s))
+	return vi_s
+
 static func format_durability_text(item: Dictionary) -> String:
 	if not is_repairable_equipment(item):
 		return ""
@@ -133,10 +151,10 @@ static func format_durability_text(item: Dictionary) -> String:
 	var max_d: int = int(item["max_durability"])
 	var pct: int = int(round(float(cur_d) * 100.0 / float(maxi(1, max_d))))
 	if cur_d <= 0:
-		return "❌ ĐỘ BỀN: 0/%d (ĐÃ HỎNG — Mất chỉ số! Mang tới Lò Luyện Khí sửa)" % max_d
+		return _lt("VP_DURA_BROKEN", [max_d])
 	if pct <= 20:
-		return "⚠ Độ bền: %d/%d (%d%% — Sắp hỏng, còn 75%% chỉ số!)" % [cur_d, max_d, pct]
-	return "⚒ Độ bền: %d/%d (%d%%)" % [cur_d, max_d, pct]
+		return _lt("VP_DURA_LOW", [cur_d, max_d, pct])
+	return "⚒ %s %d/%d (%d%%)" % [_ltx("Độ bền:"), cur_d, max_d, pct]
 
 const EQUIP_BASE_VALUES: Dictionary = {
 	"atk_bonus": 5,
@@ -1160,7 +1178,7 @@ static func can_class_equip(item_dict: Dictionary, player_class: String) -> Dict
 		"ok": false,
 		"weapon_base": wb,
 		"required_classes": req_arr,
-		"reason": "Không thể trang bị! Pháp Bảo [%s] chỉ dành cho hệ: %s. Bạn vẫn có thể giữ trong túi, bán tại Phường Thị hoặc đăng lên Sàn Đấu Giá!" % [wb, req_str]
+		"reason": _lt("VP_EQUIP_MISMATCH", [wb, req_str])
 	}
 
 static func format_class_requirement_text(item_dict: Dictionary, player_class: String = "") -> String:
@@ -1172,21 +1190,21 @@ static func format_class_requirement_text(item_dict: Dictionary, player_class: S
 		if not player_class.is_empty():
 			var chk := can_class_equip(item_dict, player_class)
 			if not bool(chk["ok"]):
-				return "⛔ Yêu cầu hệ: %s (Lệch hệ — có thể bán/đấu giá)" % req_str
-		return "⚔ Hệ sử dụng: %s (%s)" % [req_str, wb]
+				return _lt("VP_REQ_CLS_MISMATCH", [req_str])
+		return _lt("VP_REQ_CLS_OK", [req_str, wb])
 	if item_type in ["Nón Mão", "Y Phục", "Phụ Kiện", "Giày"]:
 		var vis := resolve_equipment_visual(item_dict)
-		return "✦ Dùng chung mọi hệ phái · %s (%s)" % [str(vis.get("branch_label", "")), str(vis.get("palette_name", ""))]
+		return _lt("VP_REQ_ALL_GEAR", [str(vis.get("branch_label", "")), str(vis.get("palette_name", ""))])
 	if item_type == "Trận Bàn":
 		var tb_st: String = infer_item_stat_key(item_dict)
 		var tb_pal: Dictionary = VARIANT_PALETTES.get("Trận Bàn|%s" % tb_st, {})
-		return "✦ Dùng chung mọi hệ phái · Trận Bàn (%s)" % str(tb_pal.get("name", "Hộ Pháp Trận"))
+		return _lt("VP_REQ_ALL_ARRAY", [str(tb_pal.get("name", "Hộ Pháp Trận"))])
 	if item_type == "Công Pháp":
 		var cp_pal_key: String = str(item_dict.get("variant_color_id", ""))
 		if cp_pal_key.is_empty():
 			cp_pal_key = "Công Pháp|%s" % str(item_dict.get("stat_type", "exp_regen"))
 		var cp_pal: Dictionary = VARIANT_PALETTES.get(cp_pal_key, {})
-		return "✦ Dùng chung mọi hệ phái · Chuyên tu %s" % str(cp_pal.get("name", "Hỗn Độn Ngộ Đạo"))
+		return _lt("VP_REQ_ALL_CP", [str(cp_pal.get("name", "Hỗn Độn Ngộ Đạo"))])
 	return ""
 
 ## Hàm ánh xạ duy nhất đồng bộ 100% 3 chặng: Rơi đất (LootDrop3D) <-> Kho đồ/Icon <-> Mặc lên người (Player3D & CharacterUI Preview)

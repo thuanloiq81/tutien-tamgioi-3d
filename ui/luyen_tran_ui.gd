@@ -63,6 +63,27 @@ func apply_ancient_ui_styling() -> void:
 		if not is_crafting:
 			panel.visible = false
 	)
+	var loc_lt := get_node_or_null("/root/Loc")
+	if loc_lt and loc_lt.has_signal("language_changed") and not loc_lt.language_changed.is_connected(_on_craft_lang_changed):
+		loc_lt.language_changed.connect(_on_craft_lang_changed)
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("t"):
+		return str(loc_n.call("t", key, args))
+	return key
+
+func _ltx(vi_s: String) -> String:
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("tx"):
+		return str(loc_n.call("tx", vi_s))
+	return vi_s
+
+func _on_craft_lang_changed(_lang: String) -> void:
+	refresh_recipe_ui()
+	var loc_n := get_node_or_null("/root/Loc")
+	if loc_n and loc_n.has_method("apply_to_scene_tree"):
+		loc_n.call("apply_to_scene_tree", self)
 
 func setup_recipe_selector_ui() -> void:
 	var box := panel.get_node_or_null("RecipeBox") as VBoxContainer
@@ -360,7 +381,7 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 		"missing_reasons": [] as Array[String]
 	}
 	if not ui:
-		res["missing_reasons"].append("Không tìm thấy túi đồ")
+		res["missing_reasons"].append(_lt("CRAFT_NO_BAG"))
 		return res
 
 	for i in range(ui.inventory_slots.size()):
@@ -384,11 +405,11 @@ func _scan_materials_for_tier(ui: Node, target_tier: int) -> Dictionary:
 				res["boss_idx"] = i
 
 	if int(res["stone_count"]) < req_stone_qty:
-		res["missing_reasons"].append("%d Linh Thạch [%s] (có: %d)" % [req_stone_qty, req_stone_qual, int(res["stone_count"])])
+		res["missing_reasons"].append(_lt("LT_MISS_LT", [req_stone_qty, req_stone_qual, int(res["stone_count"])]))
 	if int(res["ore_count"]) < req_ore_qty:
-		res["missing_reasons"].append("%d Khoáng [%s] (có: %d)" % [req_ore_qty, target_qual, int(res["ore_count"])])
+		res["missing_reasons"].append(_lt("LT_MISS_ORE", [req_ore_qty, target_qual, int(res["ore_count"])]))
 	if int(res["boss_count"]) < req_boss_qty:
-		res["missing_reasons"].append("%d Yêu Đan [%s] (có: %d)" % [req_boss_qty, target_qual, int(res["boss_count"])])
+		res["missing_reasons"].append(_lt("LT_MISS_CORE", [req_boss_qty, target_qual, int(res["boss_count"])]))
 	res["can_craft"] = (res["missing_reasons"] as Array).is_empty()
 	return res
 
@@ -397,42 +418,47 @@ func _build_tran_stat_preview_text(target_qual: String, scan: Dictionary) -> Str
 	var max_dur: int = VatPham.get_max_durability_for_quality(target_qual)
 	var tran_ban_subtypes: Array = Global.EQUIP_SUBTYPES_DB["Trận Bàn"]
 	var lines: Array[String] = []
-	lines.append("✦ Chỉ Số Trận Bàn [%s] (TL: %d%% · Bền: %d)" % [target_qual, success_pct, max_dur])
+	lines.append(_lt("LT_PREVIEW_HDR", [target_qual, success_pct, max_dur]))
 	if selected_recipe_idx >= 0 and selected_recipe_idx < tran_ban_subtypes.size():
 		var sub: Dictionary = tran_ban_subtypes[selected_recipe_idx]
 		var sample: Dictionary = VatPham.create_equipment("Trận Bàn", target_qual, sub)
-		lines.append("• Trận Bàn: %s" % str(sample.get("name", "")))
-		lines.append("• Hiệu ứng gốc: %s" % str(sample.get("stat_label", "")))
+		lines.append("• %s: %s" % [_ltx("Trận Bàn"), _ltx(str(sample.get("name", "")))])
+		lines.append(_lt("LT_BASE_EFF", [str(sample.get("stat_label", ""))]))
 		if Global.selected_class == "Trận Pháp":
-			lines.append("• Nội tại Đạo Thể: +30% chỉ số Trận Bàn & 20% nhảy bậc!")
+			lines.append(_lt("LT_PASSIVE_NOTE"))
 	else:
-		lines.append("• Ngẫu nhiên 1 trong 8 Trận Bàn bậc %s:" % target_qual)
+		lines.append(_lt("LT_RAND_DESC", [target_qual]))
 		for sub in tran_ban_subtypes:
 			var sample: Dictionary = VatPham.create_equipment("Trận Bàn", target_qual, sub)
 			var st_key: String = str(sub["stat"])
-			lines.append("  - %s: %s" % [str(sub["sub_name"]), VatPham.format_stat_piece(st_key, float(sample.get(st_key, 0.0)))])
+			lines.append("  - %s: %s" % [_ltx(str(sub["sub_name"])), _ltx(VatPham.format_stat_piece(st_key, float(sample.get(st_key, 0.0))))])
 	lines.append("──────────────────────────")
 	var req_sq: String = str(scan["req_stone_qual"])
 	var req_sqty: int = int(scan.get("req_stone_qty", 1))
 	var req_oqty: int = int(scan.get("ore_req", 1))
 	var req_bqty: int = int(scan.get("boss_req", 1))
-	lines.append("Cần: %d LT [%s] (Có %d) + %d Khoáng [%s] (Có %d) + %d Yêu Đan [%s] (Có %d)" % [
+	lines.append(_lt("LT_REQ_LINE", [
 		req_sqty, req_sq, int(scan["stone_count"]),
 		req_oqty, target_qual, int(scan["ore_count"]),
 		req_bqty, target_qual, int(scan["boss_count"])
-	])
+	]))
 	var missing: Array = scan["missing_reasons"]
 	if missing.is_empty():
-		lines.append("✓ Đủ tài nguyên bậc [%s] — Sẵn sàng khắc trận!" % target_qual)
+		lines.append(_lt("LT_READY_OK", [target_qual]))
 	else:
-		lines.append("❌ Thiếu: " + ", ".join(missing))
+		lines.append(_lt("CRAFT_MISSING_PREFIX") + ", ".join(missing))
 	var ready_tiers: Array[String] = scan.get("ready_tiers", [])
 	if not ready_tiers.is_empty():
-		lines.append("📦 Bậc đang đủ NL trong túi: " + ", ".join(ready_tiers))
+		var tr_rt: Array[String] = []
+		for rt in ready_tiers:
+			tr_rt.append(_ltx(rt))
+		lines.append(_lt("CRAFT_READY_TIERS_PREFIX") + ", ".join(tr_rt))
 	return "\n".join(lines)
 
 func _refresh_tier_option_labels(ui: Node) -> Array[String]:
 	var ready_tiers: Array[String] = []
+	if is_instance_valid(tier_option):
+		tier_option.remove_meta("_loc_orig_items")
 	for ti in range(Global.QUALITY_TIERS.size()):
 		var q_name: String = Global.QUALITY_TIERS[ti]
 		var s := _scan_materials_for_tier(ui, ti)
@@ -440,8 +466,8 @@ func _refresh_tier_option_labels(ui: Node) -> Array[String]:
 		if ok:
 			ready_tiers.append(q_name)
 		if is_instance_valid(tier_option) and ti < tier_option.item_count:
-			var tag: String = "  ✓ (Có %d)" % int(s.get("stone_count", 0)) if ok else "  (Thiếu)"
-			tier_option.set_item_text(ti, q_name + tag)
+			var tag: String = _lt("CRAFT_OPT_HAVE", [int(s.get("stone_count", 0))]) if ok else _lt("CRAFT_OPT_MISSING")
+			tier_option.set_item_text(ti, _ltx(q_name) + tag)
 	return ready_tiers
 
 func _select_recipe(idx: int) -> void:
@@ -479,15 +505,15 @@ func refresh_recipe_ui() -> void:
 		stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(Global.get_quality_color(target_qual) if bool(scan["can_craft"]) else Color(0.95, 0.35, 0.32), 1))
 
 	if bool(scan["can_craft"]):
-		btn_luyen_tran.text = "🌀 Luyện %s [%s] — TL: %d%%\n(LT:%d/%d · Khoáng:%d/%d · YĐ:%d/%d)" % [
+		btn_luyen_tran.text = _lt("LT_BTN_CRAFT", [
 			target_name, target_qual, success_pct,
 			int(scan["stone_count"]), int(scan["req_stone_qty"]),
 			int(scan["ore_count"]), int(scan["ore_req"]),
 			int(scan["boss_count"]), int(scan["boss_req"])
-		]
+		])
 		UITheme.apply_gold_button(btn_luyen_tran, true, Global.get_quality_color(target_qual))
 	else:
-		btn_luyen_tran.text = "❌ Thiếu Nguyên Liệu Bậc [%s]\n(Nhấn để xem tài nguyên còn thiếu)" % target_qual
+		btn_luyen_tran.text = _lt("CRAFT_BTN_MISSING_TIER", [target_qual])
 		UITheme.apply_gold_button(btn_luyen_tran, false, Color(0.95, 0.40, 0.35))
 
 func _input(event: InputEvent) -> void:
@@ -523,7 +549,7 @@ func _on_luyen_tran_pressed() -> void:
 		GameSFX.play("slam", -6.0)
 		if status_label:
 			var miss_str: String = ", ".join(pre_scan["missing_reasons"])
-			status_label.text = "❌ Không thể luyện trận bậc [%s]! Còn thiếu: %s" % [str(pre_scan["quality"]), miss_str]
+			status_label.text = _lt("LT_ERR_CANT", [str(pre_scan["quality"]), miss_str])
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		refresh_recipe_ui()
 		return
@@ -531,7 +557,7 @@ func _on_luyen_tran_pressed() -> void:
 	if not _has_space_after_consume_tran(ui, str(pre_scan["req_stone_qual"]), int(pre_scan.get("req_stone_qty", 1)), str(pre_scan["quality"]), int(pre_scan.get("ore_req", 1)), int(pre_scan.get("boss_req", 1))):
 		GameSFX.play("slam", -6.0)
 		if status_label:
-			status_label.text = "Kho đồ đã đầy (49/49 ô), hãy dọn bớt trước khi luyện trận!"
+			status_label.text = _lt("LT_BAG_FULL")
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		return
 		
@@ -542,7 +568,7 @@ func _on_luyen_tran_pressed() -> void:
 		if b: b.disabled = true
 	GameSFX.play("rune", -4.0)
 	if status_label:
-		status_label.text = "Đang khắc họa trận văn linh lực bậc [%s]..." % str(pre_scan["quality"])
+		status_label.text = _lt("LT_ENGRAVING", [str(pre_scan["quality"])])
 		status_label.modulate = Color(0.4, 0.85, 1.0)
 	
 	var anim_name := ""
@@ -574,9 +600,9 @@ func _on_luyen_tran_pressed() -> void:
 	if not bool(scan["can_craft"]) or not has_space_post:
 		if status_label:
 			if not bool(scan["can_craft"]):
-				status_label.text = "❌ Thiếu tài nguyên bậc [%s]: %s" % [str(scan["quality"]), ", ".join(scan["missing_reasons"])]
+				status_label.text = _lt("CRAFT_ERR_MISSING_RES", [str(scan["quality"]), ", ".join(scan["missing_reasons"])])
 			else:
-				status_label.text = "Túi trữ vật đã đầy, không thể luyện trận!"
+				status_label.text = _lt("LT_BAG_FULL_SHORT")
 			status_label.modulate = Color(1.0, 0.35, 0.35)
 		is_crafting = false
 		btn_luyen_tran.disabled = false
@@ -618,7 +644,7 @@ func _on_luyen_tran_pressed() -> void:
 		ui.add_item(frag_item)
 		ui.refresh_inventory_ui()
 		if status_label:
-			status_label.text = "Luyện trận thất bại! Trận văn phản phệ, trận bàn vỡ nát thành Toái Phiến."
+			status_label.text = _lt("LT_FAIL_MSG")
 			status_label.modulate = Color(1.0, 0.4, 0.4)
 	else:
 		# Thành công
@@ -635,9 +661,9 @@ func _on_luyen_tran_pressed() -> void:
 		if qm and qm.has_method("record_craft"):
 			qm.record_craft()
 		if status_label:
-			var prefix := "Trận Đạo Thông Thần! " if upgraded else "Luyện thành công: "
-			var bound_tag := " (Khóa)" if used_bound else ""
-			status_label.text = prefix + new_array["name"] + bound_tag
+			var prefix := _lt("LT_JUMP_PREFIX") if upgraded else _lt("LT_OK_PREFIX")
+			var bound_tag := (" (" + _ltx("Khóa") + ")") if used_bound else ""
+			status_label.text = prefix + _ltx(str(new_array["name"])) + bound_tag
 			status_label.modulate = Color(0.45, 1.0, 0.55)
 	
 	is_crafting = false

@@ -361,18 +361,28 @@ func sync_from_player(player_node: Node) -> void:
 
 	# Cập nhật huy hiệu tiến độ Hóa Thân Bộ Giáp (3/3 món cùng bộ)
 	if is_instance_valid(_set_badge_label):
+		var loc_pv := get_node_or_null("/root/Loc")
 		var p_cnt: int = int(full_set.get("piece_count", 0))
 		var s_title: String = str(full_set.get("set_title", ""))
 		if bool(full_set.get("active", false)):
-			_set_badge_label.text = "✨ Hóa Thân: %s (3/3)" % s_title
+			if loc_pv and loc_pv.has_method("set_text"):
+				loc_pv.call("set_text", _set_badge_label, "PREV_TRANSFORM_33", [s_title])
+			else:
+				_set_badge_label.text = "✨ Hóa Thân: %s (3/3)" % s_title
 			_set_badge_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36, 0.98))
 			_set_badge_label.visible = true
 		elif bool(full_set.get("pending_model", false)):
-			_set_badge_label.text = "★ Đủ Bộ %s (3/3)" % s_title
+			if loc_pv and loc_pv.has_method("set_text"):
+				loc_pv.call("set_text", _set_badge_label, "PREV_SET_FULL", [s_title])
+			else:
+				_set_badge_label.text = "★ Đủ Bộ %s (3/3)" % s_title
 			_set_badge_label.add_theme_color_override("font_color", Color(0.55, 0.92, 1.0, 0.95))
 			_set_badge_label.visible = true
 		elif p_cnt > 0:
-			_set_badge_label.text = "Bộ %s: %d/3 (Đủ 3 món → Hóa Thân)" % [s_title, p_cnt]
+			if loc_pv and loc_pv.has_method("set_text"):
+				loc_pv.call("set_text", _set_badge_label, "PREV_SET_PROG", [s_title, p_cnt])
+			else:
+				_set_badge_label.text = "Bộ %s: %d/3 (Đủ 3 món → Hóa Thân)" % [s_title, p_cnt]
 			_set_badge_label.add_theme_color_override("font_color", Color(0.84, 0.88, 0.96, 0.88))
 			_set_badge_label.visible = true
 		else:
