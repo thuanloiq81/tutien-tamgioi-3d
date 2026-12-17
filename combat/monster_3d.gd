@@ -202,9 +202,24 @@ var label_nameplate: Label3D = null
 var label_hp_bar: Label3D = null
 var king_aura_ring: MeshInstance3D = null
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	add_to_group("monster")
 	add_to_group("enemy")
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", func(_l: String): _update_overhead_hud())
 	spawn_pos = global_position
 	# Chia lệch pha thời gian kiểm tra LOD để 448 quái KHÔNG BAO GIỜ giật cùng 1 frame trên Mobile!
 	_lod_cull_timer = randf_range(0.05, 0.55)
@@ -574,13 +589,13 @@ func _update_overhead_hud() -> void:
 	if not label_nameplate or not label_hp_bar:
 		return
 	var base: Dictionary = MONSTER_BASE_STATS.get(monster_type, MONSTER_BASE_STATS["Quái Đồng Bằng"])
-	var display_title: String = custom_title if not custom_title.is_empty() else ("★ Thượng Cổ Ma Long ★" if is_world_boss else str(base.get("title", monster_type)))
+	var display_title: String = _ltx(custom_title) if not custom_title.is_empty() else (_lt("M3D_BOSS_MA_LONG") if is_world_boss else _ltx(str(base.get("title", monster_type))))
 	var phase_suffix: String = ""
 	if is_corner_king and _king_enraged:
-		phase_suffix = " [CUỒNG NỘ]"
+		phase_suffix = _lt("M3D_TAG_ENRAGED")
 	elif is_world_boss and _wb_phase_tier >= 2:
-		phase_suffix = " [GĐ %d]" % _wb_phase_tier
-	label_nameplate.text = "%s%s [%s]" % [display_title, phase_suffix, realm_tier]
+		phase_suffix = _lt("M3D_TAG_PHASE", [_wb_phase_tier])
+	label_nameplate.text = "%s%s [%s]" % [display_title, phase_suffix, _ltx(realm_tier)]
 	if is_boss_monster():
 		label_nameplate.modulate = Color(1.0, 0.42, 0.30)
 	elif realm_tier == "Tiên Giới":
@@ -856,7 +871,7 @@ func _physics_process(delta: float) -> void:
 			is_airborne_combat = true
 			if _fly_callout_cd <= 0.0:
 				_fly_callout_cd = 7.0
-				var fly_msg := "☠ Tà Tu Ngự Ma Vân Truy Sát!" if is_ta_tu else "🪽 Ngự Không Truy Kích!"
+				var fly_msg := _lt("M3D_FLY_TATU") if is_ta_tu else _lt("M3D_FLY_BEAST")
 				var fly_col := Color(0.92, 0.35, 1.0) if is_ta_tu else Color(1.0, 0.88, 0.35)
 				_spawn_floating_text_3d(fly_msg, fly_col)
 		var desired_y: float = maxf(spawn_pos.y + 0.65, target_player.global_position.y + 0.15)
@@ -904,10 +919,10 @@ func _physics_process(delta: float) -> void:
 				var heal_amt: int = maxi(1, int(round(float(max_hp) * 0.025)))
 				current_hp = mini(max_hp, current_hp + heal_amt)
 				_update_overhead_hud()
-				_spawn_floating_text_3d("💚 Ma Vương Hồi Huyết +%d" % heal_amt, Color(0.40, 1.0, 0.55))
+				_spawn_floating_text_3d(_lt("M3D_WB_HEAL", [heal_amt]), Color(0.40, 1.0, 0.55))
 				if _wb_summon_triggered_below_50 and float(current_hp) > float(max_hp) * 0.50:
 					_wb_summon_triggered_below_50 = false
-					_spawn_floating_text_3d("☠ Boss hồi trên 50% HP — Sẵn sàng Tái Triệu Hồi!", Color(1.0, 0.32, 0.25))
+					_spawn_floating_text_3d(_lt("M3D_WB_RESUMMON"), Color(1.0, 0.32, 0.25))
 		else:
 			_wb_regen_accum = 0.0
 
@@ -1058,7 +1073,7 @@ func _alert_nearby_pack() -> void:
 			if called_count >= 2:
 				break
 	if called_count > 0:
-		var pack_msg := "☠ Tà Đạo Vây Công!" if is_ta_tu else "🐺 Hú Gọi Bầy!"
+		var pack_msg := _lt("M3D_PACK_TATU") if is_ta_tu else _lt("M3D_PACK_BEAST")
 		_spawn_floating_text_3d(pack_msg, Color(1.0, 0.55, 0.25))
 
 func _look_at_target(target_pos: Vector3, delta: float) -> void:
@@ -1158,7 +1173,7 @@ func _begin_evade_3d() -> void:
 	burn_timer = 0.0
 	current_hp = max_hp
 	_update_overhead_hud()
-	_spawn_floating_text_3d("Hồi phục toàn bộ!", Color(0.35, 1.0, 0.55))
+	_spawn_floating_text_3d(_lt("M3D_EVADE_FULL"), Color(0.35, 1.0, 0.55))
 
 func _spawn_boss_warning_ring_3d(center_pos: Vector3, radius: float, duration: float, col: Color = Color(1.0, 0.22, 0.16)) -> void:
 	var sc := get_tree().current_scene
@@ -1298,7 +1313,7 @@ func perform_skill() -> void:
 		var cls_list: Array = s_names.get(arena_class_name, s_names["Kiếm Tu"])
 		var anim_list: Array = s_anims.get(arena_class_name, s_anims["Kiếm Tu"])
 		var sfx_list: Array = s_sfx.get(arena_class_name, s_sfx["Kiếm Tu"])
-		var s_title: String = str(cls_list[chosen_slot])
+		var s_title: String = _ltx(str(cls_list[chosen_slot]))
 		_play_anim(str(anim_list[chosen_slot]), 0.10)
 		var cast_sfx: String = str(sfx_list[chosen_slot])
 		_spawn_floating_text_3d("⚡ %s! ⚡" % s_title, Color(1.0, 0.82, 0.25) if chosen_slot < 4 else Color(1.0, 0.30, 0.20))
@@ -1372,20 +1387,20 @@ func perform_skill() -> void:
 					"Thể Tu":
 						me.npc_buff_def_mult = 1.45
 						me.npc_buff_def_timer = 5.0
-						me._spawn_floating_text_3d("🛡 Kim Cang Thể (+45% DEF)!", Color(1.0, 0.85, 0.25))
+						me._spawn_floating_text_3d(_ltx("🛡 Kim Cang Thể (+45% DEF)!"), Color(1.0, 0.85, 0.25))
 					"Luyện Đan":
 						me.npc_buff_atk_mult = 1.30
 						me.npc_buff_atk_timer = 6.0
-						me._spawn_floating_text_3d("🔥 Cuồng Bạo Ấn (+30% ATK)!", Color(1.0, 0.45, 0.20))
+						me._spawn_floating_text_3d(_ltx("🔥 Cuồng Bạo Ấn (+30% ATK)!"), Color(1.0, 0.45, 0.20))
 					"Luyện Khí":
 						me.npc_shield_hp = maxi(40, int(round(float(me.max_hp) * 0.12)))
 						me.npc_shield_timer = 6.0
-						me._spawn_floating_text_3d("🛡 Hộ Giáp (+%d Khiên)!" % me.npc_shield_hp, Color(0.45, 0.90, 1.0))
+						me._spawn_floating_text_3d(me._lt("M3D_NPC_SHIELD", [me.npc_shield_hp]), Color(0.45, 0.90, 1.0))
 					_:
 						var heal_tr: int = maxi(15, int(round(float(me.max_hp) * 0.06)))
 						me.current_hp = mini(me.max_hp, me.current_hp + heal_tr)
 						me._update_overhead_hud()
-						me._spawn_floating_text_3d("💚 Tụ Linh Hồi Huyết +%d" % heal_tr, Color(0.35, 1.0, 0.65))
+						me._spawn_floating_text_3d(me._lt("M3D_NPC_HEAL_TR", [heal_tr]), Color(0.35, 1.0, 0.65))
 				deal_d = int(round(float(captured_dmg) * 0.55))
 				hit_ok = me.global_position.distance_to(p_now) <= warn_rad
 			else:
@@ -1395,7 +1410,7 @@ func perform_skill() -> void:
 				var lotus_heal: int = maxi(20, int(round(float(me.max_hp) * 0.08)))
 				me.current_hp = mini(me.max_hp, me.current_hp + lotus_heal)
 				me._update_overhead_hud()
-				me._spawn_floating_text_3d("🪷 Vạn Linh Hồi Huyết +%d" % lotus_heal, Color(0.35, 1.0, 0.60))
+				me._spawn_floating_text_3d(me._lt("M3D_NPC_HEAL_LOTUS", [lotus_heal]), Color(0.35, 1.0, 0.60))
 			if hit_ok and me.target_player.has_method("take_damage"):
 				var dealt_ok: bool = bool(me.target_player.call("take_damage", deal_d, me))
 				if dealt_ok:
@@ -1425,7 +1440,7 @@ func perform_skill() -> void:
 						base_tpos - side_vec * 3.4
 					]
 					var z_rad: float = 2.75
-					_spawn_floating_text_3d("🔥 Vương Thú Liên Hoàn Tam Chấn! 🔥", Color(1.0, 0.32, 0.16))
+					_spawn_floating_text_3d(_lt("M3D_KING_TRIPLE"), Color(1.0, 0.32, 0.16))
 					for zp in zones:
 						_spawn_boss_warning_ring_3d(zp, z_rad, 0.85, Color(1.0, 0.24, 0.14))
 					var k_ref1: WeakRef = weakref(self)
@@ -1443,7 +1458,7 @@ func perform_skill() -> void:
 								if dp <= z_rad and (me.target_player.global_position.y - zp.y) <= 1.55 and me.target_player.has_method("take_damage"):
 									if bool(me.target_player.call("take_damage", int(round(float(skill_dmg) * 1.15)), me)):
 										if me.target_player.has_method("apply_stun"):
-											me.target_player.call("apply_stun", 0.95, "Chấn Choáng!", me)
+											me.target_player.call("apply_stun", 0.95, me._lt("M3D_CC_QUAKE_STUN"), me)
 										if me.target_player.has_method("apply_knockback"):
 											me.target_player.call("apply_knockback", me.target_player.global_position - zp, 2.0, me)
 									hit_p = true
@@ -1455,7 +1470,7 @@ func perform_skill() -> void:
 					var ring_origin: Vector3 = global_position
 					var inner_r: float = 3.2
 					var outer_r: float = 6.0
-					_spawn_floating_text_3d("⚡ Vương Thú Chấn Ba Vòng Đôi! ⚡", v_col)
+					_spawn_floating_text_3d(_lt("M3D_KING_DOUBLE_RING"), v_col)
 					_spawn_boss_warning_ring_3d(ring_origin, inner_r, 0.72, Color(1.0, 0.35, 0.16))
 					var k_ref2: WeakRef = weakref(self)
 					get_tree().create_timer(0.72).timeout.connect(func():
@@ -1492,7 +1507,7 @@ func perform_skill() -> void:
 			var pounce_target: Vector3 = target_player.global_position
 			var pounce_rad: float = 3.2 if is_corner_king else 2.4
 			if is_corner_king:
-				_spawn_floating_text_3d("⚡ Vương Thú Phốc Sát! ⚡", v_col)
+				_spawn_floating_text_3d(_lt("M3D_KING_POUNCE"), v_col)
 			_spawn_boss_warning_ring_3d(pounce_target, pounce_rad, warn_dur, v_col)
 			var b_ref1: WeakRef = weakref(self)
 			get_tree().create_timer(warn_dur).timeout.connect(func():
@@ -1523,7 +1538,7 @@ func perform_skill() -> void:
 			var slam_r: float = 4.8 if is_corner_king else 3.5
 			var is_lava := (active_beast_id == "nham_tich")
 			if is_corner_king:
-				_spawn_floating_text_3d("🌋 Dung Nham Địa Liệt!" if is_lava else "💥 Vương Thú Chấn Địa!", v_col)
+				_spawn_floating_text_3d(_lt("M3D_KING_LAVA") if is_lava else _lt("M3D_KING_SLAM"), v_col)
 			_spawn_boss_warning_ring_3d(slam_c, slam_r, warn_dur + 0.10, v_col)
 			var b_ref2: WeakRef = weakref(self)
 			get_tree().create_timer(warn_dur + 0.10).timeout.connect(func():
@@ -1541,7 +1556,7 @@ func perform_skill() -> void:
 							if is_lava and me.target_player.has_method("apply_burn"):
 								me.target_player.call("apply_burn", 3.0, maxi(10, int(round(float(skill_dmg) * 0.15))), me)
 							elif me.target_player.has_method("apply_stun"):
-								me.target_player.call("apply_stun", 0.85, "Chấn Choáng!", me)
+								me.target_player.call("apply_stun", 0.85, me._lt("M3D_CC_QUAKE_STUN"), me)
 								if me.target_player.has_method("apply_knockback"):
 									me.target_player.call("apply_knockback", me.target_player.global_position - slam_c, 1.8, me)
 				me._damage_nearby_companion_pet(slam_c, slam_r + 0.6, skill_dmg)
@@ -1552,7 +1567,7 @@ func perform_skill() -> void:
 		if active_beast_id == "su_tu":
 			var roar_r: float = 5.2 if is_corner_king else 3.9
 			if is_corner_king:
-				_spawn_floating_text_3d("🔥 Liệt Diễm Sư Vương Hống! 🔥", v_col)
+				_spawn_floating_text_3d(_lt("M3D_KING_LION_ROAR"), v_col)
 			_spawn_boss_warning_ring_3d(global_position, roar_r, warn_dur, v_col)
 			var b_ref3: WeakRef = weakref(self)
 			get_tree().create_timer(warn_dur).timeout.connect(func():
@@ -1574,7 +1589,7 @@ func perform_skill() -> void:
 		var elem_pos: Vector3 = target_player.global_position
 		var elem_r: float = 4.5 if is_corner_king else 3.4
 		if is_corner_king:
-			_spawn_floating_text_3d("✦ Thần Thú Thiên Phạt! ✦", v_col)
+			_spawn_floating_text_3d(_lt("M3D_KING_DIVINE_WRATH"), v_col)
 		_spawn_boss_warning_ring_3d(elem_pos, elem_r, warn_dur, v_col)
 		var b_ref4: WeakRef = weakref(self)
 		get_tree().create_timer(warn_dur).timeout.connect(func():
@@ -1585,7 +1600,7 @@ func perform_skill() -> void:
 			if is_instance_valid(me.target_player) and me.target_player.global_position.distance_to(elem_pos) <= elem_r and me.target_player.has_method("take_damage"):
 				if bool(me.target_player.call("take_damage", skill_dmg, me)):
 					if me.active_beast_id in ["ky_lan", "cung_ky"] and me.target_player.has_method("apply_stun"):
-						me.target_player.call("apply_stun", 0.9, "Thiên Lôi Tê Liệt!", me)
+						me.target_player.call("apply_stun", 0.9, me._lt("M3D_CC_THUNDER_PARA"), me)
 					elif me.active_beast_id == "ung_long" and me.target_player.has_method("apply_slow"):
 						me.target_player.call("apply_slow", 2.8, 0.50, me)
 					elif me.active_beast_id == "chu_tuoc" and me.target_player.has_method("apply_burn"):
@@ -1603,10 +1618,10 @@ func perform_skill() -> void:
 		var wb_dmg: int = int(round(float(attack_damage) * (2.0 if wb_phase < 2 else 2.25) * phase_mult))
 		var wb_target_pos: Vector3 = target_player.global_position
 		var wb_titles := [
-			"⚔ Thiên Ma Diệt Thế Kiếm! ⚔",
-			"⚡ Cửu Tiêu Hỗn Độn Liên Lôi! ⚡",
-			"🔥 Huyết Hải Ma Vương Nộ Hống! 🔥",
-			"☠ Tứ Phương Ma Trận — Tìm Góc An Toàn! ☠"
+			_lt("M3D_WB_SK1"),
+			_lt("M3D_WB_SK2"),
+			_lt("M3D_WB_SK3"),
+			_lt("M3D_WB_SK4")
 		]
 		_spawn_floating_text_3d(wb_titles[wb_phase], Color(1.0, 0.25, 0.18))
 		GameSFX.play_3d("sfx_dragon_roar", global_position, -1.0, 0.06)
@@ -1663,7 +1678,7 @@ func perform_skill() -> void:
 					SkillVFX3D.spawn_nine_pillars(cur_sc, cp, 0, 2)
 					if not dealt_c and is_instance_valid(me.target_player) and Vector2(me.target_player.global_position.x - cp.x, me.target_player.global_position.z - cp.z).length() <= c_rad and absf(me.target_player.global_position.y - cp.y) <= 2.5 and me.target_player.has_method("take_damage"):
 						if bool(me.target_player.call("take_damage", wb_dmg, me)) and me.target_player.has_method("apply_stun"):
-							me.target_player.call("apply_stun", 1.15, "Ma Trận Định Thân!", me)
+							me.target_player.call("apply_stun", 1.15, me._lt("M3D_CC_ARRAY_ROOT"), me)
 						dealt_c = true
 					me._damage_nearby_companion_pet(cp, c_rad + 0.6, wb_dmg)
 			, CONNECT_ONE_SHOT)
@@ -1689,7 +1704,7 @@ func perform_skill() -> void:
 			if is_instance_valid(me.target_player) and me.target_player.global_position.distance_to(wb_center) <= wb_rad and me.target_player.has_method("take_damage"):
 				if bool(me.target_player.call("take_damage", wb_dmg, me)):
 					if wb_phase == 0 and me.target_player.has_method("apply_stun"):
-						me.target_player.call("apply_stun", 1.05, "Ma Kiếm Trấn Áp!", me)
+						me.target_player.call("apply_stun", 1.05, me._lt("M3D_CC_SWORD_SUPPRESS"), me)
 					elif wb_phase == 2:
 						if me.target_player.has_method("apply_knockback"):
 							me.target_player.call("apply_knockback", me.target_player.global_position - wb_center, 3.0, me)
@@ -1700,7 +1715,7 @@ func perform_skill() -> void:
 		return
 
 	if is_boss_monster() and not is_arena_opponent:
-		_spawn_floating_text_3d("⚡ Ma Vương Nộ Hống! ⚡", Color(1.0, 0.28, 0.22))
+		_spawn_floating_text_3d(_lt("M3D_BOSS_ROAR"), Color(1.0, 0.28, 0.22))
 		_spawn_boss_warning_ring_3d(global_position, attack_range + 2.4, 0.62)
 
 	var fb_ref: WeakRef = weakref(self)
@@ -1721,7 +1736,7 @@ func take_damage(amount: int, attacker: Node = null, bypass_evasion: bool = fals
 	if current_state == State.DEAD:
 		return false
 	if is_evading:
-		_spawn_floating_text_3d("🛡 MIỄN NHIỄM!", Color(0.65, 0.92, 1.0), "shield")
+		_spawn_floating_text_3d(_lt("M3D_IMMUNE"), Color(0.65, 0.92, 1.0), "shield")
 		return false
 	# Kiểm tra đánh hụt theo chênh lệch Tốc Độ (Thân Pháp): mục tiêu nhanh hơn 2x=25%, 3x=50%, 4x=75%, >=5x=100% hụt!
 	var eff_attacker: Node = attacker
@@ -1736,7 +1751,7 @@ func take_damage(amount: int, attacker: Node = null, bypass_evasion: bool = fals
 		var eva: Dictionary = VatPham.roll_speed_evasion(eff_attacker, self)
 		if bool(eva.get("missed", false)):
 			var ratio_v: float = float(eva.get("ratio", 2.0))
-			var miss_txt: String = "💨 HỤT! (ÁP ĐẢO TỐC %.1fx)" % ratio_v if ratio_v >= 5.0 else "💨 HỤT!"
+			var miss_txt: String = _lt("COMBAT_MISS_SPEED", ["%.1f" % ratio_v]) if ratio_v >= 5.0 else _lt("COMBAT_MISS")
 			_spawn_floating_text_3d(miss_txt, Color(0.72, 0.96, 1.0), "miss")
 			GameSFX.play_3d("sfx_palm_cast", global_position, -12.0, 0.14)
 			return false
@@ -1760,12 +1775,12 @@ func take_damage(amount: int, attacker: Node = null, bypass_evasion: bool = fals
 	if npc_shield_hp > 0:
 		if npc_shield_hp >= actual_dmg:
 			npc_shield_hp -= actual_dmg
-			_spawn_floating_text_3d("🛡 Hộ Giáp (-%d)" % actual_dmg, Color(0.50, 0.90, 1.0))
+			_spawn_floating_text_3d(_lt("M3D_SHIELD_ABSORB", [actual_dmg]), Color(0.50, 0.90, 1.0))
 			return true
 		else:
 			actual_dmg -= npc_shield_hp
 			npc_shield_hp = 0
-			_spawn_floating_text_3d("💥 Vỡ Hộ Giáp!", Color(0.55, 0.92, 1.0))
+			_spawn_floating_text_3d(_lt("M3D_SHIELD_BREAK"), Color(0.55, 0.92, 1.0))
 	var dmg_kind: String = "crit" if is_crit else ("pierce" if (used_armor_pierce and actual_dmg > 1) else ("armored" if actual_dmg <= 1 else "normal"))
 	var sc_fx: Node = get_tree().current_scene if is_inside_tree() else null
 	var hit_y_base: float = 2.05 if is_boss_monster() else 1.45
@@ -1814,7 +1829,7 @@ func take_damage(amount: int, attacker: Node = null, bypass_evasion: bool = fals
 			skill_timer = minf(skill_timer, 1.1)
 			_update_overhead_hud()
 			_play_monster_sfx("skill")
-			_spawn_floating_text_3d("🔥 VƯƠNG THÚ CUỒNG NỘ! (Tốc đánh & Uy lực tăng mạnh) 🔥", Color(1.0, 0.36, 0.16))
+			_spawn_floating_text_3d(_lt("M3D_KING_ENRAGED"), Color(1.0, 0.36, 0.16))
 			if is_inside_tree() and get_tree().current_scene:
 				SkillVFX3D.spawn_beast_roar_wave(get_tree().current_scene, global_position, 4.2, _get_beast_vfx_color())
 
@@ -1840,7 +1855,7 @@ func check_world_boss_phase_thresholds() -> void:
 		_wb_phase_tier = 2
 		skill_timer = minf(skill_timer, 1.0)
 		_update_overhead_hud()
-		_spawn_floating_text_3d("🔥 MA HOÀNG GIAI ĐOẠN II — TỨ PHƯƠNG MA TRẬN THỨC TỈNH! 🔥", Color(1.0, 0.42, 0.18))
+		_spawn_floating_text_3d(_lt("M3D_WB_PHASE2"), Color(1.0, 0.42, 0.18))
 		GameSFX.play_3d("sfx_dragon_roar", global_position, -1.0, 0.06)
 	if not _wb_summon_triggered_below_50 and wb_ratio <= 0.50:
 		_wb_summon_triggered_below_50 = true
@@ -1849,20 +1864,21 @@ func check_world_boss_phase_thresholds() -> void:
 		_wb_phase_tier = 3
 		skill_timer = minf(skill_timer, 0.8)
 		_update_overhead_hud()
-		_spawn_floating_text_3d("☠ MA HOÀNG GIAI ĐOẠN III — CUỒNG BẠO DIỆT THẾ! ☠", Color(1.0, 0.18, 0.18))
+		_spawn_floating_text_3d(_lt("M3D_WB_PHASE3"), Color(1.0, 0.18, 0.18))
 		GameSFX.play_3d("sfx_dragon_roar", global_position, 0.0, 0.04)
 
-func apply_stun(duration: float, label_text: String = "Choáng!") -> void:
+func apply_stun(duration: float, label_text: String = "") -> void:
 	if current_state == State.DEAD:
 		return
 	if is_boss_monster() and _cc_immune_timer > 0.0:
-		_spawn_floating_text_3d("🛡 Kháng Khống Chế!", Color(0.75, 0.88, 1.0))
+		_spawn_floating_text_3d(_lt("CC_IMMUNE"), Color(0.75, 0.88, 1.0))
 		return
 	var actual_dur: float = duration * 0.5 if is_boss_monster() else duration
 	stun_timer = maxf(stun_timer, actual_dur)
 	if is_boss_monster():
 		_cc_immune_timer = actual_dur + 5.0
-	var txt: String = ("Kháng Choáng 50%% (%s)" % label_text) if is_boss_monster() else ("⚡ " + label_text)
+	var shown_lbl: String = _ltx(label_text) if not label_text.is_empty() else _lt("CC_STUN")
+	var txt: String = _lt("M3D_STUN_RESIST_50", [shown_lbl]) if is_boss_monster() else ("⚡ " + shown_lbl)
 	_spawn_floating_text_3d(txt, Color(0.35, 0.95, 0.9))
 
 func apply_slow(duration: float, mult: float = 0.45) -> void:
@@ -1872,14 +1888,14 @@ func apply_slow(duration: float, mult: float = 0.45) -> void:
 	var actual_mult: float = lerpf(1.0, mult, 0.6) if is_boss_monster() else mult
 	slow_timer = maxf(slow_timer, actual_dur)
 	slow_mult = clampf(actual_mult, 0.2, 0.95)
-	_spawn_floating_text_3d("❄ Làm Chậm!", Color(0.4, 0.88, 1.0))
+	_spawn_floating_text_3d(_lt("CC_SLOW_ICON"), Color(0.4, 0.88, 1.0))
 
 func apply_burn(duration: float, tick_dmg: int = 12) -> void:
 	if current_state == State.DEAD:
 		return
 	burn_timer = maxf(burn_timer, duration)
 	burn_dmg_per_sec = maxi(1, tick_dmg)
-	_spawn_floating_text_3d("🔥 Thiêu Đốt!", Color(1.0, 0.5, 0.15))
+	_spawn_floating_text_3d(_lt("CC_BURN_ICON"), Color(1.0, 0.5, 0.15))
 
 func _apply_cultivator_skill_status_to_player(p_node: Node, cls_name: String, slot: int, evo: int, dmg: int, fwd: Vector3) -> void:
 	if not is_instance_valid(p_node):
@@ -1890,23 +1906,23 @@ func _apply_cultivator_skill_status_to_player(p_node: Node, cls_name: String, sl
 				p_node.call("apply_slow", 2.5 + float(evo) * 0.4, 0.50, self)
 		"Thể Tu":
 			if slot == 1 and p_node.has_method("apply_stun"):
-				p_node.call("apply_stun", 0.9 + float(evo) * 0.2, "Choáng!", self)
+				p_node.call("apply_stun", 0.9 + float(evo) * 0.2, _lt("CC_STUN"), self)
 			elif slot == 3:
 				if p_node.has_method("apply_knockback"):
 					p_node.call("apply_knockback", fwd, 2.8, self)
 				if evo >= 2 and p_node.has_method("apply_stun"):
-					p_node.call("apply_stun", 0.85, "Choáng!", self)
+					p_node.call("apply_stun", 0.85, _lt("CC_STUN"), self)
 			elif slot == 4 and evo >= 1 and p_node.has_method("apply_stun"):
-				p_node.call("apply_stun", 1.1 + float(evo) * 0.2, "Trấn Áp!", self)
+				p_node.call("apply_stun", 1.1 + float(evo) * 0.2, _lt("CC_SUPPRESS"), self)
 		"Luyện Đan":
 			if (slot == 1 or slot == 2) and p_node.has_method("apply_burn"):
 				p_node.call("apply_burn", 3.0, maxi(8, int(round(float(dmg) * 0.16))), self)
 		"Luyện Khí":
 			if slot == 2 and p_node.has_method("apply_stun"):
-				p_node.call("apply_stun", 1.0 + float(evo) * 0.2, "Tê Liệt!", self)
+				p_node.call("apply_stun", 1.0 + float(evo) * 0.2, _lt("CC_PARALYZE"), self)
 		"Trận Pháp":
 			if slot == 2 and p_node.has_method("apply_stun"):
-				p_node.call("apply_stun", 1.3 + float(evo) * 0.25, "Định Thân!", self)
+				p_node.call("apply_stun", 1.3 + float(evo) * 0.25, _lt("CC_ROOT"), self)
 
 func _get_death_anim_duration() -> float:
 	if is_instance_valid(anim_player):
@@ -1946,7 +1962,7 @@ func perform_death() -> void:
 
 	SkillVFX3D.update_overhead_hp_bar_3d(self, 0, max_hp, false)
 	if label_hp_bar:
-		label_hp_bar.text = "[ ĐÃ CHIẾN THẮNG ]" if is_arena_opponent else "[ ĐÃ TRẢM SÁT ]"
+		label_hp_bar.text = _lt("M3D_DEAD_ARENA") if is_arena_opponent else _lt("M3D_DEAD_SLAIN")
 		label_hp_bar.modulate = Color(0.35, 1.0, 0.65) if is_arena_opponent else Color(0.7, 0.7, 0.7)
 
 	if is_summoned_minion:
@@ -1954,7 +1970,7 @@ func perform_death() -> void:
 		if col_m:
 			col_m.set_deferred("disabled", true)
 		if label_hp_bar:
-			label_hp_bar.text = "[ ĐÃ TAN BIẾN ]"
+			label_hp_bar.text = _lt("M3D_DEAD_VANISHED")
 		get_tree().create_timer(death_anim_len + 0.55).timeout.connect(queue_free, CONNECT_ONE_SHOT)
 		return
 
@@ -1981,7 +1997,7 @@ func perform_death() -> void:
 				var qm_r = get_node_or_null("/root/QuestManager")
 				if qm_r and qm_r.has_method("record_boss_kill"):
 					qm_r.call("record_boss_kill")
-			_spawn_floating_text_3d("✦ %s hạ gục!" % _killed_by_remote_name, Color(0.55, 0.96, 1.0))
+			_spawn_floating_text_3d(_lt("M3D_REMOTE_KILL", [_killed_by_remote_name]), Color(0.55, 0.96, 1.0))
 	else:
 		_grant_kill_rewards()
 
@@ -2093,7 +2109,7 @@ func _summon_world_boss_minions(count: int = 30) -> void:
 			alive_list.append(m)
 	_wb_summoned_minions = alive_list
 
-	_spawn_floating_text_3d("🔥 MA VƯƠNG NỘ HỐNG: TRIỆU HỒI %d TÀ TU TRỢ CHIẾN! 🔥" % count, Color(1.0, 0.22, 0.18))
+	_spawn_floating_text_3d(_lt("M3D_WB_SUMMON_MINIONS", [count]), Color(1.0, 0.22, 0.18))
 	GameSFX.play_3d("sfx_dragon_roar", global_position, 0.0, 0.05)
 	SkillVFX3D.spawn_explosion(sc, global_position + Vector3(0, 1.2, 0), Color(0.95, 0.14, 0.22), 5.5)
 
@@ -2226,7 +2242,7 @@ func _grant_kill_rewards() -> void:
 		var stone_item: Dictionary = VatPham.create_spirit_stone(stone_qual, stone_qty, "", stone_is_bound)
 		_spawn_ground_loot(p, stone_item, drop_idx)
 		drop_idx += 1
-		loot_lines[0] += " | Rơi %d %s" % [stone_qty, stone_item["name"]]
+		loot_lines[0] += _lt("M3D_LOOT_STONE", [stone_qty, _ltx(str(stone_item["name"]))])
 
 	# CHỈ BOSS MỚI RƠI VẬT PHẨM (Trang Bị, Đan Dược, Công Pháp, Nguyên Liệu Boss)
 	# QUÁI THƯỜNG CHỈ RƠI NGUYÊN LIỆU (Thảo Dược / Khoáng Thạch đặc sản khu vực)
@@ -2235,40 +2251,40 @@ func _grant_kill_rewards() -> void:
 		var blood_mat: Dictionary = VatPham.create_boss_material(boss_qual, "%s Chân Long Tinh Huyết" % boss_qual, 1)
 		_spawn_ground_loot(p, blood_mat, drop_idx)
 		drop_idx += 1
-		loot_lines.append("★ Rơi " + str(blood_mat["name"]))
+		loot_lines.append(_lt("M3D_LOOT_STAR", [_ltx(str(blood_mat["name"]))]))
 
 		var core_mat: Dictionary = VatPham.create_boss_material(boss_qual, "%s Yêu Hoàng Nội Đan" % boss_qual, 1)
 		_spawn_ground_loot(p, core_mat, drop_idx)
 		drop_idx += 1
-		loot_lines.append("★ Rơi " + str(core_mat["name"]))
+		loot_lines.append(_lt("M3D_LOOT_STAR", [_ltx(str(core_mat["name"]))]))
 
 		var boss_gear: Dictionary = VatPham.generate_synced_equipment(boss_qual, true, "Thế Giới")
 		_spawn_ground_loot(p, boss_gear, drop_idx)
 		drop_idx += 1
-		loot_lines.append("★ Rơi " + str(boss_gear["name"]))
+		loot_lines.append(_lt("M3D_LOOT_STAR", [_ltx(str(boss_gear["name"]))]))
 
 		if randf() < 0.50:
 			var cp_item: Dictionary = VatPham.create_cong_phap(boss_qual, "", realm_tier)
 			_spawn_ground_loot(p, cp_item, drop_idx)
 			drop_idx += 1
-			loot_lines.append("📖 Rơi " + str(cp_item["name"]))
+			loot_lines.append(_lt("M3D_LOOT_BOOK", [_ltx(str(cp_item["name"]))]))
 	elif is_boss_monster():
 		var boss_qual: String = _roll_tier_quality(true)
 		var boss_mat: Dictionary = VatPham.create_boss_material(boss_qual, "%s Yêu Vương Nội Đan" % boss_qual, 1)
 		_spawn_ground_loot(p, boss_mat, drop_idx)
 		drop_idx += 1
-		loot_lines.append("Rơi " + str(boss_mat["name"]))
+		loot_lines.append(_lt("M3D_LOOT_PLAIN", [_ltx(str(boss_mat["name"]))]))
 
 		var boss_gear: Dictionary = _roll_region_equipment(island_id, boss_qual, true)
 		_spawn_ground_loot(p, boss_gear, drop_idx)
 		drop_idx += 1
-		loot_lines.append("★ Rơi " + str(boss_gear["name"]))
+		loot_lines.append(_lt("M3D_LOOT_STAR", [_ltx(str(boss_gear["name"]))]))
 
 		if randf() < 0.45:
 			var boss_pill: Dictionary = VatPham.create_pill(boss_qual)
 			_spawn_ground_loot(p, boss_pill, drop_idx)
 			drop_idx += 1
-			loot_lines.append("💊 Rơi " + str(boss_pill["name"]))
+			loot_lines.append(_lt("M3D_LOOT_PILL", [_ltx(str(boss_pill["name"]))]))
 
 		# 12 Vương Thú Tam Giới rơi Mảnh Thiên Đạo tương ứng (100% lần đầu chưa có mảnh này, 35% các lần sau)
 		if is_corner_king:
@@ -2279,9 +2295,10 @@ func _grant_kill_rewards() -> void:
 				_spawn_ground_loot(p, shard_item, drop_idx)
 				drop_idx += 1
 				var rec_sh: Dictionary = Global.record_thien_dao_shard(sid)
-				loot_lines.append("✨ Rơi %s [%d/12]" % [str(shard_item["name"]), int(rec_sh.get("total", 1))])
+				var sh_name_loc: String = _ltx(str(shard_item["name"]))
+				loot_lines.append(_lt("M3D_LOOT_SHARD", [sh_name_loc, int(rec_sh.get("total", 1))]))
 				if bool(rec_sh.get("is_new", false)) and is_instance_valid(p) and p.has_method("show_floating_text"):
-					p.call("show_floating_text", p.global_position + Vector3(0, 3.1, 0), "✦ NGỘ ĐẠO! Thu được %s (%d/12 Mảnh Thiên Đạo)!" % [str(shard_item["name"]), int(rec_sh.get("total", 1))], Color(0.55, 0.96, 1.0))
+					p.call("show_floating_text", p.global_position + Vector3(0, 3.1, 0), _lt("M3D_SHARD_ENLIGHTEN", [sh_name_loc, int(rec_sh.get("total", 1))]), Color(0.55, 0.96, 1.0))
 	else:
 		# Quái thường & Tà Tu: rơi nguyên liệu (Thảo Dược / Khoáng Thạch) + tỷ lệ rơi Yêu Đan Hạ Phẩm ở Hạ Giới!
 		var mat_drop_chance: float = 0.80 if is_ta_tu else 0.65
@@ -2292,20 +2309,20 @@ func _grant_kill_rewards() -> void:
 				var herb: Dictionary = VatPham.create_herb(mat_q, herb_name, 1, realm_tier)
 				_spawn_ground_loot(p, herb, drop_idx)
 				drop_idx += 1
-				loot_lines.append("Rơi " + str(herb["name"]))
+				loot_lines.append(_lt("M3D_LOOT_PLAIN", [_ltx(str(herb["name"]))]))
 			else:
 				var ore_name: String = _get_region_ore_name(island_id)
 				var ore: Dictionary = VatPham.create_ore(mat_q, ore_name, 1, realm_tier)
 				_spawn_ground_loot(p, ore, drop_idx)
 				drop_idx += 1
-				loot_lines.append("Rơi " + str(ore["name"]))
+				loot_lines.append(_lt("M3D_LOOT_PLAIN", [_ltx(str(ore["name"]))]))
 		if realm_tier == "Hạ Giới":
 			var low_yd_chance: float = 0.22 if is_ta_tu else 0.12
 			if randf() < low_yd_chance:
 				var low_yd: Dictionary = VatPham.create_boss_material("Hạ phẩm", "Hạ phẩm Yêu Đan", 1)
 				_spawn_ground_loot(p, low_yd, drop_idx)
 				drop_idx += 1
-				loot_lines.append("Rơi " + str(low_yd["name"]))
+				loot_lines.append(_lt("M3D_LOOT_PLAIN", [_ltx(str(low_yd["name"]))]))
 
 	# Cơ chế Thu Phục Thú Cưỡi: CHỈ rơi khi hạ gục Boss Vương Thú (is_corner_king) trong 12 Bí Cảnh!
 	# Quái thường không rơi thú cưỡi. Tỷ lệ giữ nguyên: 10% (Hạ Giới) | 5% (Thượng Giới) | 1% (Tiên Giới)
@@ -2315,16 +2332,16 @@ func _grant_kill_rewards() -> void:
 			var t_res: Dictionary = Global.unlock_or_upgrade_mount(active_beast_id)
 			if bool(t_res.get("success", false)):
 				GameSFX.play("rune", -1.5)
-				var m_name: String = str(t_res.get("name", active_beast_id))
+				var m_name: String = _ltx(str(t_res.get("name", active_beast_id)))
 				var m_lv: int = int(t_res.get("level", 1))
 				if bool(t_res.get("is_new", false)):
-					loot_lines.append("🐉 THU PHỤC THÚ CƯỠI MỚI: %s!" % m_name)
+					loot_lines.append(_lt("M3D_TAME_NEW_LINE", [m_name]))
 					if is_instance_valid(p) and p.has_method("show_floating_text"):
-						p.call("show_floating_text", p.global_position + Vector3(0, 2.8, 0), "🐉 THU PHỤC THÀNH CÔNG: %s!" % m_name, Color(1.0, 0.88, 0.25))
+						p.call("show_floating_text", p.global_position + Vector3(0, 2.8, 0), _lt("M3D_TAME_NEW_FLOAT", [m_name]), Color(1.0, 0.88, 0.25))
 				else:
-					loot_lines.append("⬆ NÂNG CẤP THÚ CƯỠI: %s (Cấp %d)!" % [m_name, m_lv])
+					loot_lines.append(_lt("M3D_TAME_UP_LINE", [m_name, m_lv]))
 					if is_instance_valid(p) and p.has_method("show_floating_text"):
-						p.call("show_floating_text", p.global_position + Vector3(0, 2.8, 0), "⬆ TINH HỒN THÚ CƯỠI: %s đạt Cấp %d!" % [m_name, m_lv], Color(0.45, 0.96, 1.0))
+						p.call("show_floating_text", p.global_position + Vector3(0, 2.8, 0), _lt("M3D_TAME_UP_FLOAT", [m_name, m_lv]), Color(0.45, 0.96, 1.0))
 				if is_instance_valid(p) and p.has_method("save_data_to_global"):
 					p.call("save_data_to_global", true)
 				CelebrationPopupUI.show_mount_captured(t_res, custom_title, realm_tier)
@@ -2477,12 +2494,13 @@ func _spawn_floating_text_3d(msg: String, col: Color, kind: String = "") -> void
 	if not is_inside_tree() or not get_tree().current_scene:
 		return
 	var eff_kind: String = kind
+	var up_m: String = msg.to_upper()
 	if eff_kind.is_empty():
-		if "HỤT" in msg.to_upper():
+		if "HỤT" in up_m or "MISS" in up_m or "落空" in msg:
 			eff_kind = "miss"
-		elif "Choáng" in msg or "Chậm" in msg or "Thiêu Đốt" in msg or "Kháng" in msg:
+		elif "Choáng" in msg or "Chậm" in msg or "Thiêu Đốt" in msg or "Kháng" in msg or "Stun" in msg or "Slow" in msg or "Burn" in msg or "Immune" in msg or "暈眩" in msg or "減速" in msg or "灼燒" in msg or "免疫" in msg:
 			eff_kind = "cc"
-		elif "Hồi" in msg:
+		elif "Hồi" in msg or "Heal" in msg or "Restor" in msg or "Regen" in msg or "回血" in msg or "氣血全滿" in msg:
 			eff_kind = "heal"
 		elif is_boss_monster() and ("🔥" in msg or "☠" in msg or "⚡" in msg or "⚔" in msg):
 			eff_kind = "boss"

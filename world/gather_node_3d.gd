@@ -81,6 +81,22 @@ var base_model_pos: Vector3 = Vector3.ZERO
 var base_model_scale: Vector3 = Vector3.ONE
 var hit_cooldown: float = 0.0
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	_update_title_text()
+	_update_prompt_text()
+
 func _ready() -> void:
 	_is_mobile_cached = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	add_to_group("gather_nodes")
@@ -89,6 +105,9 @@ func _ready() -> void:
 	# Trải đều pha kiểm tra ban đầu để không bị dồn 240 node cùng 1 frame khi vừa vào Đại Đảo
 	_prox_timer = float(get_instance_id() % 19) * 0.025
 	_setup_node()
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _on_language_changed)
 
 static func _get_cached_node_scene(path: String) -> PackedScene:
 	if not ResourceLoader.exists(path):
@@ -158,13 +177,20 @@ func _setup_labels() -> void:
 
 	_update_prompt_text()
 
+func _update_title_text() -> void:
+	if not label_title:
+		return
+	var disp_name: String = _ltx(str(resource_data.get("name", resource_type)))
+	label_title.text = "❖ %s ❖\n[%s]" % [disp_name, _ltx(resource_type)]
+	label_title.modulate = current_color
+
 func _update_prompt_text() -> void:
 	if not label_prompt:
 		return
 	if resource_type == "Thảo Dược":
-		label_prompt.text = "✦ Hái Dược (%d/%d) ✦" % [hit_count, max_hits]
+		label_prompt.text = _lt("GN_PROMPT_HERB", [hit_count, max_hits])
 	else:
-		label_prompt.text = "✦ Đào Khoáng (%d/%d) ✦" % [hit_count, max_hits]
+		label_prompt.text = _lt("GN_PROMPT_MINE", [hit_count, max_hits])
 
 func roll_random_quality() -> void:
 	var pool: Array = REALM_QUALITIES.get(realm_tier, REALM_QUALITIES["Hạ Giới"])
@@ -202,16 +228,14 @@ func roll_random_quality() -> void:
 			_:
 				stone_q = "Hạ phẩm"
 				stone_cnt = randi_range(2, 4) # 2..4 LT Khóa
-		resource_data = VatPham.create_spirit_stone(stone_q, stone_cnt, "Linh thạch Khóa [%s] dùng luyện trận & nâng cấp" % realm_tier, true)
+		resource_data = VatPham.create_spirit_stone(stone_q, stone_cnt, _lt("GN_STONE_BOUND_DESC", [_ltx(realm_tier)]), true)
 		resource_data["name"] = stone_q + " " + base_name + " (Khóa)"
 	elif resource_type == "Khoáng Thạch":
 		resource_data = VatPham.create_ore(qual_name, base_name, yield_count, realm_tier)
 	else:
 		resource_data = VatPham.create_herb(qual_name, base_name, yield_count, realm_tier)
 
-	if label_title:
-		label_title.text = "❖ %s ❖\n[%s]" % [resource_data.get("name", base_name), resource_type]
-		label_title.modulate = current_color
+	_update_title_text()
 	_update_prompt_text()
 
 func _process(delta: float) -> void:
@@ -297,7 +321,7 @@ func register_hit() -> void:
 	if hit_count >= max_hits:
 		gather_resource()
 	else:
-		var verb := "Hái dược" if resource_type == "Thảo Dược" else "Khai thác"
+		var verb := _lt("GN_VERB_HERB") if resource_type == "Thảo Dược" else _lt("GN_VERB_MINE")
 		spawn_floating_text_3d("%s (%d/%d)" % [verb, hit_count, max_hits], Color(0.92, 0.95, 1.0))
 
 func _give_to_player(item_data: Dictionary) -> bool:
@@ -321,12 +345,12 @@ func gather_resource() -> void:
 			qm.record_gather(resource_type)
 		var count: int = int(resource_data.get("count", 1))
 		var qty_str: String = "+%d " % count
-		spawn_floating_text_3d(qty_str + str(resource_data.get("name", "Tài Nguyên")), current_color)
+		spawn_floating_text_3d(qty_str + _ltx(str(resource_data.get("name", _lt("GN_RES_FALLBACK")))), current_color)
 		start_respawn()
 	else:
 		hit_count = max_hits - 1
 		_update_prompt_text()
-		spawn_floating_text_3d("Túi trữ vật đã đầy!", Color(1.0, 0.35, 0.35))
+		spawn_floating_text_3d(_lt("GN_BAG_FULL"), Color(1.0, 0.35, 0.35))
 
 func start_respawn() -> void:
 	is_depleted = true

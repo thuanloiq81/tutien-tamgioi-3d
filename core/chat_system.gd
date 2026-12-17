@@ -44,7 +44,7 @@ const WORLD_RUMORS: Array[Dictionary] = [
 	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Dược Lão nhắc nhở: phối 1 Chủ Dược + 2 Phụ Dược cùng phẩm giúp tỷ lệ Luyện Đan đạt trọn 100%!"},
 	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Thiết Tâm Chân Nhân vừa khai lò mới: rèn trọn bộ Giáp Kim Long, Huyết Long hoặc Chu Tước cần thêm Yêu Đan cùng bậc."},
 	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Huyền Cơ Trưởng Lão đang luận đạo tại Trận Pháp Đài — đạo hữu có thể tới trò chuyện giải tỏa nghi hoặc!"},
-	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Cả 9 vị trưởng lão và dân cư Tiên Thành đều sẵn sàng đàm đạo — nhấn [E] chọn Trò Chuyện để khám phá bí ẩn Tam Giới."},
+	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Cả 9 vị trưởng lão và dân cư Tiên Thành đều sẵn sàng đàm đạo — chạm chọn Trò Chuyện để khám phá bí ẩn Tam Giới."},
 	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Tàng Kinh Các lưu giữ 6 hệ Công Pháp chuyên tu: Huyết Long, Tru Tiên, Kim Cang, Thái Thanh, Ngự Phong và Hỗn Độn."},
 	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Quảng Trường Tiên Thành thuộc Khu An Toàn tuyệt đối — cấm PK đồ sát, đạo hữu cứ an tâm giao lưu kết bạn!"},
 	{"tag": "Tiên Thành", "col": "#66ffcc", "msg": "Thanh Vân Đạo Tổ mở cửa thu nhận đệ tử 6 Đại Tông Môn cho mọi tu sĩ từ Trúc Cơ Kỳ trở lên."},
@@ -209,6 +209,30 @@ func _position_chat_panel(expanded: bool) -> void:
 		if ov:
 			ov.visible = true
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	if is_instance_valid(header_title):
+		header_title.text = _ltx("✦ TRUYỀN ÂM NGỌC GIẢN")
+	if is_instance_valid(btn_send):
+		btn_send.text = _ltx("Gửi")
+	if is_instance_valid(btn_toggle_chat):
+		if is_chat_hidden:
+			btn_toggle_chat.text = _lt("CHAT_BTN_SHOW") if unread_count <= 0 else ("▲ (%d)" % unread_count)
+		else:
+			btn_toggle_chat.text = _lt("CHAT_BTN_HIDE")
+	_set_channel(current_channel)
+
 func _build_chat_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -229,7 +253,7 @@ func _build_chat_ui() -> void:
 	vbox.add_child(header_hbox)
 
 	header_title = Label.new()
-	header_title.text = "✦ TRUYỀN ÂM NGỌC GIẢN"
+	header_title.text = _ltx("✦ TRUYỀN ÂM NGỌC GIẢN")
 	header_title.visible = false
 	header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_title.clip_text = true
@@ -254,7 +278,7 @@ func _build_chat_ui() -> void:
 	header_hbox.add_child(latest_preview_lbl)
 
 	btn_toggle_chat = Button.new()
-	btn_toggle_chat.text = "▲ Hiện"
+	btn_toggle_chat.text = _lt("CHAT_BTN_SHOW")
 	btn_toggle_chat.custom_minimum_size = Vector2(86, 28)
 	btn_toggle_chat.focus_mode = Control.FOCUS_NONE
 	btn_toggle_chat.add_theme_font_size_override("font_size", 12)
@@ -289,7 +313,7 @@ func _build_chat_ui() -> void:
 	vbox.add_child(input_hbox)
 
 	btn_channel = Button.new()
-	btn_channel.text = "[Thế Giới]"
+	btn_channel.text = _ltx("[Thế Giới]")
 	btn_channel.custom_minimum_size = Vector2(84, 28)
 	btn_channel.focus_mode = Control.FOCUS_NONE
 	btn_channel.add_theme_font_size_override("font_size", 11)
@@ -299,7 +323,7 @@ func _build_chat_ui() -> void:
 	input_hbox.add_child(btn_channel)
 
 	input_line = LineEdit.new()
-	input_line.placeholder_text = "Nhập lời truyền âm..."
+	input_line.placeholder_text = _lt("CHAT_PH_WORLD")
 	input_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	input_line.max_length = 120
 	input_line.add_theme_font_size_override("font_size", 12)
@@ -310,7 +334,7 @@ func _build_chat_ui() -> void:
 	input_hbox.add_child(input_line)
 
 	btn_send = Button.new()
-	btn_send.text = "Gửi"
+	btn_send.text = _ltx("Gửi")
 	btn_send.custom_minimum_size = Vector2(50, 28)
 	btn_send.focus_mode = Control.FOCUS_NONE
 	btn_send.add_theme_font_size_override("font_size", 11)
@@ -318,6 +342,9 @@ func _build_chat_ui() -> void:
 	btn_send.pressed.connect(func(): _on_text_submitted(input_line.text))
 	input_hbox.add_child(btn_send)
 	_position_chat_panel(false)
+	var loc_c := get_node_or_null("/root/Loc")
+	if loc_c and loc_c.has_signal("language_changed") and not loc_c.is_connected("language_changed", _on_language_changed):
+		loc_c.connect("language_changed", _on_language_changed)
 
 func _toggle_chat_visibility() -> void:
 	is_chat_hidden = not is_chat_hidden
@@ -336,7 +363,7 @@ func _toggle_chat_visibility() -> void:
 			latest_preview_lbl.visible = true
 			latest_preview_lbl.text = "💬 " + _last_preview_plain
 		btn_toggle_chat.custom_minimum_size = Vector2(86, 28)
-		btn_toggle_chat.text = "▲ Hiện" if unread_count <= 0 else ("▲ (%d)" % unread_count)
+		btn_toggle_chat.text = _lt("CHAT_BTN_SHOW") if unread_count <= 0 else ("▲ (%d)" % unread_count)
 		btn_toggle_chat.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 		_position_chat_panel(false)
 	else:
@@ -348,7 +375,7 @@ func _toggle_chat_visibility() -> void:
 		if is_instance_valid(latest_preview_lbl):
 			latest_preview_lbl.visible = false
 		btn_toggle_chat.custom_minimum_size = Vector2(74, 28)
-		btn_toggle_chat.text = "▼ Ẩn"
+		btn_toggle_chat.text = _lt("CHAT_BTN_HIDE")
 		btn_toggle_chat.add_theme_color_override("font_color", Color.WHITE)
 		_position_chat_panel(true)
 
@@ -386,27 +413,27 @@ func _set_channel(ch: Channel) -> void:
 		return
 	match current_channel:
 		Channel.WORLD:
-			btn_channel.text = "[Thế Giới]"
+			btn_channel.text = _ltx("[Thế Giới]")
 			btn_channel.modulate = Color(1.0, 0.88, 0.38)
-			if input_line: input_line.placeholder_text = "Nhập lời truyền âm..."
+			if input_line: input_line.placeholder_text = _lt("CHAT_PH_WORLD")
 		Channel.PARTY:
-			btn_channel.text = "[Tổ Đội]"
+			btn_channel.text = _ltx("[Tổ Đội]")
 			btn_channel.modulate = Color(0.35, 0.92, 1.0)
-			if input_line: input_line.placeholder_text = "Nhắn tới đồng đội..."
+			if input_line: input_line.placeholder_text = _lt("CHAT_PH_PARTY")
 		Channel.NEARBY:
-			btn_channel.text = "[Khu Vực]"
+			btn_channel.text = _ltx("[Khu Vực]")
 			btn_channel.modulate = Color(0.45, 1.0, 0.55)
-			if input_line: input_line.placeholder_text = "Nói với người xung quanh..."
+			if input_line: input_line.placeholder_text = _lt("CHAT_PH_NEARBY")
 		Channel.GUILD:
-			btn_channel.text = "[Bang Phái]"
+			btn_channel.text = _ltx("[Bang Phái]")
 			btn_channel.modulate = Color(0.85, 0.45, 1.0)
-			if input_line: input_line.placeholder_text = "Nhắn kênh Thế Lực / Bang Phái..."
+			if input_line: input_line.placeholder_text = _lt("CHAT_PH_GUILD")
 		Channel.WHISPER:
-			var t_lbl := whisper_target if not whisper_target.is_empty() else "Mật Ngữ"
+			var t_lbl := whisper_target if not whisper_target.is_empty() else _lt("CHAT_CH_WHISPER")
 			btn_channel.text = "[%s]" % t_lbl.substr(0, mini(10, t_lbl.length()))
 			btn_channel.modulate = Color(1.0, 0.55, 0.82)
 			if input_line:
-				input_line.placeholder_text = ("Mật ngữ tới %s..." % whisper_target) if not whisper_target.is_empty() else "Gõ: /w Tên Nội_dung"
+				input_line.placeholder_text = _lt("CHAT_PH_WHISPER_TO", [whisper_target]) if not whisper_target.is_empty() else _lt("CHAT_PH_WHISPER_HINT")
 
 func start_whisper(target_name: String) -> void:
 	whisper_target = target_name.strip_edges()
@@ -446,7 +473,7 @@ func _on_text_submitted(raw_text: String) -> void:
 			whisper_target = custom_whisper_to
 			msg = rest.substr(sp + 1).strip_edges()
 		else:
-			add_system_message("Cú pháp Mật Ngữ: /w <Tên> <Nội dung>")
+			add_system_message(_lt("CHAT_ERR_W_SYNTAX"))
 			return
 
 	if msg.is_empty():
@@ -468,7 +495,7 @@ func _on_text_submitted(raw_text: String) -> void:
 
 	if target_channel == Channel.WORLD:
 		if world_cd_timer > 0.0:
-			add_system_message("Truyền âm Thế Giới cần hồi %.1fs!" % world_cd_timer)
+			add_system_message(_lt("CHAT_ERR_WORLD_CD", ["%.1f" % world_cd_timer]))
 			return
 		world_cd_timer = WORLD_CHAT_COOLDOWN
 		_dispatch_world_chat(sender_name, realm_str, msg)
@@ -476,18 +503,18 @@ func _on_text_submitted(raw_text: String) -> void:
 		var pm := get_node_or_null("/root/PartyManager")
 		var my_party_id: String = str(pm.get("party_id")) if pm and pm.get("party_id") != null else ""
 		if my_party_id.is_empty():
-			add_system_message("Bạn chưa gia nhập Tổ Đội nào!")
+			add_system_message(_lt("CHAT_ERR_NO_PARTY"))
 			return
 		_dispatch_party_chat(my_party_id, sender_name, realm_str, msg)
 	elif target_channel == Channel.GUILD:
 		var sm := get_node_or_null("/root/SocialManager")
 		if not sm or not sm.has_method("has_guild") or not sm.has_guild():
-			add_system_message("Bạn chưa gia nhập Thế Lực / Bang Phái nào!")
+			add_system_message(_lt("CHAT_ERR_NO_GUILD"))
 			return
 		_dispatch_guild_chat(sm.get_guild_name(), sender_name, realm_str, msg)
 	elif target_channel == Channel.WHISPER:
 		if custom_whisper_to.is_empty():
-			add_system_message("Chưa chọn đối tượng Mật Ngữ! Hãy chọn từ danh sách Đạo Hữu hoặc gõ /w <Tên> <Lời nhắn>.")
+			add_system_message(_lt("CHAT_ERR_NO_WHISPER"))
 			return
 		_dispatch_whisper_chat(sender_name, custom_whisper_to, msg)
 	else:
@@ -527,11 +554,12 @@ func _dispatch_whisper_chat(sender: String, target_name: String, msg: String) ->
 		# Phản hồi giả lập của Đạo Hữu khi test solo
 		var sm := get_node_or_null("/root/SocialManager")
 		if sm and target_name != sender:
-			var reply := "Đa tạ đạo hữu đã truyền âm! Lát nữa chúng ta cùng tổ đội đi săn Boss nhé."
-			if "giao dịch" in msg.to_lower() or "mua" in msg.to_lower():
-				reply = "Được thôi, đạo hữu mở khung Giao Dịch Trực Tiếp đi!"
-			elif "tỷ thí" in msg.to_lower() or "solo" in msg.to_lower():
-				reply = "Hay lắm! Ta sẵn sàng tiếp chiêu, đạo hữu cứ gửi chiến thư Tỷ Thí!"
+			var reply := _lt("CHAT_SIM_REPLY_DEF")
+			var low_m := msg.to_lower()
+			if "giao dịch" in low_m or "mua" in low_m or "trade" in low_m or "buy" in low_m or "交易" in msg:
+				reply = _lt("CHAT_SIM_REPLY_TRADE")
+			elif "tỷ thí" in low_m or "solo" in low_m or "duel" in low_m or "spar" in low_m or "切磋" in msg:
+				reply = _lt("CHAT_SIM_REPLY_DUEL")
 			sm.record_whisper(target_name, target_name, reply)
 			_append_formatted_line("[color=#ff88cc][Mật Ngữ từ %s][/color] %s" % [target_name, reply])
 
@@ -785,7 +813,7 @@ func _trigger_nearby_npc_reply(player_pos: Vector2, msg: String) -> void:
 		var reply: String = NpcDialogueEngine.generate_reply(pid, msg, true)
 		var short_b: String = reply.substr(0, 72) + ("..." if reply.length() > 72 else "")
 		spawn_overhead_bubble(closest_npc, short_b)
-		var npc_name: String = str(closest_npc.get("npc_name")) if closest_npc.get("npc_name") != null else "Tu Sĩ Bản Địa"
+		var npc_name: String = _ltx(str(closest_npc.get("npc_name"))) if closest_npc.get("npc_name") != null else _lt("CHAT_LOCAL_CULT")
 		_append_formatted_line("[color=#73ff8c][Khu Vực][/color] [b]%s:[/b] %s" % [npc_name, reply])
 
 func _get_local_player() -> Node:

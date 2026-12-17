@@ -136,19 +136,30 @@ func _refresh_cycle_time() -> void:
 	else:
 		current_phase_name = "✨ Rạng Đông"
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func get_phase_label() -> String:
-	return current_phase_name
+	return _ltx(current_phase_name)
 
 func get_time_remaining_text() -> String:
 	var rem_sec: float = (DAY_DURATION_SEC - current_cycle_sec) if not is_night_now else (CYCLE_TOTAL_SEC - current_cycle_sec)
 	var mins: int = maxi(0, int(ceil(rem_sec / 60.0)))
-	var next_lbl: String = "đêm" if not is_night_now else "ngày"
-	return "%dp nữa %s" % [mins, next_lbl]
+	return _lt("ATMOS_UNTIL_NIGHT", [mins]) if not is_night_now else _lt("ATMOS_UNTIL_DAY", [mins])
 
 func get_compact_hud_text() -> String:
 	var rem_sec: float = (DAY_DURATION_SEC - current_cycle_sec) if not is_night_now else (CYCLE_TOTAL_SEC - current_cycle_sec)
 	var mins: int = maxi(1, int(ceil(rem_sec / 60.0)))
-	return "%s · %dp" % [current_phase_name, mins]
+	return _lt("ATMOS_COMPACT_HUD", [_ltx(current_phase_name), mins])
 
 func get_wind_dir() -> Vector2:
 	return Vector2(cos(wind_angle), sin(wind_angle))

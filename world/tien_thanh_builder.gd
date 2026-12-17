@@ -52,6 +52,25 @@ var _barrier_mat: ShaderMaterial = null
 var _last_barrier_push_pos: Vector3 = Vector3(99999.0, 0.0, 99999.0)
 var _player_ref: Node3D = null
 var _barrier_warn_cd: float = 0.0
+var _localized_3d_labels: Array[Dictionary] = []
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _refresh_3d_labels(_lang: String = "") -> void:
+	for entry in _localized_3d_labels:
+		var lbl := entry.get("label") as Label3D
+		if is_instance_valid(lbl):
+			lbl.text = _ltx(str(entry.get("raw", "")))
 
 ## Danh sách 9 công trình Tông Môn đã tối ưu trên Blender 5.2 (Đại Điện Chưởng Môn lớn nhất & cao nhất đỉnh +6.50m!)
 const SECT_BUILDINGS: Array[Dictionary] = [
@@ -85,6 +104,9 @@ func _ready() -> void:
 	pop_spawner.name = "CityLivingPopulation"
 	add_child(pop_spawner)
 	pop_spawner.setup_map_population(true)
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _refresh_3d_labels)
 
 
 func _physics_process(delta: float) -> void:
@@ -134,7 +156,7 @@ func _physics_process(delta: float) -> void:
 			_player_ref.call(
 				"show_floating_text",
 				_player_ref.global_position + Vector3(0.0, 2.4, 0.0),
-				"✦ Hộ Tông Thất Sắc Kết Giới bảo hộ Tiên Thành — không thể bay ra ngoài! ✦",
+				_lt("BARRIER_CITY_WARN"),
 				Color(0.76, 0.92, 1.0)
 			)
 
@@ -441,7 +463,9 @@ func _build_sect_buildings() -> void:
 
 		# Bảng tên điện các nhẹ nhàng phía trên đỉnh mái (khớp chiều cao 9 công trình kiến trúc mới)
 		var lbl := Label3D.new()
-		lbl.text = String(cfg["label"])
+		var raw_lbl: String = String(cfg["label"])
+		lbl.text = _ltx(raw_lbl)
+		_localized_3d_labels.append({"label": lbl, "raw": raw_lbl})
 		lbl.font_size = 56 if b_name == "Building_DaiDienTongMon" else 42
 		lbl.outline_size = 10
 		lbl.modulate = Color(1.0, 0.91, 0.58) if b_name == "Building_DaiDienTongMon" else Color(0.88, 0.96, 1.0)
@@ -569,7 +593,8 @@ func _build_meditation_and_tribulation_zones() -> void:
 	med_root.add_child(ring_mi)
 
 	var med_lbl := Label3D.new()
-	med_lbl.text = "Tụ Linh Đài · Khu Ngồi Tu Luyện"
+	med_lbl.text = _lt("BLD_TU_LINH_DAI")
+	_localized_3d_labels.append({"label": med_lbl, "raw": "Tụ Linh Đài · Khu Ngồi Tu Luyện"})
 	med_lbl.font_size = 40
 	med_lbl.outline_size = 8
 	med_lbl.modulate = Color(0.55, 1.0, 0.88)

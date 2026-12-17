@@ -20,9 +20,45 @@ var ui_layer: CanvasLayer = null
 var portal_panel: PanelContainer = null
 var status_label: Label = null
 var realm_btn_map: Dictionary = {}
+var realm_title_map: Dictionary = {}
+var realm_desc_map: Dictionary = {}
+var _win_title_lbl: Label = null
+var _realm_sec_lbl: Label = null
+var _island_sec_lbl: Label = null
 var island_list_vbox: VBoxContainer = null
 
 const REALM_CONFIGS: Dictionary = BiCanhConfig.REALM_RULES
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	_update_3d_title()
+	if is_instance_valid(label_prompt):
+		label_prompt.text = _lt("PRT_WIN_TITLE")
+	if is_instance_valid(_win_title_lbl):
+		_win_title_lbl.text = _lt("PRT_WIN_TITLE")
+	if is_instance_valid(_realm_sec_lbl):
+		_realm_sec_lbl.text = _lt("PRT_SEC_1")
+	if is_instance_valid(_island_sec_lbl):
+		_island_sec_lbl.text = _lt("PRT_SEC_2")
+	for r_name in BiCanhConfig.REALM_ORDER:
+		var r_cfg: Dictionary = REALM_CONFIGS[r_name]
+		if realm_title_map.has(r_name) and is_instance_valid(realm_title_map[r_name]):
+			var req_r_name: String = _ltx(Global.REALM_NAMES[int(r_cfg["min_realm"])])
+			(realm_title_map[r_name] as Label).text = _lt("PRT_REALM_CARD_T", [_ltx(r_name), req_r_name])
+		if realm_desc_map.has(r_name) and is_instance_valid(realm_desc_map[r_name]):
+			(realm_desc_map[r_name] as Label).text = _ltx(str(r_cfg["desc"]))
+	_refresh_portal_ui()
 
 func _ready() -> void:
 	var sc := get_tree().current_scene if is_inside_tree() else null
@@ -34,6 +70,9 @@ func _ready() -> void:
 		current_world_realm = Global.current_bi_canh_realm if not Global.current_bi_canh_realm.is_empty() else "Hạ Giới"
 	_build_3d_portal_visuals()
 	_build_portal_ui()
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _on_language_changed)
 	apply_world_realm_tier.call_deferred(current_world_realm, true)
 
 func _is_current_scene_tien_thanh() -> bool:
@@ -67,7 +106,7 @@ func _build_3d_portal_visuals() -> void:
 	_update_3d_title()
 
 	label_prompt = Label3D.new()
-	label_prompt.text = "✦ Đại Truyền Tống Trận — 12 Bí Cảnh Tam Giới ✦"
+	label_prompt.text = _lt("PRT_WIN_TITLE")
 	label_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label_prompt.position = Vector3(0, 2.50, 0)
 	label_prompt.font_size = 22
@@ -94,10 +133,11 @@ func _get_local_min_y(node: Node) -> float:
 func _update_3d_title() -> void:
 	if not label_title:
 		return
+	var r_loc: String = _ltx(current_world_realm)
 	if _is_current_scene_tien_thanh():
-		label_title.text = "🌀 ĐẠI TRUYỀN TỐNG TRẬN TAM GIỚI 🌀\n[Tiên Thành Hòa Bình · Kênh Bí Cảnh: %s]" % current_world_realm
+		label_title.text = _lt("PRT_3D_CITY", [r_loc])
 	else:
-		label_title.text = "🌀 ĐẠI TRUYỀN TỐNG TRẬN 🌀\n[Bí Cảnh %s]" % current_world_realm
+		label_title.text = _lt("PRT_3D_REALM", [r_loc])
 	var cfg: Dictionary = REALM_CONFIGS.get(current_world_realm, REALM_CONFIGS["Hạ Giới"])
 	label_title.modulate = cfg["badge_color"]
 
@@ -123,7 +163,8 @@ func _build_portal_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "✦ ĐẠI TRUYỀN TỐNG TRẬN — 12 BÍ CẢNH TAM GIỚI ✦"
+	title.text = _lt("PRT_WIN_TITLE")
+	_win_title_lbl = title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -146,7 +187,8 @@ func _build_portal_ui() -> void:
 
 	# Phần 1: Chọn Kênh Giới Vực cho 12 Bí Cảnh
 	var realm_section_lbl := Label.new()
-	realm_section_lbl.text = "I. CHỌN GIỚI VỰC BÍ CẢNH (4 Bí Cảnh / Giới · Áp chế Cao→Thấp · Tách Kênh Server 3 Giới):"
+	realm_section_lbl.text = _lt("PRT_SEC_1")
+	_realm_sec_lbl = realm_section_lbl
 	realm_section_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	realm_section_lbl.custom_minimum_size = Vector2(360, 0)
 	realm_section_lbl.add_theme_font_size_override("font_size", 12)
@@ -170,22 +212,24 @@ func _build_portal_ui() -> void:
 		card.add_child(r_vb)
 
 		var r_title := Label.new()
-		var req_r_name: String = Global.REALM_NAMES[int(r_cfg["min_realm"])]
-		r_title.text = "❖ %s ❖\n(Yêu cầu: %s+)" % [r_name, req_r_name]
+		var req_r_name: String = _ltx(Global.REALM_NAMES[int(r_cfg["min_realm"])])
+		r_title.text = _lt("PRT_REALM_CARD_T", [_ltx(r_name), req_r_name])
 		r_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		r_title.clip_text = true
 		r_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		r_title.add_theme_font_size_override("font_size", 12)
 		r_title.modulate = r_cfg["badge_color"]
 		r_vb.add_child(r_title)
+		realm_title_map[r_name] = r_title
 
 		var r_desc := Label.new()
-		r_desc.text = r_cfg["desc"]
+		r_desc.text = _ltx(str(r_cfg["desc"]))
 		r_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		r_desc.custom_minimum_size = Vector2(180, 0)
 		r_desc.add_theme_font_size_override("font_size", 10)
 		r_desc.modulate = Color(0.85, 0.90, 0.96)
 		r_vb.add_child(r_desc)
+		realm_desc_map[r_name] = r_desc
 
 		var btn_switch := Button.new()
 		btn_switch.custom_minimum_size = Vector2(0, 32)
@@ -200,7 +244,8 @@ func _build_portal_ui() -> void:
 
 	# Phần 2: Danh sách Truyền Tống động (Tiên Thành + 4 Bí Cảnh của Giới đang chọn + Đảo Boss Thế Giới)
 	var island_section_lbl := Label.new()
-	island_section_lbl.text = "II. TRUYỀN TỐNG TỚI TIÊN THÀNH · 4 BÍ CẢNH · CẤM ĐỊA BOSS THẾ GIỚI:"
+	island_section_lbl.text = _lt("PRT_SEC_2")
+	_island_sec_lbl = island_section_lbl
 	island_section_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	island_section_lbl.custom_minimum_size = Vector2(360, 0)
 	island_section_lbl.add_theme_font_size_override("font_size", 12)
@@ -228,17 +273,18 @@ func _rebuild_destination_rows() -> void:
 		c.queue_free()
 
 	var tier := current_world_realm
+	var tier_loc := _ltx(tier)
 	var rule := BiCanhConfig.get_realm_rule(tier)
 	var tame_pct: int = int(round(float(rule.get("tame_rate", 0.10)) * 100.0))
-	var ta_tu_txt := " + các bãi Tà Tu" if bool(rule.get("has_ta_tu", false)) else " (Thuần Yêu Thú)"
-	var cap_txt := "Không áp chế" if tier == "Tiên Giới" else ("Áp chế ≤ %s Tầng 9" % Global.REALM_NAMES[int(rule.get("cap_realm", 4))])
+	var ta_tu_txt := _lt("PRT_TATU_YES") if bool(rule.get("has_ta_tu", false)) else _lt("PRT_TATU_NO")
+	var cap_txt := _lt("PRT_CAP_NONE") if tier == "Tiên Giới" else _lt("PRT_CAP_FMT", [_ltx(Global.REALM_NAMES[int(rule.get("cap_realm", 4))])])
 
 	var destinations: Array[Dictionary] = [
 		{
-			"name": "1. 🏛 Tiên Thành Tam Giới (An Toàn · Cấm PK · Không Áp Chế)",
+			"name": _lt("PRT_DEST_CITY_NAME"),
 			"scene": "res://world/maps/map_tien_thanh.tscn",
 			"pos": Vector3(0, 0.2, 3.5),
-			"desc": "Thành chính chung cho cả Hạ/Thượng/Tiên Giới. Khóa cứng Hòa Bình, gỡ bỏ toàn bộ áp chế cảnh giới, Tọa Thiền x2.",
+			"desc": _lt("PRT_DEST_CITY_DESC"),
 			"is_bi_canh": false,
 			"color": Color(0.42, 0.95, 0.72)
 		}
@@ -248,26 +294,26 @@ func _rebuild_destination_rows() -> void:
 	for island_id in ["plains", "forest", "swamp", "desert"]:
 		var bc := BiCanhConfig.get_bi_canh_info(tier, island_id)
 		var beast := BiCanhConfig.get_beast_for_bi_canh(tier, island_id)
-		var fly_tag := " [Thần Thú Bay]" if bool(beast.get("can_fly", false)) else ""
+		var fly_tag := _ltx(" [Thần Thú Bay]") if bool(beast.get("can_fly", false)) else ""
 		var sp: Vector3 = bc.get("spawn", BiCanhConfig.GREAT_ISLAND_ZONE_SPAWNS.get(island_id, Vector3(0, 0.5, 6.0)))
 		destinations.append({
-			"name": "%d. ⚔ %s [%s]" % [idx_num, str(bc.get("name", island_id)), tier],
+			"name": "%d. ⚔ %s [%s]" % [idx_num, _ltx(str(bc.get("name", island_id))), tier_loc],
 			"scene": str(bc.get("scene", BiCanhConfig.GREAT_ISLAND_SCENES.get(tier, ""))),
 			"pos": sp,
-			"desc": "Quái: %s%s%s | Boss Vương: %s (20x · Rơi Thú Cưỡi %d%%) | %s | PK Tự Do." % [
-				str(beast.get("name", "")), fly_tag, ta_tu_txt,
-				str(beast.get("king_name", "")), tame_pct, cap_txt
-			],
+			"desc": _lt("PRT_DEST_BC_DESC", [
+				_ltx(str(beast.get("name", ""))), fly_tag, ta_tu_txt,
+				_ltx(str(beast.get("king_name", ""))), tame_pct, cap_txt
+			]),
 			"is_bi_canh": true,
 			"color": rule.get("badge_color", Color(1.0, 0.90, 0.42))
 		})
 		idx_num += 1
 
 	destinations.append({
-		"name": "6. ☠ Khu Boss Thế Giới — Thiên Ma Huyết Đài [%s]" % tier,
+		"name": _lt("PRT_DEST_BOSS_NAME", [tier_loc]),
 		"scene": str(BiCanhConfig.GREAT_ISLAND_SCENES.get(tier, "res://world/maps/map_dai_dao_ha_gioi.tscn")),
 		"pos": BiCanhConfig.GREAT_ISLAND_ZONE_SPAWNS.get("boss", Vector3(0, 3.75, 25.0)),
-		"desc": "Trung tâm Đại Đảo %s (Y=+3.60m, sân đấu R=32m thoáng rộng). %s | Boss Thế Giới theo giới vực." % [tier, cap_txt],
+		"desc": _lt("PRT_DEST_BOSS_DESC", [tier_loc, cap_txt]),
 		"is_bi_canh": true,
 		"color": Color(1.0, 0.45, 0.35)
 	})
@@ -308,7 +354,7 @@ func _rebuild_destination_rows() -> void:
 
 		var btn_tp := Button.new()
 		var locked_bc: bool = bool(dest.get("is_bi_canh", false)) and not tier_unlocked
-		btn_tp.text = ("Cần " + Global.REALM_NAMES[req_realm]) if locked_bc else "Truyền Tống"
+		btn_tp.text = _lt("PRT_BTN_NEED", [_ltx(Global.REALM_NAMES[req_realm])]) if locked_bc else _lt("PRT_BTN_GO")
 		btn_tp.disabled = locked_bc
 		btn_tp.custom_minimum_size = Vector2(120, 36)
 		btn_tp.add_theme_font_size_override("font_size", 11)
@@ -378,26 +424,26 @@ func _refresh_portal_ui() -> void:
 		p_realm = int(target_player.get("realm_index"))
 		is_test_mode = (target_player.get("test_unlock_all_skills") == true)
 
-	var cur_realm_str: String = Global.REALM_NAMES[clampi(p_realm, 0, Global.REALM_NAMES.size() - 1)]
-	var zone_str := "🏛 Tiên Thành (Hòa Bình · Không Áp Chế)" if Global.is_in_safe_zone else ("⚔ Bí Cảnh %s (PK Tự Do)" % current_world_realm)
+	var cur_realm_str: String = _ltx(Global.REALM_NAMES[clampi(p_realm, 0, Global.REALM_NAMES.size() - 1)])
+	var zone_str := _lt("PRT_STATUS_CITY") if Global.is_in_safe_zone else _lt("PRT_STATUS_BC", [_ltx(current_world_realm)])
 	if status_label:
-		status_label.text = "%s  |  Tu vi: %s Tầng %d%s" % [
+		status_label.text = _lt("PRT_STATUS_LINE", [
 			zone_str, cur_realm_str, Global.sub_layer,
-			"  [Test Mode: Mở khóa 12 Bí Cảnh]" if is_test_mode else ""
-		]
+			_lt("PRT_TEST_UNLOCK_TAG") if is_test_mode else ""
+		])
 
 	for r_name in realm_btn_map.keys():
 		var btn: Button = realm_btn_map[r_name]
 		var req: int = int(REALM_CONFIGS[r_name]["min_realm"])
 		var unlocked: bool = (p_realm >= req) or is_test_mode
 		if r_name == current_world_realm:
-			btn.text = "✓ Đang Chọn %s" % r_name
+			btn.text = _lt("PRT_BTN_SELECTED", [_ltx(r_name)])
 			btn.disabled = true
 		elif not unlocked:
-			btn.text = "🔒 Cần %s" % Global.REALM_NAMES[req]
+			btn.text = _lt("PRT_BTN_LOCKED", [_ltx(Global.REALM_NAMES[req])])
 			btn.disabled = true
 		else:
-			btn.text = "Chọn %s" % r_name
+			btn.text = _lt("PRT_BTN_SELECT", [_ltx(r_name)])
 			btn.disabled = false
 
 	_rebuild_destination_rows()
@@ -488,7 +534,7 @@ func apply_world_realm_tier(new_realm: String, silent: bool = false) -> void:
 			var bc := BiCanhConfig.get_bi_canh_info(new_realm, island_id)
 			SkillVFX3D.spawn_explosion(scene, target_player.global_position + Vector3(0, 1.0, 0), cfg["badge_color"], 2.2)
 			if target_player.has_method("show_floating_text"):
-				target_player.call("show_floating_text", target_player.global_position + Vector3(0, 2.5, 0), "✦ ĐÃ CHUYỂN SANG %s [%s]! ✦" % [str(bc.get("name", "")).to_upper(), new_realm.to_upper()], cfg["badge_color"])
+				target_player.call("show_floating_text", target_player.global_position + Vector3(0, 2.5, 0), _lt("PRT_SWITCHED_REALM", [_ltx(str(bc.get("name", ""))).to_upper(), _ltx(new_realm).to_upper()]), cfg["badge_color"])
 
 	if not silent:
 		GameSFX.play("rune", -2.0)
@@ -526,7 +572,7 @@ func _teleport_player_to_island(dest_pos: Vector3, island_title: String, scene_p
 		var test_ok: bool = (target_player.get("test_unlock_all_skills") == true) if is_instance_valid(target_player) else false
 		if p_realm < req_realm and not test_ok:
 			if is_instance_valid(target_player) and target_player.has_method("show_floating_text"):
-				target_player.call("show_floating_text", target_player.global_position + Vector3(0, 2.4, 0), "🔒 Cần Phi Thăng %s mới vào được Bí Cảnh %s!" % [Global.REALM_NAMES[req_realm], current_world_realm], Color(1.0, 0.35, 0.25))
+				target_player.call("show_floating_text", target_player.global_position + Vector3(0, 2.4, 0), _lt("PRT_NEED_ASCEND", [_ltx(Global.REALM_NAMES[req_realm]), _ltx(current_world_realm)]), Color(1.0, 0.35, 0.25))
 			return
 		Global.current_bi_canh_realm = current_world_realm
 
@@ -559,4 +605,4 @@ func _teleport_player_to_island(dest_pos: Vector3, island_title: String, scene_p
 	if scene:
 		SkillVFX3D.spawn_explosion(scene, dest_pos + Vector3(0, 1.0, 0), Color(0.35, 0.95, 1.0), 1.6)
 	if target_player.has_method("show_floating_text"):
-		target_player.call("show_floating_text", dest_pos + Vector3(0, 2.4, 0), "✦ Truyền tống tới: %s ✦" % island_title, Color(0.45, 0.96, 1.0))
+		target_player.call("show_floating_text", dest_pos + Vector3(0, 2.4, 0), _lt("PRT_TELEPORTED_TO", [_ltx(island_title)]), Color(0.45, 0.96, 1.0))

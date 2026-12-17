@@ -58,6 +58,29 @@ var damage_records: Dictionary = {} # player_name -> int
 @onready var dps_list_label: Label = $LeaderboardPanel/MainVBox/DPSListLabel
 @onready var my_rank_label: Label = $LeaderboardPanel/MainVBox/MyRankLabel
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	if is_instance_valid(boss_title_label):
+		boss_title_label.text = _ltx("🔥 BOSS THẾ GIỚI")
+	if is_instance_valid(active_world_boss):
+		_update_boss_hp_display()
+		_refresh_leaderboard_display()
+	else:
+		_update_cooldown_display()
+		if is_instance_valid(my_rank_label):
+			my_rank_label.text = _lt("WBM_RANK_PLACEHOLDER")
+
 func _ready() -> void:
 	layer = 28
 	if is_instance_valid(leaderboard_panel):
@@ -73,6 +96,11 @@ func _ready() -> void:
 		UITheme.decorate_xianxia_panel(leaderboard_panel, Color(1.0, 0.72, 0.32, 0.92), 12.0, false)
 		Global.register_focusable_ui(self, leaderboard_panel)
 	_build_marquee_banner()
+	if is_instance_valid(my_rank_label):
+		my_rank_label.text = _lt("WBM_RANK_PLACEHOLDER")
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _on_language_changed)
 
 func _build_marquee_banner() -> void:
 	_marquee_panel = Panel.new()
@@ -203,7 +231,7 @@ func _announce_boss_spawn(tier: String) -> void:
 		return
 	_announced_current_spawn = true
 	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
-	var msg: String = "✦ BOSS THẾ GIỚI %s [%s] ĐÃ XUẤT HIỆN TẠI ĐẢO BOSS! ✦" % [str(cfg["title"]), tier]
+	var msg: String = _lt("WBM_ANNOUNCE_SPAWN", [_ltx(str(cfg["title"])), _ltx(tier)])
 	show_world_marquee(msg, 3)
 	_announce_chat(msg)
 
@@ -272,7 +300,7 @@ func spawn_world_boss() -> void:
 	if prev_tier != active_boss_tier:
 		damage_records.clear()
 	if is_instance_valid(boss_name_label):
-		boss_name_label.text = "%s [%s]" % [str(cfg["title"]), active_boss_tier]
+		boss_name_label.text = "%s [%s]" % [_ltx(str(cfg["title"])), _ltx(active_boss_tier)]
 	_announce_boss_spawn(active_boss_tier)
 	world_boss_spawned.emit(str(cfg["title"]))
 	_show_leaderboard_ui()
@@ -283,12 +311,12 @@ func _update_cooldown_display() -> void:
 	var mins: int = int(floor(float(total_sec % 3600) / 60.0))
 	var secs: int = total_sec % 60
 	if is_instance_valid(boss_name_label):
-		boss_name_label.text = "⏳ Boss Thế Giới [%s] hồi sinh sau %02d:%02d:%02d" % [get_current_boss_tier(), hrs, mins, secs]
+		boss_name_label.text = _lt("WBM_COOLDOWN_HDR", [_ltx(get_current_boss_tier()), "%02d" % hrs, "%02d" % mins, "%02d" % secs])
 	if is_instance_valid(boss_hp_bar):
 		boss_hp_bar.max_value = int(BOSS_SPAWN_INTERVAL)
 		boss_hp_bar.value = int(BOSS_SPAWN_INTERVAL - spawn_countdown)
 	if is_instance_valid(dps_list_label):
-		dps_list_label.text = "Chỉ xuất hiện 1 Boss định kỳ tại Đảo Boss.\nTự phân cấp Hạ / Thượng / Tiên Giới."
+		dps_list_label.text = _lt("WBM_COOLDOWN_DESC")
 
 func record_damage(player_name: String, dmg: int, from_network: bool = false) -> void:
 	if player_name.is_empty():
@@ -331,13 +359,13 @@ func on_world_boss_defeated(boss_node: Node) -> void:
 		sorted_records.append({"name": p_name, "damage": damage_records[p_name]})
 	sorted_records.sort_custom(func(a, b): return a["damage"] > b["damage"])
 
-	var top1_name = sorted_records[0]["name"] if not sorted_records.is_empty() else "Vô Danh"
+	var top1_name = sorted_records[0]["name"] if not sorted_records.is_empty() else _lt("WBM_UNKNOWN_PLAYER")
 	var top1_dmg = sorted_records[0]["damage"] if not sorted_records.is_empty() else 0
 	var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
 
-	var defeat_msg: String = "✦ BOSS THẾ GIỚI %s [%s] ĐÃ CHẾT! (Top 1: %s - %d ST) — Hồi sinh sau 2 giờ! ✦" % [
-		str(cfg["title"]), active_boss_tier, top1_name, top1_dmg
-	]
+	var defeat_msg: String = _lt("WBM_ANNOUNCE_DEFEAT", [
+		_ltx(str(cfg["title"])), _ltx(active_boss_tier), top1_name, top1_dmg
+	])
 	show_world_marquee(defeat_msg, 1)
 	_announce_chat(defeat_msg)
 
@@ -409,7 +437,7 @@ func _distribute_player_rewards(rank: int) -> void:
 					while cnt_q > 0:
 						var chunk: int = mini(cnt_q, Global.MAX_STACK)
 						cnt_q -= chunk
-						var mail_stone := VatPham.create_spirit_stone(tier_q, chunk, "Thưởng Boss Thế Giới [Không khóa]", false)
+						var mail_stone := VatPham.create_spirit_stone(tier_q, chunk, _lt("WBM_MAIL_STONE_DESC"), false)
 						am_lt.call("_queue_pending_item", Global.player_name, mail_stone)
 			am_lt.call("save_auction_data")
 
@@ -431,10 +459,10 @@ func _distribute_player_rewards(rank: int) -> void:
 	GameSFX.play("tribulation", -1.0)
 	if p and p.has_method("show_floating_text"):
 		var eq_chk: Dictionary = VatPham.can_class_equip(equip_reward, Global.selected_class)
-		var eq_note: String = " [%s]" % str(equip_reward.get("name", "Pháp Bảo"))
+		var eq_note: String = " [%s]" % _ltx(str(equip_reward.get("name", "Pháp Bảo")))
 		if not bool(eq_chk.get("ok", true)):
-			eq_note += " (Lệch hệ — bán/đấu giá)"
-		var msg := "Phần Thưởng Boss Thế Giới (Hạng %d): +%d Tu Vi, +%d LT%s!" % [max(1, rank), exp_reward, stone_reward, eq_note]
+			eq_note += _lt("WBM_OFFCLASS_SHORT")
+		var msg := _lt("WBM_REWARD_FLOAT", [max(1, rank), exp_reward, stone_reward, eq_note])
 		if p is Node3D:
 			p.show_floating_text((p as Node3D).global_position + Vector3(0, 2.5, 0), msg, Color(1.0, 0.85, 0.2))
 		elif p is Node2D:
@@ -474,8 +502,8 @@ func _update_boss_hp_display() -> void:
 	if is_instance_valid(boss_name_label):
 		var cfg: Dictionary = WORLD_BOSS_TIER_CONFIG.get(active_boss_tier, WORLD_BOSS_TIER_CONFIG["Hạ Giới"])
 		var p_tier: int = int(active_world_boss.get("_wb_phase_tier")) if active_world_boss.get("_wb_phase_tier") != null else 1
-		var p_tag: String = "GĐ I" if p_tier <= 1 else ("GĐ II · Ma Trận" if p_tier == 2 else "GĐ III · Cuồng Bạo")
-		boss_name_label.text = "%s [%s · %s]" % [str(cfg["title"]), active_boss_tier, p_tag]
+		var p_tag: String = _lt("WBM_PHASE_1") if p_tier <= 1 else (_lt("WBM_PHASE_2") if p_tier == 2 else _lt("WBM_PHASE_3"))
+		boss_name_label.text = "%s [%s · %s]" % [_ltx(str(cfg["title"])), _ltx(active_boss_tier), p_tag]
 
 func _refresh_leaderboard_display() -> void:
 	if not is_instance_valid(dps_list_label):
@@ -491,10 +519,10 @@ func _refresh_leaderboard_display() -> void:
 		var rank = i + 1
 		var item = sorted[i]
 		var color_tag = "🥇 " if rank == 1 else ("🥈 " if rank == 2 else ("🥉 " if rank == 3 else "  "))
-		lines.append("%s%d. %s: %s ST" % [color_tag, rank, item["name"], _format_number(item["damage"])])
+		lines.append(_lt("WBM_DPS_ROW", [color_tag, rank, item["name"], _format_number(item["damage"])]))
 
 	if lines.is_empty():
-		dps_list_label.text = "Chưa có sát thương nào..."
+		dps_list_label.text = _lt("WBM_NO_DAMAGE")
 	else:
 		dps_list_label.text = "\n".join(lines)
 
@@ -509,7 +537,7 @@ func _refresh_leaderboard_display() -> void:
 			break
 
 	if is_instance_valid(my_rank_label):
-		my_rank_label.text = "Của bạn: %s ST (Hạng: %s)" % [_format_number(my_dmg), my_rank]
+		my_rank_label.text = _lt("WBM_MY_RANK_LINE", [_format_number(my_dmg), my_rank])
 
 func _format_number(n: int) -> String:
 	if n >= 1000000:

@@ -880,7 +880,7 @@ static func _build_intent_body(intent: String, persona: Dictionary, ctx: Diction
 			return "Pháp Tướng chỉ chính thức thức tỉnh khi đạo hữu đột phá Hóa Thần Kỳ (cảnh giới thứ 5)! Hiện tại đạo hữu đang ở %s, cứ vững bước tu luyện nhé!" % str(ctx["realm_disp"])
 		"advice_power":
 			var advs: Array[String] = [
-				"Muốn tăng lực chiến nhanh nhất: 1) Đeo đủ Pháp Bảo đúng hệ %s & Bộ Giáp; 2) Luyện tầng Công Pháp trong Túi [C]; 3) Rèn thêm Trận Bàn và uống Đan chỉ số vĩnh viễn!" % str(ctx["class"]),
+				"Muốn tăng lực chiến nhanh nhất: 1) Đeo đủ Pháp Bảo đúng hệ %s & Bộ Giáp; 2) Luyện tầng Công Pháp trong Hành Trang; 3) Rèn thêm Trận Bàn và uống Đan chỉ số vĩnh viễn!" % str(ctx["class"]),
 				"Nếu thấy quái đánh đau, hãy thử chuyển sang bộ Giáp Nặng (Kim Long tăng DEF hoặc Huyết Long tăng HP) kết hợp Trận Bàn Bát Quái!",
 				"Cường hóa Pháp Bảo và Y Phục lên +5 trước rất dễ và tăng lực chiến thấy rõ ngay lập tức, đạo hữu thử xem!"
 			]

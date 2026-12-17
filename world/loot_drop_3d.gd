@@ -443,6 +443,18 @@ func _resolve_player() -> Node3D:
 		return owner_player
 	return null
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _finish_pickup(p: Node3D) -> void:
 	var added: bool = false
 	if is_instance_valid(p) and p.has_method("collect_item"):
@@ -456,7 +468,7 @@ func _finish_pickup(p: Node3D) -> void:
 		if not added:
 			added = bool(Global.add_item_to_inventory(item_data))
 
-	var nm: String = str(item_data.get("name", "Vật Phẩm"))
+	var nm: String = _ltx(str(item_data.get("name", "Vật Phẩm")))
 	if not added:
 		# Bảo vệ chống mất đồ khi túi đầy 49/49: gửi sang Kho Chờ Đấu Giá nếu có, ngược lại giữ nguyên vật phẩm trên đất
 		var am := get_node_or_null("/root/AuctionManager")
@@ -464,7 +476,7 @@ func _finish_pickup(p: Node3D) -> void:
 			am.call("_queue_pending_item", Global.player_name, item_data)
 			am.call("save_auction_data")
 			if is_instance_valid(p) and p.has_method("show_floating_text"):
-				p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), "📦 Túi đầy — Đã gửi [%s] vào Kho Chờ Đấu Giá!" % nm, Color(1.0, 0.85, 0.35))
+				p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), _lt("LOOT_FULL_TO_AUCTION", [nm]), Color(1.0, 0.85, 0.35))
 			GameSFX.play("coin", -4.0)
 			queue_free()
 			return
@@ -473,7 +485,7 @@ func _finish_pickup(p: Node3D) -> void:
 		global_position = _pickup_start
 		scale = Vector3.ONE
 		if is_instance_valid(p) and p.has_method("show_floating_text"):
-			p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), "⚠ Túi đầy (49/49) — Không thể nhặt [%s]!" % nm, Color(1.0, 0.42, 0.32))
+			p.call("show_floating_text", p.global_position + Vector3(0.0, 2.2, 0.0), _lt("LOOT_FULL_CANT_PICK", [nm]), Color(1.0, 0.42, 0.32))
 		return
 
 	if is_instance_valid(p) and p.has_method("show_floating_text"):

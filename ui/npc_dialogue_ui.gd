@@ -24,11 +24,34 @@ var _func_callback: Callable = Callable()
 var _turn_idx: int = 0
 var is_open: bool = false
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	if is_instance_valid(_input_line):
+		_input_line.placeholder_text = _lt("NPCD_INPUT_PH")
+	if is_instance_valid(_btn_send):
+		_btn_send.text = _ltx("💬 Gửi")
+	if is_open:
+		_rebuild_topic_buttons()
+
 func _ready() -> void:
 	layer = 64
 	_build_ui()
 	_panel.visible = false
 	Global.register_focusable_ui(self, _panel)
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _on_language_changed)
 
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
@@ -63,7 +86,7 @@ func _build_ui() -> void:
 	title_box.add_child(_role_lbl)
 
 	_btn_func = Button.new()
-	_btn_func.text = "✦ Mở Chức Năng"
+	_btn_func.text = _ltx("✦ Mở Chức Năng")
 	_btn_func.custom_minimum_size = Vector2(138, 36)
 	_btn_func.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(_btn_func, true, UITheme.JADE_ACCENT)
@@ -113,13 +136,13 @@ func _build_ui() -> void:
 	_input_line = LineEdit.new()
 	_input_line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_input_line.custom_minimum_size = Vector2(0, 38)
-	_input_line.placeholder_text = "Nhập điều đạo hữu muốn hỏi hoặc tâm sự (vd: săn boss, độ kiếp, mảnh thiên đạo...)"
+	_input_line.placeholder_text = _lt("NPCD_INPUT_PH")
 	UITheme.apply_input_style(_input_line, UITheme.GOLD_BRIGHT)
 	_input_line.text_submitted.connect(_on_free_text_submitted)
 	in_hb.add_child(_input_line)
 
 	_btn_send = Button.new()
-	_btn_send.text = "💬 Gửi"
+	_btn_send.text = _ltx("💬 Gửi")
 	_btn_send.custom_minimum_size = Vector2(90, 38)
 	_btn_send.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(_btn_send, true)
@@ -133,16 +156,17 @@ func open_for_npc(persona_id: String, npc_display_name: String = "", npc_title_s
 	_turn_idx = 0
 
 	var p_data: Dictionary = NpcDialogueEngine.get_persona(persona_id)
-	_current_npc_name = npc_display_name if not npc_display_name.is_empty() else str(p_data.get("name", "Đạo Hữu"))
-	var role_txt: String = npc_title_str if not npc_title_str.is_empty() else str(p_data.get("role", "Tu Sĩ Tiên Thành"))
+	_current_npc_name = _ltx(npc_display_name) if not npc_display_name.is_empty() else _ltx(str(p_data.get("name", "Đạo Hữu")))
+	var role_txt: String = _ltx(npc_title_str) if not npc_title_str.is_empty() else _ltx(str(p_data.get("role", "Tu Sĩ Tiên Thành")))
+	var style_txt: String = _ltx(str(p_data.get("style", _lt("NPCD_STYLE_DEF"))))
 
 	_title_lbl.text = "✦ %s ✦" % _current_npc_name
-	_role_lbl.text = "%s · Phong thái: %s" % [role_txt, str(p_data.get("style", "hòa nhã"))]
+	_role_lbl.text = _lt("NPCD_ROLE_STYLE", [role_txt, style_txt])
 
 	var has_func: bool = _func_callback.is_valid()
 	_btn_func.visible = has_func
 	if has_func:
-		_btn_func.text = func_btn_label if not func_btn_label.is_empty() else "✦ Mở Chức Năng"
+		_btn_func.text = _ltx(func_btn_label) if not func_btn_label.is_empty() else _ltx("✦ Mở Chức Năng")
 
 	_log_rtl.clear()
 	var greeting: String = NpcDialogueEngine.generate_reply(persona_id, "greet", true)

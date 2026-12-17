@@ -116,10 +116,36 @@ var _replay_popup: PanelContainer = null
 func setup_with_hud(hud_node: Node) -> void:
 	_hud_ref = hud_node
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	if is_instance_valid(_btn_replay_list):
+		_btn_replay_list.text = _lt("KL_BTN_GUIDE")
+	if is_instance_valid(_btn_ok):
+		_btn_ok.text = _lt("KL_BTN_OK")
+	if is_instance_valid(_replay_popup):
+		_replay_popup.queue_free()
+		_replay_popup = null
+	if _is_showing and not _active_guide_id.is_empty():
+		show_milestone(_active_guide_id, false)
+
 func _ready() -> void:
 	layer = 72
 	_build_ui()
 	visible = false
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _on_language_changed)
 
 func _build_ui() -> void:
 	_root = Control.new()
@@ -223,7 +249,7 @@ func _build_ui() -> void:
 	right_col.add_child(btn_row)
 
 	_btn_replay_list = Button.new()
-	_btn_replay_list.text = "📖 Cẩm Nang Khí Linh"
+	_btn_replay_list.text = _lt("KL_BTN_GUIDE")
 	_btn_replay_list.custom_minimum_size = Vector2(142, 32)
 	_btn_replay_list.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(_btn_replay_list, false)
@@ -231,7 +257,7 @@ func _build_ui() -> void:
 	btn_row.add_child(_btn_replay_list)
 
 	_btn_ok = Button.new()
-	_btn_ok.text = "✦ Đã Hiểu!"
+	_btn_ok.text = _lt("KL_BTN_OK")
 	_btn_ok.custom_minimum_size = Vector2(114, 32)
 	_btn_ok.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(_btn_ok, true)
@@ -346,7 +372,7 @@ func open_guide_menu() -> void:
 		var top := HBoxContainer.new()
 		vb.add_child(top)
 		var tl := Label.new()
-		tl.text = "📖 HỎI KHÍ LINH — XEM LẠI HƯỚNG DẪN"
+		tl.text = _lt("KL_REPLAY_TITLE")
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tl.add_theme_font_size_override("font_size", 14)
 		tl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
@@ -373,7 +399,7 @@ func open_guide_menu() -> void:
 		for m in MILESTONES:
 			var gid: String = str(m["id"])
 			var b := Button.new()
-			b.text = "✦ " + str(m["title"])
+			b.text = "✦ " + _ltx(str(m["title"]))
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(0, 36)
 			b.focus_mode = Control.FOCUS_NONE

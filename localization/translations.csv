@@ -2716,3 +2716,323 @@ SK_TRAN_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Hồi 40% MP · 8 Tinh Th
 SK_TRAN_4_EFF,Triệu hồi Đại Pháp Trận {0} cột quang trụ xoay & giáng Thiên Lôi tại trung tâm.,Summons a Grand Array of {0} rotating light pillars & strikes the center with Heavenly Lightning.,召喚 {0} 根旋轉光柱大法陣，於陣心引動天雷轟頂。
 SK_TRAN_4_NEXT,"{0} · AoE {1}m, {2} cột quang trụ.","{0} · AoE {1}m, {2} light pillars.",{0} · 範圍 {1}m，{2} 根光柱。
 SK_TRAN_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Cửu Cung 9 Trụ Trọn Vẹn)!,✦ Peak Tier III Reached (Complete Nine-Palace Array)!,✦ 已達三階巔峰（圓滿九宮九柱殺陣）！
+M3D_TATU_1,☠ Huyết Kiếm Tà Tu,☠ Bloodsword Rogue Cultivator,☠ 血劍邪修
+M3D_TATU_2,☠ U Minh Ma Pháp Sư,☠ Netherworld Dark Mage,☠ 幽冥魔法師
+M3D_TATU_3,☠ Hắc Thiết Cuồng Ma,☠ Black-Iron Berserk Fiend,☠ 黑鐵狂魔
+M3D_TATU_4,☠ Độc Đan Yêu Tu,☠ Venom-Pill Demon Cultivator,☠ 毒丹妖修
+M3D_TATU_5,☠ Sát Trận Tà Đạo,☠ Killing-Array Heretic,☠ 殺陣邪道
+M3D_TATU_6,☠ Huyết Sát Nữ Kiếm,☠ Blood-Bane Swordstress,☠ 血煞女劍修
+M3D_TATU_1_PLAIN,Huyết Kiếm Tà Tu,Bloodsword Rogue Cultivator,血劍邪修
+M3D_TATU_2_PLAIN,U Minh Ma Pháp Sư,Netherworld Dark Mage,幽冥魔法師
+M3D_TATU_3_PLAIN,Hắc Thiết Cuồng Ma,Black-Iron Berserk Fiend,黑鐵狂魔
+M3D_TATU_4_PLAIN,Độc Đan Yêu Tu,Venom-Pill Demon Cultivator,毒丹妖修
+M3D_TATU_5_PLAIN,Sát Trận Tà Đạo,Killing-Array Heretic,殺陣邪道
+M3D_TATU_6_PLAIN,Huyết Sát Nữ Kiếm,Blood-Bane Swordstress,血煞女劍修
+M3D_TATU_GUARD,☠ Tà Tu Hộ Vệ,☠ Rogue Cultivator Guard,☠ 邪修護衛
+M3D_MOB_LANG,Thanh Nguyên Yêu Lang,Azure Plains Demon Wolf,青原妖狼
+M3D_MOB_MOC,Mộc Tinh Yêu Vệ,Wood-Spirit Guard,木精妖衛
+M3D_MOB_SA,Hoang Sa Thạch Nhân,Wasteland Sand Golem,荒沙石人
+M3D_MOB_DAM,Hắc Đầm Độc Yêu,Black-Mire Venom Fiend,黑潭毒妖
+M3D_BOSS_CUU_U,★ Cửu U Ma Quân ★,★ Nine-Nether Demon Lord ★,★ 九幽魔君 ★
+M3D_BOSS_THAI_CO,★ Thái Cổ Huyết Ma Vương ★,★ Primordial Blood Demon King ★,★ 太古血魔王 ★
+M3D_BOSS_MA_LONG,★ Thượng Cổ Ma Long ★,★ Ancient Demon Dragon ★,★ 上古魔龍 ★
+M3D_TAG_ENRAGED, [CUỒNG NỘ], [ENRAGED], [狂暴]
+M3D_TAG_PHASE, [GĐ {0}], [Phase {0}], [階段 {0}]
+M3D_FLY_TATU,☠ Tà Tu Ngự Ma Vân Truy Sát!,☠ Rogue Cultivator Pursues on Demonic Cloud!,☠ 邪修御魔雲追殺！
+M3D_FLY_BEAST,🪽 Ngự Không Truy Kích!,🪽 Aerial Pursuit!,🪽 騰空追擊！
+M3D_WB_HEAL,💚 Ma Vương Hồi Huyết +{0},💚 Demon Lord Regenerates +{0} HP,💚 魔王回血 +{0}
+M3D_WB_RESUMMON,☠ Boss hồi trên 50% HP — Sẵn sàng Tái Triệu Hồi!,☠ Boss healed above 50% HP — Ready to Re-Summon!,☠ 首領血量回升逾 50% — 準備再次召喚！
+M3D_PACK_TATU,☠ Tà Đạo Vây Công!,☠ Heretics Surround!,☠ 邪道圍攻！
+M3D_PACK_BEAST,🐺 Hú Gọi Bầy!,🐺 Pack Howl!,🐺 群獸呼嘯！
+M3D_EVADE_FULL,Hồi phục toàn bộ!,Fully Restored!,氣血全滿！
+M3D_SK_K2,Đa Trọng Kiếm Vũ,Myriad Sword Rain,多重劍雨
+M3D_SK_K3,Thanh Vân Kiếm Trận,Azure Cloud Sword Array,青雲劍陣
+M3D_SK_P2,Hàn Băng Bạo,Frost Nova,寒冰爆
+M3D_SK_P3,Bát Quái Hỏa Vòng,Bagua Flame Ring,八卦火環
+M3D_SK_T2,Kim Cang Bất Hoại,Indestructible Vajra,金剛不壞
+M3D_SK_T4,Định Hải Trầm,Sea-Calming Pillar,定海神針
+M3D_SK_D2,Đan Lô Bạo Phá,Cauldron Blast,丹爐爆破
+M3D_SK_D4,Vạn Linh Kim Liên,Myriad Spirit Golden Lotus,萬靈金蓮
+M3D_SK_KH3,Huyền Thiết Hộ Giáp,Black-Iron Spirit Armor,玄鐵護甲
+M3D_SK_KH4,Vạn Binh Quy Tông,Ten-Thousand Weapons,萬兵歸宗
+M3D_SK_TR2,Định Thân Khốn Trận,Binding Confinement Array,定身困陣
+M3D_SK_TR3,Bát Quái Tụ Linh,Bagua Spirit Gathering,八卦聚靈
+M3D_NPC_SHIELD,🛡 Hộ Giáp (+{0} Khiên)!,🛡 Spirit Shield (+{0})!,🛡 護身靈盾（+{0}）！
+M3D_NPC_HEAL_TR,💚 Tụ Linh Hồi Huyết +{0},💚 Spirit Gathering Heal +{0},💚 聚靈回血 +{0}
+M3D_NPC_HEAL_LOTUS,🪷 Vạn Linh Hồi Huyết +{0},🪷 Spirit Lotus Heal +{0},🪷 萬靈回血 +{0}
+M3D_KING_TRIPLE,🔥 Vương Thú Liên Hoàn Tam Chấn! 🔥,🔥 Beast King Triple Quake! 🔥,🔥 妖王連環三震！🔥
+M3D_CC_QUAKE_STUN,Chấn Choáng!,Quake Stun!,震盪暈眩！
+M3D_KING_DOUBLE_RING,⚡ Vương Thú Chấn Ba Vòng Đôi! ⚡,⚡ Beast King Twin Shockwave! ⚡,⚡ 妖王雙環震波！⚡
+M3D_KING_POUNCE,⚡ Vương Thú Phốc Sát! ⚡,⚡ Beast King Savage Pounce! ⚡,⚡ 妖王撲殺！⚡
+M3D_KING_LAVA,🌋 Dung Nham Địa Liệt!,🌋 Magma Earth-Shatter!,🌋 熔岩地裂！
+M3D_KING_SLAM,💥 Vương Thú Chấn Địa!,💥 Beast King Earthshaker!,💥 妖王震地！
+M3D_KING_LION_ROAR,🔥 Liệt Diễm Sư Vương Hống! 🔥,🔥 Blazing Lion King Roar! 🔥,🔥 烈焰獅王吼！🔥
+M3D_KING_DIVINE_WRATH,✦ Thần Thú Thiên Phạt! ✦,✦ Divine Beast Heavenly Wrath! ✦,✦ 神獸天罰！✦
+M3D_CC_THUNDER_PARA,Thiên Lôi Tê Liệt!,Thunder Paralysis!,天雷麻痺！
+M3D_WB_SK1,⚔ Thiên Ma Diệt Thế Kiếm! ⚔,⚔ Heavenly Demon World-Ender Sword! ⚔,⚔ 天魔滅世劍！⚔
+M3D_WB_SK2,⚡ Cửu Tiêu Hỗn Độn Liên Lôi! ⚡,⚡ Nine-Heavens Chaos Chain Lightning! ⚡,⚡ 九霄混沌連雷！⚡
+M3D_WB_SK3,🔥 Huyết Hải Ma Vương Nộ Hống! 🔥,🔥 Blood-Sea Demon Lord Roar! 🔥,🔥 血海魔王怒吼！🔥
+M3D_WB_SK4,☠ Tứ Phương Ma Trận — Tìm Góc An Toàn! ☠,☠ Four-Direction Demon Array — Seek Safe Corners! ☠,☠ 四方魔陣 — 速尋安全角落！☠
+M3D_CC_ARRAY_ROOT,Ma Trận Định Thân!,Demon Array Root!,魔陣定身！
+M3D_CC_SWORD_SUPPRESS,Ma Kiếm Trấn Áp!,Demon Sword Suppression!,魔劍鎮壓！
+M3D_BOSS_ROAR,⚡ Ma Vương Nộ Hống! ⚡,⚡ Demon Lord Furious Roar! ⚡,⚡ 魔王怒吼！⚡
+M3D_IMMUNE,🛡 MIỄN NHIỄM!,🛡 IMMUNE!,🛡 免疫！
+M3D_SHIELD_ABSORB,🛡 Hộ Giáp (-{0}),🛡 Shield (-{0}),🛡 護盾（-{0}）
+M3D_SHIELD_BREAK,💥 Vỡ Hộ Giáp!,💥 Shield Shattered!,💥 護盾破碎！
+M3D_KING_ENRAGED,🔥 VƯƠNG THÚ CUỒNG NỘ! (Tốc đánh & Uy lực tăng mạnh) 🔥,🔥 BEAST KING ENRAGED! (ATK & Speed Surge) 🔥,🔥 妖王狂暴！（攻速與威力大增）🔥
+M3D_WB_PHASE2,🔥 MA HOÀNG GIAI ĐOẠN II — TỨ PHƯƠNG MA TRẬN THỨC TỈNH! 🔥,🔥 DEMON EMPEROR PHASE II — FOUR-DIRECTION ARRAY AWAKENS! 🔥,🔥 魔皇第二階段 — 四方魔陣覺醒！🔥
+M3D_WB_PHASE3,☠ MA HOÀNG GIAI ĐOẠN III — CUỒNG BẠO DIỆT THẾ! ☠,☠ DEMON EMPEROR PHASE III — APOCALYPTIC FURY! ☠,☠ 魔皇第三階段 — 狂暴滅世！☠
+M3D_STUN_RESIST_50,Kháng Choáng 50% ({0}),50% Stun Resist ({0}),暈眩抗性 50%（{0}）
+M3D_DEAD_ARENA,[ ĐÃ CHIẾN THẮNG ],[ VICTORY ],[ 已獲勝 ]
+M3D_DEAD_SLAIN,[ ĐÃ TRẢM SÁT ],[ SLAIN ],[ 已斬殺 ]
+M3D_DEAD_VANISHED,[ ĐÃ TAN BIẾN ],[ VANISHED ],[ 已消散 ]
+M3D_REMOTE_KILL,✦ {0} hạ gục!,✦ Slain by {0}!,✦ {0} 擊殺！
+M3D_WB_SUMMON_MINIONS,🔥 MA VƯƠNG NỘ HỐNG: TRIỆU HỒI {0} TÀ TU TRỢ CHIẾN! 🔥,🔥 DEMON LORD ROARS: SUMMONED {0} ROGUE CULTIVATORS! 🔥,🔥 魔王怒吼：召喚 {0} 名邪修助戰！🔥
+M3D_LOOT_STONE, | Rơi {0} {1}, | Dropped {0} {1}, | 掉落 {0} {1}
+M3D_LOOT_STAR,★ Rơi {0},★ Dropped {0},★ 掉落 {0}
+M3D_LOOT_BOOK,📖 Rơi {0},📖 Dropped {0},📖 掉落 {0}
+M3D_LOOT_PLAIN,Rơi {0},Dropped {0},掉落 {0}
+M3D_LOOT_PILL,💊 Rơi {0},💊 Dropped {0},💊 掉落 {0}
+M3D_LOOT_SHARD,✨ Rơi {0} [{1}/12],✨ Dropped {0} [{1}/12],✨ 掉落 {0} [{1}/12]
+M3D_SHARD_ENLIGHTEN,✦ NGỘ ĐẠO! Thu được {0} ({1}/12 Mảnh Thiên Đạo)!,✦ DAO INSIGHT! Obtained {0} ({1}/12 Heavenly Dao Shards)!,✦ 悟道成功！獲得{0}（{1}/12 天道碎片）！
+M3D_TAME_NEW_LINE,🐉 THU PHỤC THÚ CƯỠI MỚI: {0}!,🐉 NEW SPIRIT MOUNT TAMED: {0}!,🐉 收服新靈獸坐騎：{0}！
+M3D_TAME_NEW_FLOAT,🐉 THU PHỤC THÀNH CÔNG: {0}!,🐉 SUCCESSFULLY TAMED: {0}!,🐉 成功收服：{0}！
+M3D_TAME_UP_LINE,⬆ NÂNG CẤP THÚ CƯỠI: {0} (Cấp {1})!,⬆ MOUNT UPGRADED: {0} (Lv.{1})!,⬆ 坐騎進階：{0}（{1} 級）！
+M3D_TAME_UP_FLOAT,⬆ TINH HỒN THÚ CƯỠI: {0} đạt Cấp {1}!,⬆ MOUNT SPIRIT SOUL: {0} reached Lv.{1}!,⬆ 坐騎精魂：{0} 升至 {1} 級！
+WBM_ANNOUNCE_SPAWN,✦ BOSS THẾ GIỚI {0} [{1}] ĐÃ XUẤT HIỆN TẠI ĐẢO BOSS! ✦,✦ WORLD BOSS {0} [{1}] HAS DESCENDED ON BOSS ISLAND! ✦,✦ 世界首領 {0} [{1}] 已降臨首領之島！✦
+WBM_COOLDOWN_HDR,⏳ Boss Thế Giới [{0}] hồi sinh sau {1}:{2}:{3},⏳ World Boss [{0}] respawns in {1}:{2}:{3},⏳ 世界首領 [{0}] 將於 {1}:{2}:{3} 後重生
+WBM_COOLDOWN_DESC,"Chỉ xuất hiện 1 Boss định kỳ tại Đảo Boss.
+Tự phân cấp Hạ / Thượng / Tiên Giới.","Only 1 periodic Boss spawns on Boss Island.
+Auto-scales to Lower / Upper / Immortal Realm.","首領之島定時僅刷新 1 隻世界首領。
+依下界 / 上界 / 仙界自動分級。"
+WBM_UNKNOWN_PLAYER,Vô Danh,Nameless Cultivator,無名道友
+WBM_ANNOUNCE_DEFEAT,✦ BOSS THẾ GIỚI {0} [{1}] ĐÃ CHẾT! (Top 1: {2} - {3} ST) — Hồi sinh sau 2 giờ! ✦,✦ WORLD BOSS {0} [{1}] SLAIN! (Top 1: {2} - {3} DMG) — Respawns in 2h! ✦,✦ 世界首領 {0} [{1}] 已被斬殺！（榜首：{2} - {3} 傷害）— 2 小時後重生！✦
+WBM_MAIL_STONE_DESC,Thưởng Boss Thế Giới [Không khóa],World Boss Reward [Unbound],世界首領獎勵 [非綁定]
+WBM_OFFCLASS_SHORT, (Lệch hệ — bán/đấu giá), (Off-class — sell/auction),（跨流派 — 可出售/拍賣）
+WBM_REWARD_FLOAT,"Phần Thưởng Boss Thế Giới (Hạng {0}): +{1} Tu Vi, +{2} LT{3}!","World Boss Reward (Rank #{0}): +{1} EXP, +{2} SS{3}!",世界首領獎勵（第 {0} 名）：+{1} 修為，+{2} 靈石{3}！
+WBM_PHASE_1,GĐ I,Phase I,一階
+WBM_PHASE_2,GĐ II · Ma Trận,Phase II · Demon Array,二階 · 魔陣
+WBM_PHASE_3,GĐ III · Cuồng Bạo,Phase III · Berserk,三階 · 狂暴
+WBM_NO_DAMAGE,Chưa có sát thương nào...,No damage recorded yet...,暫無傷害紀錄……
+WBM_MY_RANK_LINE,Của bạn: {0} ST (Hạng: {1}),Yours: {0} DMG (Rank: {1}),你的傷害：{0}（排名：{1}）
+WBM_RANK_PLACEHOLDER,Hạng của bạn: --,Your Rank: --,你的排名：--
+WBM_DPS_ROW,{0}{1}. {2}: {3} ST,{0}{1}. {2}: {3} DMG,{0}{1}. {2}：{3} 傷害
+BCC_DESC_HA,"4 Bí Cảnh Hạ Giới (Luyện Khí → Hóa Thần). Thuần Yêu Thú, Áp chế ≤ Hóa Thần Tầng 9, Boss Vương Thú rơi Thú Cưỡi 10%.","4 Lower Realm Secret Realms (Qi Condensation → Soul Formation). Pure Spirit Beasts, Cap ≤ Soul Formation L9, Beast King Mount drop 10%.",4 大下界秘境（煉氣 → 化神）。純妖獸區域，境界壓制 ≤ 化神九層，妖王坐騎掉落率 10%。
+BCC_DESC_THUONG,"4 Bí Cảnh Thượng Giới (Cần Phi Thăng Luyện Hư+). Yêu Thú + Tà Tu, Áp chế ≤ Độ Kiếp Tầng 9, Boss Vương Thú rơi Thú Cưỡi 5%.","4 Upper Realm Secret Realms (Requires Void Refinement+). Beasts + Rogue Cultivators, Cap ≤ Tribulation L9, Beast King Mount drop 5%.",4 大上界秘境（需飛昇煉虛以上）。妖獸與邪修並存，境界壓制 ≤ 渡劫九層，妖王坐騎掉落率 5%。
+BCC_DESC_TIEN,"4 Bí Cảnh Tiên Giới (Cần Phi Thăng Tán Tiên+). Tứ Đại Thần Thú Bay + Tà Tu, Không áp chế, Boss Vương Thú rơi Thú Cưỡi 1%.","4 Immortal Realm Secret Realms (Requires Loose Immortal+). 4 Flying Divine Beasts + Rogue Cultivators, Uncapped, Mount drop 1%.",4 大仙界秘境（需飛昇散仙以上）。四大飛行神獸與邪修鎮守，無境界壓制，坐騎掉落率 1%。
+BCC_ISLAND_HA_PLAINS,Đại Đảo · Đồng Bằng Thanh Nguyên,Great Island · Azure Plains,大島 · 青原平原
+BCC_ISLAND_HA_FOREST,Đại Đảo · Rừng Rậm Cổ Lâm,Great Island · Ancient Timber Forest,大島 · 古林深處
+BCC_ISLAND_HA_SWAMP,Đại Đảo · Đầm Lầy Độc Đầm,Great Island · Venomous Mire,大島 · 毒潭沼澤
+BCC_ISLAND_HA_DESERT,Đại Đảo · Sa Mạc Hoàng Sa,Great Island · Golden Sands Desert,大島 · 黃沙大漠
+BCC_ISLAND_TH_PLAINS,Đại Đảo · Đồng Bằng Liệt Diễm,Great Island · Blazing Plains,大島 · 烈焰平原
+BCC_ISLAND_TH_FOREST,Đại Đảo · Rừng Rậm Bạch Hổ,Great Island · White Tiger Forest,大島 · 白虎林海
+BCC_ISLAND_TH_SWAMP,Đại Đảo · Đầm Lầy U Minh,Great Island · Netherworld Swamp,大島 · 幽冥沼澤
+BCC_ISLAND_TH_DESERT,Đại Đảo · Sa Mạc Nham Thạch,Great Island · Magma Stone Desert,大島 · 岩漿沙海
+BCC_ISLAND_TI_PLAINS,Tiên Đảo · Đồng Bằng Ngọc Kỳ,Immortal Isle · Jade Qilin Plains,仙島 · 玉麒平原
+BCC_ISLAND_TI_FOREST,Tiên Đảo · Rừng Rậm Ứng Long,Immortal Isle · Winged Dragon Forest,仙島 · 應龍古林
+BCC_ISLAND_TI_SWAMP,Tiên Đảo · Đầm Lầy Hung Uyên,Immortal Isle · Abyssal Mire,仙島 · 凶淵幽沼
+BCC_ISLAND_TI_DESERT,Tiên Đảo · Sa Mạc Phần Thiên,Immortal Isle · Sky-Scorching Desert,仙島 · 焚天大漠
+BCC_BOSS_ARENA_NAME,Thiên Ma Huyết Đài,Heavenly Demon Blood Altar,天魔血台
+ATMOS_UNTIL_NIGHT,{0}p nữa đêm,{0}m until Night,{0}分後入夜
+ATMOS_UNTIL_DAY,{0}p nữa ngày,{0}m until Dawn,{0}分後日出
+ATMOS_COMPACT_HUD,{0} · {1}p,{0} · {1}m,{0} · {1}分
+GN_STONE_4,Ngũ Hành Thạch,Five-Elements Stone,五行石
+GN_STONE_5,Tử Tiêu Linh Thạch,Purple Firmament Spirit Stone,紫霄靈石
+GN_STONE_6,Thái Cổ Linh Thạch,Primordial Spirit Stone,太古靈石
+GN_STONE_7,Tiên Tinh Thạch,Immortal Essence Stone,仙晶石
+GN_STONE_8,Hỗn Độn Linh Nguyên Thạch,Primordial Chaos Origin Stone,混沌靈源石
+GN_ORE_2,Thanh Đồng Khoáng,Azure Bronze Ore,青銅礦
+GN_ORE_3,Xích Thiết Khoáng,Crimson Iron Ore,赤鐵礦
+GN_ORE_4,Tinh Thiết,Refined Star Iron,精鐵
+GN_ORE_5,Bạch Ngân Khoáng,Silver Spirit Ore,白銀礦
+GN_ORE_6,Tử Kim Khoáng,Purple Gold Ore,紫金礦
+GN_ORE_7,Thái Ất Tinh Kim,Taiyi Essence Gold,太乙精金
+GN_ORE_9,Cửu Thiên Huyền Thiết,Nine-Heavens Black Iron,九天玄鐵
+GN_HERB_1,Ngưng Khí Thảo,Qi-Condensing Grass,凝氣草
+GN_HERB_2,Huyết Linh Chi,Blood Spirit Lingzhi,血靈芝
+GN_HERB_3,Thanh Tâm Liên,Pure-Heart Lotus,清心蓮
+GN_HERB_4,Tử Tinh Thảo,Amethyst Spirit Herb,紫晶草
+GN_HERB_5,Thiên Sơn Tuyết Liên,Heavenly Mountain Snow Lotus,天山雪蓮
+GN_HERB_6,Cửu Diệp Linh Thảo,Nine-Leaf Spirit Herb,九葉靈草
+GN_HERB_7,Thái Cổ Tiên Liên,Primordial Immortal Lotus,太古仙蓮
+GN_HERB_8,Bất Tử Thần Dược,Undying Divine Herb,不死神藥
+GN_HERB_9,Hỗn Độn Thanh Liên,Primordial Chaos Azure Lotus,混沌青蓮
+GN_STONE_BOUND_DESC,Linh thạch Khóa [{0}] dùng luyện trận & nâng cấp,Bound Spirit Stone [{0}] for Array Crafting & Upgrades,綁定靈石 [{0}]，用於煉陣與進階
+GN_PROMPT_HERB,✦ Hái Dược ({0}/{1}) ✦,✦ Gather Herb ({0}/{1}) ✦,✦ 採摘靈草（{0}/{1}）✦
+GN_PROMPT_MINE,✦ Đào Khoáng ({0}/{1}) ✦,✦ Mine Ore ({0}/{1}) ✦,✦ 開採礦石（{0}/{1}）✦
+GN_VERB_HERB,Hái dược,Gathering,採藥
+GN_VERB_MINE,Khai thác,Mining,採礦
+GN_RES_FALLBACK,Tài Nguyên,Resource,資源
+GN_BAG_FULL,Túi trữ vật đã đầy!,Storage Bag is full!,儲物袋已滿！
+LOOT_FULL_TO_AUCTION,📦 Túi đầy — Đã gửi [{0}] vào Kho Chờ Đấu Giá!,📦 Bag full — Sent [{0}] to Auction Pending Vault!,📦 儲物袋已滿 — 已將【{0}】存入拍賣暫存箱！
+LOOT_FULL_CANT_PICK,⚠ Túi đầy (49/49) — Không thể nhặt [{0}]!,⚠ Bag full (49/49) — Cannot pick up [{0}]!,⚠ 儲物袋已滿（49/49）— 無法拾取【{0}】！
+PRT_3D_CITY,"🌀 ĐẠI TRUYỀN TỐNG TRẬN TAM GIỚI 🌀
+[Tiên Thành Hòa Bình · Kênh Bí Cảnh: {0}]","🌀 THREE-REALMS GRAND TELEPORT ARRAY 🌀
+[Immortal City Safe Zone · Secret Realm Channel: {0}]","🌀 三界大傳送陣 🌀
+[仙城和平區 · 秘境頻道：{0}]"
+PRT_3D_REALM,"🌀 ĐẠI TRUYỀN TỐNG TRẬN 🌀
+[Bí Cảnh {0}]","🌀 GRAND TELEPORT ARRAY 🌀
+[{0} Secret Realm]","🌀 大傳送陣 🌀
+[{0}秘境]"
+PRT_WIN_TITLE,✦ ĐẠI TRUYỀN TỐNG TRẬN — 12 BÍ CẢNH TAM GIỚI ✦,✦ GRAND TELEPORT ARRAY — 12 SECRET REALMS ✦,✦ 大傳送陣 — 三界十二秘境 ✦
+PRT_SEC_1,I. CHỌN GIỚI VỰC BÍ CẢNH (4 Bí Cảnh / Giới · Áp chế Cao→Thấp · Tách Kênh Server 3 Giới):,I. SELECT REALM TIER (4 Secret Realms / Tier · Realm Cap · Separate Server Channels):,一、選擇秘境界域（每界 4 大秘境 · 境界壓制 · 三界獨立分流）：
+PRT_REALM_CARD_T,"❖ {0} ❖
+(Yêu cầu: {1}+)","❖ {0} ❖
+(Requires: {1}+)","❖ {0} ❖
+（要求：{1}以上）"
+PRT_SEC_2,II. TRUYỀN TỐNG TỚI TIÊN THÀNH · 4 BÍ CẢNH · CẤM ĐỊA BOSS THẾ GIỚI:,II. TELEPORT TO IMMORTAL CITY · 4 SECRET REALMS · WORLD BOSS SANCTUM:,二、傳送至仙城 · 四大秘境 · 世界首領禁地：
+PRT_TATU_YES, + các bãi Tà Tu, + Rogue Cultivator camps, + 邪修據點
+PRT_TATU_NO, (Thuần Yêu Thú), (Pure Spirit Beasts),（純妖獸區域）
+PRT_CAP_NONE,Không áp chế,No Realm Cap,無境界壓制
+PRT_CAP_FMT,Áp chế ≤ {0} Tầng 9,Capped ≤ {0} Layer 9,境界壓制 ≤ {0}九層
+PRT_DEST_CITY_NAME,1. 🏛 Tiên Thành Tam Giới (An Toàn · Cấm PK · Không Áp Chế),1. 🏛 Three-Realms Immortal City (Safe Zone · No PK · Uncapped),1. 🏛 三界仙城（安全區 · 禁 PK · 無壓制）
+PRT_DEST_CITY_DESC,"Thành chính chung cho cả Hạ/Thượng/Tiên Giới. Khóa cứng Hòa Bình, gỡ bỏ toàn bộ áp chế cảnh giới, Tọa Thiền x2.","Central Sanctuary for all Three Realms. Peaceful Zone (No PK), removes Realm Suppression, 2x Meditation EXP.",三界共通主城。強制和平區，解除一切境界壓制，打坐修為雙倍。
+PRT_DEST_BC_DESC,Quái: {0}{1}{2} | Yêu Vương: {3} (Rơi Thú Cưỡi {4}%) | {5} | PK Tự Do.,Beasts: {0}{1}{2} | Beast King: {3} (Mount Drop {4}%) | {5} | Free PK.,妖獸：{0}{1}{2} | 妖王：{3}（坐騎掉落 {4}%）| {5} | 自由 PK。
+PRT_DEST_BOSS_NAME,6. ☠ Khu Boss Thế Giới — Thiên Ma Huyết Đài [{0}],6. ☠ World Boss Sanctum — Heavenly Demon Blood Altar [{0}],6. ☠ 世界首領禁地 — 天魔血台 [{0}]
+PRT_DEST_BOSS_DESC,Trung tâm Đại Đảo {0} (Sân đấu rộng mở). {1} | Boss Thế Giới theo giới vực.,Center of {0} Great Island (Open Arena). {1} | Tier-scaled World Boss.,{0}大島中央（開闊戰場）。{1} | 依界域分級之世界首領。
+PRT_BTN_NEED,Cần {0},Need {0},需 {0}
+PRT_BTN_GO,Truyền Tống,Teleport,傳送
+PRT_STATUS_CITY,🏛 Tiên Thành (Hòa Bình · Không Áp Chế),🏛 Immortal City (Peaceful · Uncapped),🏛 仙城（和平區 · 無壓制）
+PRT_STATUS_BC,⚔ Bí Cảnh {0} (PK Tự Do),⚔ {0} Secret Realm (Free PK),⚔ {0}秘境（自由 PK）
+PRT_STATUS_LINE,{0}  |  Tu vi: {1} Tầng {2}{3},{0}  |  Realm: {1} Layer {2}{3},{0}  |  修為：{1}第 {2} 層{3}
+PRT_TEST_UNLOCK_TAG,  [Test Mode: Mở khóa 12 Bí Cảnh],  [Test Mode: 12 Secret Realms Unlocked],  [測試模式：已解鎖十二秘境]
+PRT_BTN_SELECTED,✓ Đang Chọn {0},✓ Selected: {0},✓ 已選：{0}
+PRT_BTN_LOCKED,🔒 Cần {0},🔒 Need {0},🔒 需 {0}
+PRT_BTN_SELECT,Chọn {0},Select {0},選擇 {0}
+PRT_SWITCHED_REALM,✦ ĐÃ CHUYỂN SANG {0} [{1}]! ✦,✦ SWITCHED TO {0} [{1}]! ✦,✦ 已切換至 {0} [{1}]！✦
+PRT_NEED_ASCEND,🔒 Cần Phi Thăng {0} mới vào được Bí Cảnh {1}!,🔒 Must ascend to {0} to enter {1} Secret Realms!,🔒 需飛昇至{0}方可進入{1}秘境！
+PRT_TELEPORTED_TO,✦ Truyền tống tới: {0} ✦,✦ Teleported to: {0} ✦,✦ 已傳送至：{0} ✦
+BLD_DAI_DIEN,ĐẠI ĐIỆN CHƯỞNG MÔN,GRAND SECT MASTER HALL,掌門大殿
+BLD_DAU_GIA,Đấu Giá Các,Auction Pavilion,拍賣閣
+BLD_DAN_DUOC,Đan Dược Điện,Alchemy Hall,丹藥殿
+BLD_THAN_BINH,Thần Binh Các,Divine Armory,神兵閣
+BLD_TRAN_PHAP,Trận Pháp Đài,Formation Terrace,陣法台
+BLD_PHUONG_THI,Phường Thị,Immortal Market,坊市
+BLD_TREO_THUONG,Sảnh Treo Thưởng,Bounty Hall,懸賞殿
+BLD_LOI_DAI,Lôi Đài Tỷ Thí,Martial Duel Arena,比武擂台
+BLD_TU_LINH_DAI,Tụ Linh Đài · Khu Ngồi Tu Luyện,Spirit-Gathering Terrace · Meditation Zone,聚靈台 · 打坐修煉區
+BARRIER_CITY_WARN,✦ Hộ Tông Thất Sắc Kết Giới bảo hộ Tiên Thành — không thể bay ra ngoài! ✦,✦ The Seven-Color Sect Barrier protects Immortal City — cannot fly beyond! ✦,✦ 護宗七彩結界守護仙城 — 無法飛出界外！✦
+BARRIER_ISLAND_WARN,✦ Kết Giới Thái Cổ bao bọc Đại Đảo — không thể bay ra ngoài biển khơi! ✦,✦ The Primordial Barrier seals the Great Island — cannot fly into the open sea! ✦,✦ 太古結界籠罩大島 — 無法飛出海域！✦
+SIGN_PLAINS,🌿 VÙNG ĐỒNG BẰNG · {0},🌿 PLAINS ZONE · {0},🌿 平原區域 · {0}
+SIGN_FOREST,🌲 VÙNG RỪNG RẬM · {0},🌲 ANCIENT FOREST · {0},🌲 古林區域 · {0}
+SIGN_SWAMP,🌫 VÙNG ĐẦM LẦY · {0},🌫 MYSTIC SWAMP · {0},🌫 幽沼區域 · {0}
+SIGN_DESERT,🏜 VÙNG SA MẠC · {0},🏜 CRIMSON DESERT · {0},🏜 大漠區域 · {0}
+SIGN_BOSS_ALTAR,☠ THIÊN MA HUYẾT ĐÀI · BOSS THẾ GIỚI ({0}),☠ HEAVENLY DEMON BLOOD ALTAR · WORLD BOSS ({0}),☠ 天魔血台 · 世界首領（{0}）
+NPC_TITLE_ALCH,✦ TIÊN ĐAN ĐẠI SƯ ✦,✦ IMMORTAL ALCHEMY MASTER ✦,✦ 仙丹大師 ✦
+NPC_TITLE_FORGE,✦ THẦN KHÍ TÔNG SƯ ✦,✦ DIVINE ARTIFACT GRANDMASTER ✦,✦ 神器宗師 ✦
+NPC_TITLE_ARRAY,✦ BÁT QUÁI TRẬN SƯ ✦,✦ BAGUA FORMATION MASTER ✦,✦ 八卦陣師 ✦
+NPC_TITLE_MARKET,✦ THƯƠNG HỘI TỔNG QUẢN ✦,✦ MARKET GUILD STEWARD ✦,✦ 商會總管 ✦
+NPC_TITLE_AUCTION,✦ ĐẤU GIÁ HỘI CHỦ ✦,✦ AUCTION HOUSE MASTER ✦,✦ 拍賣會主 ✦
+NPC_TITLE_BOUNTY,✦ CHẤP PHÁP ĐƯỜNG CHỦ ✦,✦ ENFORCEMENT HALL MASTER ✦,✦ 執法堂主 ✦
+NPC_TITLE_ARENA,✦ LÔI ĐÀI KIẾM SỨ ✦,✦ ARENA SWORD ENVOY ✦,✦ 擂台劍使 ✦
+NPC_TITLE_SECT,✦ CHƯỞNG MÔN TIÊN TÔNG ✦,✦ IMMORTAL SECT MASTER ✦,✦ 仙宗掌門 ✦
+NPC_TITLE_LIB,✦ TÀNG KINH CÁC CHỦ ✦,✦ SCRIPTURE PAVILION KEEPER ✦,✦ 藏經閣主 ✦
+NPC_NAME_ALCH_DEF,Tiên Đan Đại Sư,Immortal Alchemy Master,仙丹大師
+NPC_TITLE_DUOC_LAO,✦ DƯỢC LÃO ✦,✦ ELDER YAO ✦,✦ 藥老 ✦
+NPC_PROMPT_TAP_TALK,✦ Chạm để Trò Chuyện ✦,✦ Tap to Converse ✦,✦ 點擊交談 ✦
+NPC_FN_ALCH,🧪 Mở Lò Luyện Đan,🧪 Open Alchemy Furnace,🧪 開啟煉丹爐
+NPC_FN_FORGE,🔨 Mở Lò Luyện Khí & Cường Hóa,🔨 Open Artifact Forge & Enhance,🔨 開啟煉器與強化爐
+NPC_FN_ARRAY,🌀 Mở Đài Luyện Trận,🌀 Open Formation Altar,🌀 開啟煉陣台
+NPC_FN_MARKET,🏪 Mở Thiên Cơ Phường Thị,🏪 Open Celestial Pavilion Market,🏪 開啟天機坊市
+NPC_FN_AUCTION,⚖ Mở Sàn Đấu Giá Vạn Bảo,⚖ Open Myriad Treasures Auction,⚖ 開啟萬寶拍賣行
+NPC_FN_BOUNTY,📜 Mở Bảng Nhiệm Vụ Tông Môn,📜 Open Sect Missions Board,📜 開啟宗門任務榜
+NPC_FN_ARENA,⚔ Mở Lôi Đài 42 Tầng & Top 100,⚔ Open 42-Floor Arena & Top 100,⚔ 開啟四十二層擂台與百強榜
+NPC_FN_SECT,⛩ Mở Tông Môn Điện,⛩ Open Grand Sect Hall,⛩ 開啟宗門大殿
+NPC_FN_LIB,📖 Mở Tàng Kinh Các,📖 Open Scripture Pavilion,📖 開啟藏經閣
+NPC_FN_DEFAULT,✦ Mở Chức Năng Chính,✦ Open Main Service,✦ 開啟主要功能
+NPC_POP_BOUNTY_T,✦ THIẾT DIỆN BỔ ĐẦU ✦,✦ IRON-FACE CONSTABLE ✦,✦ 鐵面捕頭 ✦
+NPC_POP_BOUNTY_M,"Mọi Nhiệm Vụ Tông Môn đều được phát tại đây. Hoàn thành để nhận Cống Hiến, Linh Thạch và Tu Vi!","All Sect Missions are issued here. Complete them to earn Contribution, Spirit Stones, and Cultivation EXP!",所有宗門任務皆由此發布。完成即可獲得宗門貢獻、靈石與修為！
+NPC_POP_SECT_T,✦ THANH VÂN ĐẠO TỔ ✦,✦ AZURE CLOUD PATRIARCH ✦,✦ 青雲道祖 ✦
+NPC_POP_SECT_M,Thiện tai! Ngươi đã đến bái kiến bản tọa. Hãy gia nhập Tông Môn và chuyên tâm tu luyện để sớm ngày phi thăng!,Well met! You have come to pay respects. Join a Sect and cultivate diligently so you may ascend soon!,善哉！既來拜見本座，便速入宗門潛心修煉，早日飛昇成仙！
+NPC_POP_LIB_T,✦ VÔ NHAI TRƯỞNG LÃO ✦,✦ ELDER WUYA ✦,✦ 無涯長老 ✦
+NPC_POP_LIB_M,Vạn quyển bí tịch Tiên gia của 6 đại môn phái đều tàng chứa tại đây. Hãy tích lũy điểm Cống Hiến Tông Môn để lĩnh ngộ Thần Thông!,Ten thousand Immortal Scriptures of the Six Sects rest here. Gather Sect Contribution to comprehend Divine Arts!,六大宗門萬卷仙家秘笈皆藏於此，累積宗門貢獻即可參悟神通！
+NPC_HALL_FALLBACK,Phân Đường,Branch Hall,分堂
+NPC_BTN_CHAT_WITH,💬 Đàm Đạo / Trò Chuyện Cùng {0},💬 Converse with {0},💬 與 {0} 論道交談
+NPC_BTN_JOIN_HALL,⛩ Bái Sư Gia Nhập {0} (Miễn Phí),⛩ Join {0} as Disciple (Free),⛩ 拜師加入 {0}（免費）
+NPC_BTN_SWITCH_SAFE,"💎 Đổi Sang {0} (-50% CH, {1} LT Hộ Pháp)","💎 Switch to {0} (-50% Contrib, {1} SS Protection)",💎 轉投 {0}（-50% 貢獻，{1} 靈石護法）
+NPC_BTN_SWITCH_RISK,"⚠ Tự Phế Công Pháp Đổi Đường (-50% CH, -1 Đại Cảnh Giới)","⚠ Abandon Arts to Switch Hall (-50% Contrib, -1 Major Realm)",⚠ 自廢功法轉堂（-50% 貢獻，跌落一大境界）
+AMB_N_1,Tiểu Thanh Đồng,Young Azure Attendant,小青童
+AMB_T_1,✦ TIỂU ĐỒNG QUÉT SÂN ✦,✦ COURTYARD SWEEPER ✦,✦ 掃院小童 ✦
+AMB_N_2,Bạch Vân Tán Tu,White-Cloud Rogue Cultivator,白雲散修
+AMB_T_2,✦ TÁN TU ĐÀM ĐẠO ✦,✦ WANDERING DAOIST ✦,✦ 論道散修 ✦
+AMB_N_3,Hộ Thành Kim Vệ,Golden City Warden,護城金衛
+AMB_T_3,✦ VỆ BINH TIÊN THÀNH ✦,✦ IMMORTAL CITY GUARD ✦,✦ 仙城守衛 ✦
+AMB_N_4,Hồ Tam Lang,Hu Sanlang,胡三郎
+AMB_T_4,✦ THƯƠNG KHÁCH VẠN GIỚI ✦,✦ MYRIAD-REALM MERCHANT ✦,✦ 萬界商客 ✦
+AMB_N_5,Lãnh Phong Kiếm,Leng Fengjian,冷楓劍
+AMB_T_5,✦ KIẾM KHÁCH DU PHƯƠNG ✦,✦ WANDERING SWORDSMAN ✦,✦ 遊方劍客 ✦
+AMB_N_6,Thanh Hư Ẩn Sĩ,Hermit Qingxu,清虛隱士
+AMB_T_6,✦ ẨN SĨ THƯỞNG TRÀ ✦,✦ TEA-TASTING HERMIT ✦,✦ 品茗隱士 ✦
+AMB_N_7,Dược Đồng Sơn Lâm,Mountain Herb Gatherer,山林藥童
+AMB_T_7,✦ HÁI THUỐC LÃO NHÂN ✦,✦ HERB ELDER ✦,✦ 採藥老人 ✦
+AMB_N_8,Thạch Khôi Thợ Mỏ,Miner Shi Kui,礦工石魁
+AMB_T_8,✦ THỢ MỎ HUYỀN THIẾT ✦,✦ BLACK-IRON MINER ✦,✦ 玄鐵礦工 ✦
+AMB_N_9,Tiên Minh Tuần Sát,Immortal Alliance Scout,仙盟巡察
+AMB_T_9,✦ TUẦN SÁT SỨ TIÊN MINH ✦,✦ ALLIANCE PATROL ENVOY ✦,✦ 仙盟巡察使 ✦
+AI_N_1,Lâm Phong,Lin Feng,林風
+AI_N_2,Bạch Tuyết Nhi,Bai Xuening,白雪凝
+AI_N_3,Trần Mạc,Chen Mo,陳默
+AI_N_4,Diệp Thanh Huyền,Ye Qingxuan,葉清玄
+AI_N_5,Mộ Dung Yên,Murong Yan,慕容煙
+AI_T_DEFAULT,✦ ĐẠO HỮU ✦,✦ FELLOW DAOIST ✦,✦ 道友 ✦
+NPCD_INPUT_PH,"Nhập điều đạo hữu muốn hỏi hoặc tâm sự (vd: săn boss, độ kiếp, mảnh thiên đạo...)","Type anything to ask or chat (e.g., boss hunt, tribulation, Dao shards...)",輸入想詢問或暢談的話題（如：討伐妖王、渡劫、天道碎片……）
+NPCD_ROLE_STYLE,{0} · Phong thái: {1},{0} · Demeanor: {1},{0} · 風度：{1}
+NPCD_STYLE_DEF,hòa nhã,gracious,溫和謙遜
+NPCD_STY_1,"hiền hòa, am tường dược tính & hỏa hầu","gentle, well-versed in herbs & flame control",慈和儒雅，精通藥性與火候
+NPCD_STY_2,"hào sảng, đam mê rèn binh khí & giáp bộ","boisterous, passionate about forging arms & armor",豪爽直率，痴迷鍛造兵甲
+NPCD_STY_3,"thâm trầm, nhìn thấu âm dương & thiên cơ","profound, seeing through Yin-Yang & heavenly secrets",深沉玄奧，洞悉陰陽天機
+NPCD_STY_4,"lanh lợi, vui vẻ, rành giá cả Tam Giới","witty, cheerful, knows every price across the Three Realms",精明開朗，熟稔三界行情
+NPCD_STY_5,"sang trọng, lịch lãm, công minh","refined, poised, and impartial",雍容大度，公正嚴明
+NPCD_STY_6,"cương trực, ngắn gọn, đầy khí phách","upright, terse, and full of martial spirit",剛直果斷，言簡意賅
+NPCD_STY_7,"kiêu hùng, trọng thực lực & danh dự","proud, valuing strength and honor",豪氣干雲，重實力與榮耀
+NPCD_STY_8,"uy nghiêm, từ ái, nhìn xa trông rộng","dignified, benevolent, and farsighted",威嚴慈愛，高瞻遠矚
+NPCD_STY_9,"uyên bác, trầm tĩnh, yêu cổ thư","erudite, serene, devoted to ancient scriptures",博學沉靜，嗜古如命
+NPCD_STY_10,"hồn nhiên, lễ phép, hay nghe lỏm chuyện giang hồ","innocent, polite, loves martial-world gossip",天真有禮，愛聽江湖軼事
+NPCD_STY_11,"tiêu sái, tự do, hay bàn luận tâm đắc tu luyện","carefree, unbound, loves sharing Dao insights",瀟灑自在，喜談修煉心得
+NPCD_STY_12,"nghiêm nghị, tận tâm, cảnh giác cao độ","stern, devoted, ever vigilant",嚴肅盡責，時刻戒備
+NPCD_STY_13,"dí dỏm, khéo ăn nói, hay kể chuyện lạ bốn phương","humorous, silver-tongued, full of tales from afar",風趣健談，愛述四海奇聞
+NPCD_STY_14,"lạnh lùng ngoài mặt nhưng trọng nghĩa khí, mê kiếm đạo","aloof outside yet loyal at heart, devoted to the Sword Dao",外冷內熱，重情重義，痴迷劍道
+NPCD_STY_15,"ung dung, triết lý, thấu hiểu nhân sinh & thiên đạo","serene, philosophical, grasping mortal life and the Heavenly Dao",從容曠達，洞悉人生與天道
+NPCD_STY_16,"chất phác, am hiểu địa hình thảo dược trên Đại Đảo","earnest, knows every herb terrain on the Great Island",質樸憨厚，熟知大島靈草地形
+NPCD_STY_17,"khỏe khoắn, thực tế, mê khoáng thạch & rèn giáp","sturdy, practical, obsessed with ores and armor",健朗務實，熱衷礦石與打鐵
+NPCD_STY_18,"cẩn mật, giàu kinh nghiệm chiến trường & săn Boss","cautious, seasoned in battlefields and Boss hunts",謹慎老練，久經沙場與妖王之戰
+NPCD_STY_19,"thân thiện, tự nhiên như người chơi thật đang cày game cùng","friendly and lively, like a real fellow cultivator grinding alongside you",親切自然，宛如並肩歷練的真實道友
+KL_GREET_KIEM,"Chủ nhân, kiếm ý sơ khai đã thức tỉnh!","Master, nascent Sword Intent has awakened!",主人，初生劍意已然覺醒！
+KL_GREET_PHAP,"Chủ nhân, linh trần cửu tiêu sẵn sàng nghe lệnh!","Master, the Nine-Heavens Whisk awaits your command!",主人，九霄靈塵靜候差遣！
+KL_GREET_THE,"Chủ nhân, khí huyết sục sôi — côn phá vạn quân!","Master, blood and Qi surge — our Staff shatters ten thousand foes!",主人，氣血沸騰——神棍破萬軍！
+KL_GREET_DAN,"Chủ nhân, đan hỏa bùng cháy — luyện tiên cứu thế!","Master, Alchemy Flames blaze — refine elixirs to aid the realms!",主人，丹火熊熊——煉仙濟世！
+KL_GREET_KHI,"Chủ nhân, thần chùy khai thiên đã rèn xong!","Master, the Heaven-Forging Hammer is tempered and ready!",主人，開天神錘已鍛造完畢！
+KL_GREET_TRAN,"Chủ nhân, bát quái trận đồ đã hiện hình!","Master, the Bagua Formation Diagram has manifested!",主人，八卦陣圖已然顯化！
+KL_BTN_GUIDE,📖 Cẩm Nang Khí Linh,📖 Weapon Spirit Guide,📖 器靈寶典
+KL_BTN_OK,✦ Đã Hiểu!,✦ Understood!,✦ 明白了！
+KL_REPLAY_TITLE,📖 HỎI KHÍ LINH — XEM LẠI HƯỚNG DẪN,📖 ASK WEAPON SPIRIT — REPLAY GUIDES,📖 詢問器靈 — 重溫指引
+CHAT_BTN_SHOW,▲ Hiện,▲ Show,▲ 展開
+CHAT_BTN_HIDE,▼ Ẩn,▼ Hide,▼ 收起
+CHAT_PH_WORLD,Nhập lời truyền âm...,Enter World message...,輸入世界傳音……
+CHAT_PH_PARTY,Nhắn tới đồng đội...,Message your Party...,向隊友傳音……
+CHAT_PH_NEARBY,Nói với người xung quanh...,Speak to nearby cultivators...,向附近道友發言……
+CHAT_PH_GUILD,Nhắn kênh Thế Lực / Bang Phái...,Message Guild / Faction...,於宗派／幫會頻道發言……
+CHAT_CH_WHISPER,Mật Ngữ,Whisper,密語
+CHAT_PH_WHISPER_TO,Mật ngữ tới {0}...,Whisper to {0}...,密語給 {0}……
+CHAT_PH_WHISPER_HINT,Gõ: /w Tên Nội_dung,Type: /w Name Message,輸入：/w 名稱 內容
+CHAT_ERR_W_SYNTAX,Cú pháp Mật Ngữ: /w <Tên> <Nội dung>,Whisper syntax: /w <Name> <Message>,密語格式：/w <名稱> <內容>
+CHAT_ERR_WORLD_CD,Truyền âm Thế Giới cần hồi {0}s!,World Chat cooldown: {0}s remaining!,世界傳音冷卻中，尚餘 {0} 秒！
+CHAT_ERR_NO_PARTY,Bạn chưa gia nhập Tổ Đội nào!,You are not in a Party!,你尚未加入任何隊伍！
+CHAT_ERR_NO_GUILD,Bạn chưa gia nhập Thế Lực / Bang Phái nào!,You have not joined a Guild / Faction!,你尚未加入任何幫會／勢力！
+CHAT_ERR_NO_WHISPER,Chưa chọn đối tượng Mật Ngữ! Hãy chọn từ danh sách Đạo Hữu hoặc gõ /w <Tên> <Lời nhắn>.,No Whisper target selected! Pick from Fellow Daoists or type /w <Name> <Message>.,尚未選擇密語對象！請從道友名單選取或輸入 /w <名稱> <內容>。
+CHAT_SIM_REPLY_DEF,Đa tạ đạo hữu đã truyền âm! Lát nữa chúng ta cùng tổ đội đi săn Boss nhé.,"Thank you for the message, Fellow Daoist! Let's party up and hunt Bosses soon.",多謝道友傳音！稍後我們一同組隊討伐首領吧。
+CHAT_SIM_REPLY_TRADE,"Được thôi, đạo hữu mở khung Giao Dịch Trực Tiếp đi!",Sure thing—open the Direct Trade window whenever you're ready!,沒問題，道友直接開啟交易視窗吧！
+CHAT_SIM_REPLY_DUEL,"Hay lắm! Ta sẵn sàng tiếp chiêu, đạo hữu cứ gửi chiến thư Tỷ Thí!",Splendid! I accept your challenge—send the Sparring Duel invite!,痛快！在下隨時奉陪，道友儘管下戰帖切磋！
+CHAT_LOCAL_CULT,Tu Sĩ Bản Địa,Local Cultivator,本地修士
+M3D_TIER_TIEN_MA,Tiên Ma,Immortal-Demon,仙魔
+HUD_FLY_UP,"▲
+Lên","▲
+Up","▲
+上升"
+HUD_FLY_UP_TIP,Bay Lên Cao,Ascend Higher,向上飛行
+HUD_FLY_DOWN,"▼
+Xuống","▼
+Down","▼
+下降"
+HUD_FLY_DOWN_TIP,Hạ Độ Cao Khi Bay,Descend While Flying,降低高度
+ITEM_TAG_BOUND,(Khóa),(Bound),（綁定）

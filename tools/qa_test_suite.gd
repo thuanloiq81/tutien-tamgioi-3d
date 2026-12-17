@@ -3910,7 +3910,7 @@ func _suite_36_story_items_khilinh_flight_living_world() -> void:
 	var ai_mid_city: int = spawner.reconcile_ai_for_peer_count(3)
 	var ai_full_city: int = spawner.reconcile_ai_for_peer_count(6)
 	var npc_src: String = FileAccess.get_file_as_string("res://combat/npc_3d.gd")
-	var func_npc_chat_ok: bool = ("add_to_group(\"npc\")" in npc_src) and ("open_smart_dialogue" in npc_src) and ("Đàm Đạo / Trò Chuyện" in npc_src)
+	var func_npc_chat_ok: bool = ("add_to_group(\"npc\")" in npc_src) and ("open_smart_dialogue" in npc_src) and (("NPC_BTN_CHAT_WITH" in npc_src) or ("Đàm Đạo / Trò Chuyện" in npc_src))
 	_check(AmbientCultivatorSpawner.CITY_AMBIENT_NPCS.size() == 6 and AmbientCultivatorSpawner.ISLAND_AMBIENT_NPCS.size() == 3 and ai_solo_city == 5 and ai_mid_city == 2 and ai_full_city == 0 and func_npc_chat_ok,
 		"6 NPC Tiên Thành + 3 NPC Đại Đảo + 9 NPC chức năng đều nói chuyện + Đạo Hữu AI tự co giãn (0 người->5 AI, 3 người->2 AI, 6 người->0 AI)",
 		"ai=%d/%d/%d func_chat=%s" % [ai_solo_city, ai_mid_city, ai_full_city, func_npc_chat_ok])

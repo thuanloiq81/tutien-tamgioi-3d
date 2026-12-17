@@ -254,6 +254,12 @@ func _on_hud_language_changed(_lang: String) -> void:
 	_cached_pk_state = -1
 	_refresh_pk_button()
 	_refresh_phap_tuong_toggle_btn()
+	if is_instance_valid(btn_fly_up):
+		btn_fly_up.text = _lt("HUD_FLY_UP")
+		btn_fly_up.tooltip_text = _lt("HUD_FLY_UP_TIP")
+	if is_instance_valid(btn_fly_down):
+		btn_fly_down.text = _lt("HUD_FLY_DOWN")
+		btn_fly_down.tooltip_text = _lt("HUD_FLY_DOWN_TIP")
 	_update_currency_and_identity_labels()
 	_update_quick_pills_and_tracker_and_minimap()
 	if is_instance_valid(mount_panel) and mount_panel.visible:
@@ -2355,8 +2361,8 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 
 	btn_fly_up = Button.new()
 	btn_fly_up.name = "BtnFlyUp"
-	btn_fly_up.text = "▲\nLên"
-	btn_fly_up.tooltip_text = "Bay Lên Cao"
+	btn_fly_up.text = _lt("HUD_FLY_UP")
+	btn_fly_up.tooltip_text = _lt("HUD_FLY_UP_TIP")
 	btn_fly_up.size = Vector2(fly_sz, fly_sz)
 	btn_fly_up.custom_minimum_size = Vector2(fly_sz, fly_sz)
 	btn_fly_up.focus_mode = Control.FOCUS_NONE
@@ -2375,8 +2381,8 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 
 	btn_fly_down = Button.new()
 	btn_fly_down.name = "BtnFlyDown"
-	btn_fly_down.text = "▼\nXuống"
-	btn_fly_down.tooltip_text = "Hạ Độ Cao Khi Bay"
+	btn_fly_down.text = _lt("HUD_FLY_DOWN")
+	btn_fly_down.tooltip_text = _lt("HUD_FLY_DOWN_TIP")
 	btn_fly_down.size = Vector2(fly_sz, fly_sz)
 	btn_fly_down.custom_minimum_size = Vector2(fly_sz, fly_sz)
 	btn_fly_down.focus_mode = Control.FOCUS_NONE

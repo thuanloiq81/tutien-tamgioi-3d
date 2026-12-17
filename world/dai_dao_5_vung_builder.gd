@@ -150,7 +150,7 @@ func _physics_process(delta: float) -> void:
 			_player_ref.call(
 				"show_floating_text",
 				_player_ref.global_position + Vector3(0.0, 2.4, 0.0),
-				"✦ Kết Giới Thái Cổ bao bọc Đại Đảo — không thể bay ra ngoài biển khơi! ✦",
+				_lt("BARRIER_ISLAND_WARN"),
 				Color(0.76, 0.92, 1.0)
 			)
 
@@ -867,27 +867,54 @@ func _build_layer2_ecosystems() -> void:
 	_emit_chunked_multimesh("Boss_ObsidianPillars", B_PILLAR, b_pillars, false, true, null, "trunk", 0.95, 6.5)
 
 
+var _zone_sign_entries: Array[Dictionary] = []
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _refresh_zone_signposts(_lang: String = "") -> void:
+	var tier_loc: String = _ltx(default_realm_tier)
+	for entry in _zone_sign_entries:
+		var lbl := entry.get("label") as Label3D
+		if is_instance_valid(lbl):
+			lbl.text = _lt(str(entry.get("key", "")), [tier_loc])
+
 func _build_zone_signposts() -> void:
+	var tier_loc: String = _ltx(default_realm_tier)
 	var signs: Array[Array] = [
-		[Vector2(-195.0, 190.0), "🌿 VÙNG ĐỒNG BẰNG · %s" % default_realm_tier, Color(0.55, 0.98, 0.55)],
-		[Vector2(-200.0, -195.0), "🌲 VÙNG RỪNG RẬM · %s" % default_realm_tier, Color(0.32, 0.92, 0.62)],
-		[Vector2(200.0, -195.0), "🌫 VÙNG ĐẦM LẦY · %s" % default_realm_tier, Color(0.68, 0.90, 0.45)],
-		[Vector2(200.0, 195.0), "🏜 VÙNG SA MẠC · %s" % default_realm_tier, Color(1.0, 0.84, 0.42)],
-		[Vector2(0.0, 0.0), "☠ THIÊN MA HUYẾT ĐÀI · BOSS THẾ GIỚI (%s)" % default_realm_tier, Color(1.0, 0.42, 0.35)],
+		[Vector2(-195.0, 190.0), "SIGN_PLAINS", Color(0.55, 0.98, 0.55)],
+		[Vector2(-200.0, -195.0), "SIGN_FOREST", Color(0.32, 0.92, 0.62)],
+		[Vector2(200.0, -195.0), "SIGN_SWAMP", Color(0.68, 0.90, 0.45)],
+		[Vector2(200.0, 195.0), "SIGN_DESERT", Color(1.0, 0.84, 0.42)],
+		[Vector2(0.0, 0.0), "SIGN_BOSS_ALTAR", Color(1.0, 0.42, 0.35)],
 	]
 	var holder := Node3D.new()
 	holder.name = "ZoneSignposts"
 	add_child(holder)
 	for s in signs:
 		var v2: Vector2 = s[0]
+		var skey: String = String(s[1])
 		var lbl := Label3D.new()
-		lbl.text = String(s[1])
+		lbl.text = _lt(skey, [tier_loc])
 		lbl.font_size = 52
 		lbl.outline_size = 10
 		lbl.modulate = s[2]
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.position = Vector3(v2.x, sample_height(v2.x, v2.y) + 6.8, v2.y)
 		holder.add_child(lbl)
+		_zone_sign_entries.append({"label": lbl, "key": skey})
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.is_connected("language_changed", _refresh_zone_signposts):
+		loc.connect("language_changed", _refresh_zone_signposts)
 
 
 func _spawn_preserved_gameplay_entities() -> void:

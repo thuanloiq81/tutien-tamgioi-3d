@@ -58,6 +58,24 @@ var _patrol_pause: float = 0.0
 var _bubble_cd: float = 12.0
 var _current_anim_name: String = ""
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _refresh_overhead_labels(_lang: String = "") -> void:
+	if is_instance_valid(label_title):
+		label_title.text = "%s\n%s" % [_ltx(npc_title), _ltx(npc_name)]
+	if is_instance_valid(label_prompt):
+		label_prompt.text = _lt("NPC_PROMPT_TAP_TALK")
+
 func _ready():
 	add_to_group("npc")
 	if interaction_type == "ambient":
@@ -69,6 +87,9 @@ func _ready():
 	_patrol_target = _home_pos
 	_bubble_cd = randf_range(8.0, 24.0)
 	_setup_npc()
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _refresh_overhead_labels)
 
 func get_effective_persona_id() -> String:
 	if not persona_id.strip_edges().is_empty():
@@ -161,7 +182,7 @@ func _setup_overhead_labels():
 		label_title.modulate = Color(1.0, 0.9, 0.3) # Vàng kim rực rỡ
 		label_title.outline_modulate = Color(0.1, 0.05, 0.0)
 		add_child(label_title)
-	label_title.text = "%s\n%s" % [npc_title, npc_name]
+	label_title.text = "%s\n%s" % [_ltx(npc_title), _ltx(npc_name)]
 
 	if not label_prompt:
 		label_prompt = Label3D.new()
@@ -174,7 +195,7 @@ func _setup_overhead_labels():
 		label_prompt.outline_modulate = Color.BLACK
 		label_prompt.visible = false
 		add_child(label_prompt)
-	label_prompt.text = "✦ Chạm để Trò Chuyện ✦"
+	label_prompt.text = _lt("NPC_PROMPT_TAP_TALK")
 
 # Vòng trận pháp / đài sen hào quang dưới chân
 func _setup_aura_ring():
@@ -297,16 +318,16 @@ func open_npc_ui():
 
 func get_primary_function_label() -> String:
 	match interaction_type:
-		"luyen_dan": return "🧪 Mở Lò Luyện Đan"
-		"luyen_khi": return "🔨 Mở Lò Luyện Khí & Cường Hóa"
-		"luyen_tran": return "🌀 Mở Đài Luyện Trận"
-		"phuong_thi": return "🏪 Mở Thiên Cơ Phường Thị"
-		"dau_gia": return "⚖ Mở Sàn Đấu Giá Vạn Bảo"
-		"bounty": return "📜 Mở Bảng Nhiệm Vụ Tông Môn"
-		"arena": return "⚔ Mở Lôi Đài 42 Tầng & Top 100"
-		"chuong_mon": return "⛩ Mở Tông Môn Điện"
-		"tang_kinh": return "📖 Mở Tàng Kinh Các"
-	return "✦ Mở Chức Năng Chính"
+		"luyen_dan": return _lt("NPC_FN_ALCH")
+		"luyen_khi": return _lt("NPC_FN_FORGE")
+		"luyen_tran": return _lt("NPC_FN_ARRAY")
+		"phuong_thi": return _lt("NPC_FN_MARKET")
+		"dau_gia": return _lt("NPC_FN_AUCTION")
+		"bounty": return _lt("NPC_FN_BOUNTY")
+		"arena": return _lt("NPC_FN_ARENA")
+		"chuong_mon": return _lt("NPC_FN_SECT")
+		"tang_kinh": return _lt("NPC_FN_LIB")
+	return _lt("NPC_FN_DEFAULT")
 
 func open_smart_dialogue(scene: Node = null, include_func_btn: bool = true) -> NpcDialogueUI:
 	var sc: Node = scene if is_instance_valid(scene) else (get_tree().current_scene if get_tree() else null)
@@ -341,7 +362,7 @@ func _open_primary_npc_function(scene: Node) -> void:
 			qm.call("open_quest_ui")
 			if qm.has_method("_switch_tab"):
 				qm.call("_switch_tab", "bounty")
-		_show_dialogue_popup("✦ THIẾT DIỆN BỔ ĐẦU ✦", "Mọi Nhiệm Vụ Tông Môn đều được phát tại đây. Hoàn thành để nhận Cống Hiến, Linh Thạch và Tu Vi!")
+		_show_dialogue_popup(_lt("NPC_POP_BOUNTY_T"), _lt("NPC_POP_BOUNTY_M"))
 	elif interaction_type == "arena":
 		var ui = _open_or_create_ui(scene, "res://ui/loi_dai_ui.tscn", "LoiDaiUI")
 		if ui and ui.has_method("open_ui"):
@@ -350,20 +371,20 @@ func _open_primary_npc_function(scene: Node) -> void:
 		var sm = get_node_or_null("/root/SectManager")
 		if sm and sm.has_method("open_ui"):
 			sm.open_ui()
-		_show_dialogue_popup("✦ THANH VÂN ĐẠO TỔ ✦", "Thiện tai! Ngươi đã đến bái kiến bản tọa. Hãy gia nhập Tông Môn và chuyên tâm tu luyện để sớm ngày phi thăng!")
+		_show_dialogue_popup(_lt("NPC_POP_SECT_T"), _lt("NPC_POP_SECT_M"))
 	elif interaction_type == "tang_kinh":
 		var sm = get_node_or_null("/root/SectManager")
 		if sm and sm.has_method("open_ui"):
 			sm.open_ui()
 			if sm.has_method("_switch_tab"):
 				sm._switch_tab("library")
-		_show_dialogue_popup("✦ VÔ NHAI TRƯỞNG LÃO ✦", "Vạn quyển bí tịch Tiên gia của 6 đại môn phái đều tàng chứa tại đây. Hãy tích lũy điểm Cống Hiến Tông Môn để lĩnh ngộ Thần Thông!")
+		_show_dialogue_popup(_lt("NPC_POP_LIB_T"), _lt("NPC_POP_LIB_M"))
 
 func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	var sm = get_node_or_null("/root/SectManager")
 	var has_hall: bool = (not hall_id.is_empty()) and is_instance_valid(sm)
 	var hall_info: Dictionary = sm.SECTS.get(hall_id, {}) if has_hall else {}
-	var hall_name: String = str(hall_info.get("name", "Đường"))
+	var hall_name: String = _ltx(str(hall_info.get("name", _lt("NPC_HALL_FALLBACK"))))
 	var cur_sect: String = (sm.get_sect_id() if sm.has_method("get_sect_id") else "") if has_hall else ""
 
 	var old_pop = scene.get_node_or_null("NPCApprenticeChoiceLayer")
@@ -385,8 +406,10 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 
+	var loc_name: String = _ltx(npc_name)
+	var loc_title: String = _ltx(npc_title)
 	var lbl := Label.new()
-	lbl.text = "✦ %s — %s ✦" % [npc_name, npc_title]
+	lbl.text = "✦ %s — %s ✦" % [loc_name, loc_title]
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.clip_text = true
 	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -407,7 +430,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	vb.add_child(btn_main)
 
 	var btn_chat := Button.new()
-	btn_chat.text = "💬 Đàm Đạo / Trò Chuyện Cùng %s" % npc_name
+	btn_chat.text = _lt("NPC_BTN_CHAT_WITH", [loc_name])
 	btn_chat.custom_minimum_size = Vector2(0, 38)
 	btn_chat.clip_text = true
 	UITheme.apply_gold_button(btn_chat, false, Color(0.55, 0.92, 1.0))
@@ -419,7 +442,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 
 	if has_hall and cur_sect == "":
 		var btn_join := Button.new()
-		btn_join.text = "⛩ Bái Sư Gia Nhập %s (Miễn Phí)" % hall_name
+		btn_join.text = _lt("NPC_BTN_JOIN_HALL", [hall_name])
 		btn_join.custom_minimum_size = Vector2(0, 38)
 		btn_join.clip_text = true
 		UITheme.apply_gold_button(btn_join, false, UITheme.JADE_ACCENT)
@@ -431,7 +454,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 	elif has_hall and cur_sect != hall_id:
 		var cost: int = sm.get_switch_hall_cost()
 		var btn_safe := Button.new()
-		btn_safe.text = "💎 Đổi Sang %s (-50%% CH, %d LT Hộ Pháp)" % [hall_name, cost]
+		btn_safe.text = _lt("NPC_BTN_SWITCH_SAFE", [hall_name, cost])
 		btn_safe.custom_minimum_size = Vector2(0, 38)
 		btn_safe.clip_text = true
 		UITheme.apply_gold_button(btn_safe, false, UITheme.JADE_ACCENT)
@@ -442,7 +465,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 		vb.add_child(btn_safe)
 
 		var btn_risk := Button.new()
-		btn_risk.text = "⚠ Tự Phế Công Pháp Đổi Đường (-50%% CH, -1 Đại Cảnh Giới)"
+		btn_risk.text = _lt("NPC_BTN_SWITCH_RISK")
 		btn_risk.custom_minimum_size = Vector2(0, 38)
 		btn_risk.clip_text = true
 		UITheme.apply_gold_button(btn_risk, false, Color(1.0, 0.45, 0.35))
@@ -453,7 +476,7 @@ func _open_npc_with_apprentice_choice(scene: Node, hall_id: String) -> void:
 		vb.add_child(btn_risk)
 
 	var btn_close := Button.new()
-	btn_close.text = "Đóng"
+	btn_close.text = _ltx("Đóng")
 	btn_close.custom_minimum_size = Vector2(0, 34)
 	UITheme.apply_gold_button(btn_close, false)
 	btn_close.pressed.connect(layer.queue_free)
