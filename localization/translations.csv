@@ -373,8 +373,8 @@ QUEST_TAB_BOUNTY,⛩ Nhiệm Vụ Tông Môn,⛩ Sect Bounty Missions,⛩ 宗門
 QUEST_CLAIM_BTN,✦ Nhận Thưởng,✦ Claim Reward,✦ 領取獎勵
 QUEST_CLAIMED_LBL,✔ Đã Nhận,✔ Claimed,✔ 已領取
 QUEST_IN_PROGRESS,Đang thực hiện,In Progress,進行中
-COMBAT_MISS,HỤT!,MISS!,未命中！
-COMBAT_DODGE,NÉ TRÁNH!,DODGE!,閃避！
+COMBAT_MISS,💨 HỤT!,💨 MISS!,💨 落空！
+COMBAT_DODGE,⚡ NÉ TRÁNH!,⚡ DODGED!,⚡ 閃避！
 COMBAT_CRIT,BẠO KÍCH!,CRIT!,暴擊！
 COMBAT_STUNNED,Đang bị khống chế,Stunned,暈眩中
 COMBAT_SAFE_ZONE,Tiên Thành Hòa Bình — Cấm động võ!,Immortal City Safe Zone — Combat Disabled!,仙城和平安全區——禁止動武！
@@ -2127,3 +2127,592 @@ NPC_BOT_3,Mặc Vô Song,Mo Wushuang,墨無雙
 NPC_BOT_4,Lâm Thanh Tuyền,Lin Qingquan,林清泉
 NPC_BOT_5,Diệp Phàm,Ye Fan,葉凡
 NPC_BOT_6,Hàn Lập,Han Li,韓立
+ITEM_GIAP_HUYET_LONG,Giáp Huyết Long,Blood Dragon Armor,血龍戰甲
+ITEM_YEU_HOANG_NOI_DAN,Yêu Hoàng Nội Đan,Demon Sovereign Core,妖皇內丹
+ITEM_CHAN_LONG_TINH_HUYET,Chân Long Tinh Huyết,True Dragon Essence Blood,真龍精血
+ITEM_HONG_MONG_KHAI_THIEN,Hồng Mông Khai Thiên Điển,Grandmist Genesis Scripture,鴻蒙開天典
+ITEM_TRUC_CO_DAN,Trúc Cơ Đan,Foundation Establishment Elixir,築基丹
+ITEM_TU_KHI_DAN,Tụ Khí Đan,Qi-Gathering Elixir,聚氣丹
+QM_ST_1_N,[Hồi 1] Xuyên Không Giáng Thế — Khí Linh Thức Tỉnh,[Ch. 1] Transmigration — Awakening of the Weapon Spirit,[第一回] 穿越降世 — 器靈覺醒
+QM_ST_1_I,"Hồn phách xuyên không rơi xuống Tiên Thành Tam Giới. Khí Linh bản mệnh thức tỉnh, dẫn lối trảm yêu nhập đạo!",Your soul transmigrates to the Three Realms Immortal City. Your natal Weapon Spirit awakens to guide you onto the Dao!,魂穿降臨三界仙城，本命器靈甦醒，引領道友斬妖入道！
+QM_ST_1_D,"Qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật Auto). Xong mở Túi Đồ chạm vào đan thưởng để dùng.",Cross the southern bridge to Lower Realm Plains and slay 5 Azure Plains Wolves (Auto-battle available). Open your Bag to consume the reward elixir.,跨越城南石橋前往下界靈野平原，斬殺 5 隻青原妖狼（可開啟自動戰鬥），隨後打開背包服用獎勵靈丹。
+QM_ST_2_N,[Hồi 2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương,[Ch. 2] Spirit Foraging — Gathering Across the Wilds,[第二回] 尋靈採藥 — 四方開採
+QM_ST_2_I,Thiên Đạo Đỉnh vỡ tan từ vạn cổ khiến linh mạch tản mát. Hãy thu thập linh thảo & khoáng thạch để tự luyện bảo vật.,"The Heavenly Dao Cauldron shattered eons ago, scattering spirit veins. Gather herbs and ores to craft your own treasures.",天道鼎自萬古碎裂，靈脈散落四方。採集靈草與仙礦，為日後煉丹煉器打下根基。
+QM_ST_2_D,"Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo để tích lũy nguyên liệu Luyện Đan / Luyện Khí.","Harvest 4 Spirit Herb, Ore, or Spirit Stone nodes across the Great Islands to gather Alchemy & Forging materials.",在大島上採集 4 處靈草、礦石或靈石礦脈，累積煉丹與煉器材料。
+QM_ST_3_N,[Hồi 3] Cửu Thiên Dẫn Lôi — Trúc Cơ Nhập Đạo,[Ch. 3] Nine Heavens Lightning — Foundation Establishment,[第三回] 九天引雷 — 築基入道
+QM_ST_3_I,"Tích tụ linh khí đạt Luyện Khí Tầng 9, bước lên Lôi Kiếp Đài đón thiên lôi tẩy tủy, chính thức bước vào tiên lộ!",Reach Qi Condensation Layer 9 and ascend the Tribulation Altar to temper your marrow with heavenly lightning!,積蓄靈氣至煉氣九層，登臨雷劫台引天雷洗髓，正式踏上長生仙途！
+QM_ST_3_D,"Tọa thiền tại Tiên Thành đạt Tầng 9 rồi tới Lôi Kiếp Đài đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Khí Phi Hành, Tông Môn & Tổ Đội!).","Meditate in Immortal City to Layer 9, then visit the Tribulation Altar to reach Foundation Establishment (Unlocks Skill 2, Artifact Flight, Sects & Party!).",在仙城打坐修煉至九層後前往雷劫台突破築基期（解鎖二技能、御器飛行、宗門與組隊！）。
+QM_ST_4_N,[Hồi 4] Bách Nghệ Tiên Thành — Khai Lò Luyện Chế,[Ch. 4] Hundred Crafts of Immortal City — Ignite the Furnace,[第四回] 仙城百藝 — 開爐煉製
+QM_ST_4_I,"Đạt Trúc Cơ Kỳ, đạo hữu đã có thể ngự khí phi hành khắp thành. Hãy học luyện đan, rèn giáp và khắc trận cùng tam đại trưởng lão!","At Foundation Establishment you can fly across the city. Learn Alchemy, Forging, and Array Crafting from the three Grand Elders!",踏入築基期即可御器飛翔，快向仙城三大長老學習煉丹、煉器與煉陣之道！
+QM_ST_4_D,"Gặp Dược Lão (Luyện Đan), Thiết Tâm Chân Nhân (Luyện Khí & Cường Hóa) hoặc Huyền Cơ Trưởng Lão (Luyện Trận) luyện chế thành công 3 lần.","Visit Elder Yao (Alchemy), Master Tie Xin (Forging & Enhance), or Elder Xuan Ji (Array Crafting) and complete 3 crafts.",拜訪藥老（煉丹）、鐵心真人（煉器強化）或玄機長老（煉陣），成功煉製 3 次。
+QM_ST_5_N,[Hồi 5] Kim Đan Đại Đạo — Khai Mở Lôi Đài & Ngự Thú,[Ch. 5] Golden Core Dao — Unlock Sword Arena & Beast Taming,[第五回] 金丹大道 — 論劍御獸
+QM_ST_5_I,"Ngưng tụ Kim Đan giữa đan điền! Từ đây Lôi Đài 42 Tầng, Công Pháp và đường săn Vương Thú bắt Thú Cưỡi chính thức khai mở!","Condense your Golden Core! The 42-Floor Sword Arena, Cultivation Techniques, and Beast King hunting for Mounts now unlock!",丹田凝結金丹！四十二層論劍台、修煉功法與獵殺獸王收服坐騎正式開啟！
+QM_ST_5_D,"Tu luyện đạt Trúc Cơ Tầng 9 rồi độ kiếp đột phá Kim Đan Kỳ (Mở khóa Chiêu 3, Lôi Đài 42 Tầng & Top 100, Công Pháp và săn Vương Thú thu phục Thú Cưỡi!).","Cultivate to Foundation Layer 9 and undergo Tribulation to reach Golden Core (Unlocks Skill 3, Sword Arena, Techniques & Mount Taming!).",修煉至築基九層並渡劫突破金丹期（解鎖三技能、四十二層與百強擂台、功法及收服坐騎！）。
+QM_ST_6_N,[Hồi 6] Liệp Sát Yêu Vương — Thu Phục Linh Thú,[Ch. 6] Hunt the Beast Kings — Tame Spirit Mounts,[第六回] 獵殺妖王 — 收服靈獸
+QM_ST_6_I,"Đạt Kim Đan Kỳ mới đủ thực lực đơn đấu Yêu Vương Trấn Góc, đoạt Mảnh Thiên Đạo Hạ Giới và thu phục Thú Cưỡi!",Only at Golden Core can you duel the Corner Beast Kings solo to seize Lower Realm Heavenly Dao Shards and tame Spirit Mounts!,唯有金丹實力方能單挑鎮角妖王，奪取下界天道碎片並收服靈獸坐騎！
+QM_ST_6_D,"Thử sức Lôi Đài nhận Công Pháp, rồi trảm sát 2 Yêu Vương Trấn Góc tại Đồng Bằng, Rừng Rậm, Sa Mạc để lấy Yêu Đan, Mảnh Thiên Đạo & cơ hội bắt Thú Cưỡi!","Challenge the Arena for Techniques, then slay 2 Corner Beast Kings in Plains, Forest, or Desert for Beast Cores, Dao Shards & Mount drops!",先赴擂台領取功法，再斬殺平原、古林或荒漠的 2 位鎮角妖王，獲取妖丹、天道碎片與收服坐騎機會！
+QM_ST_7_N,[Hồi 7] Đầm Lầy Trừ Tà — Quét Sạch Độc Yêu,[Ch. 7] Purge the Mystic Swamp — Cleanse Venomous Fiends,[第七回] 沼澤除邪 — 掃蕩毒妖
+QM_ST_7_I,Ma khí từ Đầm Lầy phía Bắc đang tràn xuống Tiên Thành. Hãy quét sạch yêu vật mở đường tiến lên Đảo Boss Cực Bắc!,Demonic miasma from the Northern Swamp creeps toward Immortal City. Purge the beasts to clear the path to the Northern Boss Isle!,北方沼澤魔氣湧向仙城，速清毒妖以打通前往極北首領島之路！
+QM_ST_7_D,"Băng qua cầu đá phía Bắc tiến vào Đại Đảo Đầm Lầy, tiêu diệt 20 yêu thú để mở đường lên Đảo Boss Cực Bắc.",Cross the northern bridge into Mystic Swamp and slay 20 Spirit Beasts to open the road to the Northern Boss Isle.,跨越城北石橋深入幽冥沼澤，擊殺 20 隻妖獸以開啟前往極北首領島的道路。
+QM_ST_8_N,[Hồi 8] Nguyên Anh Xuất Khiếu — Quyết Chiến Thiên Ma Đảo,[Ch. 8] Nascent Soul — Battle of the Demon Isle,[第八回] 元嬰出竅 — 決戰天魔島
+QM_ST_8_I,Phá Đan thành Anh mở khóa Tuyệt Chiêu 4 & Linh Sủng đồng hành! Tiến công Đảo Boss Cực Bắc trấn áp Ma Quân Hạ Giới!,"Shatter the Core to form your Nascent Soul, unlocking Skill 4 & Spirit Pet! Assault the Boss Isle to crush the Lower Realm Demon Lords!",破丹成嬰，解鎖四號大招與靈寵相伴！進軍極北首領島鎮壓下界魔君！
+QM_ST_8_D,Đột phá Nguyên Anh Kỳ (Mở khóa Đại Chiêu 4 & Linh Sủng) và chinh phạt 4 Yêu Vương / Ma Quân trên các Đại Đảo Hạ Giới.,Break through to Nascent Soul (Unlocks Ultimate Skill 4 & Spirit Pet) and defeat 4 Beast Kings / Demon Lords across the Lower Realm.,突破元嬰期（解鎖大招與靈寵），並征討下界大島上的 4 位妖王或魔君。
+QM_ST_9_N,[Hồi 9] Hóa Thần Pháp Tướng — Phi Thăng Thượng Giới,[Ch. 9] Soul Transformation Avatar — Ascend to Upper Realm,[第九回] 化神法相 — 飛升上界
+QM_ST_9_I,"Đạt Hóa Thần ngưng tụ Pháp Tướng uy chấn thiên địa, rồi vượt 9 đạo Cửu Tiêu Thần Lôi phá toái hư không lên Thượng Giới!","Manifest your Dharma Avatar at Soul Transformation, then endure 9 Nine-Heavens Lightning bolts to ascend to the Upper Realm!",化神凝聚法相威震天地，再渡九道九霄神雷破碎虛空飛升上界！
+QM_ST_9_D,"Đột phá Hóa Thần Kỳ (Mở khóa Pháp Tướng Cảnh Giới!), sau đó độ kiếp đạt Luyện Hư Kỳ và mở Đại Truyền Tống Trận chuyển sang Thượng Giới!","Reach Soul Transformation (Unlocks Dharma Avatar!), then break through to Void Refinement and use the Teleport Portal to enter the Upper Realm!",突破化神期（解鎖境界法相！），隨後渡劫達成煉虛期，經由大傳送陣飛升上界！
+QM_ST_10_N,[Hồi 10] Uy Áp Thượng Giới — Trảm Yêu Luyện Hư,[Ch. 10] Upper Realm Might — Slay Void-Tier Fiends,[第十回] 威壓上界 — 煉虛斬妖
+QM_ST_10_I,"Thượng Giới linh khí đậm đặc gấp bội, Tà Tu ngự không hoành hành. Hãy lập uy giữa quần đảo Thượng Giới!","Upper Realm Qi is vastly denser, yet Rogue Demon Cultivators run rampant. Establish your might across the Upper Realm Isles!",上界靈氣濃郁數倍，邪修御空橫行，且在上界群島立威揚名！
+QM_ST_10_D,Chuyển Đại Truyền Tống Trận sang Thượng Giới và tiêu diệt 35 yêu thú / Tà Tu Thượng Giới trên các Đại Đảo.,Teleport to the Upper Realm and slay 35 Upper Realm Beasts or Rogue Cultivators across the Great Islands.,透過大傳送陣前往上界，在大島上斬殺 35 名上界妖獸或邪修。
+QM_ST_11_N,[Hồi 11] Tầm Bảo Thượng Giới — Khai Thác Tiên Mạch,[Ch. 11] Upper Realm Treasures — Harvest Immortal Veins,[第十一回] 上界尋寶 — 開採仙脈
+QM_ST_11_I,"Muốn rèn Tiên Phẩm đối kháng Thập Nhị Yêu Vương, cần gom đủ Tiên Thảo & Tinh Thiết từ những linh mạch cổ xưa.","To forge Immortal-Grade gear against the Twelve Beast Kings, gather Immortal Herbs & Star Iron from ancient veins.",欲煉製仙品法寶抗衡十二妖王，須從上古靈脈採集仙草與星鐵。
+QM_ST_11_D,"Khai thác 10 mỏ Linh Thạch, Tiên Thảo hoặc Tinh Thiết tại Thượng Giới.","Harvest 10 Spirit Stone, Immortal Herb, or Star Iron nodes in the Upper Realm.",於上界開採 10 處靈石、仙草或星鐵礦脈。
+QM_ST_12_N,[Hồi 12] Hợp Luyện Tiên Phẩm — Rèn Bảo Định Đạo,[Ch. 12] Immortal Synthesis — Forge Dao-Defining Relics,[第十二回] 合煉仙品 — 鑄寶定道
+QM_ST_12_I,"Dung hợp Yêu Đan Vương Thú cùng Tiên Khoáng để tạo nên bộ trang bị Tiên Phẩm sắc bén, sẵn sàng săn Thập Nhị Yêu Vương!",Fuse Beast King Cores with Immortal Ores to forge sharp Immortal-Grade gear for hunting the Twelve Beast Kings!,融合妖王內丹與仙礦煉製絕世仙品裝備，備戰十二妖王！
+QM_ST_12_D,Kết hợp Tiên Thảo/Tiên Khoáng cùng Yêu Đan Vương Thú để luyện chế thành công 6 vật phẩm tại Tiên Thành.,Combine Immortal Herbs/Ores with Beast King Cores to successfully craft 6 items in Immortal City.,結合仙草／仙礦與妖王內丹，在仙城成功煉製 6 件物品。
+QM_ST_13_N,[Hồi 13] Thập Nhị Yêu Vương — Thu Thập Mảnh Thiên Đạo,[Ch. 13] The Twelve Beast Kings — Collect Heavenly Dao Shards,[第十三回] 十二妖王 — 蒐集天道碎片
+QM_ST_13_I,12 Mảnh Thiên Đạo rơi vào tay 12 Yêu Vương Tam Giới! Hãy trảm Yêu Vương thu thập ít nhất 6 Mảnh Thiên Đạo đánh thức đạo vận!,The 12 Heavenly Dao Shards fell into the hands of the 12 Beast Kings! Slay them to collect at least 6 Shards and awaken Dao Fortune!,十二枚天道碎片落入三界十二妖王之手！斬殺妖王蒐集至少 6 枚碎片喚醒大道氣運！
+QM_ST_13_D,Săn các Yêu Vương Trấn Góc tại Hạ Giới & Thượng Giới để thu thập đủ 6/12 Mảnh Thiên Đạo (mỗi Yêu Vương rơi mảnh riêng biệt!).,Hunt Corner Beast Kings across Lower & Upper Realms to collect 6/12 unique Heavenly Dao Shards (each King drops its own shard!).,獵殺下界與上界鎮角妖王，集齊 6/12 枚天道碎片（每位妖王掉落專屬碎片！）。
+QM_ST_14_N,[Hồi 14] Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới,[Ch. 14] Chaos Immortal Tribulation — Ascend to Immortal Realm,[第十四回] 混沌仙劫 — 飛升仙界
+QM_ST_14_I,"Đạo vận hội tụ! Tu luyện đạt Độ Kiếp Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp phá mở cổng Tiên Giới!",Dao Fortune converges! Reach Tribulation Layer 9 and survive 9 Chaos Immortal Lightning bolts to open the gates of the Immortal Realm!,道運匯聚！修煉至渡劫九層，渡過九道混沌仙劫叩開仙界大門！
+QM_ST_14_D,"Tu luyện đạt Độ Kiếp Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp tại Lôi Kiếp Đài để tấn thăng Tán Tiên Kỳ và mở khóa Tiên Giới!",Reach Tribulation Layer 9 and pass the 9-bolt Chaos Tribulation at the Altar to ascend to Loose Immortal and unlock the Immortal Realm!,修煉至渡劫九層，於雷劫台渡過九道混沌仙劫晉升散仙期並解鎖仙界！
+QM_ST_15_N,[Hồi 15] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giới,[Ch. 15] Nine Heavens Campaign — Slay Immortal Realm Beasts,[第十五回] 征伐九重 — 斬仙界神獸
+QM_ST_15_I,"Đặt chân tới Tiên Giới Cửu Trùng Thiên, nơi tàn dư Thái Cổ Ma Long giấu 4 Mảnh Thiên Đạo tối thượng!","Step into the Nine Heavens Immortal Realm, where remnants of the Primordial Demon Dragon guard the final 4 Dao Shards!",踏足九重天仙界，太古魔龍餘黨於此藏匿最後四枚至高天道碎片！
+QM_ST_15_D,"Chuyển Đại Truyền Tống Trận sang Tiên Giới, tiêu diệt 60 hung thú Tiên Giới trên các Đại Đảo.",Use the Teleport Portal to reach the Immortal Realm and slay 60 Immortal Realm Fierce Beasts across the Great Islands.,透過大傳送陣前往仙界，於大島上斬殺 60 隻仙界兇獸。
+QM_ST_16_N,[Hồi 16] Thái Cổ Tiên Mạch — Thu Thập Thần Tài,[Ch. 16] Primordial Immortal Veins — Gather Divine Materials,[第十六回] 太古仙脈 — 採集神材
+QM_ST_16_I,Khai thác Hỗn Độn Thần Thiết & Bất Tử Thần Dược để đúc thành Tiên Thiên Linh Bảo và Thánh Khí chấn thế!,Harvest Chaos Divine Iron & Undying Spirit Herbs to forge Innate Spirit Treasures and world-shaking Saint Relics!,開採混沌神鐵與不死神藥，鑄就先天靈寶與震世聖器！
+QM_ST_16_D,"Khai thác 18 mỏ Hỗn Độn Thần Thiết, Bất Tử Thần Dược và Tiên Tinh Thạch tại Tiên Giới.","Harvest 18 Chaos Iron, Undying Herb, or Immortal Crystal nodes in the Immortal Realm.",在仙界開採 18 處混沌神鐵、不死神藥或仙晶石礦脈。
+QM_ST_17_N,[Hồi 17] Vạn Cổ Ma Vương — Quy Tụ Thập Nhị Thiên Đạo,[Ch. 17] Primordial Demon Lords — Unite Twelve Heavenly Dao Shards,[第十七回] 萬古魔王 — 歸聚十二天道
+QM_ST_17_I,"Trảm diệt chư Yêu Vương & Ma Vương Tiên Giới, hợp nhất 12 Mảnh Thiên Đạo trùng đúc Thiên Đạo Đỉnh!",Slay the Beast Kings & Demon Lords of the Immortal Realm to unite all 12 Heavenly Dao Shards and reforge the Dao Cauldron!,斬滅仙界諸妖王與魔王，合十二天道碎片重鑄天道鼎！
+QM_ST_17_D,Trảm sát 15 Yêu Vương / Thái Cổ Ma Vương tại Tiên Giới (sưu tầm trọn bộ 12 Mảnh Thiên Đạo!).,Slay 15 Beast Kings / Primordial Demon Lords in the Immortal Realm (complete all 12 Heavenly Dao Shards!).,在仙界斬殺 15 位妖王或太古魔王（集齊完整十二枚天道碎片！）。
+QM_ST_18_N,[Hồi 18] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt,[Ch. 18] Ascend to Saint — Undying Through Ten Thousand Kalpas,[第十八回] 證道聖人 — 萬劫不滅
+QM_ST_18_I,"Từ kẻ xuyên không vô danh nay đã đứng trên đỉnh Tam Giới! Vượt kiếp cuối cùng, Chứng Đạo Thánh Nhân vạn cổ trường tồn!",From a nameless transmigrator to the apex of the Three Realms! Pass the final tribulation to become an Eternal Saint!,自無名穿越者登臨三界之巔！渡過最終大劫，證道聖人萬古長存！
+QM_ST_18_D,"Đột phá cảnh giới tối cao Thánh Nhân Kỳ, độc bá Thiên Đạo Quần Đảo!",Break through to the supreme Saint Realm and reign supreme over the Heavenly Dao Archipelago!,突破至高無上的聖人境界，獨霸天道群島！
+QM_WIN_TITLE,✦ TIÊN LỘ THIÊN THƯ - NHIỆM VỤ ✦,✦ HEAVENLY DAO SCROLL — QUESTS ✦,✦ 仙路天書 — 任務系統 ✦
+QM_TAB_STORY,📜 Cốt Truyện Cảnh Giới,📜 Cultivation Story,📜 境界主線劇情
+QM_TAB_SECT,⛩ Nhiệm Vụ Tông Môn,⛩ Sect Bounties,⛩ 宗門懸賞任務
+QM_TRK_BTN,📜 [Nhiệm Vụ],📜 [Quests],📜 [任務追蹤]
+QM_READY_FLOAT,✦ Hoàn thành: {0}!,✦ Completed: {0}!,✦ 任務完成：{0}！
+QM_CLAIM_FLOAT,"✦ Nhận thưởng: +{0} Tu Vi, +{1} Linh Thạch{2}!","✦ Claimed: +{0} EXP, +{1} Spirit Stones{2}!",✦ 領取獎勵：+{0} 修為、+{1} 靈石{2}！
+QM_PROG_LINE,Tiến độ: {0} / {1},Progress: {0} / {1},進度：{0} / {1}
+QM_RWD_LINE,"Thưởng: +{0} Tu Vi, +{1} Linh Thạch","Reward: +{0} EXP, +{1} Spirit Stones",獎勵：+{0} 修為、+{1} 靈石
+QM_BTN_CLAIM,✦ Nhận Thưởng,✦ Claim Reward,✦ 領取獎勵
+QM_BTN_DOING,Đang Làm...,In Progress...,進行中…
+QM_BNT_HDR,[Tông Môn {0}] {1},[{0} Sect] {1},[{0}宗門] {1}
+QM_BNT_RWD,"Thưởng: +{0} Cống Hiến, +{1} {2} Linh Thạch & +{3} Tu Vi","Reward: +{0} Contribution, +{1} {2} SS & +{3} EXP",獎勵：+{0} 貢獻、+{1} {2}靈石與 +{3} 修為
+QM_BNT_CAP_F,Đã đạt giới hạn {0}/{1} Treo Thưởng hôm nay!,Daily bounty limit reached ({0}/{1})!,今日懸賞已達上限（{0}/{1}）！
+QM_BNT_BAG_FULL,"Túi đồ đầy, không thể nhận thưởng!",Inventory full — cannot claim reward!,背包已滿，無法領取獎勵！
+QM_BNT_DONE_F,✦ Hoàn thành ({0}/{1}): +{2} (Khóa) & +{3} Tu Vi!,✦ Completed ({0}/{1}): +{2} (Bound) & +{3} EXP!,✦ 完成懸賞（{0}/{1}）：+{2}（綁定）與 +{3} 修為！
+QM_TRK_READY, (Đủ nhận!), (Claim!),（可領獎！）
+QM_TRK_STORY_DONE,• Cốt truyện: Đã viên mãn!,• Story: All Chapters Complete!,• 主線劇情：圓滿達成！
+QM_TRK_SECT_DONE,• [Tông Môn] Đã xong hết!,• [Sect] All Missions Done!,• [宗門] 今日已全數完成！
+QM_TRK_SECT_READY,• [Tông Môn] {0} (Đủ nhận!),• [Sect] {0} (Claim!),• [宗門] {0}（可領獎！）
+QM_TRK_SECT_PROG,• [Tông Môn] {0} ({1}/{2}),• [Sect] {0} ({1}/{2}),• [宗門] {0}（{1}/{2}）
+QM_TRK_BNT_PREFIX,• [Ủy Thác] {0}{1},• [Bounty] {0}{1},• [懸賞] {0}{1}
+QM_TRK_LOADING_ST,• Cốt truyện: Đang tải...,• Story: Loading...,• 主線：載入中…
+QM_TRK_LOADING_SC,• Tông Môn: Đang tải...,• Sect: Loading...,• 宗門：載入中…
+QM_TRK_LOADING_BN,• Ủy Thác: Đang tải...,• Bounty: Loading...,• 懸賞：載入中…
+SM_SECT_ALIGN,Thanh Vân Tiên Tông,Azure Cloud Immortal Sect,青雲仙宗
+SM_SECT_TV_N,Kiếm Đường — Thanh Vân Tiên Tông,Sword Hall — Azure Cloud Sect,劍堂 — 青雲仙宗
+SM_SECT_TV_D,"Kiếm Đường thuộc Thanh Vân Tiên Tông, chuyên tu kiếm đạo trảm yêu trừ ma.","The Sword Hall of Azure Cloud Sect, devoted to slaying demons through the Sword Dao.",青雲仙宗劍堂，專修無上劍道，斬妖除魔。
+SM_SECT_TT_N,Pháp Đường — Thanh Vân Tiên Tông,Spell Hall — Azure Cloud Sect,法堂 — 青雲仙宗
+SM_SECT_TT_D,"Pháp Đường thuộc Thanh Vân Tiên Tông, tinh thông lôi, băng, hỏa pháp diện rộng.","The Spell Hall of Azure Cloud Sect, mastering wide-area thunder, frost, and flame arts.",青雲仙宗法堂，精通雷、冰、火系群攻仙法。
+SM_SECT_HS_N,Thể Đường — Thanh Vân Tiên Tông,Body Hall — Azure Cloud Sect,體堂 — 青雲仙宗
+SM_SECT_HS_D,"Thể Đường thuộc Thanh Vân Tiên Tông, lấy chiến đấu và rèn luyện nhục thân làm gốc.","The Body Hall of Azure Cloud Sect, forging an indestructible physical vessel through battle.",青雲仙宗體堂，以戰養戰、淬鍊不滅金身為本。
+SM_SECT_TD_N,Đan Đường — Thanh Vân Tiên Tông,Alchemy Hall — Azure Cloud Sect,丹堂 — 青雲仙宗
+SM_SECT_TD_D,"Đan Đường thuộc Thanh Vân Tiên Tông, thông thạo luyện đan, hồi phục và hỏa công.","The Alchemy Hall of Azure Cloud Sect, excelling in pill refining, healing, and flame arts.",青雲仙宗丹堂，精擅煉丹、療傷與丹火之術。
+SM_SECT_TC_N,Khí Đường — Thanh Vân Tiên Tông,Forge Hall — Azure Cloud Sect,器堂 — 青雲仙宗
+SM_SECT_TC_D,"Khí Đường thuộc Thanh Vân Tiên Tông, chuyên rèn pháp bảo, thần binh bậc nhất.","The Forge Hall of Azure Cloud Sect, crafting peerless Dharma Artifacts and divine weapons.",青雲仙宗器堂，專司鍛造絕世法寶與神兵利器。
+SM_SECT_HC_N,Trận Đường — Thanh Vân Tiên Tông,Array Hall — Azure Cloud Sect,陣堂 — 青雲仙宗
+SM_SECT_HC_D,"Trận Đường thuộc Thanh Vân Tiên Tông, bày trận khóa địa, lấy trí thắng lực.","The Array Hall of Azure Cloud Sect, sealing battlefields with formations and strategy.",青雲仙宗陣堂，佈陣鎖地，以智勝力。
+SM_PAS_TV1,Kiếm Tâm: +3% bạo kích,Sword Heart: +3% Crit Rate,劍心通明：+3% 暴擊率
+SM_PAS_TV2,Kiếm Ý Thông Minh: -8% hao linh lực kỹ năng,Lucid Sword Intent: -8% Skill MP Cost,劍意通玄：技能靈力消耗 -8%
+SM_PAS_TV3,Vạn Kiếm Triều Tông: +4% bạo kích,Ten Thousand Swords Salute: +4% Crit Rate,萬劍朝宗：+4% 暴擊率
+SM_PAS_TT1,Tụ Linh Quán Đỉnh: -8% hao linh lực kỹ năng,Spirit Crown Infusion: -8% Skill MP Cost,聚靈灌頂：技能靈力消耗 -8%
+SM_PAS_TT2,Lôi Phạt Thiên Uy: +3% bạo kích,Heavenly Thunder Might: +3% Crit Rate,雷罰天威：+3% 暴擊率
+SM_PAS_TT3,Cửu Tiêu Linh Hải: -10% hao linh lực kỹ năng,Nine Heavens Spirit Sea: -10% Skill MP Cost,九霄靈海：技能靈力消耗 -10%
+SM_PAS_HS1,Huyết Khí Hồi Sinh: hút 2% sát thương thành máu,Blood Qi Revival: 2% Lifesteal,血氣回生：造成傷害的 2% 轉化氣血
+SM_PAS_HS2,Sát Ý Ngập Trời: +3% bạo kích,Sky-Filling Killing Intent: +3% Crit Rate,殺意沖霄：+3% 暴擊率
+SM_PAS_HS3,Huyết Hải Vô Biên: hút thêm 3% sát thương,Boundless Blood Sea: +3% Lifesteal,血海無邊：額外吸取 3% 傷害氣血
+SM_PAS_TD1,Dược Khí Dưỡng Thần: -8% hao linh lực kỹ năng,Herbal Aura Nourishment: -8% Skill MP Cost,藥氣養神：技能靈力消耗 -8%
+SM_PAS_TD2,Hồi Xuân Thuật: hút 2% sát thương thành máu,Spring Rejuvenation: 2% Lifesteal,回春之術：造成傷害的 2% 轉化氣血
+SM_PAS_TD3,Đan Hỏa Thuần Thanh: -8% hao linh lực kỹ năng,Pure Elixir Flame: -8% Skill MP Cost,丹火純青：技能靈力消耗 -8%
+SM_PAS_TC1,Thần Binh Cộng Minh: +3% bạo kích,Divine Armament Resonance: +3% Crit Rate,神兵共鳴：+3% 暴擊率
+SM_PAS_TC2,Linh Giáp Hộ Thể: hút 2% sát thương thành máu,Spirit Armor Guard: 2% Lifesteal,靈甲護體：造成傷害的 2% 轉化氣血
+SM_PAS_TC3,Bách Luyện Thành Cương: +3% bạo kích,Hundred-Fold Tempering: +3% Crit Rate,百煉成鋼：+3% 暴擊率
+SM_PAS_HC1,Trận Văn Tiết Linh: -8% hao linh lực kỹ năng,Formation Rune Economy: -8% Skill MP Cost,陣紋節靈：技能靈力消耗 -8%
+SM_PAS_HC2,Thiên Cơ Diệu Toán: +3% bạo kích,Heavenly Secret Calculation: +3% Crit Rate,天機妙算：+3% 暴擊率
+SM_PAS_HC3,Cửu Cung Tụ Linh: -8% hao linh lực kỹ năng,Nine Palaces Convergence: -8% Skill MP Cost,九宮聚靈：技能靈力消耗 -8%
+SM_ULT_TV,Vạn Kiếm Quy Tông,Ten Thousand Swords Return,萬劍歸宗
+SM_ULT_TT,Cửu Thiên Lôi Phạt,Nine Heavens Thunder Punishment,九天雷罰
+SM_ULT_HS,Huyết Hải Ma Công,Blood Sea Demon Art,血海魔功
+SM_ULT_TD,Đan Hỏa Phần Thiên,Sky-Scorching Pill Flame,丹火焚天
+SM_ULT_TC,Vạn Binh Triều Tông,Ten Thousand Armaments Salute,萬兵朝宗
+SM_ULT_HC,Cửu Cung Đại Trận,Nine Palaces Grand Array,九宮大陣
+SM_ROSTER_HALL_M,Đường Chủ,Hall Master,堂主
+SM_ROSTER_CORE,Chân Truyền,Core Disciple,真傳
+SM_ROSTER_INNER,Nội Môn,Inner Disciple,內門
+SM_ROSTER_OUTER,Ngoại Môn,Outer Disciple,外門
+SM_RNK_1,Ngoại Môn Đệ Tử,Outer Disciple,外門弟子
+SM_RNK_2,Nội Môn Đệ Tử,Inner Disciple,內門弟子
+SM_ROSTER_N1,Thanh Vân Đạo Tổ,Azure Cloud Patriarch,青雲道祖
+SM_ROSTER_N2,Lục Kiếm Tiên,Six-Sword Immortal,六劍仙
+SM_ROSTER_N3,Diệp Phi Dương,Ye Feiyang,葉飛揚
+SM_ROSTER_N4,Lâm Tiểu Vũ,Lin Xiaoyu,林小羽
+SM_ROSTER_N5,Hạ Thanh Phong,Xia Qingfeng,夏清風
+SM_ROSTER_N6,Vô Nhai Trưởng Lão,Elder Wuya,無涯長老
+SM_ROSTER_N7,Lôi Đình Đạo Trưởng,Thunder Daoist,雷霆道長
+SM_ROSTER_N8,Phong Vân Tử,Feng Yunzi,風雲子
+SM_ROSTER_N9,Ngô Thanh Huyền,Wu Qingxuan,吳清玄
+SM_ROSTER_N10,Trần Tiểu Đạo,Chen Xiaodao,陳小道
+SM_ROSTER_N11,Thiết Diện Bổ Đầu,Iron-Faced Enforcer,鐵面捕頭
+SM_ROSTER_N12,Quỷ Diện Bà Bà,Ghost-Faced Matron,鬼面婆婆
+SM_ROSTER_N13,Mạc Vô Thương,Mo Wushang,莫無傷
+SM_ROSTER_N14,Tần Sát Nhi,Qin Sha'er,秦煞兒
+SM_ROSTER_N15,Ô Lão Tam,Wu Laosan,烏老三
+SM_ROSTER_N16,Dược Vương Cốc Chủ,Medicine King Valley Master,藥王谷主
+SM_ROSTER_N17,Bạch Linh Nhi,Bai Ling'er,白靈兒
+SM_ROSTER_N18,Cố Thanh Hà,Gu Qinghe,顧青河
+SM_ROSTER_N19,Mộc Tiểu Thảo,Mu Xiaocao,木小草
+SM_ROSTER_N20,Thần Binh Đại Sư,Divine Armament Master,神兵大師
+SM_ROSTER_N21,Cơ Quan Tử,Jiguanzi,機關子
+SM_ROSTER_N22,Đồng Tiểu Thiết,Tong Xiaotie,銅小鐵
+SM_ROSTER_N23,Lô Tiểu Hỏa,Lu Xiaohuo,爐小火
+SM_ROSTER_N24,Bát Quái Đạo Nhân,Eight-Trigrams Daoist,八卦道人
+SM_ROSTER_N25,Gia Cát Minh Nguyệt,Zhuge Mingyue,諸葛明月
+SM_ROSTER_N26,Vân Tiểu Trận,Yun Xiaozhen,雲小陣
+SM_ROSTER_N27,Triệu Tiểu Phù,Zhao Xiaofu,趙小符
+SM_DM_1_N,Trừ Yêu Hộ Tông,Sect Defense Hunt,除妖護宗
+SM_DM_1_D,Tiêu diệt 10 yêu thú.,Slay 10 Spirit Beasts.,擊殺 10 隻妖獸。
+SM_DM_2_N,Trảm Yêu Vương,Slay a Beast King,斬殺妖王
+SM_DM_2_D,Tiêu diệt 1 Boss.,Defeat 1 Boss.,擊殺 1 位首領。
+SM_DM_3_N,Thu Thập Linh Liệu,Gather Spirit Materials,採集靈材
+SM_DM_3_D,Thu thập 8 nguyên liệu.,Harvest 8 resources.,採集 8 份材料。
+SM_DM_4_N,Luyện Chế Cống Phẩm,Craft Sect Tribute,煉製貢品
+SM_DM_4_D,Luyện chế 3 vật phẩm.,Craft 3 items.,煉製 3 件物品。
+SM_SHOP_TP1,Thanh Vân Kiếm Quyết,Azure Cloud Sword Canon,青雲劍訣
+SM_SHOP_TP2,Vạn Kiếm Quy Tông Quyết,Ten Thousand Swords Art,萬劍歸宗訣
+SM_SHOP_TP3,Tử Tiêu Lôi Điển,Purple Empyrean Thunder Tome,紫霄雷典
+SM_SHOP_TP4,Cửu Thiên Huyền Băng Quyết,Nine Heavens Mystic Frost Art,九天玄冰訣
+SM_SHOP_TP5,Huyết Sát Ma Công,Blood Fiend Demon Art,血煞魔功
+SM_SHOP_TP6,Bất Diệt Ma Thể Quyết,Undying Demon Body Art,不滅魔體訣
+SM_SHOP_TP7,Tiêu Dao Du Kinh,Carefree Roaming Sutra,逍遙遊經
+SM_SHOP_TP8,Hồi Xuân Đan Kinh,Spring Revival Pill Sutra,回春丹經
+SM_SHOP_TP9,Thiên Công Khai Vật Kinh,Heavenly Craftsmanship Sutra,天工開物經
+SM_SHOP_TP10,Thần Binh Bách Luyện Quyết,Hundred-Forge Armament Art,神兵百煉訣
+SM_SHOP_TP11,Huyền Cơ Trận Kinh,Mystic Array Sutra,玄機陣經
+SM_SHOP_TP12,Cửu Cung Diệt Trận Quyết,Nine Palaces Ruin Array Art,九宮滅陣訣
+SM_WIN_TITLE,✦ TÔNG MÔN ✦,✦ IMMORTAL SECT ✦,✦ 仙門宗派 ✦
+SM_BTN_SECT,Tông,Sect,宗門
+SM_BTN_HALL,🏯 Đại Điện,🏯 Grand Hall,🏯 宗門大殿
+SM_BTN_MISSION,📜 Nhiệm Vụ Tông Môn,📜 Sect Missions,📜 宗門任務
+SM_BTN_LIBRARY,📚 Tàng Kinh Các,📚 Scripture Pavilion,📚 藏經閣
+SM_CONF_DEF,Xác nhận?,Confirm?,確定執行？
+SM_CONF_YES,Xác Nhận,Confirm,確認
+SM_CONF_NO,Hủy,Cancel,取消
+SM_ULT_LOW_MP,Linh lực không đủ để thi triển Tuyệt Kỹ!,Insufficient Spiritual Qi to unleash Sect Secret Art!,靈力不足，無法施展宗門絕技！
+SM_TRK_ALL_DONE,Toàn bộ hoàn thành!,All completed!,全部完成！
+SM_ERR_NO_SECT,Tông môn không tồn tại.,Sect does not exist.,該宗門不存在。
+SM_ERR_HAS_SECT,"Bạn đã có tông môn, hãy rời khỏi trước.",You already belong to a Sect — leave it first.,您已加入宗門，請先退出。
+SM_ERR_REALM_JOIN,Cần đạt Trúc Cơ Kỳ mới được bái nhập tông môn.,Requires Foundation Establishment Realm to join a Sect.,需達築基期方可拜入宗門。
+SM_ERR_JOIN_CD,"Chưa thể bái sư mới, còn {0}.",Cannot join a new Sect yet ({0} left).,尚在拜師冷卻期，剩餘 {0}。
+SM_JOIN_OK,✦ Bái nhập {0}!,✦ Joined {0}!,✦ 成功拜入 {0}！
+SM_ALREADY_HALL,Bạn đã thuộc {0} rồi!,You already belong to {0}!,您早已身處 {0}！
+SM_ERR_SWITCH_LT,Không đủ {0} Linh Thạch để nhờ Chưởng Môn hộ pháp!,Need {0} Spirit Stones for the Sect Master's protection!,靈石不足 {0}，無法請掌門護法轉堂！
+SM_SWITCH_KEEP,", Chưởng Môn hộ pháp giữ nguyên Tu Vi",", Sect Master preserved your Realm",，掌門護法保留境界修為
+SM_SWITCH_DROP,", Giảm 1 Đại Cảnh Giới",", -1 Major Realm",，修為跌落一個大境界
+SM_SWITCH_OK,✦ Đổi sang {0}! (-50% Cống Hiến{1}),✦ Switched to {0}! (-50% Contribution{1}),✦ 轉入 {0}！（-50% 貢獻{1}）
+SM_ERR_GRACEFUL,Chưa đủ điều kiện Xuất Sư.,Do not meet Honorable Departure requirements.,未達出師條件。
+SM_LEAVE_OK,"Xuất sư thành công, hoàn {0} Linh Thạch.",Honorable Departure complete! Refunded {0} Spirit Stones.,圓滿出師，返還 {0} 靈石。
+SM_DEFECT_OK,Bạn đã phản xuất tông môn!,You have defected from the Sect!,您已叛出宗門！
+SM_MISSION_DONE,✦ Hoàn thành nhiệm vụ tông môn: {0},✦ Sect Mission Completed: {0},✦ 宗門任務完成：{0}
+SM_MISSION_BAG_FULL,"Túi đồ đã đầy (49/49 ô), hãy dọn túi trước khi nhận thưởng Tông Môn!",Inventory full (49/49) — free space before claiming Sect reward!,背包已滿（49/49格），請先騰出空間再領取宗門獎勵！
+SM_MISSION_CLAIM_OK,"✦ +{0} Cống Hiến, +{1} Tu Vi, +{2} {3} Linh Thạch (Khóa)","✦ +{0} Contrib, +{1} EXP, +{2} {3} SS (Bound)",✦ +{0} 貢獻、+{1} 修為、+{2} {3}靈石（綁定）
+SM_RANK_UP,✦ Thăng chức: {0},✦ Promoted to: {0},✦ 晉升職位：{0}
+SM_SHOP_LOW_RANK,Chức vị chưa đủ để đổi vật phẩm này.,Sect rank too low to exchange this item.,宗門職位不足，無法兌換此物。
+SM_SHOP_LIMIT,Đã đạt giới hạn đổi.,Exchange limit reached.,已達兌換次數上限。
+SM_SHOP_LOW_CONTRIB,Không đủ Cống Hiến.,Insufficient Sect Contribution.,宗門貢獻不足。
+SM_SHOP_OK,✦ Đã đổi: {0},✦ Exchanged: {0},✦ 成功兌換：{0}
+SM_TIME_HM,{0} giờ {1} phút,{0}h {1}m,{0} 小時 {1} 分
+SM_BUFF_DMG,+{0}% sát thương,+{0}% DMG,+{0}% 傷害
+SM_BUFF_CD,{0}% hồi chiêu,{0}% Cooldown,{0}% 冷卻
+SM_BUFF_SKILL,Kỹ năng {0}: {1},Skill {0}: {1},技能 {0}：{1}
+SM_INFO_IN,{0} ({1})  |  Chức vị: {2}  |  Cống Hiến: {3},{0} ({1})  |  Rank: {2}  |  Contribution: {3},{0}（{1}）｜職位：{2}｜貢獻：{3}
+SM_INFO_OUT,Tán Tu  |  Cần đạt Trúc Cơ Kỳ để bái nhập tông môn,Rogue Cultivator  |  Reach Foundation Establishment to join a Sect,散修｜需達築基期方可拜入宗門
+SM_CD_WARN,Đang trong thời gian chờ bái sư mới: còn {0}.,Sect rejoin cooldown active: {0} remaining.,新拜師冷卻中：剩餘 {0}。
+SM_HALL_CARD_HDR,{0}  [{1}]  -  Sở trường: {2},{0}  [{1}]  -  Specialty: {2},{0} [{1}] — 專精流派：{2}
+SM_HALL_ULT_LINE,Tuyệt Kỹ trấn phái: {0} (Chân Truyền),Sect Secret Art: {0} (Core Disciple),鎮派絕技：{0}（真傳弟子解鎖）
+SM_BTN_JOIN,Bái Nhập,Join Sect,拜入宗門
+SM_HALL_TIP,"Điều kiện: Trúc Cơ Kỳ trở lên. Vào đúng tông sở trường của hệ mình: +1 cấp tiến hóa kỹ năng và giảm 20% giá Tàng Kinh Các. Khi chưa có tông môn, bạn dùng bộ kỹ năng Tán Tu cơ bản.",Requirement: Foundation Establishment+. Matching your path's Hall grants +1 Skill Evolution & 20% Pavilion discount. Rogue Cultivators use base skills.,條件：築基期以上。拜入本流派對應分堂可獲技能進化 +1 階並享藏經閣八折優惠；未入宗門時使用基礎散修技能。
+SM_MY_HALL_HDR,{0}  -  Sở trường: {1},{0}  -  Specialty: {1},{0} — 專精流派：{1}
+SM_MAX_RANK,Đã đạt chức vị tối cao.,Highest Sect rank attained.,已達宗門最高職位。
+SM_NEXT_RANK,Tổng cống hiến: {0} / {1} để lên {2},Total Contribution: {0} / {1} to reach {2},累計貢獻：{0} / {1} 晉升 {2}
+SM_SPEC_YES,"Đúng hệ sở trường: +1 cấp tiến hóa kỹ năng, giảm 20% giá Tàng Kinh Các.",Matching Specialty: +1 Skill Evolution & 20% Scripture Pavilion discount.,符合專精流派：技能進化 +1 階，藏經閣享八折優惠。
+SM_SPEC_NO,Khác hệ sở trường ({0}): không có thưởng tiến hóa và giảm giá.,Different Specialty ({0}): no evolution bonus or discount.,非本流派專精（{0}）：無進化加成與折扣。
+SM_PASSIVE_HDR,Bị động trấn phái & Tuyệt Kỹ,Sect Passives & Secret Art,鎮派被動與絕技
+SM_ULT_DESC,"{0} Tuyệt Kỹ: {1} (nút ở góc dưới phải, hồi {2}s, tốn {3}% linh lực) ({4})","{0} Secret Art: {1} (bottom-right button, {2}s CD, {3}% MP) ({4})",{0} 鎮派絕技：{1}（右下角按鈕，冷卻 {2} 秒，消耗 {3}% 靈力）（{4}）
+SM_ROSTER_HDR,Danh sách đệ tử,Sect Roster,宗門名錄
+SM_ROSTER_SELF,• {0}: Bản thân (Cống Hiến {1}),• {0}: You (Contribution {1}),• {0}：本人（累計貢獻 {1}）
+SM_LEAVE_HDR,Rời Tông Môn,Leave Sect,退出宗門
+SM_LEAVE_DESC,"Xuất Sư: cần {0} Cống Hiến và Kim Đan, hoàn {1}% Cống Hiến thành Linh Thạch, chờ 1 giờ. Phản Xuất: mất toàn bộ Cống Hiến, chờ 24 giờ. Rời phái sẽ mất Tâm Pháp đã đổi.","Honorable Departure: requires {0} Contribution & Golden Core, refunds {1}% as Spirit Stones, 1h cooldown. Defect: lose all Contribution, 24h cooldown. Purchased Mind Arts are lost on leaving.",出師：需 {0} 貢獻並達金丹期，返還 {1}% 貢獻為靈石，冷卻 1 小時。叛出：清空所有貢獻，冷卻 24 小時。離宗將失去已兌換心法。
+SM_BTN_GRACEFUL,Xuất Sư,Depart,圓滿出師
+SM_CONF_GRACEFUL,Xuất Sư khỏi tông môn? Tâm Pháp đã đổi sẽ mất.,Honorably depart from your Sect? Exchanged Mind Arts will be lost.,確定圓滿出師？已兌換的宗門心法將會失效。
+SM_BTN_DEFECT,Phản Xuất,Defect,叛出宗門
+SM_CONF_DEFECT,"Phản xuất sẽ mất toàn bộ Cống Hiến, Tâm Pháp và bị cấm bái sư 24 giờ. Tiếp tục?",Defecting forfeits all Contribution & Mind Arts and imposes a 24h Sect ban. Continue?,叛出宗門將清空所有貢獻與心法，並 24 小時內禁止拜師。確定繼續？
+SM_MIS_NO_SECT,Gia nhập tông môn để nhận nhiệm vụ hàng ngày.,Join a Sect to accept daily Sect Missions.,拜入宗門後即可接取每日宗門任務。
+SM_MIS_PROG_RWD,"Tiến độ: {0} / {1}  |  Thưởng: +{2} Cống Hiến, +{3} Tu Vi, +{4} {5} Linh Thạch (Khóa)","Progress: {0} / {1}  |  Reward: +{2} Contrib, +{3} EXP, +{4} {5} SS (Bound)",進度：{0} / {1}｜獎勵：+{2} 貢獻、+{3} 修為、+{4} {5}靈石（綁定）
+SM_LIB_NO_SECT,Gia nhập tông môn để vào Tàng Kinh Các.,Join a Sect to enter the Scripture Pavilion.,拜入宗門後即可進入藏經閣。
+SM_LIB_MIND_HDR,{0} (Tâm Pháp),{0} (Mind Art),{0}（心法）
+SM_LIB_MIND_META,{0}  |  Giá: {1} Cống Hiến  |  Yêu cầu: {2},{0}  |  Cost: {1} Contribution  |  Requires: {2},{0}｜價格：{1} 貢獻｜需求：{2}
+SM_LIB_ITEM_META,Loại: {0}  |  Giá: {1} Cống Hiến  |  Yêu cầu: {2},Type: {0}  |  Cost: {1} Contribution  |  Requires: {2},類型：{0}｜價格：{1} 貢獻｜需求：{2}
+SM_LIB_EXCH_CNT,  |  Đã đổi {0}/{1},  |  Exchanged {0}/{1},  |  已兌換 {0}/{1}
+SM_LIB_SOLD_OUT,Đã Đổi,Exchanged,已兌換
+SM_LIB_LOW_RANK,Chưa Đủ Chức Vị,Rank Too Low,職位不足
+SM_LIB_BUY,Đổi,Exchange,兌換
+LKD_TITLE_3D,"⚡ QUẢNG TRƯỜNG ĐỘ KIẾP & TỤ LINH ⚡
+[Đột Phá Đại Cảnh Giới & Phi Thăng]","⚡ TRIBULATION & SPIRIT GATHERING PLAZA ⚡
+[Major Realm Breakthrough & Ascension]","⚡ 渡劫聚靈廣場 ⚡
+[大境界突破與飛昇]"
+LKD_BTN_USE_HEAL,💊 Dùng Đan Hồi Máu,💊 Take Healing Pill,💊 服用回血丹
+LKD_BTN_NO_HEAL,💀 Không (Chịu Kiếp),💀 No (Endure Tribulation),💀 否（硬抗雷劫）
+LKD_TIER_NORMAL,Độ Kiếp Thông Thường (3 Đạo Lôi),Standard Tribulation (3 Lightning Bolts),常規渡劫（3道天雷）
+LKD_TIER_UPPER,Cửu Tiêu Thần Lôi — Phi Thăng Thượng Giới (9 Đạo Lôi),Nine Heavens Divine Lightning — Upper Realm Ascension (9 Bolts),九霄神雷 — 飛昇上界（9道天雷）
+LKD_TIER_IMMORTAL,Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới (9 Đạo Lôi),Primordial Chaos Tribulation — Immortal Realm Ascension (9 Bolts),混沌仙劫 — 飛昇仙界（9道天雷）
+LKD_PROMPT_ACTIVE,⚡ Đang Độ Kiếp... Tuyệt đối không rời khỏi Lôi Kiếp Đài! ⚡,⚡ Undergoing Tribulation... Never leave the Tribulation Altar! ⚡,⚡ 正在渡劫中……切勿離開雷劫台！⚡
+LKD_PROMPT_MAX_SAINT,✦ Đã chứng đạo Thánh Nhân Đỉnh Phong! ✦,✦ Peak Dao Saint Realm Attained! ✦,✦ 已證道聖人巔峰！✦
+LKD_PROMPT_NEED_L9,Tu luyện đạt Tầng 9 viên mãn để Độ Kiếp lên {0} ({1} Đạo Lôi),Reach Perfected Layer 9 to face Tribulation for {0} ({1} Bolts),修煉至第9層圓滿方可渡劫突破至{0}（{1}道天雷）
+LKD_PROMPT_READY,⚡ Dẫn Lôi Độ Kiếp: {0} (Cần {1} Linh Thạch),⚡ Summon Tribulation: {0} (Requires {1} Spirit Stones),⚡ 引雷渡劫：{0}（需 {1} 靈石）
+LKD_BANNER_NOT_READY_T,Tu Vi Chưa Viên Mãn!,Cultivation Not Yet Perfected!,修為尚未圓滿！
+LKD_BANNER_NOT_READY_D,Hãy tu luyện đạt Tầng 9 đầy Tu Vi để dẫn lôi Độ Kiếp đột phá cảnh giới.,Reach Layer 9 with full Cultivation EXP to summon the Lightning Tribulation.,請修煉至第9層修為圓滿後，再引雷渡劫突破大境界。
+LKD_BANNER_NO_LT_T,Thiếu Linh Thạch Dẫn Lôi!,Insufficient Spirit Stones!,引雷靈石不足！
+LKD_BANNER_NO_LT_D,Cần {0} Linh Thạch trong túi để kích hoạt Lôi Kiếp Đài.,Requires {0} Spirit Stones in your bag to activate the Tribulation Altar.,儲物袋需備齊 {0} 靈石方可啟動雷劫台。
+LKD_BANNER_START_T,⚡ THIÊN KIẾP GIÁNG LÂM: {0} ⚡,⚡ HEAVENLY TRIBULATION DESCENDS: {0} ⚡,⚡ 天劫降臨：{0} ⚡
+LKD_BANNER_START_D,Lôi Kiếp Đài & Trận Bàn giảm {0}% uy lực Thiên Lôi!,Tribulation Altar & Formation Disk reduce Lightning power by {0}%!,雷劫台與陣盤已削弱 {0}% 天雷威力！
+LKD_PILL_FALLBACK,Đan Hồi Huyết,Blood Recovery Pill,回血丹
+LKD_LETHAL_TITLE,⚠ CẢNH BÁO TỬ KIẾP — ĐẠO LÔI THỨ {0}/{1} ⚠,⚠ LETHAL TRIBULATION WARNING — BOLT {0}/{1} ⚠,⚠ 死劫預警 — 第 {0}/{1} 道天雷 ⚠
+LKD_SHIELD_TAG, (Giáp: {0}), (Shield: {0}),（護盾：{0}）
+LKD_PILL_STOCK,💊 Đan trong túi: {0} (+{1} HP · Còn {2} viên),💊 Bag Pill: {0} (+{1} HP · {2} left),💊 袋中丹藥：{0}（+{1} 氣血 · 剩餘 {2} 顆）
+LKD_NO_PILL_BAG,❌ Túi đồ hiện không còn Đan Hồi Máu nào!,❌ No Healing Pills left in your Storage Bag!,❌ 儲物袋中已無任何回血丹！
+LKD_LETHAL_BODY,"Sinh lực: {0} / {1} HP{2} · Đạo lôi thứ {3} gây -{4} HP.
+Bạn sẽ CHẾT sau đạo lôi thứ {5}! Có muốn dùng Đan Hồi Máu không?
+
+{6}","Vitality: {0} / {1} HP{2} · Bolt #{3} deals -{4} HP.
+You will PERISH on Bolt #{5}! Consume a Healing Pill now?
+
+{6}","氣血：{0} / {1} HP{2} · 第 {3} 道天雷將造成 -{4} HP。
+硬抗第 {5} 道天雷必死無疑！是否立即服用回血丹？
+
+{6}"
+LKD_BTN_OUT_OF_PILL,💊 Hết Đan Hồi Máu,💊 Out of Healing Pills,💊 已無回血丹
+LKD_USED_PILL_MSG,💊 Đã dùng {0} (+{1} HP)! Chuẩn bị đón đạo lôi thứ {2}...,💊 Consumed {0} (+{1} HP)! Bracing for Bolt #{2}...,💊 已服用{0}（+{1} 氣血）！準備迎接第 {2} 道天雷……
+LKD_SURVIVED_STRIKE,Chống đỡ đạo {0}/{1} (-{2} HP) — Đạo tiếp theo sắp giáng xuống!,Withstood Bolt {0}/{1} (-{2} HP) — Next strike incoming!,成功抵禦第 {0}/{1} 道天雷（-{2} HP）— 下一道天雷即將降臨！
+LKD_ASCEND_WIN_T,✦ PHI THĂNG THÀNH CÔNG — {0}! ✦,✦ ASCENSION SUCCEEDED — {0}! ✦,✦ 飛昇成功 — {0}！✦
+LKD_TRIB_WIN_T,✦ ĐỘ KIẾP THÀNH CÔNG — TẤN THĂNG {0}! ✦,✦ TRIBULATION TRANSCENDED — ASCENDED TO {0}! ✦,✦ 渡劫成功 — 晉升{0}！✦
+LKD_WIN_DESC,"Chúc mừng đạo hữu vượt qua Thiên Lôi, thọ nguyên và linh lực đại tăng!","Congratulations, Fellow Daoist! You conquered the Heavenly Lightning—your lifespan and Spiritual Qi surge!",恭喜道友渡過天劫，壽元與靈力大增！
+LKD_FAIL_TITLE,ĐỘ KIẾP THẤT BẠI!,TRIBULATION FAILED!,渡劫失敗！
+LKD_FAIL_DESC,Tổn hao 30% Tu Vi. Hãy luyện thêm Đan Hồi Máu & Trận Bàn trước khi thử lại!,Lost 30% Cultivation EXP. Craft more Healing Pills & Formation Disks before retrying!,損耗 30% 修為。請煉製更多回血丹與陣盤後再行嘗試！
+LKD_SHIELD_BLOCK,Kiếp Lôi {0}: Giáp chặn -{1},Tribulation Bolt {0}: Shield blocked -{1},劫雷 {0}：護盾抵消 -{1}
+LKD_STRIKE_HIT,⚡ Kiếp Lôi {0}/{1}: -{2} HP!,⚡ Tribulation Bolt {0}/{1}: -{2} HP!,⚡ 劫雷 {0}/{1}：-{2} HP！
+CELEB_TOP100_WIN,👑 CHIẾN THẮNG ĐẤU PHÁP ĐÀI TOP 100 👑,👑 TOP 100 DUEL ARENA VICTORY 👑,👑 百強鬥法台勝利 👑
+CELEB_FIRST_CLEAR,VƯỢT LẦN ĐẦU,FIRST CLEAR,首次通關
+CELEB_REPLAY_CLEAR,ĐÁNH LẠI THÀNH CÔNG,RE-CHALLENGE VICTORY,再次挑戰成功
+CELEB_ARENA_WIN_TITLE,✦ CHIẾN THẮNG LÔI ĐÀI — TẦNG {0} ({1}) ✦,✦ ARENA VICTORY — FLOOR {0} ({1}) ✦,✦ 擂台勝利 — 第 {0} 層（{1}）✦
+CELEB_ARENA_GUARDIAN,{0} — Thủ đài: {1} ({2}),{0} — Guardian: {1} ({2}),{0} — 守擂者：{1}（{2}）
+CELEB_ARENA_TOWER,Tháp Lôi Đài,Arena Tower,擂台塔
+CELEB_REWARDS_HDR,🎁 PHẦN QUÀ & VẬT PHẨM ĐÃ NHẬN:,🎁 REWARDS & ITEMS CLAIMED:,🎁 已獲得獎勵與物品：
+CELEB_TO_INVENTORY,Đã chuyển trực tiếp vào túi trữ vật.,Delivered directly into your Storage Bag.,已直接發放至儲物袋。
+CELEB_TO_BREAKTHROUGH,Đã cộng trực tiếp vào tiến độ đột phá cảnh giới.,Added directly to your Realm breakthrough progress.,已直接計入境界突破進度。
+CELEB_PVP_REP_GAIN,🏆 +{0} Danh Vọng PvP (Tổng: {1}),🏆 +{0} PvP Prestige (Total: {1}),🏆 +{0} 鬥法聲望（總計：{1}）
+CELEB_ARENA_REWARD_ITEM,Vật phẩm thưởng Lôi Đài,Arena Reward Item,擂台獎勵物品
+CELEB_BTN_OPEN_PVP,🏆 Mở Đấu Pháp Đài,🏆 Open Duel Arena,🏆 開啟鬥法台
+CELEB_BTN_CONT_ARENA,⚔ Tiếp Tục Lôi Đài,⚔ Continue Arena,⚔ 繼續闖關
+CELEB_BTN_CLAIM_CLOSE,✓ Nhận & Đóng,✓ Claim & Close,✓ 領取並關閉
+CELEB_MOUNT_TAME_WIN,🐉 THU PHỤC THÚ CƯỠI THÀNH CÔNG! 🐉,🐉 SPIRIT MOUNT TAMED! 🐉,🐉 靈獸坐騎收服成功！🐉
+CELEB_MOUNT_SOUL_UP,✦ ĐỘT PHÁ TINH HỒN THÚ CƯỠI! ✦,✦ MOUNT SPIRIT SOUL BREAKTHROUGH! ✦,✦ 坐騎精魂突破！✦
+CELEB_BEAST_KING_SRC,Yêu Vương Bí Cảnh,Secret Realm Beast King,秘境妖王
+CELEB_TAME_SOURCE,Nguồn thu phục: {0} [{1}],Tamed from: {0} [{1}],收服來源：{0} [{1}]
+CELEB_MOUNT_CAN_FLY,✦ Có thể Phi Hành & Không Chiến,✦ Capable of Flight & Aerial Combat,✦ 可騰空飛行與空戰
+CELEB_MOUNT_GROUND,🐾 Linh Thú Chạy Bộ Mặt Đất,🐾 Ground-Striding Spirit Beast,🐾 陸行靈獸
+CELEB_MOUNT_UNLOCKED_DESC,Trạng thái: Đã mở khóa vĩnh viễn trong Kho Thú Cưỡi — Sẵn sàng triệu hồi cưỡi ngay!,Status: Permanently unlocked in your Mount Stable — Ready to ride now!,狀態：已永久解鎖至坐騎庫 — 隨時可召喚騎乘！
+CELEB_MOUNT_LVUP_DESC,Trạng thái: Đã tăng lên Cấp {0} / {1} — Toàn bộ chỉ số khi cưỡi đã được nâng cấp!,Status: Upgraded to Lv.{0} / {1} — All mounted bonuses enhanced!,狀態：已提升至 {0} / {1} 級 — 騎乘屬性全面增強！
+CELEB_MOUNT_STATS_HDR,⚡ Chỉ Số Cộng Thêm Khi Cưỡi:,⚡ Mounted Bonus Attributes:,⚡ 騎乘附加屬性：
+CELEB_MOUNT_STATS_LINE,+{0} HP  |  +{1} MP  |  +{2} ATK  |  +{3} DEF  |  +{4} Tốc Chạy  (Hệ số tốc độ x{5}),+{0} HP  |  +{1} MP  |  +{2} ATK  |  +{3} DEF  |  +{4} Move Speed  (Speed Mult x{5}),+{0} 氣血  |  +{1} 靈力  |  +{2} 攻擊  |  +{3} 防禦  |  +{4} 移速（速度倍率 x{5}）
+CELEB_MOUNT_TIP,💡 Bạn có thể bấm [Cưỡi Ngay] bên dưới hoặc mở bảng Thú Cưỡi trên HUD để đổi/nâng cấp bất kỳ lúc nào.,💡 Tap [Ride Now] below or open the Mounts menu on the HUD to switch or upgrade anytime.,💡 可點擊下方【立即騎乘】或於主介面開啟坐騎欄隨時切換與進階。
+CELEB_BTN_CLOSE,✓ Đóng,✓ Close,✓ 關閉
+CELEB_WB_SLAY_WIN,🔥 TRẢM SÁT BOSS THẾ GIỚI THÀNH CÔNG! 🔥,🔥 WORLD BOSS SLAIN! 🔥,🔥 世界首領斬殺成功！🔥
+CELEB_WB_RANK_REWARD,✨ Tu Vi & Linh Thạch Thưởng Hạng,✨ Rank Reward: Cultivation EXP & Spirit Stones,✨ 排名獎勵：修為與靈石
+CELEB_OFFCLASS_NOTE,"
+(Lệch hệ phái — có thể giữ trong túi để bán Phường Thị hoặc đăng Đấu Giá!)","
+(Different class — keep it to sell at the Market or list on the Auction House!)","
+（跨流派裝備 — 可留於袋中至坊市出售或上架拍賣行！）"
+CELEB_WB_EQUIP_REWARD,⚔ Trang Bị Thưởng: {0} [{1}],⚔ Reward Equipment: {0} [{1}],⚔ 獎勵裝備：{0} [{1}]
+CELEB_WB_DROP_TIP,"💡 Nhớ nhặt vật phẩm/Nguyên Liệu Boss rơi trên đất để dùng tại Luyện Đan, Luyện Khí, Luyện Trận!","💡 Collect Boss Materials dropped on the ground for Alchemy, Artifact Forging, and Array Crafting!",💡 記得拾取地面掉落的首領材料，用於煉丹、煉器與煉陣！
+CELEB_BTN_CLAIMED,✓ Đã Nhận Thưởng,✓ Reward Claimed,✓ 已領取獎勵
+VFX_PIERCE_HIT,🗡 -{0} XUYÊN GIÁP!,🗡 -{0} ARMOR PIERCE!,🗡 -{0} 破甲！
+CC_STUN,Choáng!,Stunned!,暈眩！
+CC_SUPPRESS,Trấn Áp!,Suppressed!,鎮壓！
+CC_PARALYZE,Tê Liệt!,Paralyzed!,麻痺！
+CC_ROOT,Định Thân!,Rooted!,定身！
+CC_SLOW,Làm Chậm!,Slowed!,減速！
+CC_BURN,Thiêu Đốt!,Burning!,灼燒！
+CC_KNOCKBACK,Đẩy Lùi!,Knocked Back!,擊退！
+CC_IMMUNE,🛡 Kháng Khống Chế!,🛡 CC Immune!,🛡 免疫控制！
+CC_SLOW_ICON,❄ Làm Chậm!,❄ Slowed!,❄ 減速！
+CC_BURN_ICON,🔥 Thiêu Đốt!,🔥 Burning!,🔥 灼燒！
+CC_KNOCKBACK_ICON,💨 Đẩy Lùi!,💨 Knocked Back!,💨 擊退！
+REMOTE_PARTY_PREFIX,★ [Đội] ,★ [Party] ,★ [隊伍] 
+COMBAT_MISS_SPEED,💨 HỤT! (ÁP ĐẢO TỐC {0}x),💨 MISS! (SPEED GAP {0}x),💨 落空！（身法壓制 {0}x）
+DUEL_ERR_ALREADY_IN,⚠ Bạn đang trong một trận Tỷ Thí khác!,⚠ You are already in another Sparring Duel!,⚠ 你正在另一場切磋對決中！
+DUEL_ERR_OFFLINE,⚠ Đạo hữu {0} hiện không trực tuyến!,⚠ Fellow Daoist {0} is currently offline!,⚠ 道友 {0} 目前不在線上！
+DUEL_ERR_OPP_BUSY,⚠ {0} đang trong trận Tỷ Thí với người khác!,⚠ {0} is currently dueling someone else!,⚠ {0} 正與他人切磋中！
+DUEL_ERR_DIFF_MAP,⚠ Hãy đứng cùng khu vực / bản đồ với {0} để Tỷ Thí!,⚠ You must be in the same zone/map as {0} to duel!,⚠ 請與 {0} 位於同一地圖區域方可切磋！
+DUEL_DECLINED,⚔ {0} đã từ chối lời mời Tỷ Thí.,⚔ {0} declined your Sparring Duel invitation.,⚔ {0} 拒絕了你的切磋邀請。
+DUEL_END_REASON_10PCT,Dừng trận tại ngưỡng 10% HP (không tử vong),Match halted at 10% HP threshold (non-lethal),氣血降至 10% 止戈（不致死）
+NET_RECONNECT_TRY,🔄 Mất kết nối Internet / Server! Đang tự kết nối lại lần {0}/{1} (sau {2}s)...,🔄 Lost connection to Online Server! Reconnecting {0}/{1} (in {2}s)...,🔄 與線上伺服器斷線！正在自動重連第 {0}/{1} 次（{2} 秒後）……
+NET_RECONNECT_FAIL,"❌ Không thể kết nối lại Server Online!
+Game hoạt động 100% Online (không hỗ trợ chơi ngoại tuyến).
+Vui lòng kiểm tra Wi-Fi / 4G rồi bấm Thử Kết Nối Lại.","❌ Unable to reconnect to the Online Server!
+This game is 100% Online-Only (offline play is not supported).
+Please check Wi-Fi / 4G and tap Retry Connection.","❌ 無法重新連線至線上伺服器！
+本遊戲為 100% 線上模式（不支援離線遊玩）。
+請檢查 Wi-Fi / 4G 網路後點擊重新連線。"
+NET_DISCONN_AUTO,⚠ Mất kết nối Internet / Server! Đang tự động kết nối lại...,⚠ Internet / Server connection lost! Reconnecting automatically...,⚠ 網路或伺服器連線中斷！正在自動重連……
+NET_DISCONN_MANUAL,"❌ Đã mất kết nối tới Server Online!
+Vui lòng kiểm tra mạng Internet rồi kết nối lại.","❌ Disconnected from Online Server!
+Please check your Internet connection and reconnect.","❌ 已與線上伺服器中斷連線！
+請檢查網路連線後重試。"
+NET_OVERLAY_TITLE,⚠ MẤT KẾT NỐI MÁY CHỦ ONLINE,⚠ ONLINE SERVER DISCONNECTED,⚠ 線上伺服器斷線
+NET_BTN_RETRY,🔄 Thử Kết Nối Lại,🔄 Retry Connection,🔄 重新連線
+NET_RECONNECTING,🔄 Đang kết nối lại tới Server Online...,🔄 Reconnecting to Online Server...,🔄 正在重新連線至線上伺服器……
+NET_BTN_LOGIN,🚪 Về Đăng Nhập,🚪 Back to Login,🚪 返回登入
+NET_DUEL_OPP_LEFT,Đối phương đã rời khỏi trận.,Your opponent left the duel.,對手已離開對決。
+NET_AUTH_INVALID_ACC,Tên tài khoản không hợp lệ!,Invalid account name!,帳號名稱無效！
+NET_AUTH_ALREADY_ON,Tài khoản đang đăng nhập ở nơi khác!,This account is already logged in elsewhere!,此帳號已在其他裝置登入！
+NET_AUTH_CLOUD_BUSY,"Máy chủ lưu trữ Cloud đang bận, vui lòng thử đăng nhập lại sau vài giây!",Cloud save server is busy—please try logging in again in a few seconds!,雲端存檔伺服器忙碌中，請數秒後重試登入！
+NET_AUTH_WRONG_PASS,Sai tài khoản hoặc mật khẩu!,Incorrect account or password!,帳號或密碼錯誤！
+NET_AUTH_OK,Đăng nhập thành công!,Login successful!,登入成功！
+NET_RECONN_RESTORED,✦ Đã khôi phục kết nối Server & đồng bộ dữ liệu chuẩn từ Cloud!,✦ Server connection restored & save data synced from Cloud!,✦ 已恢復伺服器連線並從雲端同步最新存檔！
+NET_ANTICHEAT_LT_SYNC,⚠ Phát hiện lệch Linh Thạch Không Khóa — đã đồng bộ lại kho chuẩn từ Server!,⚠ Unbound Spirit Stone mismatch detected — Storage synced from Server!,⚠ 偵測到非綁定靈石異常 — 已從伺服器重新同步儲物袋！
+NET_OUTFIT_INVALID,Ngoại trang không hợp lệ!,Invalid outfit!,無效的外觀時裝！
+NET_OUTFIT_OWNED,Ngoại trang đã được sở hữu!,Outfit already owned!,已擁有此套外觀！
+NET_OUTFIT_NO_JADE,"Không đủ Tiên Ngọc trên Server! (Cần {0}, hiện có {1})","Insufficient Immortal Jade on Server! (Need {0}, have {1})",伺服器仙玉不足！（需 {0}，目前 {1}）
+NET_OUTFIT_UNLOCKED,Đã mở khóa ngoại trang thành công!,Outfit unlocked successfully!,外觀解鎖成功！
+NET_AD_WAIT_SEC,⏳ Vui lòng đợi {0} giây nữa để xem tiếp!,⏳ Please wait {0}s before watching again!,⏳ 請再等待 {0} 秒後繼續觀看！
+NET_AD_LIMIT_REACHED,⏳ Đã hết {0}/{1} lượt! Làm mới sau {2} giờ {3} phút.,⏳ Reached {0}/{1} views! Resets in {2}h {3}m.,⏳ 今日 {0}/{1} 次數已用完！將於 {2} 小時 {3} 分後重置。
+NET_AD_SUCCESS,🎬 Xác thực Server thành công! Nhận +{0} Tiên Ngọc (Lượt {1}/{2}),🎬 Server verified! Received +{0} Immortal Jade (View {1}/{2}),🎬 伺服器驗證成功！獲得 +{0} 仙玉（第 {1}/{2} 次）
+NET_DUEL_ENDED,Trận đấu kết thúc.,Duel concluded.,切磋結束。
+NET_PARTY_MATE,Đồng Đội,Teammate,隊友
+NET_MAIL_NO_LT,Thư tay không hỗ trợ gửi Linh Thạch! Hãy giao dịch qua Sàn Đấu Giá.,Mail does not support sending Spirit Stones! Please trade via the Auction House.,書信不支援寄送靈石！請透過拍賣行交易。
+GLB_MOUNT_NOT_TAMED,Chưa thu phục Linh Thú này!,You have not tamed this Spirit Beast yet!,尚未收服此靈獸！
+GLB_MOUNT_MAX_LV,Linh Thú đã đạt cấp tối đa (Cấp {0})!,Spirit Beast has reached Max Level (Lv.{0})!,靈獸已達最高等級（{0} 級）！
+GLB_MOUNT_ACT_BT,đột phá lên Cấp {0},break through to Lv.{0},突破至 {0} 級
+GLB_MOUNT_ACT_UP,nâng lên Cấp {0},upgrade to Lv.{0},升至 {0} 級
+GLB_MOUNT_NEED_YD,Cần {0} Yêu Đan [{1}] (có {2}) để {3}!,Requires {0} Beast Core [{1}] (have {2}) to {3}!,需 {0} 顆妖丹 [{1}]（現有 {2}）方可{3}！
+GLB_MOUNT_NO_LT_YD,Không đủ Linh Thạch! Cần {0} LT & {1} Yêu Đan [{2}].,Insufficient Spirit Stones! Need {0} SS & {1} Beast Core [{2}].,靈石不足！需 {0} 靈石與 {1} 顆妖丹 [{2}]。
+GLB_MOUNT_NO_LT,Không đủ Linh Thạch! Cần {0} LT.,Insufficient Spirit Stones! Need {0} SS.,靈石不足！需 {0} 靈石。
+GLB_MOUNT_MISSING_YD,Thiếu {0} Yêu Đan [{1}]!,Missing {0} Beast Core [{1}]!,缺少 {0} 顆妖丹 [{1}]！
+GLB_PVP_RANK_DAU_THANH,Đấu Thánh,Battle Saint,鬥聖
+GLB_PVP_RANK_THIEN_TON,Thiên Tôn,Heavenly Sovereign,天尊
+GLB_PVP_RANK_DIA_TONG,Địa Tông,Earth Grandmaster,地宗
+GLB_PVP_RANK_HUYEN_SI,Huyền Sĩ,Mystic Adept,玄士
+GLB_PVP_RANK_LINH_DO,Linh Đồ,Spirit Disciple,靈徒
+GLB_PVP_RANK_TAN_TU,Tân Tú,Rising Star,新秀
+GLB_REALM_SUPPRESSED_FMT,{0} [Áp Chế: {1}],{0} [Suppressed: {1}],{0} [境界壓制：{1}]
+GLB_SUPPRESS_TAG_PREFIX,Áp Chế:,Suppressed:,壓制：
+GLB_JADE_GT_ZERO,Số lượng Tiên Ngọc phải lớn hơn 0!,Immortal Jade amount must be greater than 0!,仙玉數量必須大於 0！
+GLB_JADE_NEED_ONLINE,❌ Cần kết nối Internet & Server Online để đổi Tiên Ngọc!,❌ Online Server connection required to exchange Immortal Jade!,❌ 需連線線上伺服器方可兌換仙玉！
+GLB_JADE_INSUFFICIENT,Không đủ Tiên Ngọc! Cần {0} 💎 (Hiện có: {1} 💎).,Insufficient Immortal Jade! Need {0} 💎 (Have: {1} 💎).,仙玉不足！需 {0} 💎（現有：{1} 💎）。
+GLB_JADE_BAG_FULL,"Túi đồ đã đầy (49/49 ô), hãy chừa trống ít nhất 1 ô trước khi đổi Tiên Ngọc!",Storage Bag is full (49/49)! Free at least 1 slot before exchanging Immortal Jade.,儲物袋已滿（49/49 格），請至少空出 1 格再兌換仙玉！
+GLB_JADE_EXCHANGE_OK,Đổi thành công {0} 💎 Tiên Ngọc → {1} (Không Khóa)!,Exchanged {0} 💎 Immortal Jade → {1} (Unbound)!,成功兌換 {0} 💎 仙玉 → {1}（非綁定）！
+GLB_LT_DESC_BASE,Linh thạch hàm chứa linh khí trời đất.,A Spirit Stone brimming with Heaven and Earth Spiritual Qi.,蘊含天地靈氣的修煉靈石。
+GLB_LT_DESC_BOUND, [Khóa - Không thể giao dịch], [Bound - Untradeable], [已綁定 - 不可交易]
+GLB_LT_DESC_UNBOUND, [Không khóa - Có thể giao dịch], [Unbound - Tradeable], [非綁定 - 可交易]
+GLB_LT_ZERO_HA,0 Hạ,0 Low,0下
+GLB_LT_TIER_TIEN,{0} Tiên ,{0} Imm ,{0}仙 
+GLB_LT_TIER_CUC,{0} Cực ,{0} Peak ,{0}極 
+GLB_LT_TIER_THUONG,{0} Thượng ,{0} High ,{0}上 
+GLB_LT_TIER_TRUNG,{0} Trung ,{0} Mid ,{0}中 
+GLB_LT_TIER_HA,{0} Hạ,{0} Low,{0}下
+PLR_ARMOR_TRANSFORM,✨ Hóa Thân Bộ Giáp: {0} (3/3)!,✨ Armor Set Transformation: {0} (3/3)!,✨ 套裝化形：{0}（3/3）！
+PLR_VOID_RESCUE,⚠ Rơi khỏi rìa đảo — đã đưa về bờ an toàn!,⚠ Fell off the island edge — returned safely to shore!,⚠ 跌落島嶼邊緣 — 已自動傳回安全岸邊！
+PLR_AUTO_MED_DONE,⚔ Hồi phục ổn định — Tiếp tục Auto đánh!,⚔ Vitality restored — Resuming Auto-Battle!,⚔ 氣血靈力恢復 — 繼續自動戰鬥！
+PLR_CITY_SPIRIT_X2, [Tụ Linh Tiên Thành x2], [Immortal City Qi Gathering x2], [仙城聚靈 x2]
+PLR_MED_TICK_NO_MP,"+{0} HP, +{1} Tu Vi{2} (Cấm hồi MP)","+{0} HP, +{1} EXP{2} (MP Regen Blocked)","+{0} 氣血, +{1} 修為{2}（禁回靈力）"
+PLR_MED_TICK,"+{0} HP, +{1} MP, +{2} Tu Vi{3}","+{0} HP, +{1} MP, +{2} EXP{3}","+{0} 氣血, +{1} 靈力, +{2} 修為{3}"
+PLR_SWITCH_SECT_CLASS,Đổi Môn Phái: {0},Switched Path: {0},切換流派：{0}
+PLR_SWITCH_CLASS,Chuyển hệ: {0},Class Switched: {0},切換職業：{0}
+PLR_TEST_SKILLS_ON,🔓 Chế Độ Test: ĐÃ MỞ KHÓA FULL 4 CHIÊU!,🔓 Test Mode: ALL 4 SKILLS UNLOCKED!,🔓 測試模式：已解鎖全部 4 招神通！
+PLR_TEST_SKILLS_OFF,🔒 Chế Độ Tu Luyện: Mở khóa kỹ năng chuẩn theo Cảnh Giới!,🔒 Cultivation Mode: Skills unlock naturally by Realm!,🔒 修煉模式：依境界正常解鎖神通！
+PLR_PK_SAFE_ZONE,🛡 Tiên Thành Hòa Bình — Cấm bật PK đánh nhau!,🛡 Immortal City Safe Zone — PK Mode disabled!,🛡 仙城和平區 — 禁止開啟 PK！
+PLR_PK_ENABLED,⚔ ĐÃ BẬT CHẾ ĐỘ PK TỰ DO TRONG BÍ CẢNH!,⚔ FREE PK MODE ENABLED IN SECRET REALMS!,⚔ 已開啟秘境自由 PK 模式！
+PLR_PK_DISABLED,🛡 Đã tắt chế độ PK (Hòa Bình),🛡 PK Mode Disabled (Peaceful),🛡 已關閉 PK 模式（和平）
+PLR_MOUNT_LOCKED_BOSS,🔒 Chưa thu phục {0}! Hãy săn Boss Vương Thú tại Bí Cảnh {1}.,🔒 {0} not tamed yet! Hunt the Beast King in {1} Secret Realm.,🔒 尚未收服{0}！請前往{1}秘境狩獵妖王。
+PLR_MOUNT_FLYING,🐉 Ngự {0} {1},🐉 Soaring on {0} {1},🐉 御乘{0} {1}
+PLR_MOUNT_RIDING,🐎 Cưỡi {0} {1},🐎 Riding {0} {1},🐎 騎乘{0} {1}
+PLR_MOUNT_DISMOUNTED,Đã thu hồi Thú Cưỡi!,Spirit Mount dismissed!,已收回坐騎！
+PLR_MOUNT_NONE_HINT,Chưa có Thú Cưỡi! Hãy săn Boss Vương Thú tại 12 Bí Cảnh rồi mở bảng Thú Cưỡi để chọn.,"No Spirit Mount yet! Defeat Beast Kings in the 12 Secret Realms, then open Mounts to ride.",尚未擁有坐騎！請至十二秘境討伐妖王，再於坐騎欄召喚。
+PLR_FLY_NEED_TRUC_CO,Cần đạt Trúc Cơ Kỳ để Ngự Khí Phi Hành!,Requires Foundation Establishment Realm for Artifact Flight!,需達築基期方可御器飛行！
+PLR_FLY_MOUNT_FREE,🐉 {0} Đằng Không Phi Hành (0 MP)!,🐉 {0} Ascends to the Skies (0 MP)!,🐉 {0} 騰空飛行（0 靈力）！
+PLR_FLY_LANDED,Hạ cánh về mặt đất!,Landed safely on the ground!,已安全著陸！
+PLR_FLY_NO_MP,Linh lực không đủ để Ngự Khí bay! (Cần {0} MP/s),Not enough Spiritual Qi for Artifact Flight! (Needs {0} MP/s),靈力不足以御器飛行！（需 {0} 靈力/秒）
+PLR_FLY_ARTIFACT,⚔ Ngự {0} Phi Hành (-{1} MP/s)!,⚔ Riding {0} Through the Skies (-{1} MP/s)!,⚔ 御{0}飛行（-{1} 靈力/秒）！
+PLR_PERM_PILL_QUOTA,{0} / {1} viên (Cảnh giới hiện tại),{0} / {1} pills (Current Realm),{0} / {1} 顆（當前境界）
+PLR_WRONG_CLASS,Lệch hệ phái!,Class mismatch!,流派不符！
+PLR_FALL_LETHAL,☠ Rơi từ độ cao {0}m — Vỡ nát thân xác!,☠ Plummeted from {0}m — Shattered upon impact!,☠ 自 {0} 米高空墜落 — 粉身碎骨！
+PLR_FALL_DAMAGE,💢 Té ngã từ {0}m! -{1} HP,💢 Fell from {0}m! -{1} HP,💢 高空摔傷（{0}m）！-{1} HP
+PLR_TRIB_SUCCESS,⚡ ĐỘ KIẾP THÀNH CÔNG! Đột phá {0}!,⚡ TRIBULATION SUCCEEDED! Ascended to {0}!,⚡ 渡劫成功！突破至{0}！
+PLR_TRIB_FAIL,⚡ Độ kiếp thất bại! Tổn thất 35% Tu Vi!,⚡ Tribulation failed! Lost 35% Cultivation EXP!,⚡ 渡劫失敗！損耗 35% 修為！
+PLR_TARGET_PLAYER,⚔ Chỉ định Đạo Hữu: {0},⚔ Targeted Cultivator: {0},⚔ 鎖定道友：{0}
+PLR_TARGET_MONSTER,🎯 Chỉ định mục tiêu: {0},🎯 Target Locked: {0},🎯 鎖定目標：{0}
+PLR_BREAKTHROUGH,✦ Đột phá {0}!,✦ Breakthrough: {0}!,✦ 境界突破：{0}！
+PLR_REALM_PERFECTED,⚡ Cảnh giới viên mãn! Hãy tới Lôi Kiếp Đài độ kiếp!,⚡ Realm Perfected! Head to the Tribulation Altar to break through!,⚡ 境界圓滿！請前往雷劫台渡劫突破！
+PLR_SAINT_ATTAINED,✦ Chứng Đạo Thành Thánh!,✦ Dao Saint Realm Attained!,✦ 證道成聖！
+PLR_MED_INTERRUPTED,⚠ Bị tấn công — Dừng ngồi tu luyện!,⚠ Under attack — Meditation interrupted!,⚠ 受到攻擊 — 打坐修煉中斷！
+PLR_SHIELD_ABSORB,🛡 HỘ GIÁP HẤP THỤ (-{0}),🛡 SHIELD ABSORBED (-{0}),🛡 護盾吸收（-{0}）
+PLR_SHIELD_BROKEN,💥 VỠ HỘ GIÁP!,💥 SHIELD SHATTERED!,💥 護盾破碎！
+PLR_ARENA_DEFEAT,⚔ Thất bại trên Lôi Đài!,⚔ Defeated in the Arena!,⚔ 擂台落敗！
+PLR_DEFEATED,☠ Trọng thương ngã gục...,☠ Gravely wounded and fallen...,☠ 重傷倒地……
+PLR_RESPAWN_CITY,Trọng thương! Hồi phục tại Tiên Thành!,Gravely wounded! Recovering at Immortal City!,重傷不支！已傳回仙城療傷！
+PLR_STUNNED_CAST,⚡ Đang bị khống chế ({0}s)!,⚡ Crowd-controlled ({0}s)!,⚡ 正處於控制狀態（{0}秒）！
+PLR_SAFE_ZONE_COMBAT,🛡 Tiên Thành Hòa Bình — Cấm động võ! (Hãy vào 12 Bí Cảnh hoặc mời Tỷ Thí),🛡 Immortal City Safe Zone — Combat disabled! (Enter 12 Secret Realms or invite to Duel),🛡 仙城和平區 — 禁止動武！（請進入十二秘境或發起切磋）
+PLR_SKILL_LOCKED,🔒 Cần đạt [{0}] để mở khóa Chiêu {1} (Hoặc bật Test Full Chiêu)!,🔒 Requires [{0}] to unlock Skill {1} (or toggle Test Full Skills)!,🔒 需達【{0}】方解鎖神通 {1}（或開啟全技能測試）！
+PLR_NO_MP_SKILL,Linh lực không đủ! (Cần {0} MP),Insufficient Spiritual Qi! (Needs {0} MP),靈力不足！（需 {0} MP）
+PLR_GEAR_BROKEN,❌ {0} ĐÃ HỎNG! Hãy tới Lò Luyện Khí sửa chữa!,❌ {0} IS BROKEN! Visit the Artifact Forge to repair it!,❌ {0} 已損毀！請前往煉器坊修復！
+PLR_GEAR_LOW_DUR,⚠ {0} sắp hỏng (≤20%)! Tới Lò Luyện Khí sửa!,⚠ {0} durability low (≤20%)! Repair at the Artifact Forge!,⚠ {0} 即將損毀（≤20%）！請至煉器坊修復！
+PLR_SHIELD_SELF,Giáp Hộ Thân (+{0} Giáp),Guardian Spirit Armor (+{0} Shield),護身靈甲（+{0} 護盾）
+PLR_PARTY_BUFF_DEFAULT,Tiên Pháp,Immortal Art,仙法
+PLR_PARTY_SHIELD_GAIN,🛡 +{0} Giáp ({1} · {2}),🛡 +{0} Shield ({1} · {2}),🛡 +{0} 護盾（{1} · {2}）
+PLR_MED_STOP,Thu công xuất quan!,Concluded meditation!,收功出關！
+PLR_MED_START,✦ Bắt đầu Tọa Thiền Tu Luyện...,✦ Meditating to refine Spiritual Qi...,✦ 開始打坐吐納修煉……
+PLR_AUTO_ON,⚔ Bật Auto (Tầm quét {0}m < Sương Mù · <10% HP/MP tự tọa thiền),⚔ Auto-Battle ON (Scan {0}m < Fog · Auto-meditates below 10% HP/MP),⚔ 開啟自動戰鬥（索敵 {0}m < 迷霧 · 低於 10% 氣血/靈力自動打坐）
+PLR_AUTO_OFF,⏹ Đã tắt Tự Động Chiến Đấu,⏹ Auto-Battle Disabled,⏹ 已關閉自動戰鬥
+PLR_MP_LABEL,Năng Lượng/MP,Spiritual Qi/MP,靈力/MP
+PLR_AUTO_MED_LOW,🧘 {0} dưới 10% — Tự ngồi tu luyện hồi phục!,🧘 {0} below 10% — Auto-meditating to recover!,🧘 {0} 低於 10% — 自動打坐調息恢復！
+PLR_NO_HP_PILL,Hết Đan Hồi HP trong túi!,Out of HP Recovery Pills!,袋中已無回血丹！
+PLR_NO_MP_PILL,Hết Đan Hồi MP trong túi!,Out of MP Recovery Pills!,袋中已無回靈丹！
+PLR_NAV_DEFAULT_TARGET,Mục tiêu,Destination,目標地點
+PLR_NAV_START,🧭 Đang dẫn đường tới: {0},🧭 Auto-navigating to: {0},🧭 正在自動尋路前往：{0}
+PLR_NAV_NODE_PREFIX,Mỏ {0},{0} Node,{0}礦點
+PLR_NAV_NODE_GENERIC,Mỏ Tài Nguyên,Resource Node,資源採集點
+PLR_NAV_PORTAL,Đại Truyền Tống Trận (Vào Bí Cảnh),Grand Teleport Array (Enter Secret Realms),大傳送陣（前往秘境）
+PLR_NAV_ARRIVED,✦ Đã tới: {0}!,✦ Arrived at: {0}!,✦ 已抵達：{0}！
+PLR_PET_NOT_TAMED,🔒 Chưa thu phục Linh Thú này!,🔒 You have not tamed this Spirit Beast yet!,🔒 尚未收服此靈獸！
+PLR_PET_REVIVING,⏳ Linh Sủng đang hồi phục trọng thương (còn {0}s)!,⏳ Spirit Companion is recovering from injuries ({0}s left)!,⏳ 靈寵重傷休養中（剩餘 {0} 秒）！
+PLR_PET_SUMMONED,🐾 Triệu hồi Linh Sủng: {0} (HP {1})!,🐾 Summoned Spirit Companion: {0} (HP {1})!,🐾 召喚靈寵：{0}（氣血 {1}）！
+PLR_PET_OVERHEAD,"🐾 {0} (Cấp {1})
+[{2}] {3}/{4}","🐾 {0} (Lv.{1})
+[{2}] {3}/{4}","🐾 {0}（{1} 級）
+[{2}] {3}/{4}"
+PLR_PET_FALLEN,💔 Linh Sủng trọng thương! Tự thu hồi (Hồi sinh sau 30s)!,💔 Spirit Companion gravely injured! Recalled (Revives in 30s)!,💔 靈寵重傷退場！自動收回（30 秒後復甦）！
+SK_BASIC_KIEM,Kiếm Trảm,Sword Slash,劍斬
+SK_BASIC_PHAP,Chưởng Ấn Linh Lực,Spirit Palm Seal,靈力掌印
+SK_BASIC_THE,Hoành Tảo Thiên Quân,Sweeping Staff,橫掃千軍
+SK_BASIC_DAN,Hỏa Tinh Chiết Ấn,Ember Spark Seal,火星折印
+SK_BASIC_KHI,Chùy Kích,Hammer Smash,重錘擊
+SK_BASIC_TRAN,Phù Ấn Bát Quái,Bagua Sigil Bolt,八卦符印
+SK_RNG_MELEE_36,Cận chiến 3.6m (phía trước),Melee 3.6m (Front),近戰 3.6m（前方）
+SK_RNG_RANGED_85,Tầm xa 8.5m · Tự khóa,Ranged 8.5m · Homing,遠程 8.5m · 自動追蹤
+SK_RNG_SWEEP_360,Quét 360° bán kính 2.8m,360° Sweep · 2.8m Radius,360° 橫掃 · 半徑 2.8m
+SK_RNG_LOCK_10,Tầm 10.0m · Tự khóa,Range 10.0m · Homing,射程 10.0m · 自動鎖定
+SK_RNG_LOCK_9,Tầm 9.0m · Tự khóa,Range 9.0m · Homing,射程 9.0m · 自動鎖定
+SK_RNG_LOCK_9_CONV,Tầm 9.0m · Tự khóa hội tụ,Range 9.0m · Converging Homing,射程 9.0m · 追蹤匯聚
+SK_RNG_32_68,Tầm 3.2–6.8m · AoE {0}m,Range 3.2–6.8m · AoE {0}m,射程 3.2–6.8m · 範圍 {0}m
+SK_RNG_40_75,Tầm 4.0–7.5m · AoE {0}m,Range 4.0–7.5m · AoE {0}m,射程 4.0–7.5m · 範圍 {0}m
+SK_RNG_42_80,Tầm 4.2–8.0m · AoE {0}m,Range 4.2–8.0m · AoE {0}m,射程 4.2–8.0m · 範圍 {0}m
+SK_RNG_40_78,Tầm 4.0–7.8m · AoE {0}m,Range 4.0–7.8m · AoE {0}m,射程 4.0–7.8m · 範圍 {0}m
+SK_RNG_SELF_AOE,Quanh thân · AoE {0}m,Around Self · AoE {0}m,自身周圍 · 範圍 {0}m
+SK_RNG_FRONT_24,Phía trước 2.4m · AoE {0}m,Front 2.4m · AoE {0}m,前方 2.4m · 範圍 {0}m
+SK_RNG_FRONT_28,Phía trước 2.8m · AoE {0}m,Front 2.8m · AoE {0}m,前方 2.8m · 範圍 {0}m
+SK_RNG_SELF_REFLECT,Bản thân · Phản chấn {0}m,Self · Countershock {0}m,自身 · 震盪反傷 {0}m
+SK_RNG_DASH_30,Lướt 3.0m · AoE {0}m,Dash 3.0m · AoE {0}m,突進 3.0m · 範圍 {0}m
+SK_RNG_PARTY_AOE,Bản thân + Tổ Đội · AoE {0}m,Self + Party · AoE {0}m,自身與隊友 · 範圍 {0}m
+SK_EFF_B_KIEM,"Chém cung kiếm khí nguyệt nha theo hướng nhìn, tự quay mặt về mục tiêu đã chỉ định.","Unleashes a crescent arc of Sword Qi forward, automatically facing your locked target.",揮出新月劍氣斬擊前方，並自動朝向鎖定目標。
+SK_EFF_B_PHAP,Phóng Chưởng Ấn Linh Lực tự dẫn đường truy đuổi mục tiêu trong tầm.,Launches a homing Spirit Palm Seal that pursues enemies within range.,打出自動追蹤的靈力掌印追擊範圍內敵人。
+SK_EFF_B_THE,"Vung côn quét kình lực hoàng kim xung quanh thân, gây sát thương toàn bộ kẻ địch gần.","Sweeps your staff in a golden force ring, damaging all nearby foes.",揮舞神棍橫掃周身金色勁氣，重創周圍所有敵人。
+SK_EFF_B_DAN,Phóng Hỏa Tinh Đan Khí tự dẫn đường nổ nhẹ khi chạm mục tiêu.,Fires a homing Alchemical Ember that bursts lightly on impact.,釋放追蹤丹火火星，命中目標時引發輕微爆裂。
+SK_EFF_B_KHI,"Vung thần búa đập thẳng phía trước, uy lực ổn định.",Swings your Divine Hammer straight ahead with steady crushing force.,揮舞神錘重擊前方，威力穩健剛猛。
+SK_EFF_B_TRAN,Phóng Phù Ấn Bát Quái tự dẫn đường đánh trúng mục tiêu từ xa.,Projects a homing Bagua Sigil to strike targets from afar.,射出自動追蹤的八卦符印遠距打擊敵人。
+SK_NOTE_BASIC,"Đánh thường tăng sát thương trực tiếp theo Công Kích, Pháp Bảo & Tốc Đánh.","Basic attacks scale directly with ATK, Dharma Artifact, and Attack Speed.",普通攻擊威力直接受攻擊力、法寶與攻速加成。
+SK_EVO_HINT_2,Bậc II (Hợp Thể / Tông Môn): +35% ST,Tier II (Body Integration / Sect): +35% DMG,二階（合體 / 宗門）：+35% 傷害
+SK_EVO_HINT_3,Bậc III (Kim Tiên / Tông Môn): +70% ST,Tier III (Golden Immortal / Sect): +70% DMG,三階（金仙 / 宗門）：+70% 傷害
+SK_KIEM_1_EFF,Phóng {0} thanh Phi Kiếm tự dẫn đường truy sát mục tiêu và phát nổ.,Launches {0} homing Flying Swords that pursue and detonate on the target.,祭出 {0} 柄追蹤飛劍追殺目標並引爆。
+SK_KIEM_1_NEXT,{0} · Phóng {1} Phi Kiếm hội tụ.,{0} · Fires {1} converging Flying Swords.,{0} · 祭出 {1} 柄匯聚飛劍。
+SK_KIEM_1_MAX,✦ Đã đạt Đỉnh Phong Bậc III (3 Tam Tài Phi Kiếm · +70% ST)!,✦ Peak Tier III Reached (3 Tri-Talent Flying Swords · +70% DMG)!,✦ 已達三階巔峰（三才飛劍 · +70% 傷害）！
+SK_KIEM_2_EFF,Tỏa quạt {0} thanh Phi Kiếm rồi cùng bẻ góc hội tụ đâm vào mục tiêu.,Fans out {0} Flying Swords that curve inward to pierce the target in unison.,扇形展開 {0} 柄飛劍後齊齊折返匯聚貫穿目標。
+SK_KIEM_2_NEXT,{0} · Tăng lên {1} thanh Phi Kiếm.,{0} · Increases to {1} Flying Swords.,{0} · 增至 {1} 柄飛劍。
+SK_KIEM_2_MAX,✦ Đã đạt Đỉnh Phong Bậc III (7 Thanh Kiếm Vũ · +70% ST)!,✦ Peak Tier III Reached (7 Sword Rain Blades · +70% DMG)!,✦ 已達三階巔峰（七劍劍雨 · +70% 傷害）！
+SK_KIEM_3_EFF,Triệu hồi Kiếm Trận gồm {0} kiếm cắm & {1} kiếm bay ngôi sao duy trì {2}s (giật 2 đòn mỗi 0.5s).,Summons a Sword Array of {0} planted & {1} orbiting blades for {2}s (2 hits every 0.5s).,召喚由 {0} 柄鎮地劍與 {1} 柄星軌飛劍組成的劍陣，持續 {2} 秒（每 0.5 秒斬擊 2 次）。
+SK_KIEM_3_NEXT,"{0} · Mở rộng {1}m, {2} kiếm bay.",{0} · Expands to {1}m with {2} orbiting swords.,{0} · 範圍擴大至 {1}m，{2} 柄飛劍。
+SK_KIEM_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (10 Kiếm Ngôi Sao · +70% ST)!,✦ Peak Tier III Reached (10 Starlight Swords · +70% DMG)!,✦ 已達三階巔峰（十星劍陣 · +70% 傷害）！
+SK_KIEM_4_SAT, kèm {0} vệ kiếm, with {0} guard swords, 伴隨 {0} 柄衛劍
+SK_KIEM_4_EFF,Giáng Cự Kiếm Khai Thiên{0} chấn nổ toàn bộ kẻ địch trong vùng.,"Drops the Heaven-Cleaving Greatsword{0}, obliterating all foes in the area.",降下開天巨劍{0}，震爆範圍內所有敵人。
+SK_KIEM_4_NEXT,{0} · AoE {1}m + {2} vệ kiếm giáng song hành.,{0} · AoE {1}m + {2} descending guard swords.,{0} · 範圍 {1}m + {2} 柄衛劍齊降。
+SK_KIEM_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Cự Kiếm + 6 Vệ Kiếm · +70% ST)!,✦ Peak Tier III Reached (Greatsword + 6 Guard Swords · +70% DMG)!,✦ 已達三階巔峰（巨劍配六衛劍 · +70% 傷害）！
+SK_PHAP_1_EFF,Triệu hồi {0} tia Thiên Lôi giáng thẳng xuống điểm định hướng.,Calls down {0} bolts of Heavenly Lightning onto the target zone.,引動 {0} 道天雷直劈指定區域。
+SK_PHAP_1_NEXT,{0} · Giáng {1} tia sét liên hoàn.,{0} · Strikes with {1} chained bolts.,{0} · 連降 {1} 道落雷。
+SK_PHAP_1_MAX,✦ Đã đạt Đỉnh Phong Bậc III (3 Tia Cửu Tiêu Lôi · +70% ST)!,✦ Peak Tier III Reached (3 Nine-Heavens Bolts · +70% DMG)!,✦ 已達三階巔峰（三道九霄雷 · +70% 傷害）！
+SK_PHAP_2_EFF,Trồi {0} gai băng tinh thể gây sát thương & làm chậm mục tiêu {1}s.,"Erupts {0} crystalline ice spikes, dealing damage & slowing foes for {1}s.",地底湧出 {0} 根玄冰尖刺，造成傷害並減速目標 {1} 秒。
+SK_PHAP_2_NEXT,"{0} · AoE {1}m, làm chậm {2}s.","{0} · AoE {1}m, Slow {2}s.",{0} · 範圍 {1}m，減速 {2} 秒。
+SK_PHAP_2_MAX,✦ Đã đạt Đỉnh Phong Bậc III (16 Gai Băng Cực Hàn · +70% ST)!,✦ Peak Tier III Reached (16 Absolute-Zero Spikes · +70% DMG)!,✦ 已達三階巔峰（十六極寒冰刺 · +70% 傷害）！
+SK_PHAP_3_ORBS, + {0} hỏa châu xoay, + {0} orbiting fire orbs, + {0} 顆環繞火珠
+SK_PHAP_3_EFF,"Bật vòng Hỏa Quang bám thân {0}s{1}, thiêu đốt liên tục kẻ địch lân cận.","Ignites a Flame Ring around you for {0}s{1}, continuously scorching nearby enemies.",開啟護身火光結界持續 {0} 秒{1}，持續灼燒周圍敵人。
+SK_PHAP_3_NEXT,{0} · AoE {1}m + {2} hỏa châu xoay.,{0} · AoE {1}m + {2} orbiting fire orbs.,{0} · 範圍 {1}m + {2} 顆火珠環繞。
+SK_PHAP_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (5 Tiên Hỏa Châu · +70% ST)!,✦ Peak Tier III Reached (5 Immortal Fire Orbs · +70% DMG)!,✦ 已達三階巔峰（五仙火珠 · +70% 傷害）！
+SK_PHAP_4_EFF,Giáng liên tiếp {0} cột Thái Cổ Thần Lôi oanh tạc toàn khu vực.,Bombards the entire area with {0} consecutive pillars of Primordial Divine Lightning.,連降 {0} 道太古神雷光柱轟炸全場。
+SK_PHAP_4_NEXT,{0} · Tăng lên {1} cột thần lôi.,{0} · Increases to {1} lightning pillars.,{0} · 增至 {1} 道神雷柱。
+SK_PHAP_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (7 Cột Hạo Kiếp Lôi · +70% ST)!,✦ Peak Tier III Reached (7 Cataclysm Pillars · +70% DMG)!,✦ 已達三階巔峰（七道浩劫雷柱 · +70% 傷害）！
+SK_THE_1_WAVE, + sóng chấn phụ, + aftershock wave, + 二段震波
+SK_THE_1_EFF,"Nện Thần Côn chấn vỡ mặt đất, làm choáng mục tiêu {0}s{1}.","Slams the Divine Staff to shatter the earth, stunning foes for {0}s{1}.",重砸神棍震裂大地，暈眩目標 {0} 秒{1}。
+SK_THE_1_NEXT,"{0} · AoE {1}m, choáng {2}s.","{0} · AoE {1}m, Stun {2}s.",{0} · 範圍 {1}m，暈眩 {2} 秒。
+SK_THE_1_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Song Chấn · Choáng 1.6s)!,✦ Peak Tier III Reached (Twin Quake · 1.6s Stun)!,✦ 已達三階巔峰（雙重震盪 · 暈眩 1.6 秒）！
+SK_THE_2_REFLECT, & phản chấn gây sát thương quanh thân, & emits countershock damage around you, 並震盪反傷周圍敵人
+SK_THE_2_EFF,Tăng +{0}% Phòng Thủ trong {1}s{2}.,Boosts Defense by +{0}% for {1}s{2}.,提升 +{0}% 防禦持續 {1} 秒{2}。
+SK_THE_2_NEXT,{0} · +{1}% Thủ trong {2}s + phản chấn.,{0} · +{1}% DEF for {2}s + countershock.,{0} · +{1}% 防禦持續 {2} 秒 + 震盪反傷。
+SK_THE_2_MAX,✦ Đã đạt Đỉnh Phong Bậc III (+80% Thủ · Hào Quang Phản Chấn)!,✦ Peak Tier III Reached (+80% DEF · Countershock Aura)!,✦ 已達三階巔峰（+80% 防禦 · 反傷金光）！
+SK_THE_3_EXTRA_2, kèm song trảm & choáng 1.0s, with twin slash & 1.0s stun, 附帶雙重勁斬與 1.0 秒暈眩
+SK_THE_3_EXTRA_1, kèm song trảm, with twin slash, 附帶雙重勁斬
+SK_THE_3_EFF,Xung kích lao tới tông bay kẻ địch{0}.,Charges forward to ram and send enemies flying{0}.,猛烈衝鋒撞飛前方敵人{0}。
+SK_THE_3_N_STUN, + choáng 1.0s, + 1.0s stun, + 暈眩 1.0 秒
+SK_THE_3_N_SLASH, + song trảm, + twin slash, + 雙重勁斬
+SK_THE_3_NEXT,{0} · AoE {1}m{2}.,{0} · AoE {1}m{2}.,{0} · 範圍 {1}m{2}。
+SK_THE_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Song Trảm Hoàng Kim · Choáng)!,✦ Peak Tier III Reached (Golden Twin Slash · Stun)!,✦ 已達三階巔峰（黃金雙斬 · 暈眩）！
+SK_THE_4_STUN, & trấn áp choáng {0}s, & suppresses with {0}s stun, 並鎮壓暈眩 {0} 秒
+SK_THE_4_EFF,Triệu hồi Định Hải Thần Châm khổng lồ giáng xuống{0}.,Summons the colossal Sea-Calming Divine Pillar from above{0}.,召喚擎天定海神針從天鎮壓而下{0}。
+SK_THE_4_NEXT,{0} · AoE {1}m + choáng {2}s.,{0} · AoE {1}m + {2}s stun.,{0} · 範圍 {1}m + 暈眩 {2} 秒。
+SK_THE_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Song Chấn · Choáng 1.8s)!,✦ Peak Tier III Reached (Twin Quake · 1.8s Stun)!,✦ 已達三階巔峰（雙震 · 暈眩 1.8 秒）！
+SK_DAN_1_EFF,Phóng {0} cầu Tam Muội Chân Hỏa nổ AoE & thiêu đốt kẻ địch 3.0s.,Launches {0} Samadhi True Flame orbs causing AoE blasts & 3.0s burn.,釋放 {0} 顆三昧真火球引發範圍爆炸並灼燒敵人 3.0 秒。
+SK_DAN_1_NEXT,{0} · Phóng {1} cầu Chân Hỏa.,{0} · Fires {1} True Flame orbs.,{0} · 釋放 {1} 顆真火球。
+SK_DAN_1_MAX,✦ Đã đạt Đỉnh Phong Bậc III (3 Cầu Thần Hỏa · +70% ST)!,✦ Peak Tier III Reached (3 Divine Flame Orbs · +70% DMG)!,✦ 已達三階巔峰（三顆神火球 · +70% 傷害）！
+SK_DAN_2_EFF,Giáng Đan Đỉnh nổ lửa diện rộng & thiêu đốt mạnh trong {0}s.,Drops an Alchemy Cauldron that erupts in flames & scorches heavily for {0}s.,祭出丹鼎轟然墜落引發烈焰爆破，強烈灼燒 {0} 秒。
+SK_DAN_2_NEXT,"{0} · AoE {1}m, thiêu đốt {2}s.","{0} · AoE {1}m, Burn {2}s.",{0} · 範圍 {1}m，灼燒 {2} 秒。
+SK_DAN_2_MAX,✦ Đã đạt Đỉnh Phong Bậc III (4 Vòng Phù Văn · Nổ Kép)!,✦ Peak Tier III Reached (4 Rune Rings · Twin Blast)!,✦ 已達三階巔峰（四環符文 · 雙重爆破）！
+SK_DAN_3_EFF,Tăng +{0}% Công Kích trong {1}s (chia sẻ Tổ Đội) & đốt kẻ địch xung quanh.,Increases ATK by +{0}% for {1}s (shared with Party) & burns nearby foes.,提升 +{0}% 攻擊持續 {1} 秒（全隊共享）並灼燒周圍敵人。
+SK_DAN_3_NEXT,{0} · +{1}% Công trong {2}s.,{0} · +{1}% ATK for {2}s.,{0} · +{1}% 攻擊持續 {2} 秒。
+SK_DAN_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (+60% Công · 5 Đan Châu)!,✦ Peak Tier III Reached (+60% ATK · 5 Alchemy Orbs)!,✦ 已達三階巔峰（+60% 攻擊 · 五丹珠）！
+SK_DAN_4_EFF,Nở Sen Dược Thần gây đại sát thương & hồi ngay {0}% HP cho bản thân và Tổ Đội.,Blooms the Divine Medicine Lotus dealing massive DMG & healing {0}% HP for you and Party.,綻放藥神金蓮造成巨額傷害，並立即為自身與隊友回復 {0}% 氣血。
+SK_DAN_4_NEXT,"{0} · AoE {1}m, hồi {2}% HP.","{0} · AoE {1}m, Heals {2}% HP.",{0} · 範圍 {1}m，回復 {2}% 氣血。
+SK_DAN_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (24 Cánh Sen · Hồi 50% HP)!,✦ Peak Tier III Reached (24 Lotus Petals · 50% HP Heal)!,✦ 已達三階巔峰（廿四蓮瓣 · 回血 50%）！
+SK_KHI_1_EFF,Ném {0} Phi Chùy xoay tự dẫn đường đập nổ mục tiêu.,Hurls {0} spinning homing Flying Hammers that smash and explode on impact.,擲出 {0} 柄旋轉追蹤飛錘猛擊引爆目標。
+SK_KHI_1_NEXT,{0} · Ném {1} Phi Chùy liên kích.,{0} · Throws {1} chained Flying Hammers.,{0} · 連擲 {1} 柄飛錘。
+SK_KHI_1_MAX,✦ Đã đạt Đỉnh Phong Bậc III (3 Tam Chùy · +70% ST)!,✦ Peak Tier III Reached (3 Tri-Hammers · +70% DMG)!,✦ 已達三階巔峰（三連神錘 · +70% 傷害）！
+SK_KHI_2_BOLT, + {0} tia thiên lôi, + {0} lightning bolt(s), + {0} 道天雷
+SK_KHI_2_EFF,Nện Lôi Thần Búa gây tê liệt {0}s{1}.,"Smashes the Thunder Axe, paralyzing enemies for {0}s{1}.",重劈雷神巨斧，麻痺目標 {0} 秒{1}。
+SK_KHI_2_NEXT,"{0} · AoE {1}m, choáng {2}s + thiên lôi.","{0} · AoE {1}m, Stun {2}s + Lightning.",{0} · 範圍 {1}m，暈眩 {2} 秒 + 天雷。
+SK_KHI_2_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Choáng 1.8s · 2 Tia Lôi)!,✦ Peak Tier III Reached (1.8s Stun · 2 Lightning Bolts)!,✦ 已達三階巔峰（暈眩 1.8 秒 · 雙天雷）！
+SK_KHI_3_EFF,Tạo Khiên Hộ Giáp hấp thụ {0}% HP tối đa trong {1}s (chia sẻ Tổ Đội) + {2} phù giáp xoay.,Conjures a Shield absorbing {0}% Max HP for {1}s (shared with Party) + {2} orbiting talisman plates.,凝聚護身靈盾吸收 {0}% 最大氣血持續 {1} 秒（全隊共享）+ {2} 面環繞護甲符。
+SK_KHI_3_NEXT,"{0} · Giáp {1}% HP trong {2}s, {3} phù giáp.","{0} · Shield {1}% HP for {2}s, {3} plates.",{0} · {1}% 氣血護盾持續 {2} 秒，{3} 面護甲符。
+SK_KHI_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Giáp 46% HP · 8 Phù Giáp)!,✦ Peak Tier III Reached (46% HP Shield · 8 Plates)!,✦ 已達三階巔峰（46% 氣血護盾 · 八面護甲符）！
+SK_KHI_4_EFF,Triệu hồi mưa {0} Thần Binh giáng từ trời xuống oanh tạc mục tiêu.,Summons a rain of {0} Divine Weapons from the heavens to bombard the target.,召喚 {0} 件神兵天降如雨般轟炸目標區域。
+SK_KHI_4_NEXT,{0} · Tăng lên {1} Thần Binh.,{0} · Increases to {1} Divine Weapons.,{0} · 增至 {1} 件神兵。
+SK_KHI_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (12 Thần Binh + Nổ Tâm)!,✦ Peak Tier III Reached (12 Divine Weapons + Core Blast)!,✦ 已達三階巔峰（十二神兵 + 核心爆破）！
+SK_TRAN_1_EFF,Phóng {0} Trận Bàn Bát Quái xoay tự dẫn đường nổ linh lực.,Launches {0} spinning homing Bagua Formation Disks that detonate Qi.,祭出 {0} 面旋轉追蹤八卦陣盤引爆靈力。
+SK_TRAN_1_NEXT,{0} · Phóng {1} Trận Bàn.,{0} · Launches {1} Formation Disks.,{0} · 祭出 {1} 面陣盤。
+SK_TRAN_1_MAX,✦ Đã đạt Đỉnh Phong Bậc III (3 Tam Tinh Trận · +70% ST)!,✦ Peak Tier III Reached (3 Tri-Star Disks · +70% DMG)!,✦ 已達三階巔峰（三星陣盤 · +70% 傷害）！
+SK_TRAN_2_EFF,"Khóa mục tiêu trong Lồng Trận {0} trụ, định thân hoàn toàn {1}s.","Traps foes in a {0}-pillar Array Cage, completely rooting them for {1}s.",以 {0} 根玉柱結成牢籠困敵，完全定身 {1} 秒。
+SK_TRAN_2_NEXT,"{0} · AoE {1}m, định thân {2}s.","{0} · AoE {1}m, Root {2}s.",{0} · 範圍 {1}m，定身 {2} 秒。
+SK_TRAN_2_MAX,✦ Đã đạt Đỉnh Phong Bậc III (10 Trụ · Định Thân 3.0s)!,✦ Peak Tier III Reached (10 Pillars · 3.0s Root)!,✦ 已達三階巔峰（十柱牢籠 · 定身 3.0 秒）！
+SK_TRAN_3_EFF,Hồi ngay {0}% Linh Lực (chia sẻ Tổ Đội) & tạo {1} tinh thạch gây sát thương quanh thân.,Instantly restores {0}% MP (shared with Party) & summons {1} damaging crystals around you.,立即回復 {0}% 靈力（全隊共享）並喚出 {1} 枚靈晶震傷周敵。
+SK_TRAN_3_NEXT,"{0} · Hồi {1}% MP, {2} tinh thạch.","{0} · Restores {1}% MP, {2} crystals.",{0} · 回復 {1}% 靈力，{2} 枚靈晶。
+SK_TRAN_3_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Hồi 40% MP · 8 Tinh Thạch)!,✦ Peak Tier III Reached (40% MP Restore · 8 Crystals)!,✦ 已達三階巔峰（回靈 40% · 八靈晶）！
+SK_TRAN_4_EFF,Triệu hồi Đại Pháp Trận {0} cột quang trụ xoay & giáng Thiên Lôi tại trung tâm.,Summons a Grand Array of {0} rotating light pillars & strikes the center with Heavenly Lightning.,召喚 {0} 根旋轉光柱大法陣，於陣心引動天雷轟頂。
+SK_TRAN_4_NEXT,"{0} · AoE {1}m, {2} cột quang trụ.","{0} · AoE {1}m, {2} light pillars.",{0} · 範圍 {1}m，{2} 根光柱。
+SK_TRAN_4_MAX,✦ Đã đạt Đỉnh Phong Bậc III (Cửu Cung 9 Trụ Trọn Vẹn)!,✦ Peak Tier III Reached (Complete Nine-Palace Array)!,✦ 已達三階巔峰（圓滿九宮九柱殺陣）！

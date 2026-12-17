@@ -11,7 +11,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"id": "story_1",
 		"name": "[Hồi 1] Xuyên Không Giáng Thế — Khí Linh Thức Tỉnh",
 		"story_intro": "Hồn phách xuyên không rơi xuống Tiên Thành Tam Giới. Khí Linh bản mệnh thức tỉnh, dẫn lối trảm yêu nhập đạo!",
-		"desc": "Qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật [Auto]). Xong mở Túi [C] bấm vào đan thưởng để dùng.",
+		"desc": "Qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật Auto). Xong mở Túi Đồ chạm vào đan thưởng để dùng.",
 		"type": "kill_monster",
 		"target": 5,
 		"exp_reward": 220,
@@ -22,7 +22,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"id": "story_2",
 		"name": "[Hồi 2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương",
 		"story_intro": "Thiên Đạo Đỉnh vỡ tan từ vạn cổ khiến linh mạch tản mát. Hãy thu thập linh thảo & khoáng thạch để tự luyện bảo vật.",
-		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo (bấm [E] cạnh mỏ) để tích lũy nguyên liệu Luyện Đan / Luyện Khí.",
+		"desc": "Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo để tích lũy nguyên liệu Luyện Đan / Luyện Khí.",
 		"type": "gather",
 		"target": 4,
 		"exp_reward": 380,
@@ -33,7 +33,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 		"id": "story_3",
 		"name": "[Hồi 3] Cửu Thiên Dẫn Lôi — Trúc Cơ Nhập Đạo",
 		"story_intro": "Tích tụ linh khí đạt Luyện Khí Tầng 9, bước lên Lôi Kiếp Đài đón thiên lôi tẩy tủy, chính thức bước vào tiên lộ!",
-		"desc": "Tọa thiền [Z] tại Tiên Thành đạt Tầng 9 rồi tới Lôi Kiếp Đài [E] đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Khí Phi Hành [V], Tông Môn & Tổ Đội!).",
+		"desc": "Tọa thiền tại Tiên Thành đạt Tầng 9 rồi tới Lôi Kiếp Đài đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Khí Phi Hành, Tông Môn & Tổ Đội!).",
 		"type": "realm",
 		"target": 1,
 		"exp_reward": 850,
@@ -65,7 +65,7 @@ const STORY_QUESTS: Array[Dictionary] = [
 	{
 		"id": "story_6",
 		"name": "[Hồi 6] Liệp Sát Yêu Vương — Thu Phục Linh Thú",
-		"story_intro": "Đạt Kim Đan Kỳ mới đủ thực lực đơn đấu Yêu Vương Trấn Góc, đoạt Mảnh Thiên Đạo Hạ Giới và thu phục Thú Cưỡi [M]!",
+		"story_intro": "Đạt Kim Đan Kỳ mới đủ thực lực đơn đấu Yêu Vương Trấn Góc, đoạt Mảnh Thiên Đạo Hạ Giới và thu phục Thú Cưỡi!",
 		"desc": "Thử sức Lôi Đài nhận Công Pháp, rồi trảm sát 2 Yêu Vương Trấn Góc tại Đồng Bằng, Rừng Rậm, Sa Mạc để lấy Yêu Đan, Mảnh Thiên Đạo & cơ hội bắt Thú Cưỡi!",
 		"type": "kill_boss",
 		"target": 2,
@@ -244,6 +244,41 @@ var is_ui_open: bool = false
 var current_tab: String = "story" # "story", "bounty"
 var is_tracker_collapsed: bool = false
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _apply_static_localized_labels() -> void:
+	if is_instance_valid(tracker_title_btn):
+		tracker_title_btn.text = _lt("QM_TRK_BTN", "📜 [Nhiệm Vụ]")
+	if is_instance_valid(ui_panel):
+		var win_title := ui_panel.get_node_or_null("MainVBox/HeaderHBox/Title") as Label
+		if win_title:
+			win_title.text = _lt("QM_WIN_TITLE", "✦ TIÊN LỘ THIÊN THƯ - NHIỆM VỤ ✦")
+	if is_instance_valid(btn_tab_story):
+		btn_tab_story.text = _lt("QM_TAB_STORY", "📜 Cốt Truyện Cảnh Giới")
+	if is_instance_valid(btn_tab_bounty):
+		btn_tab_bounty.text = _lt("QM_TAB_SECT", "⛩ Nhiệm Vụ Tông Môn")
+
+func _on_language_changed(_lang: String) -> void:
+	_apply_static_localized_labels()
+	_update_tracker_display()
+	if is_ui_open:
+		_refresh_quest_list()
+
 func _ready() -> void:
 	layer = 52
 	_load_quest_data()
@@ -269,6 +304,10 @@ func _ready() -> void:
 			tb.custom_minimum_size = Vector2(0, th)
 			tb.focus_mode = Control.FOCUS_NONE
 			UITheme.apply_gold_button(tb, false)
+	_apply_static_localized_labels()
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.language_changed.is_connected(_on_language_changed):
+		loc.language_changed.connect(_on_language_changed)
 	sync_retroactive_progress(true)
 	_update_tracker_display()
 
@@ -282,7 +321,7 @@ func _setup_scene_connections() -> void:
 	if is_instance_valid(btn_tab_story):
 		btn_tab_story.pressed.connect(func(): _switch_tab("story"))
 	if is_instance_valid(btn_tab_bounty):
-		btn_tab_bounty.text = "⛩ Nhiệm Vụ Tông Môn"
+		btn_tab_bounty.text = _lt("QM_TAB_SECT", "⛩ Nhiệm Vụ Tông Môn")
 		btn_tab_bounty.pressed.connect(func(): _switch_tab("bounty"))
 
 func _load_quest_data() -> void:
@@ -464,7 +503,7 @@ func _notify_player_floating(p: Node, msg: String, col: Color) -> void:
 func _on_quest_ready_to_claim(q: Dictionary) -> void:
 	GameSFX.play("rune", -3.0)
 	var p = _get_active_player()
-	_notify_player_floating(p, "✦ Hoàn thành: " + q["name"] + "!", Color(1.0, 0.9, 0.3))
+	_notify_player_floating(p, _lt("QM_READY_FLOAT", "✦ Hoàn thành: {0}!", [_ltx(str(q["name"]))]), Color(1.0, 0.9, 0.3))
 
 func claim_reward(quest_id: String) -> bool:
 	var q = _find_quest_by_id(quest_id)
@@ -502,8 +541,8 @@ func claim_reward(quest_id: String) -> bool:
 			Global.add_item_to_inventory(it)
 
 	GameSFX.play("heal", -2.0)
-	var extra_it_str := (" | %s" % rewarded_item_name) if not rewarded_item_name.is_empty() else ""
-	_notify_player_floating(p, "✦ Nhận thưởng: +" + str(exp_reward) + " Tu Vi, +" + str(stone_reward) + " Linh Thạch" + extra_it_str + "!", Color(0.4, 1.0, 0.6))
+	var extra_it_str := (" | %s" % _ltx(rewarded_item_name)) if not rewarded_item_name.is_empty() else ""
+	_notify_player_floating(p, _lt("QM_CLAIM_FLOAT", "✦ Nhận thưởng: +{0} Tu Vi, +{1} Linh Thạch{2}!", [exp_reward, stone_reward, extra_it_str]), Color(0.4, 1.0, 0.6))
 
 	quest_claimed.emit(quest_id)
 	_update_tracker_display()
@@ -599,13 +638,13 @@ func _refresh_quest_list() -> void:
 
 		# Name & Status
 		var name_lbl = Label.new()
-		name_lbl.text = q["name"]
+		name_lbl.text = _ltx(str(q["name"]))
 		name_lbl.add_theme_font_size_override("font_size", 15)
 		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45) if not completed else Color(0.45, 1.0, 0.7))
 		info_vbox.add_child(name_lbl)
 
 		var desc_lbl = Label.new()
-		desc_lbl.text = q["desc"]
+		desc_lbl.text = _ltx(str(q["desc"]))
 		desc_lbl.add_theme_font_size_override("font_size", 12)
 		desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.90))
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -620,17 +659,17 @@ func _refresh_quest_list() -> void:
 		info_vbox.add_child(prog_bar)
 
 		var prog_lbl = Label.new()
-		prog_lbl.text = "Tiến độ: %d / %d" % [cur, target]
+		prog_lbl.text = _lt("QM_PROG_LINE", "Tiến độ: {0} / {1}", [cur, target])
 		prog_lbl.add_theme_font_size_override("font_size", 11)
 		prog_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 1.0))
 		info_vbox.add_child(prog_lbl)
 
 		# Rewards info (đồng bộ icon 3D phối màu & hệ phái cho vật phẩm thưởng)
-		var reward_str = "Thưởng: +%d Tu Vi, +%d Linh Thạch" % [q.get("exp_reward", 0), q.get("stone_reward", 0)]
+		var reward_str = _lt("QM_RWD_LINE", "Thưởng: +{0} Tu Vi, +{1} Linh Thạch", [q.get("exp_reward", 0), q.get("stone_reward", 0)])
 		var resolved_it: Dictionary = {}
 		if q.has("item_reward") and not q["item_reward"].is_empty():
 			resolved_it = _resolve_quest_reward_item(q["item_reward"])
-			reward_str += " | %s (%s)" % [str(resolved_it.get("name", "")), str(resolved_it.get("quality", "Hạ phẩm"))]
+			reward_str += " | %s (%s)" % [_ltx(str(resolved_it.get("name", ""))), _ltx(str(resolved_it.get("quality", "Hạ phẩm")))]
 		var reward_row = HBoxContainer.new()
 		reward_row.add_theme_constant_override("separation", 6)
 		info_vbox.add_child(reward_row)
@@ -649,7 +688,7 @@ func _refresh_quest_list() -> void:
 		reward_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
 		reward_row.add_child(reward_lbl)
 		if not resolved_it.is_empty():
-			var req_txt: String = VatPham.format_class_requirement_text(resolved_it, Global.selected_class)
+			var req_txt: String = _ltx(VatPham.format_class_requirement_text(resolved_it, Global.selected_class))
 			if not req_txt.is_empty():
 				var req_lbl = Label.new()
 				req_lbl.text = req_txt
@@ -662,16 +701,16 @@ func _refresh_quest_list() -> void:
 		btn_act.custom_minimum_size = Vector2(140, 42)
 		btn_act.focus_mode = Control.FOCUS_NONE
 		if claimed:
-			btn_act.text = "✓ Đã Nhận"
+			btn_act.text = _lt("OH_WF_CLAIMED_BTN", "✓ Đã Nhận")
 			btn_act.disabled = true
 			_style_gold_button(btn_act, Color(0.4, 0.4, 0.4))
 		elif completed:
-			btn_act.text = "✦ Nhận Thưởng"
+			btn_act.text = _lt("QM_BTN_CLAIM", "✦ Nhận Thưởng")
 			_style_gold_button(btn_act, Color(0.95, 0.75, 0.2))
 			var captured_id = q_id
 			btn_act.pressed.connect(func(): claim_reward(captured_id))
 		else:
-			btn_act.text = "Đang Làm..."
+			btn_act.text = _lt("QM_BTN_DOING", "Đang Làm...")
 			btn_act.disabled = true
 			_style_gold_button(btn_act, Color(0.25, 0.35, 0.45))
 		hbox.add_child(btn_act)
@@ -711,13 +750,13 @@ func _build_bounty_list_rows() -> void:
 		hbox.add_child(info_vbox)
 
 		var name_lbl = Label.new()
-		name_lbl.text = "[Tông Môn %s] %s" % [q["tab"], q["title"]]
+		name_lbl.text = _lt("QM_BNT_HDR", "[Tông Môn {0}] {1}", [_ltx(str(q["tab"])), _ltx(str(q["title"]))])
 		name_lbl.add_theme_font_size_override("font_size", 15)
 		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45) if unlocked else Color(0.6, 0.6, 0.6))
 		info_vbox.add_child(name_lbl)
 
 		var desc_lbl = Label.new()
-		desc_lbl.text = q["desc"]
+		desc_lbl.text = _ltx(str(q["desc"]))
 		desc_lbl.add_theme_font_size_override("font_size", 12)
 		desc_lbl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.90))
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -731,13 +770,13 @@ func _build_bounty_list_rows() -> void:
 		info_vbox.add_child(prog_bar)
 
 		var prog_lbl = Label.new()
-		prog_lbl.text = "Tiến độ: %d / %d" % [cur_kills if q_status == "active" else 0, target_kills]
+		prog_lbl.text = _lt("QM_PROG_LINE", "Tiến độ: {0} / {1}", [cur_kills if q_status == "active" else 0, target_kills])
 		prog_lbl.add_theme_font_size_override("font_size", 11)
 		prog_lbl.add_theme_color_override("font_color", Color(0.65, 0.92, 1.0))
 		info_vbox.add_child(prog_lbl)
 
 		var reward_lbl = Label.new()
-		reward_lbl.text = "Thưởng: +%d Cống Hiến, +%d %s Linh Thạch & +%d Tu Vi" % [int(q.get("reward_contrib", 25)), q["reward_stones"], q["reward_stone_qual"], q["reward_exp"]]
+		reward_lbl.text = _lt("QM_BNT_RWD", "Thưởng: +{0} Cống Hiến, +{1} {2} Linh Thạch & +{3} Tu Vi", [int(q.get("reward_contrib", 25)), q["reward_stones"], _ltx(str(q["reward_stone_qual"])), q["reward_exp"]])
 		reward_lbl.add_theme_font_size_override("font_size", 11)
 		reward_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.35))
 		info_vbox.add_child(reward_lbl)
@@ -747,24 +786,24 @@ func _build_bounty_list_rows() -> void:
 		btn_act.focus_mode = Control.FOCUS_NONE
 		var captured_q: Dictionary = q
 		if not unlocked:
-			btn_act.text = "Chưa Mở Khóa"
+			btn_act.text = _lt("PT_BNT_LOCKED", "Chưa Mở Khóa")
 			btn_act.disabled = true
 			_style_gold_button(btn_act, Color(0.4, 0.4, 0.4))
 		elif q_status == "available":
-			btn_act.text = "Nhận Nhiệm Vụ"
+			btn_act.text = _lt("PT_BNT_ACCEPT", "Nhận Nhiệm Vụ")
 			_style_gold_button(btn_act, Color(0.4, 0.8, 1.0))
 			btn_act.pressed.connect(func():
 				_accept_bounty_from_manager(captured_q)
 			)
 		elif q_status == "active":
 			if cur_kills >= target_kills:
-				btn_act.text = "✦ Nhận Thưởng"
+				btn_act.text = _lt("QM_BTN_CLAIM", "✦ Nhận Thưởng")
 				_style_gold_button(btn_act, Color(0.45, 1.0, 0.55))
 				btn_act.pressed.connect(func():
 					_claim_bounty_from_manager(captured_q)
 				)
 			else:
-				btn_act.text = "Đang Làm..."
+				btn_act.text = _lt("QM_BTN_DOING", "Đang Làm...")
 				btn_act.disabled = true
 				_style_gold_button(btn_act, Color(0.25, 0.35, 0.45))
 		hbox.add_child(btn_act)
@@ -776,7 +815,7 @@ func _accept_bounty_from_manager(q: Dictionary) -> void:
 	state[q["id"]] = {"status": "active", "kills": 0}
 	GameSFX.play("equip", -6.0)
 	var p = _get_active_player()
-	_notify_player_floating(p, "Đã nhận ủy thác: " + q["title"], Color(0.45, 0.9, 1.0))
+	_notify_player_floating(p, _lt("PT_BNT_ACCEPTED_MSG", "Đã nhận ủy thác: {0}", [_ltx(str(q["title"]))]), Color(0.45, 0.9, 1.0))
 	_update_tracker_display()
 	_refresh_quest_list()
 
@@ -797,12 +836,12 @@ func _claim_bounty_from_manager(q: Dictionary) -> void:
 	var p = _get_active_player()
 	if used_today >= MAX_DAILY_BOUNTIES:
 		GameSFX.play("slam", -6.0)
-		_notify_player_floating(p, "Đã đạt giới hạn %d/%d Treo Thưởng hôm nay!" % [used_today, MAX_DAILY_BOUNTIES], Color(1.0, 0.45, 0.32))
+		_notify_player_floating(p, _lt("QM_BNT_CAP_F", "Đã đạt giới hạn {0}/{1} Treo Thưởng hôm nay!", [used_today, MAX_DAILY_BOUNTIES]), Color(1.0, 0.45, 0.32))
 		return
 	var lt_val: int = maxi(1, int(q["reward_stones"]))
 	if not Global.can_fit_linh_thach_value(lt_val, true):
 		GameSFX.play("slam", -6.0)
-		_notify_player_floating(p, "Túi đồ đầy, không thể nhận thưởng!", Color(1.0, 0.35, 0.35))
+		_notify_player_floating(p, _lt("QM_BNT_BAG_FULL", "Túi đồ đầy, không thể nhận thưởng!"), Color(1.0, 0.35, 0.35))
 		return
 	state["_daily_count"] = used_today + 1
 	state[q["id"]] = {"status": "available", "kills": 0}
@@ -818,7 +857,7 @@ func _claim_bounty_from_manager(q: Dictionary) -> void:
 	Global.add_linh_thach_value(lt_val, true)
 
 	GameSFX.play("craft", -3.0)
-	_notify_player_floating(p, "✦ Hoàn thành (%d/%d): +%s (Khóa) & +%d Tu Vi!" % [used_today + 1, MAX_DAILY_BOUNTIES, VatPham.format_linh_thach_price(lt_val), q["reward_exp"]], Color(0.45, 1.0, 0.55))
+	_notify_player_floating(p, _lt("QM_BNT_DONE_F", "✦ Hoàn thành ({0}/{1}): +{2} (Khóa) & +{3} Tu Vi!", [used_today + 1, MAX_DAILY_BOUNTIES, _ltx(VatPham.format_linh_thach_price(lt_val)), q["reward_exp"]]), Color(0.45, 1.0, 0.55))
 
 	_update_tracker_display()
 	_refresh_quest_list()
@@ -863,10 +902,10 @@ func _update_tracker_display() -> void:
 	if is_instance_valid(story_track_lbl):
 		if not active_story.is_empty():
 			var cur = quest_progress.get(active_story["id"], {}).get("current", 0)
-			var status = " (Đủ nhận!)" if cur >= active_story["target"] else " (%d/%d)" % [cur, active_story["target"]]
-			story_track_lbl.text = "• " + active_story["name"] + status
+			var status = _lt("QM_TRK_READY", " (Đủ nhận!)") if cur >= active_story["target"] else " (%d/%d)" % [cur, active_story["target"]]
+			story_track_lbl.text = "• " + _ltx(str(active_story["name"])) + status
 		else:
-			story_track_lbl.text = "• Cốt truyện: Đã viên mãn!"
+			story_track_lbl.text = _lt("QM_TRK_STORY_DONE", "• Cốt truyện: Đã viên mãn!")
 
 	# Sect Mission Tracker
 	var sect_mgr: Node = get_node_or_null("/root/SectManager")
@@ -876,13 +915,13 @@ func _update_tracker_display() -> void:
 			if not s_info.is_empty():
 				sect_track_lbl.visible = true
 				if s_info.get("all_done", false):
-					sect_track_lbl.text = "• [Tông Môn] Đã xong hết!"
+					sect_track_lbl.text = _lt("QM_TRK_SECT_DONE", "• [Tông Môn] Đã xong hết!")
 					sect_track_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
 				elif s_info.get("ready", false):
-					sect_track_lbl.text = "• [Tông Môn] %s (Đủ nhận!)" % str(s_info["name"])
+					sect_track_lbl.text = _lt("QM_TRK_SECT_READY", "• [Tông Môn] {0} (Đủ nhận!)", [_ltx(str(s_info["name"]))])
 					sect_track_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
 				else:
-					sect_track_lbl.text = "• [Tông Môn] %s (%d/%d)" % [str(s_info["name"]), int(s_info["current"]), int(s_info["target"])]
+					sect_track_lbl.text = _lt("QM_TRK_SECT_PROG", "• [Tông Môn] {0} ({1}/{2})", [_ltx(str(s_info["name"])), int(s_info["current"]), int(s_info["target"])])
 					sect_track_lbl.add_theme_color_override("font_color", Color(0.55, 0.9, 1.0))
 			else:
 				sect_track_lbl.visible = false
@@ -905,8 +944,8 @@ func _update_tracker_display() -> void:
 		if not active_bounty.is_empty():
 			bounty_track_lbl.visible = true
 			var b_target = int(active_bounty["target_kills"])
-			var status = " (Đủ nhận!)" if active_bounty_kills >= b_target else " (%d/%d)" % [active_bounty_kills, b_target]
-			bounty_track_lbl.text = "• [Ủy Thác] " + active_bounty["title"] + status
+			var status = _lt("QM_TRK_READY", " (Đủ nhận!)") if active_bounty_kills >= b_target else " (%d/%d)" % [active_bounty_kills, b_target]
+			bounty_track_lbl.text = _lt("QM_TRK_BNT_PREFIX", "• [Ủy Thác] {0}{1}", [_ltx(str(active_bounty["title"])), status])
 			bounty_track_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65) if active_bounty_kills >= b_target else Color(1.0, 0.82, 0.35))
 		else:
 			bounty_track_lbl.visible = false

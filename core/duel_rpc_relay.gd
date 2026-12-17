@@ -23,6 +23,32 @@ func clear_peer_cache(peer_id: int) -> void:
 func _nm() -> Node:
 	return get_parent()
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _localize_duel_server_msg(msg: String, peer_name: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if not loc or not loc.has_method("get_language") or str(loc.call("get_language")) == "vi":
+		return msg
+	if "trực tuyến" in msg:
+		return _lt("DUEL_ERR_OFFLINE", [peer_name])
+	if "người khác" in msg:
+		return _lt("DUEL_ERR_OPP_BUSY", [peer_name])
+	if "khu vực" in msg:
+		return _lt("DUEL_ERR_DIFF_MAP", [peer_name])
+	if "từ chối" in msg:
+		return _lt("DUEL_DECLINED", [peer_name])
+	return _ltx(msg)
+
 func request_duel_invite(target_peer_id: int, target_name: String = "") -> void:
 	var nm := _nm()
 	if nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")) and not bool(nm.get("is_server")):
@@ -59,22 +85,22 @@ func rpc_send_duel_invite(target_peer_id: int, target_name: String = "") -> void
 	if not _allow_duel_invite(sender_id):
 		return
 	if active_duels.has(sender_id):
-		rpc_id(sender_id, "rpc_duel_invite_result", false, target_name, "⚠ Bạn đang trong một trận Tỷ Thí khác!")
+		rpc_id(sender_id, "rpc_duel_invite_result", false, target_name, _lt("DUEL_ERR_ALREADY_IN"))
 		return
 	var resolved_pid: int = target_peer_id
 	if (resolved_pid <= 0 or not connected_players.has(resolved_pid)) and not target_name.is_empty():
 		resolved_pid = int(nm.call("_find_peer_by_player_name", target_name))
 	if resolved_pid <= 0 or resolved_pid == sender_id or not connected_players.has(resolved_pid):
-		rpc_id(sender_id, "rpc_duel_invite_result", false, target_name, "⚠ Đạo hữu %s hiện không trực tuyến!" % target_name)
+		rpc_id(sender_id, "rpc_duel_invite_result", false, target_name, _lt("DUEL_ERR_OFFLINE", [target_name]))
 		return
 	var opp_name: String = str(connected_players[resolved_pid].get("name", "Đạo Hữu %d" % resolved_pid))
 	if active_duels.has(resolved_pid):
-		rpc_id(sender_id, "rpc_duel_invite_result", false, opp_name, "⚠ %s đang trong trận Tỷ Thí với người khác!" % opp_name)
+		rpc_id(sender_id, "rpc_duel_invite_result", false, opp_name, _lt("DUEL_ERR_OPP_BUSY", [opp_name]))
 		return
 	var s_ch: String = str(connected_players[sender_id].get("channel", ""))
 	var t_ch: String = str(connected_players[resolved_pid].get("channel", ""))
 	if s_ch != t_ch:
-		rpc_id(sender_id, "rpc_duel_invite_result", false, opp_name, "⚠ Hãy đứng cùng khu vực / bản đồ với %s để Tỷ Thí!" % opp_name)
+		rpc_id(sender_id, "rpc_duel_invite_result", false, opp_name, _lt("DUEL_ERR_DIFF_MAP", [opp_name]))
 		return
 	pending_duel_invites[resolved_pid] = {"from": sender_id, "time_ms": Time.get_ticks_msec()}
 	var from_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu %d" % sender_id))
@@ -106,7 +132,7 @@ func rpc_respond_duel_invite(from_peer_id: int, accepted: bool) -> void:
 	var my_name: String = str(connected_players[sender_id].get("name", "Đạo Hữu %d" % sender_id))
 	var inviter_name: String = str(connected_players[from_peer_id].get("name", "Đạo Hữu %d" % from_peer_id))
 	if not accepted:
-		rpc_id(from_peer_id, "rpc_duel_invite_result", false, my_name, "⚔ %s đã từ chối lời mời Tỷ Thí." % my_name)
+		rpc_id(from_peer_id, "rpc_duel_invite_result", false, my_name, _lt("DUEL_DECLINED", [my_name]))
 		return
 	if active_duels.has(sender_id) or active_duels.has(from_peer_id):
 		return
@@ -119,7 +145,7 @@ func rpc_respond_duel_invite(from_peer_id: int, accepted: bool) -> void:
 func rpc_duel_invite_result(accepted: bool, peer_name: String, message: String) -> void:
 	var nm := _nm()
 	if nm and nm.has_method("_emit_duel_invite_result"):
-		nm.call("_emit_duel_invite_result", accepted, peer_name, message)
+		nm.call("_emit_duel_invite_result", accepted, peer_name, _localize_duel_server_msg(message, peer_name))
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_duel_started(opp_peer_id: int, opp_name: String) -> void:
@@ -143,7 +169,7 @@ func rpc_finish_duel(opponent_peer_id: int, loser_is_self: bool = true) -> void:
 	var winner_id: int = opponent_peer_id if loser_is_self else sender_id
 	var winner_name: String = str(connected_players.get(winner_id, {}).get("name", "Đạo Hữu %d" % winner_id))
 	var loser_name: String = str(connected_players.get(loser_id, {}).get("name", "Đạo Hữu %d" % loser_id))
-	var reason := "Dừng trận tại ngưỡng 10% HP (không tử vong)"
+	var reason := _lt("DUEL_END_REASON_10PCT")
 	if connected_players.has(sender_id):
 		rpc_id(sender_id, "rpc_duel_ended", winner_name, loser_name, reason)
 	if connected_players.has(opponent_peer_id):
@@ -153,4 +179,4 @@ func rpc_finish_duel(opponent_peer_id: int, loser_is_self: bool = true) -> void:
 func rpc_duel_ended(winner_name: String, loser_name: String, reason: String) -> void:
 	var nm := _nm()
 	if nm and nm.has_method("_emit_duel_ended"):
-		nm.call("_emit_duel_ended", winner_name, loser_name, reason)
+		nm.call("_emit_duel_ended", winner_name, loser_name, _ltx(reason))

@@ -317,27 +317,40 @@ func get_mount_speed_bonus(mount_id: String) -> float:
 func get_mount_upgrade_cost(mount_id: String) -> int:
 	return int(get_mount_upgrade_info(mount_id).get("lt_cost", 0))
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func feed_upgrade_mount(mount_id: String) -> Dictionary:
 	if not (mount_id in unlocked_mounts):
-		return {"success": false, "msg": "Chưa thu phục Linh Thú này!"}
+		return {"success": false, "msg": _lt("GLB_MOUNT_NOT_TAMED")}
 	var info := get_mount_upgrade_info(mount_id)
 	if bool(info["is_max"]):
-		return {"success": false, "msg": "Linh Thú đã đạt cấp tối đa (Cấp %d)!" % MAX_MOUNT_LEVEL}
+		return {"success": false, "msg": _lt("GLB_MOUNT_MAX_LV", [MAX_MOUNT_LEVEL])}
 	var lt_cost: int = int(info["lt_cost"])
 	var req_yd: int = int(info["req_yeo_dan"])
 	var req_qual: String = str(info["req_quality"])
+	var req_qual_loc: String = _ltx(req_qual)
 	var is_bt: bool = bool(info["is_breakthrough"])
 	var have_yd: int = count_boss_material_by_quality(req_qual)
 	if have_yd < req_yd:
-		var act_lbl: String = "đột phá lên Cấp %d" % int(info["next_lv"]) if is_bt else "nâng lên Cấp %d" % int(info["next_lv"])
-		return {"success": false, "msg": "Cần %d Yêu Đan [%s] (có %d) để %s!" % [req_yd, req_qual, have_yd, act_lbl]}
+		var act_lbl: String = _lt("GLB_MOUNT_ACT_BT", [int(info["next_lv"])]) if is_bt else _lt("GLB_MOUNT_ACT_UP", [int(info["next_lv"])])
+		return {"success": false, "msg": _lt("GLB_MOUNT_NEED_YD", [req_yd, req_qual_loc, have_yd, act_lbl])}
 	if count_all_linh_thach() < lt_cost:
-		return {"success": false, "msg": "Không đủ Linh Thạch! Cần %d LT & %d Yêu Đan [%s]." % [lt_cost, req_yd, req_qual]}
+		return {"success": false, "msg": _lt("GLB_MOUNT_NO_LT_YD", [lt_cost, req_yd, req_qual_loc])}
 	if not spend_linh_thach(lt_cost):
-		return {"success": false, "msg": "Không đủ Linh Thạch! Cần %d LT." % lt_cost}
+		return {"success": false, "msg": _lt("GLB_MOUNT_NO_LT", [lt_cost])}
 	if not consume_boss_material_by_quality(req_qual, req_yd):
 		add_linh_thach_value(lt_cost, true)
-		return {"success": false, "msg": "Thiếu %d Yêu Đan [%s]!" % [req_yd, req_qual]}
+		return {"success": false, "msg": _lt("GLB_MOUNT_MISSING_YD", [req_yd, req_qual_loc])}
 	mount_upgrade_levels[mount_id] = int(info["next_lv"])
 	return {
 		"success": true,
@@ -520,12 +533,12 @@ func apply_server_pvp_top100(records: Dictionary) -> void:
 
 func get_pvp_rank_name(pts: int = -1) -> String:
 	var score: int = pvp_points if pts < 0 else pts
-	if score >= 2200: return "Đấu Thánh"
-	if score >= 1800: return "Thiên Tôn"
-	if score >= 1500: return "Địa Tông"
-	if score >= 1300: return "Huyền Sĩ"
-	if score >= 1100: return "Linh Đồ"
-	return "Tân Tú"
+	if score >= 2200: return _lt("GLB_PVP_RANK_DAU_THANH")
+	if score >= 1800: return _lt("GLB_PVP_RANK_THIEN_TON")
+	if score >= 1500: return _lt("GLB_PVP_RANK_DIA_TONG")
+	if score >= 1300: return _lt("GLB_PVP_RANK_HUYEN_SI")
+	if score >= 1100: return _lt("GLB_PVP_RANK_LINH_DO")
+	return _lt("GLB_PVP_RANK_TAN_TU")
 
 # Tính phần thưởng Linh Thạch tăng dần theo từng thứ hạng trong BXH Top 100 PvP (Hạng 100 -> Hạng 1)
 func get_top100_rank_reward(rank_num: int = -1) -> Dictionary:
@@ -598,9 +611,9 @@ func get_effective_item_stat_scale(item_quality: String) -> float:
 func get_realm_display_name() -> String:
 	var eff_idx: int = get_suppressed_realm_index(realm_index)
 	var layer: int = 9 if eff_idx < realm_index else clampi(sub_layer, 1, 9)
-	var base_name := "%s Tầng %d" % [REALM_NAMES[eff_idx], layer]
+	var base_name := _ltx("%s Tầng %d" % [REALM_NAMES[eff_idx], layer])
 	if not active_realm_suppression.is_empty() and active_realm_suppression != "none":
-		return "%s [Áp Chế: %s]" % [base_name, active_realm_suppression]
+		return _lt("GLB_REALM_SUPPRESSED_FMT", [base_name, _ltx(active_realm_suppression)])
 	return base_name
 
 func format_stat_piece(stat_key: String, val: float) -> String:
@@ -800,18 +813,18 @@ func add_linh_thach_value(base_amount: int, is_bound: bool = false) -> bool:
 
 func exchange_tien_ngoc_to_linh_thach(jade_amount: int) -> Dictionary:
 	if jade_amount <= 0:
-		return {"success": false, "message": "Số lượng Tiên Ngọc phải lớn hơn 0!"}
+		return {"success": false, "message": _lt("GLB_JADE_GT_ZERO")}
 	# Game 100% Online-Only: trên thiết bị thật bắt buộc phải đang kết nối Server Online!
 	var nm_ex := get_node_or_null("/root/NetworkManager")
 	if DisplayServer.get_name() != "headless":
 		var online_ex: bool = nm_ex != null and nm_ex.has_method("is_online_connected") and bool(nm_ex.call("is_online_connected")) and bool(get_meta("has_authenticated", false))
 		if not online_ex:
-			return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để đổi Tiên Ngọc!"}
+			return {"success": false, "message": _lt("GLB_JADE_NEED_ONLINE")}
 	if tien_ngoc < jade_amount:
-		return {"success": false, "message": "Không đủ Tiên Ngọc! Cần %d 💎 (Hiện có: %d 💎)." % [jade_amount, tien_ngoc]}
+		return {"success": false, "message": _lt("GLB_JADE_INSUFFICIENT", [jade_amount, tien_ngoc])}
 	var total_base_lt: int = jade_amount * TIEN_NGOC_TO_LT_RATE
 	if not can_fit_linh_thach_value(total_base_lt, false):
-		return {"success": false, "message": "Túi đồ đã đầy (49/49 ô), hãy chừa trống ít nhất 1 ô trước khi đổi Tiên Ngọc!"}
+		return {"success": false, "message": _lt("GLB_JADE_BAG_FULL")}
 	tien_ngoc -= jade_amount
 	_refund_linh_thach_change(total_base_lt, false)
 	_notify_character_ui_refresh()
@@ -824,7 +837,7 @@ func exchange_tien_ngoc_to_linh_thach(jade_amount: int) -> Dictionary:
 		"success": true,
 		"jade_spent": jade_amount,
 		"lt_gained": total_base_lt,
-		"message": "Đổi thành công %d 💎 Tiên Ngọc → %s (Không Khóa)!" % [jade_amount, VatPham.format_linh_thach_price(total_base_lt)]
+		"message": _lt("GLB_JADE_EXCHANGE_OK", [jade_amount, VatPham.format_linh_thach_price(total_base_lt)])
 	}
 
 func get_stone_rate(quality: String) -> int:
@@ -972,13 +985,13 @@ func add_linh_thach(amount: int, quality: String = "Hạ phẩm", is_bound: bool
 		"quality": norm_q,
 		"count": amount,
 		"is_bound": is_bound,
-		"description": "Linh thạch hàm chứa linh khí trời đất." + (" [Khóa - Không thể giao dịch]" if is_bound else " [Không khóa - Có thể giao dịch]")
+		"description": _lt("GLB_LT_DESC_BASE") + (_lt("GLB_LT_DESC_BOUND") if is_bound else _lt("GLB_LT_DESC_UNBOUND"))
 	})
 
 # Định dạng tiền tệ hiển thị theo đúng tỷ lệ x10 của STONE_RATES (1 Tiên = 10 Cực = 100 Thượng = 1,000 Trung = 10,000 Hạ)
 func format_currency_breakdown(base_amount: int) -> String:
 	if base_amount <= 0:
-		return "0 Hạ"
+		return _lt("GLB_LT_ZERO_HA")
 	var res := ""
 	var rem: int = base_amount
 
@@ -992,11 +1005,11 @@ func format_currency_breakdown(base_amount: int) -> String:
 	rem %= 10
 	var ha: int = rem
 
-	if tien > 0: res += "%d Tiên " % tien
-	if cuc > 0: res += "%d Cực " % cuc
-	if thuong > 0: res += "%d Thượng " % thuong
-	if trung > 0: res += "%d Trung " % trung
-	if ha > 0 or res.is_empty(): res += "%d Hạ" % ha
+	if tien > 0: res += _lt("GLB_LT_TIER_TIEN", [tien])
+	if cuc > 0: res += _lt("GLB_LT_TIER_CUC", [cuc])
+	if thuong > 0: res += _lt("GLB_LT_TIER_THUONG", [thuong])
+	if trung > 0: res += _lt("GLB_LT_TIER_TRUNG", [trung])
+	if ha > 0 or res.is_empty(): res += _lt("GLB_LT_TIER_HA", [ha])
 	return res.strip_edges()
 
 func show_announcement(text: String, color: Color = Color.WHITE) -> void:

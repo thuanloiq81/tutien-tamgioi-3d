@@ -70,8 +70,23 @@ const REMOTE_WEAPON_SCENES: Dictionary = {
 	"Thần Búa": "res://player/than_bua_weapon.tscn"
 }
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	add_to_group("remote_player")
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", func(_l: String): _update_overhead())
 	collision_layer = 2
 	collision_mask = 0
 	_lod_timer = randf_range(0.05, 0.35)
@@ -1041,8 +1056,8 @@ func _update_overhead() -> void:
 		if not party_id.is_empty() and party_id == my_pid:
 			is_ally = true
 	if is_instance_valid(overhead_label):
-		var prefix: String = "★ [Đội] " if is_ally else "✦ "
-		overhead_label.text = "%s%s ✦\n[%s · %s]" % [prefix, player_name, player_class, realm_name]
+		var prefix: String = _lt("REMOTE_PARTY_PREFIX") if is_ally else "✦ "
+		overhead_label.text = "%s%s ✦\n[%s · %s]" % [prefix, player_name, _ltx(player_class), _ltx(realm_name)]
 		var base_col: Color = Color(0.45, 1.0, 0.62) if is_ally else Color(0.65, 0.96, 1.0)
 		base_col.a = 0.86 if _is_model_culled else 1.0
 		overhead_label.modulate = base_col
@@ -1077,7 +1092,7 @@ func take_damage(amount: int, attacker: Node = null) -> bool:
 		var eva: Dictionary = VatPham.roll_speed_evasion(attacker, self)
 		if bool(eva.get("missed", false)):
 			var ratio_v: float = float(eva.get("ratio", 2.0))
-			var miss_txt: String = "💨 HỤT! (ÁP ĐẢO TỐC %.1fx)" % ratio_v if ratio_v >= 5.0 else "💨 HỤT!"
+			var miss_txt: String = _lt("COMBAT_MISS_SPEED", ["%.1f" % ratio_v]) if ratio_v >= 5.0 else _lt("COMBAT_MISS")
 			_spawn_miss_floating_text(miss_txt)
 			GameSFX.play_3d("sfx_palm_cast", global_position, -12.0, 0.14)
 			return false
@@ -1123,29 +1138,30 @@ func _can_forward_pvp_status() -> bool:
 		return false
 	return true
 
-func apply_stun(duration: float, label_text: String = "Choáng!") -> void:
+func apply_stun(duration: float, label_text: String = "") -> void:
 	if not _can_forward_pvp_status():
 		return
-	_spawn_miss_floating_text("⚡ " + label_text)
+	var shown_lbl: String = _ltx(label_text) if not label_text.is_empty() else _lt("CC_STUN")
+	_spawn_miss_floating_text("⚡ " + shown_lbl)
 	var net := get_node_or_null("/root/NetworkManager")
 	if net and net.has_method("send_pvp_status") and peer_id > 0:
-		net.call("send_pvp_status", peer_id, "stun", clampf(duration, 0.25, 2.2), 0.0, label_text)
+		net.call("send_pvp_status", peer_id, "stun", clampf(duration, 0.25, 2.2), 0.0, label_text if not label_text.is_empty() else _lt("CC_STUN"))
 
 func apply_slow(duration: float, mult: float = 0.50) -> void:
 	if not _can_forward_pvp_status():
 		return
-	_spawn_miss_floating_text("❄ Làm Chậm!")
+	_spawn_miss_floating_text(_lt("CC_SLOW_ICON"))
 	var net := get_node_or_null("/root/NetworkManager")
 	if net and net.has_method("send_pvp_status") and peer_id > 0:
-		net.call("send_pvp_status", peer_id, "slow", clampf(duration, 0.5, 4.0), clampf(mult, 0.40, 0.90), "Làm Chậm!")
+		net.call("send_pvp_status", peer_id, "slow", clampf(duration, 0.5, 4.0), clampf(mult, 0.40, 0.90), _lt("CC_SLOW"))
 
 func apply_burn(duration: float, tick_dmg: int = 12) -> void:
 	if not _can_forward_pvp_status() or tick_dmg <= 0:
 		return
-	_spawn_miss_floating_text("🔥 Thiêu Đốt!")
+	_spawn_miss_floating_text(_lt("CC_BURN_ICON"))
 	var net := get_node_or_null("/root/NetworkManager")
 	if net and net.has_method("send_pvp_status") and peer_id > 0:
-		net.call("send_pvp_status", peer_id, "burn", clampf(duration, 1.0, 5.0), float(clampi(tick_dmg, 1, 10000)), "Thiêu Đốt!")
+		net.call("send_pvp_status", peer_id, "burn", clampf(duration, 1.0, 5.0), float(clampi(tick_dmg, 1, 10000)), _lt("CC_BURN"))
 
 func apply_knockback(dir_vec: Vector3, distance: float = 2.5) -> void:
 	if not _can_forward_pvp_status():
@@ -1154,7 +1170,7 @@ func apply_knockback(dir_vec: Vector3, distance: float = 2.5) -> void:
 	if flat_dir.length_squared() < 0.0001:
 		return
 	flat_dir = flat_dir.normalized()
-	_spawn_miss_floating_text("💨 Đẩy Lùi!")
+	_spawn_miss_floating_text(_lt("CC_KNOCKBACK_ICON"))
 	var net := get_node_or_null("/root/NetworkManager")
 	if net and net.has_method("send_pvp_status") and peer_id > 0:
-		net.call("send_pvp_status", peer_id, "knockback", clampf(distance, 0.5, 4.0), atan2(flat_dir.x, flat_dir.z), "Đẩy Lùi!")
+		net.call("send_pvp_status", peer_id, "knockback", clampf(distance, 0.5, 4.0), atan2(flat_dir.x, flat_dir.z), _lt("CC_KNOCKBACK"))

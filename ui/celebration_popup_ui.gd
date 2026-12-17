@@ -11,6 +11,18 @@ extends CanvasLayer
 
 var panel: PanelContainer = null
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 static func _attach_popup_to_tree(popup: CelebrationPopupUI) -> void:
 	var ml := Engine.get_main_loop()
 	if not (ml is SceneTree):
@@ -136,11 +148,11 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", accent)
 	if is_pvp:
-		title.text = "👑 CHIẾN THẮNG ĐẤU PHÁP ĐÀI TOP 100 👑"
+		title.text = _lt("CELEB_TOP100_WIN")
 	else:
 		var sid: int = int(payload.get("stage_id", 1))
-		var tag: String = "VƯỢT LẦN ĐẦU" if bool(payload.get("is_first_clear", false)) else "ĐÁNH LẠI THÀNH CÔNG"
-		title.text = "✦ CHIẾN THẮNG LÔI ĐÀI — TẦNG %d (%s) ✦" % [sid, tag]
+		var tag: String = _lt("CELEB_FIRST_CLEAR") if bool(payload.get("is_first_clear", false)) else _lt("CELEB_REPLAY_CLEAR")
+		title.text = _lt("CELEB_ARENA_WIN_TITLE", [sid, tag])
 	hdr.add_child(title)
 
 	var btn_x := Button.new()
@@ -158,22 +170,22 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	if is_pvp:
 		var old_r: int = int(payload.get("old_rank", 100))
 		var new_r: int = int(payload.get("new_rank", 100))
-		var opp_name: String = str(payload.get("opponent_name", "Cao Thủ Lôi Đài"))
+		var opp_name: String = _ltx(str(payload.get("opponent_name", "Cao Thủ Lôi Đài")))
 		var snap: Dictionary = payload.get("snapshot", {})
-		sub.text = "Đã đánh bại %s · Thứ hạng: #%d → #%d\nPhân thân trấn đài đã lưu: HP %d · ATK %d · DEF %d" % [
+		sub.text = _ltx("Đã đánh bại %s · Thứ hạng: #%d → #%d\nPhân thân trấn đài đã lưu: HP %d · ATK %d · DEF %d" % [
 			opp_name, old_r, new_r,
 			int(snap.get("snapshot_max_hp", 0)), int(snap.get("snapshot_atk", 0)), int(snap.get("snapshot_def", 0))
-		]
+		])
 	else:
-		sub.text = "%s — Thủ đài: %s (%s)" % [
-			str(payload.get("floor_name", "Tháp Lôi Đài")),
-			str(payload.get("opponent_name", "Thủ Đài")),
-			str(payload.get("realm_text", ""))
-		]
+		sub.text = _lt("CELEB_ARENA_GUARDIAN", [
+			_ltx(str(payload.get("floor_name", _lt("CELEB_ARENA_TOWER")))),
+			_ltx(str(payload.get("opponent_name", ""))),
+			_ltx(str(payload.get("realm_text", "")))
+		])
 	vb.add_child(sub)
 
 	var reward_hdr := Label.new()
-	reward_hdr.text = "🎁 PHẦN QUÀ & VẬT PHẨM ĐÃ NHẬN:"
+	reward_hdr.text = _lt("CELEB_REWARDS_HDR")
 	reward_hdr.add_theme_font_size_override("font_size", 12)
 	reward_hdr.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 	vb.add_child(reward_hdr)
@@ -196,8 +208,8 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 		_add_reward_row(
 			r_vb,
 			VatPham.get_item_texture(st_item),
-			"+%d %s Linh Thạch (Khóa)" % [stones, stone_q],
-			"Đã chuyển trực tiếp vào túi trữ vật.",
+			_ltx("+%d %s Linh Thạch (Khóa)" % [stones, stone_q]),
+			_lt("CELEB_TO_INVENTORY"),
 			Global.get_quality_color(stone_q)
 		)
 
@@ -207,8 +219,8 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 		_add_reward_row(
 			r_vb,
 			null,
-			"✨ +%d Tu Vi (EXP)" % exp_gain,
-			"Đã cộng trực tiếp vào tiến độ đột phá cảnh giới.",
+			_ltx("✨ +%d Tu Vi (EXP)" % exp_gain),
+			_lt("CELEB_TO_BREAKTHROUGH"),
 			Color(0.55, 0.96, 0.72)
 		)
 
@@ -218,8 +230,8 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 		_add_reward_row(
 			r_vb,
 			null,
-			"🏆 +%d Danh Vọng PvP (Tổng: %d)" % [pts_gain, Global.pvp_points],
-			"Bổng lộc hàng ngày Hạng #%d: +%d %s Linh Thạch/ngày." % [int(payload.get("new_rank", 100)), daily_st, stone_q],
+			_lt("CELEB_PVP_REP_GAIN", [pts_gain, Global.pvp_points]),
+			_ltx("Bổng lộc hàng ngày Hạng #%d: +%d %s Linh Thạch/ngày." % [int(payload.get("new_rank", 100)), daily_st, stone_q]),
 			Color(1.0, 0.86, 0.36)
 		)
 
@@ -232,8 +244,8 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 			_add_reward_row(
 				r_vb,
 				VatPham.get_item_texture(d),
-				"【%s】 %s" % [q, VatPham.get_display_name(d)],
-				str(d.get("stat_label", d.get("description", "Vật phẩm thưởng Lôi Đài"))),
+				"【%s】 %s" % [_ltx(q), _ltx(VatPham.get_display_name(d))],
+				_ltx(str(d.get("stat_label", d.get("description", _lt("CELEB_ARENA_REWARD_ITEM"))))),
 				Global.get_quality_color(q)
 			)
 
@@ -243,7 +255,7 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	vb.add_child(foot)
 
 	var btn_open_arena := Button.new()
-	btn_open_arena.text = "🏆 Mở Đấu Pháp Đài" if is_pvp else "⚔ Tiếp Tục Lôi Đài"
+	btn_open_arena.text = _lt("CELEB_BTN_OPEN_PVP") if is_pvp else _lt("CELEB_BTN_CONT_ARENA")
 	btn_open_arena.custom_minimum_size = Vector2(180, 38)
 	btn_open_arena.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(btn_open_arena, false, Color(0.45, 0.92, 1.0))
@@ -264,7 +276,7 @@ func _build_loi_dai_victory(payload: Dictionary) -> void:
 	foot.add_child(btn_open_arena)
 
 	var btn_ok := Button.new()
-	btn_ok.text = "✓ Nhận & Đóng"
+	btn_ok.text = _lt("CELEB_BTN_CLAIM_CLOSE")
 	btn_ok.custom_minimum_size = Vector2(160, 38)
 	btn_ok.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(btn_ok, true, accent)
@@ -291,7 +303,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", accent)
-	title.text = "🐉 THU PHỤC THÚ CƯỠI THÀNH CÔNG! 🐉" if is_new else "✦ ĐỘT PHÁ TINH HỒN THÚ CƯỠI! ✦"
+	title.text = _lt("CELEB_MOUNT_TAME_WIN") if is_new else _lt("CELEB_MOUNT_SOUL_UP")
 	hdr.add_child(title)
 
 	var btn_x := Button.new()
@@ -306,8 +318,8 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	src_lbl.custom_minimum_size = Vector2(440, 0)
 	src_lbl.add_theme_font_size_override("font_size", 12)
 	src_lbl.add_theme_color_override("font_color", Color(0.86, 0.93, 1.0))
-	var source_title := king_name if not king_name.is_empty() else "Yêu Vương Bí Cảnh"
-	src_lbl.text = "Nguồn thu phục: %s [%s]" % [source_title, realm_tier]
+	var source_title := _ltx(king_name) if not king_name.is_empty() else _lt("CELEB_BEAST_KING_SRC")
+	src_lbl.text = _lt("CELEB_TAME_SOURCE", [source_title, _ltx(realm_tier)])
 	vb.add_child(src_lbl)
 
 	var m_scroll := ScrollContainer.new()
@@ -323,13 +335,13 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 
 	var stats: Dictionary = BiCanhConfig.get_mount_stat_bonuses(mount_id, m_lv, Global.active_realm_suppression)
 	var spd_mult: float = Global.get_mount_speed_bonus(mount_id)
-	var fly_txt: String = "✦ Có thể Phi Hành & Không Chiến" if can_fly else "🐾 Linh Thú Chạy Bộ Mặt Đất"
-	var state_txt: String = "Trạng thái: Đã mở khóa vĩnh viễn trong Kho Thú Cưỡi — Sẵn sàng triệu hồi cưỡi ngay!" if is_new else ("Trạng thái: Đã tăng lên Cấp %d / %d — Toàn bộ chỉ số khi cưỡi đã được nâng cấp!" % [m_lv, Global.MAX_MOUNT_LEVEL])
+	var fly_txt: String = _lt("CELEB_MOUNT_CAN_FLY") if can_fly else _lt("CELEB_MOUNT_GROUND")
+	var state_txt: String = _lt("CELEB_MOUNT_UNLOCKED_DESC") if is_new else _lt("CELEB_MOUNT_LVUP_DESC", [m_lv, Global.MAX_MOUNT_LEVEL])
 
 	_add_reward_row(
 		m_vb,
 		null,
-		"🐎 %s  (Cấp %d / %d · %s)" % [m_name, m_lv, Global.MAX_MOUNT_LEVEL, realm_tier],
+		_ltx("🐎 %s  (Cấp %d / %d · %s)" % [_ltx(m_name), m_lv, Global.MAX_MOUNT_LEVEL, _ltx(realm_tier)]),
 		"%s\n%s" % [fly_txt, state_txt],
 		accent
 	)
@@ -337,11 +349,11 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	_add_reward_row(
 		m_vb,
 		null,
-		"⚡ Chỉ Số Cộng Thêm Khi Cưỡi:",
-		"+%d HP  |  +%d MP  |  +%d ATK  |  +%d DEF  |  +%d Tốc Chạy  (Hệ số tốc độ x%.2f)" % [
+		_lt("CELEB_MOUNT_STATS_HDR"),
+		_lt("CELEB_MOUNT_STATS_LINE", [
 			int(stats.get("hp", 0)), int(stats.get("mp", 0)), int(stats.get("atk", 0)),
-			int(stats.get("def", 0)), int(stats.get("speed", 0)), spd_mult
-		],
+			int(stats.get("def", 0)), int(stats.get("speed", 0)), "%.2f" % spd_mult
+		]),
 		Color(0.45, 0.96, 0.72)
 	)
 
@@ -349,7 +361,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.add_theme_font_size_override("font_size", 11)
 	tip.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94))
-	tip.text = "💡 Bạn có thể bấm [Cưỡi Ngay] bên dưới hoặc mở bảng Thú Cưỡi trên HUD để đổi/nâng cấp bất kỳ lúc nào."
+	tip.text = _lt("CELEB_MOUNT_TIP")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size = Vector2(440, 0)
 	vb.add_child(tip)
@@ -360,7 +372,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	vb.add_child(foot)
 
 	var btn_ride := Button.new()
-	btn_ride.text = "🐎 Cưỡi Ngay"
+	btn_ride.text = _ltx("🐎 Cưỡi Ngay")
 	btn_ride.custom_minimum_size = Vector2(170, 38)
 	btn_ride.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(btn_ride, true, Color(0.38, 0.96, 0.68))
@@ -379,7 +391,7 @@ func _build_mount_captured(mount_res: Dictionary, king_name: String, realm_tier:
 	foot.add_child(btn_ride)
 
 	var btn_ok := Button.new()
-	btn_ok.text = "✓ Đóng"
+	btn_ok.text = _lt("CELEB_BTN_CLOSE")
 	btn_ok.custom_minimum_size = Vector2(140, 38)
 	btn_ok.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(btn_ok, false, accent)
@@ -401,7 +413,7 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", accent)
-	title.text = "🔥 TRẢM SÁT BOSS THẾ GIỚI THÀNH CÔNG! 🔥"
+	title.text = _lt("CELEB_WB_SLAY_WIN")
 	hdr.add_child(title)
 
 	var btn_x := Button.new()
@@ -416,11 +428,11 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	sub.custom_minimum_size = Vector2(440, 0)
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color(0.92, 0.94, 1.0))
-	sub.text = "%s [%s] — Thứ hạng sát thương của bạn: Hạng #%d" % [
-		str(payload.get("boss_title", "Boss Thế Giới")),
-		str(payload.get("realm_tier", "Hạ Giới")),
+	sub.text = _ltx("%s [%s] — Thứ hạng sát thương của bạn: Hạng #%d" % [
+		_ltx(str(payload.get("boss_title", "Boss Thế Giới"))),
+		_ltx(str(payload.get("realm_tier", "Hạ Giới"))),
 		maxi(1, int(payload.get("rank", 1)))
-	]
+	])
 	vb.add_child(sub)
 
 	var b_scroll := ScrollContainer.new()
@@ -439,8 +451,8 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	_add_reward_row(
 		b_vb,
 		null,
-		"✨ Tu Vi & Linh Thạch Thưởng Hạng",
-		"+%d Tu Vi  |  +%d Thượng phẩm Linh Thạch" % [exp_gain, stones],
+		_lt("CELEB_WB_RANK_REWARD"),
+		_ltx("+%d Tu Vi  |  +%d Thượng phẩm Linh Thạch" % [exp_gain, stones]),
 		Color(1.0, 0.88, 0.36)
 	)
 
@@ -448,13 +460,13 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	if not eq.is_empty():
 		var eq_q: String = str(eq.get("quality", "Thượng phẩm"))
 		var eq_chk: Dictionary = VatPham.can_class_equip(eq, Global.selected_class)
-		var note: String = str(eq.get("stat_label", ""))
+		var note: String = _ltx(str(eq.get("stat_label", "")))
 		if not bool(eq_chk.get("ok", true)):
-			note += "\n(Lệch hệ phái — có thể giữ trong túi để bán Phường Thị hoặc đăng Đấu Giá!)"
+			note += _lt("CELEB_OFFCLASS_NOTE")
 		_add_reward_row(
 			b_vb,
 			null,
-			"⚔ Trang Bị Thưởng: %s [%s]" % [str(eq.get("name", "Pháp Bảo")), eq_q],
+			_lt("CELEB_WB_EQUIP_REWARD", [_ltx(str(eq.get("name", "Pháp Bảo"))), _ltx(eq_q)]),
 			note,
 			Global.get_quality_color(eq_q)
 		)
@@ -465,7 +477,7 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	tip.custom_minimum_size = Vector2(440, 0)
 	tip.add_theme_font_size_override("font_size", 11)
 	tip.add_theme_color_override("font_color", Color(0.80, 0.88, 0.96))
-	tip.text = "💡 Nhớ nhặt vật phẩm/Nguyên Liệu Boss rơi trên đất để dùng tại Luyện Đan [R], Luyện Khí [T], Luyện Trận [Y]!"
+	tip.text = _lt("CELEB_WB_DROP_TIP")
 	vb.add_child(tip)
 
 	var foot := HBoxContainer.new()
@@ -473,7 +485,7 @@ func _build_world_boss_victory(payload: Dictionary) -> void:
 	vb.add_child(foot)
 
 	var btn_ok := Button.new()
-	btn_ok.text = "✓ Đã Nhận Thưởng"
+	btn_ok.text = _lt("CELEB_BTN_CLAIMED")
 	btn_ok.custom_minimum_size = Vector2(180, 38)
 	btn_ok.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(btn_ok, true, accent)

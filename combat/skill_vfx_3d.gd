@@ -7,6 +7,14 @@ const PATH_THAN_BUA: String = "res://assets_3d/than_bua.glb"
 static var _vfx_weapon_cache: Dictionary = {}
 static var _vfx_prop_mesh_cache: Dictionary = {}
 
+static func _vfx_lt(key: String, args: Array = []) -> String:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc := (ml as SceneTree).root.get_node_or_null("/root/Loc")
+		if loc and loc.has_method("t"):
+			return str(loc.call("t", key, args))
+	return key
+
 static func _load_vfx_prop_mesh(prop_name: String) -> Mesh:
 	if _vfx_prop_mesh_cache.has(prop_name):
 		return _vfx_prop_mesh_cache[prop_name] as Mesh
@@ -2073,7 +2081,7 @@ static func spawn_damage_text(tree_root: Node, pos: Vector3, damage: int, is_cri
 			fade_delay = 0.52
 			extra_y = 0.60
 		"pierce":
-			label.text = "🗡 -%s XUYÊN GIÁP!" % dmg_str
+			label.text = _vfx_lt("VFX_PIERCE_HIT", [dmg_str])
 			label.font_size = 74
 			label.pixel_size = 0.0058
 			label.modulate = Color(1.0, 0.46, 0.16)
@@ -3409,7 +3417,7 @@ static func spawn_ground_slam(tree_root: Node, origin: Vector3, forward: Vector3
 		for m in _get_targets_for_caster(tree_root, cur_gs):
 			if is_instance_valid(m) and m is Node3D and m != cur_gs and m.get("current_state") != 6 and m.global_position.distance_to(hit_pos) <= eff_radius:
 				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), is_crit, cur_gs, 1.0) and m.has_method("apply_stun"):
-					m.call("apply_stun", stun_dur, "Choáng!")
+					m.call("apply_stun", stun_dur, _vfx_lt("CC_STUN"))
 	)
 	tw.tween_interval(0.28)
 	tw.chain().tween_callback(func(): pivot.queue_free())
@@ -3625,7 +3633,7 @@ static func spawn_colossal_staff(tree_root: Node, target_pos: Vector3, damage: i
 		for m in _get_targets_for_caster(tree_root, cur_cs):
 			if is_instance_valid(m) and m is Node3D and m != cur_cs and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
 				if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.5, 0), is_crit, cur_cs, 1.0) and lv >= 1 and m.has_method("apply_stun"):
-					m.call("apply_stun", 1.4 if lv == 1 else 1.8, "Trấn Áp!")
+					m.call("apply_stun", 1.4 if lv == 1 else 1.8, _vfx_lt("CC_SUPPRESS"))
 	)
 	tween.tween_interval(1.75)
 	if r_mat:
@@ -3981,7 +3989,7 @@ static func spawn_lightning_anvil(tree_root: Node, origin: Vector3, forward: Vec
 		for m in _get_targets_for_caster(tree_root, cur_la):
 			if is_instance_valid(m) and m is Node3D and m != cur_la and m.get("current_state") != 6 and m.global_position.distance_to(hit_pos) <= eff_radius:
 				if _deal_damage_and_text(tree_root, m, main_dmg, m.global_position + Vector3(0, 1.2, 0), is_crit, cur_la, main_share) and m.has_method("apply_stun"):
-					m.call("apply_stun", stun_dur, "Tê Liệt!")
+					m.call("apply_stun", stun_dur, _vfx_lt("CC_PARALYZE"))
 	)
 	tw.tween_interval(0.28)
 	tw.chain().tween_callback(func(): pivot.queue_free())
@@ -4208,7 +4216,7 @@ static func spawn_binding_cage(tree_root: Node, target_pos: Vector3, damage: int
 	for m in _get_targets_for_caster(tree_root, caster):
 		if is_instance_valid(m) and m is Node3D and m != caster and m.get("current_state") != 6 and m.global_position.distance_to(target_pos) <= eff_radius:
 			if _deal_damage_and_text(tree_root, m, damage, m.global_position + Vector3(0, 1.2, 0), is_crit, caster, 1.0) and m.has_method("apply_stun"):
-				m.call("apply_stun", stun_dur, "Định Thân!")
+				m.call("apply_stun", stun_dur, _vfx_lt("CC_ROOT"))
 
 # Chiêu 3: Tụ Linh Trận (Bậc I: 3.0m · 4 tinh thạch | Bậc II: 3.4m · 6 tinh thạch | Bậc III: 3.8m · 8 tinh thạch hoàng kim)
 static func spawn_spirit_gathering(tree_root: Node, player_node: Node3D, duration: float = 5.0, evo_lvl: int = 0, tick_dmg: int = 0, is_crit: bool = false):

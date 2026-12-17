@@ -151,6 +151,47 @@ var _pending_confirm: Callable = Callable()
 var _ult_cd: float = 0.0
 var _ult_poll: float = 0.0
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _apply_static_localized_labels() -> void:
+	if is_instance_valid(btn_sect):
+		btn_sect.text = _lt("SM_BTN_SECT", "Tông")
+	if is_instance_valid(window):
+		var t_lbl := window.get_node_or_null("MainVBox/HeaderHBox/Title") as Label
+		if t_lbl:
+			t_lbl.text = _lt("SM_WIN_TITLE", "✦ TÔNG MÔN ✦")
+	if is_instance_valid(btn_tab_hall):
+		btn_tab_hall.text = _lt("SM_BTN_HALL", "🏯 Đại Điện")
+	if is_instance_valid(btn_tab_mission):
+		btn_tab_mission.text = _lt("SM_BTN_MISSION", "📜 Nhiệm Vụ Tông Môn")
+	if is_instance_valid(btn_tab_library):
+		btn_tab_library.text = _lt("SM_BTN_LIBRARY", "📚 Tàng Kinh Các")
+	if is_instance_valid(btn_confirm_yes):
+		btn_confirm_yes.text = _lt("SM_CONF_YES", "Xác Nhận")
+	if is_instance_valid(btn_confirm_no):
+		btn_confirm_no.text = _lt("SM_CONF_NO", "Hủy")
+
+func _on_language_changed(_lang: String) -> void:
+	_apply_static_localized_labels()
+	_update_ult_button()
+	if is_ui_open:
+		_refresh()
+
 func _ready() -> void:
 	layer = 53
 	if is_instance_valid(window):
@@ -192,6 +233,10 @@ func _ready() -> void:
 	btn_tab_library.pressed.connect(_switch_tab.bind("library"))
 	btn_confirm_yes.pressed.connect(_on_confirm_yes)
 	btn_confirm_no.pressed.connect(_hide_confirm)
+	_apply_static_localized_labels()
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.language_changed.is_connected(_on_language_changed):
+		loc.language_changed.connect(_on_language_changed)
 
 func _process(delta: float) -> void:
 	if _ult_cd > 0.0:
@@ -342,8 +387,8 @@ func _update_ult_button() -> void:
 	if not should_show:
 		return
 	var ult: Dictionary = SECTS[get_sect_id()]["ult"]
-	btn_ult.tooltip_text = str(ult["name"])
-	btn_ult.text = "Tuyệt Kỹ" if _ult_cd <= 0.0 else str(int(ceil(_ult_cd)))
+	btn_ult.tooltip_text = _ltx(str(ult["name"]))
+	btn_ult.text = _ltx("Tuyệt Kỹ") if _ult_cd <= 0.0 else str(int(ceil(_ult_cd)))
 	btn_ult.modulate = Color.WHITE if _ult_cd <= 0.0 else Color(0.6, 0.6, 0.6)
 
 func cast_ultimate() -> void:
@@ -354,7 +399,7 @@ func cast_ultimate() -> void:
 		return
 	var cost: int = int(float(p.MAX_MP) * ULT_MP_PCT)
 	if int(p.current_mp) < cost:
-		_toast("Linh lực không đủ để thi triển Tuyệt Kỹ!", Color(0.3, 0.7, 1.0))
+		_toast(_lt("SM_ULT_LOW_MP", "Linh lực không đủ để thi triển Tuyệt Kỹ!"), Color(0.3, 0.7, 1.0))
 		return
 	var ult: Dictionary = SECTS[get_sect_id()]["ult"]
 	var radius: float = float(ult["radius"])
@@ -380,7 +425,7 @@ func cast_ultimate() -> void:
 	if heal > 0:
 		p.current_hp = mini(int(p.MAX_HP), int(p.current_hp) + heal)
 		p.update_player_overhead_ui()
-	_toast("✦ " + str(ult["name"]) + "!", color)
+	_toast("✦ " + _ltx(str(ult["name"])) + "!", color)
 	_update_ult_button()
 
 func _sync_quest_tracker() -> void:
@@ -414,7 +459,7 @@ func get_tracker_mission_info() -> Dictionary:
 			}
 	# Toàn bộ nhiệm vụ trong ngày đã nhận thưởng hết
 	return {
-		"name": "Toàn bộ hoàn thành!",
+		"name": _lt("SM_TRK_ALL_DONE", "Toàn bộ hoàn thành!"),
 		"current": 4,
 		"target": 4,
 		"all_done": true
@@ -425,15 +470,15 @@ func get_tracker_mission_info() -> Dictionary:
 # ==============================================================================
 func can_join_error(sect_id: String) -> String:
 	if not SECTS.has(sect_id):
-		return "Tông môn không tồn tại."
+		return _lt("SM_ERR_NO_SECT", "Tông môn không tồn tại.")
 	var d: Dictionary = _data()
 	if str(d["sect_id"]) != "":
-		return "Ngươi đã có tông môn, hãy rời khỏi trước."
+		return _lt("SM_ERR_HAS_SECT", "Bạn đã có tông môn, hãy rời khỏi trước.")
 	if Global.realm_index < MIN_JOIN_REALM:
-		return "Cần đạt Trúc Cơ Kỳ mới được bái nhập tông môn."
+		return _lt("SM_ERR_REALM_JOIN", "Cần đạt Trúc Cơ Kỳ mới được bái nhập tông môn.")
 	var remain: int = int(d["cooldown_until"]) - int(Time.get_unix_time_from_system())
 	if remain > 0:
-		return "Chưa thể bái sư mới, còn %s." % _format_time(remain)
+		return _lt("SM_ERR_JOIN_CD", "Chưa thể bái sư mới, còn {0}.", [_format_time(remain)])
 	return ""
 
 func join_sect(sect_id: String) -> bool:
@@ -451,7 +496,7 @@ func join_sect(sect_id: String) -> bool:
 	if p and p.has_method("set_class"):
 		p.call("set_class", str(SECTS[sect_id]["class"]))
 	GameSFX.play("heal", -2.0)
-	_toast("✦ Bái nhập " + str(SECTS[sect_id]["name"]) + "!", Color(0.5, 0.95, 1.0))
+	_toast(_lt("SM_JOIN_OK", "✦ Bái nhập {0}!", [_ltx(str(SECTS[sect_id]["name"]))]), Color(0.5, 0.95, 1.0))
 	sect_joined.emit(sect_id)
 	_refresh_player_skill_names()
 	_refresh()
@@ -469,7 +514,7 @@ func switch_hall(new_sect_id: String, use_linh_thach: bool) -> bool:
 	if old_id == "":
 		return join_sect(new_sect_id)
 	if old_id == new_sect_id:
-		_toast("Ngươi đã thuộc " + str(SECTS[new_sect_id]["name"]) + " rồi!", Color(1.0, 0.85, 0.3))
+		_toast(_lt("SM_ALREADY_HALL", "Bạn đã thuộc {0} rồi!", [_ltx(str(SECTS[new_sect_id]["name"]))]), Color(1.0, 0.85, 0.3))
 		return false
 
 	var p: Node = _get_player()
@@ -477,7 +522,7 @@ func switch_hall(new_sect_id: String, use_linh_thach: bool) -> bool:
 		var cost: int = get_switch_hall_cost()
 		if not Global.spend_linh_thach(cost):
 			GameSFX.play("slam", -6.0)
-			_toast("Không đủ %d Linh Thạch để nhờ Chưởng Môn hộ pháp!" % cost, Color(1.0, 0.35, 0.35))
+			_toast(_lt("SM_ERR_SWITCH_LT", "Không đủ {0} Linh Thạch để nhờ Chưởng Môn hộ pháp!", [cost]), Color(1.0, 0.35, 0.35))
 			return false
 	else:
 		if Global.realm_index > 0:
@@ -501,10 +546,10 @@ func switch_hall(new_sect_id: String, use_linh_thach: bool) -> bool:
 		p.call("set_class", str(SECTS[new_sect_id]["class"]))
 
 	GameSFX.play("rune", -2.0)
-	var msg: String = "✦ Đổi sang %s! (-50%% Cống Hiến%s)" % [
-		str(SECTS[new_sect_id]["name"]),
-		", Chưởng Môn hộ pháp giữ nguyên Tu Vi" if use_linh_thach else ", Giảm 1 Đại Cảnh Giới"
-	]
+	var msg: String = _lt("SM_SWITCH_OK", "✦ Đổi sang {0}! (-50% Cống Hiến{1})", [
+		_ltx(str(SECTS[new_sect_id]["name"])),
+		_lt("SM_SWITCH_KEEP", ", Chưởng Môn hộ pháp giữ nguyên Tu Vi") if use_linh_thach else _lt("SM_SWITCH_DROP", ", Giảm 1 Đại Cảnh Giới")
+	])
 	_toast(msg, Color(0.45, 0.95, 1.0) if use_linh_thach else Color(1.0, 0.55, 0.25))
 	sect_joined.emit(new_sect_id)
 	_refresh_player_skill_names()
@@ -521,7 +566,7 @@ func leave_sect(graceful: bool) -> void:
 	if old_id == "":
 		return
 	if graceful and not can_graceful_leave():
-		_toast("Chưa đủ điều kiện Xuất Sư.", Color(1.0, 0.5, 0.4))
+		_toast(_lt("SM_ERR_GRACEFUL", "Chưa đủ điều kiện Xuất Sư."), Color(1.0, 0.5, 0.4))
 		return
 	var now: int = int(Time.get_unix_time_from_system())
 	if graceful:
@@ -529,10 +574,10 @@ func leave_sect(graceful: bool) -> void:
 		d["cooldown_until"] = now + GRACEFUL_COOLDOWN_SEC
 		if refund > 0:
 			_give_item({"name": "Hạ phẩm Linh Thạch (Khóa)", "type": "Linh Thạch", "quality": "Hạ phẩm", "count": refund, "is_bound": true, "stackable": true})
-		_toast("Xuất sư thành công, hoàn %d Linh Thạch." % refund, Color(0.6, 0.95, 0.7))
+		_toast(_lt("SM_LEAVE_OK", "Xuất sư thành công, hoàn {0} Linh Thạch.", [refund]), Color(0.6, 0.95, 0.7))
 	else:
 		d["cooldown_until"] = now + REJOIN_COOLDOWN_SEC
-		_toast("Ngươi đã phản xuất tông môn!", Color(1.0, 0.4, 0.3))
+		_toast(_lt("SM_DEFECT_OK", "Bạn đã phản xuất tông môn!"), Color(1.0, 0.4, 0.3))
 	d["sect_id"] = ""
 	d["contribution"] = 0
 	d["total_contribution"] = 0
@@ -577,7 +622,7 @@ func on_progress(target_type: String, amount: int) -> void:
 		changed = true
 		if int(st["current"]) >= int(m["target"]):
 			GameSFX.play("rune", -3.0)
-			_toast("✦ Hoàn thành nhiệm vụ tông môn: " + str(m["name"]), Color(0.5, 0.95, 1.0))
+			_toast(_lt("SM_MISSION_DONE", "✦ Hoàn thành nhiệm vụ tông môn: {0}", [_ltx(str(m["name"]))]), Color(0.5, 0.95, 1.0))
 	if changed:
 		_sync_quest_tracker()
 		if is_ui_open:
@@ -621,7 +666,7 @@ func claim_mission(m_id: String) -> void:
 		var st_item: Dictionary = VatPham.create_spirit_stone(m_qual, m_stone, "", true) if m_stone > 0 else {}
 		if m_stone > 0 and not Global.can_add_item_to_inventory(st_item):
 			GameSFX.play("slam", -6.0)
-			_toast("Túi đồ đã đầy (49/49 ô), hãy dọn túi trước khi nhận thưởng Tông Môn!", Color(1.0, 0.38, 0.35))
+			_toast(_lt("SM_MISSION_BAG_FULL", "Túi đồ đã đầy (49/49 ô), hãy dọn túi trước khi nhận thưởng Tông Môn!"), Color(1.0, 0.38, 0.35))
 			return
 		st["claimed"] = true
 		var old_rank: int = get_rank_index()
@@ -633,9 +678,9 @@ func claim_mission(m_id: String) -> void:
 			st_item["_skip_gather_quest"] = true
 			_give_item(st_item)
 		GameSFX.play("heal", -2.0)
-		_toast("✦ +%d Cống Hiến, +%d Tu Vi, +%d %s Linh Thạch (Khóa)" % [int(m["contribution"]), m_exp, m_stone, m_qual], Color(0.5, 1.0, 0.7))
+		_toast(_lt("SM_MISSION_CLAIM_OK", "✦ +{0} Cống Hiến, +{1} Tu Vi, +{2} {3} Linh Thạch (Khóa)", [int(m["contribution"]), m_exp, m_stone, _ltx(m_qual)]), Color(0.5, 1.0, 0.7))
 		if get_rank_index() > old_rank:
-			_toast("✦ Thăng chức: " + get_rank_name(), Color(1.0, 0.9, 0.4))
+			_toast(_lt("SM_RANK_UP", "✦ Thăng chức: {0}", [_ltx(get_rank_name())]), Color(1.0, 0.9, 0.4))
 		_sync_quest_tracker()
 		_refresh()
 		return
@@ -656,24 +701,24 @@ func buy_item(shop_id: String) -> void:
 		if sid != "" and sid != str(d["sect_id"]):
 			return
 		if get_rank_index() < int(entry["min_rank"]):
-			_toast("Chức vị chưa đủ để đổi vật phẩm này.", Color(1.0, 0.5, 0.4))
+			_toast(_lt("SM_SHOP_LOW_RANK", "Chức vị chưa đủ để đổi vật phẩm này."), Color(1.0, 0.5, 0.4))
 			return
 		var bought: Dictionary = d["bought"]
 		var times: int = int(bought.get(shop_id, 0))
 		var limit: int = int(entry["limit"])
 		if limit >= 0 and times >= limit:
-			_toast("Đã đạt giới hạn đổi.", Color(1.0, 0.5, 0.4))
+			_toast(_lt("SM_SHOP_LIMIT", "Đã đạt giới hạn đổi."), Color(1.0, 0.5, 0.4))
 			return
 		var cost: int = get_item_cost(entry)
 		if int(d["contribution"]) < cost:
-			_toast("Không đủ Cống Hiến.", Color(1.0, 0.5, 0.4))
+			_toast(_lt("SM_SHOP_LOW_CONTRIB", "Không đủ Cống Hiến."), Color(1.0, 0.5, 0.4))
 			return
 		d["contribution"] = int(d["contribution"]) - cost
 		bought[shop_id] = times + 1
 		if not entry.has("buff"):
 			_give_item((entry["item"] as Dictionary).duplicate(true))
 		GameSFX.play("craft", -3.0)
-		_toast("✦ Đã đổi: " + str(entry["name"]), Color(1.0, 0.9, 0.4))
+		_toast(_lt("SM_SHOP_OK", "✦ Đã đổi: {0}", [_ltx(str(entry["name"]))]), Color(1.0, 0.9, 0.4))
 		contribution_changed.emit(int(d["contribution"]))
 		_refresh()
 		return
@@ -688,15 +733,15 @@ func _give_item(item: Dictionary) -> void:
 func _format_time(sec: int) -> String:
 	var h: int = floori(sec / 3600.0)
 	var m: int = floori((sec % 3600) / 60.0)
-	return "%d giờ %d phút" % [h, m]
+	return _lt("SM_TIME_HM", "{0} giờ {1} phút", [h, m])
 
 func _buff_text(buff: Dictionary) -> String:
 	var parts: Array[String] = []
 	if buff.has("dmg"):
-		parts.append("+%d%% sát thương" % int(round(float(buff["dmg"]) * 100.0)))
+		parts.append(_lt("SM_BUFF_DMG", "+{0}% sát thương", [int(round(float(buff["dmg"]) * 100.0))]))
 	if buff.has("cd"):
-		parts.append("%d%% hồi chiêu" % int(round(float(buff["cd"]) * 100.0)))
-	return "Kỹ năng %d: %s" % [int(buff["slot"]), ", ".join(parts)]
+		parts.append(_lt("SM_BUFF_CD", "{0}% hồi chiêu", [int(round(float(buff["cd"]) * 100.0))]))
+	return _lt("SM_BUFF_SKILL", "Kỹ năng {0}: {1}", [int(buff["slot"]), ", ".join(parts)])
 
 # ==============================================================================
 # UI
@@ -753,9 +798,9 @@ func _refresh() -> void:
 	var d: Dictionary = _data()
 	if is_in_sect():
 		var s: Dictionary = SECTS[str(d["sect_id"])]
-		info_label.text = "%s (%s)  |  Chức vị: %s  |  Cống Hiến: %d" % [s["name"], s["align"], get_rank_name(), int(d["contribution"])]
+		info_label.text = _lt("SM_INFO_IN", "{0} ({1})  |  Chức vị: {2}  |  Cống Hiến: {3}", [_ltx(str(s["name"])), _ltx(str(s["align"])), _ltx(get_rank_name()), int(d["contribution"])])
 	else:
-		info_label.text = "Tán Tu  |  Cần đạt Trúc Cơ Kỳ để bái nhập tông môn"
+		info_label.text = _lt("SM_INFO_OUT", "Tán Tu  |  Cần đạt Trúc Cơ Kỳ để bái nhập tông môn")
 
 	match current_tab:
 		"hall":
@@ -823,64 +868,64 @@ func _build_hall(d: Dictionary) -> void:
 		var cd: int = int(d["cooldown_until"]) - int(Time.get_unix_time_from_system())
 		if cd > 0:
 			var warn_box: HBoxContainer = _make_card(Color(1.0, 0.5, 0.4, 0.6))
-			_add_label(_make_info_vbox(warn_box), "Đang trong thời gian chờ bái sư mới: còn %s." % _format_time(cd), 12, Color(1.0, 0.6, 0.5))
+			_add_label(_make_info_vbox(warn_box), _lt("SM_CD_WARN", "Đang trong thời gian chờ bái sư mới: còn {0}.", [_format_time(cd)]), 12, Color(1.0, 0.6, 0.5))
 		for sid in SECTS.keys():
 			var s: Dictionary = SECTS[sid]
 			var hbox: HBoxContainer = _make_card((s["color"] as Color))
 			var v: VBoxContainer = _make_info_vbox(hbox)
-			_add_label(v, "%s  [%s]  -  Sở trường: %s" % [s["name"], s["align"], s["class"]], 15, (s["color"] as Color))
-			_add_label(v, str(s["desc"]), 12, Color(0.75, 0.82, 0.9))
-			_add_label(v, "Tuyệt Kỹ trấn phái: %s (Chân Truyền)" % str((s["ult"] as Dictionary)["name"]), 11, Color(1.0, 0.82, 0.35))
+			_add_label(v, _lt("SM_HALL_CARD_HDR", "{0}  [{1}]  -  Sở trường: {2}", [_ltx(str(s["name"])), _ltx(str(s["align"])), _ltx(str(s["class"]))]), 15, (s["color"] as Color))
+			_add_label(v, _ltx(str(s["desc"])), 12, Color(0.75, 0.82, 0.9))
+			_add_label(v, _lt("SM_HALL_ULT_LINE", "Tuyệt Kỹ trấn phái: {0} (Chân Truyền)", [_ltx(str((s["ult"] as Dictionary)["name"]))]), 11, Color(1.0, 0.82, 0.35))
 			var captured: String = str(sid)
-			_add_action_button(hbox, "Bái Nhập", (s["color"] as Color), can_join_error(captured) == "", func(): join_sect(captured))
+			_add_action_button(hbox, _lt("SM_BTN_JOIN", "Bái Nhập"), (s["color"] as Color), can_join_error(captured) == "", func(): join_sect(captured))
 		var tip_box: HBoxContainer = _make_card(Color(0.4, 0.45, 0.55, 0.5))
-		_add_label(_make_info_vbox(tip_box), "Điều kiện: Trúc Cơ Kỳ trở lên. Vào đúng tông sở trường của hệ mình: +1 cấp tiến hóa kỹ năng và giảm 20% giá Tàng Kinh Các. Khi chưa có tông môn, ngươi dùng bộ kỹ năng Tán Tu cơ bản.", 11, Color(0.7, 0.8, 0.9))
+		_add_label(_make_info_vbox(tip_box), _lt("SM_HALL_TIP", "Điều kiện: Trúc Cơ Kỳ trở lên. Vào đúng tông sở trường của hệ mình: +1 cấp tiến hóa kỹ năng và giảm 20% giá Tàng Kinh Các. Khi chưa có tông môn, bạn dùng bộ kỹ năng Tán Tu cơ bản."), 11, Color(0.7, 0.8, 0.9))
 		return
 
 	var s2: Dictionary = SECTS[str(d["sect_id"])]
 	var info_box: HBoxContainer = _make_card((s2["color"] as Color))
 	var iv: VBoxContainer = _make_info_vbox(info_box)
-	_add_label(iv, "%s  -  Sở trường: %s" % [s2["name"], s2["class"]], 16, (s2["color"] as Color))
-	_add_label(iv, str(s2["desc"]), 12, Color(0.75, 0.82, 0.9))
+	_add_label(iv, _lt("SM_MY_HALL_HDR", "{0}  -  Sở trường: {1}", [_ltx(str(s2["name"])), _ltx(str(s2["class"]))]), 16, (s2["color"] as Color))
+	_add_label(iv, _ltx(str(s2["desc"])), 12, Color(0.75, 0.82, 0.9))
 	var rank_idx: int = get_rank_index()
-	var next_txt: String = "Đã đạt chức vị tối cao."
+	var next_txt: String = _lt("SM_MAX_RANK", "Đã đạt chức vị tối cao.")
 	if rank_idx + 1 < RANKS.size():
-		next_txt = "Tổng cống hiến: %d / %d để lên %s" % [int(d["total_contribution"]), int(RANKS[rank_idx + 1]["min"]), RANKS[rank_idx + 1]["name"]]
+		next_txt = _lt("SM_NEXT_RANK", "Tổng cống hiến: {0} / {1} để lên {2}", [int(d["total_contribution"]), int(RANKS[rank_idx + 1]["min"]), _ltx(str(RANKS[rank_idx + 1]["name"]))])
 	_add_label(iv, next_txt, 11, Color(0.65, 0.92, 1.0))
 	var p: Node = _get_player()
 	if p != null and is_specialty(str(p.get("selected_class"))):
-		_add_label(iv, "Đúng hệ sở trường: +1 cấp tiến hóa kỹ năng, giảm 20% giá Tàng Kinh Các.", 11, Color(0.5, 1.0, 0.7))
+		_add_label(iv, _lt("SM_SPEC_YES", "Đúng hệ sở trường: +1 cấp tiến hóa kỹ năng, giảm 20% giá Tàng Kinh Các."), 11, Color(0.5, 1.0, 0.7))
 	else:
-		_add_label(iv, "Khác hệ sở trường (%s): không có thưởng tiến hóa và giảm giá." % s2["class"], 11, Color(1.0, 0.75, 0.5))
+		_add_label(iv, _lt("SM_SPEC_NO", "Khác hệ sở trường ({0}): không có thưởng tiến hóa và giảm giá.", [_ltx(str(s2["class"]))]), 11, Color(1.0, 0.75, 0.5))
 
 	var pas_box: HBoxContainer = _make_card(Color(0.85, 0.75, 0.35, 0.5))
 	var pv: VBoxContainer = _make_info_vbox(pas_box)
-	_add_label(pv, "Bị động trấn phái & Tuyệt Kỹ", 13, Color(1.0, 0.88, 0.45))
+	_add_label(pv, _lt("SM_PASSIVE_HDR", "Bị động trấn phái & Tuyệt Kỹ"), 13, Color(1.0, 0.88, 0.45))
 	for pas in (s2["passives"] as Array):
 		var unlocked: bool = rank_idx >= int(pas["rank"])
-		_add_label(pv, "%s %s (%s)" % ["✓" if unlocked else "🔒", pas["text"], RANKS[int(pas["rank"])]["name"]], 12, Color(0.5, 1.0, 0.7) if unlocked else Color(0.6, 0.6, 0.6))
+		_add_label(pv, "%s %s (%s)" % ["✓" if unlocked else "🔒", _ltx(str(pas["text"])), _ltx(str(RANKS[int(pas["rank"])]["name"]))], 12, Color(0.5, 1.0, 0.7) if unlocked else Color(0.6, 0.6, 0.6))
 	var ult: Dictionary = s2["ult"]
 	var ult_ok: bool = rank_idx >= ULT_MIN_RANK
-	_add_label(pv, "%s Tuyệt Kỹ: %s (nút ở góc dưới phải, hồi %ds, tốn %d%% linh lực) (%s)" % ["✓" if ult_ok else "🔒", ult["name"], int(ULT_COOLDOWN), int(ULT_MP_PCT * 100.0), RANKS[ULT_MIN_RANK]["name"]], 12, Color(0.5, 1.0, 0.7) if ult_ok else Color(0.6, 0.6, 0.6))
+	_add_label(pv, _lt("SM_ULT_DESC", "{0} Tuyệt Kỹ: {1} (nút ở góc dưới phải, hồi {2}s, tốn {3}% linh lực) ({4})", ["✓" if ult_ok else "🔒", _ltx(str(ult["name"])), int(ULT_COOLDOWN), int(ULT_MP_PCT * 100.0), _ltx(str(RANKS[ULT_MIN_RANK]["name"]))]), 12, Color(0.5, 1.0, 0.7) if ult_ok else Color(0.6, 0.6, 0.6))
 
 	var roster_box: HBoxContainer = _make_card(Color(0.4, 0.45, 0.55, 0.5))
 	var rv: VBoxContainer = _make_info_vbox(roster_box)
-	_add_label(rv, "Danh sách đệ tử", 13, Color(1.0, 0.88, 0.45))
+	_add_label(rv, _lt("SM_ROSTER_HDR", "Danh sách đệ tử"), 13, Color(1.0, 0.88, 0.45))
 	for entry in (s2["roster"] as Array):
-		_add_label(rv, "• %s: %s" % [entry[0], entry[1]], 12, Color(0.85, 0.9, 0.95))
-	_add_label(rv, "• %s: Bản thân (Cống Hiến %d)" % [get_rank_name(), int(d["total_contribution"])], 12, Color(0.5, 1.0, 0.7))
+		_add_label(rv, "• %s: %s" % [_ltx(str(entry[0])), _ltx(str(entry[1]))], 12, Color(0.85, 0.9, 0.95))
+	_add_label(rv, _lt("SM_ROSTER_SELF", "• {0}: Bản thân (Cống Hiến {1})", [_ltx(get_rank_name()), int(d["total_contribution"])]), 12, Color(0.5, 1.0, 0.7))
 
 	var leave_box: HBoxContainer = _make_card(Color(1.0, 0.5, 0.4, 0.5))
 	var lv: VBoxContainer = _make_info_vbox(leave_box)
-	_add_label(lv, "Rời Tông Môn", 13, Color(1.0, 0.7, 0.5))
-	_add_label(lv, "Xuất Sư: cần %d Cống Hiến và Kim Đan, hoàn %d%% Cống Hiến thành Linh Thạch, chờ 1 giờ. Phản Xuất: mất toàn bộ Cống Hiến, chờ 24 giờ. Rời phái sẽ mất Tâm Pháp đã đổi." % [GRACEFUL_MIN_CONTRIB, int(GRACEFUL_REFUND_RATE * 100.0)], 11, Color(0.75, 0.82, 0.9))
-	_add_action_button(leave_box, "Xuất Sư", Color(0.5, 0.95, 0.6), can_graceful_leave(), func(): _ask_confirm("Xuất Sư khỏi tông môn? Tâm Pháp đã đổi sẽ mất.", func(): leave_sect(true)))
-	_add_action_button(leave_box, "Phản Xuất", Color(1.0, 0.4, 0.3), true, func(): _ask_confirm("Phản xuất sẽ mất toàn bộ Cống Hiến, Tâm Pháp và bị cấm bái sư 24 giờ. Tiếp tục?", func(): leave_sect(false)))
+	_add_label(lv, _lt("SM_LEAVE_HDR", "Rời Tông Môn"), 13, Color(1.0, 0.7, 0.5))
+	_add_label(lv, _lt("SM_LEAVE_DESC", "Xuất Sư: cần {0} Cống Hiến và Kim Đan, hoàn {1}% Cống Hiến thành Linh Thạch, chờ 1 giờ. Phản Xuất: mất toàn bộ Cống Hiến, chờ 24 giờ. Rời phái sẽ mất Tâm Pháp đã đổi.", [GRACEFUL_MIN_CONTRIB, int(GRACEFUL_REFUND_RATE * 100.0)]), 11, Color(0.75, 0.82, 0.9))
+	_add_action_button(leave_box, _lt("SM_BTN_GRACEFUL", "Xuất Sư"), Color(0.5, 0.95, 0.6), can_graceful_leave(), func(): _ask_confirm(_lt("SM_CONF_GRACEFUL", "Xuất Sư khỏi tông môn? Tâm Pháp đã đổi sẽ mất."), func(): leave_sect(true)))
+	_add_action_button(leave_box, _lt("SM_BTN_DEFECT", "Phản Xuất"), Color(1.0, 0.4, 0.3), true, func(): _ask_confirm(_lt("SM_CONF_DEFECT", "Phản xuất sẽ mất toàn bộ Cống Hiến, Tâm Pháp và bị cấm bái sư 24 giờ. Tiếp tục?"), func(): leave_sect(false)))
 
 func _build_missions(d: Dictionary) -> void:
 	if not is_in_sect():
 		var box: HBoxContainer = _make_card(Color(0.4, 0.45, 0.55, 0.5))
-		_add_label(_make_info_vbox(box), "Gia nhập tông môn để nhận nhiệm vụ hàng ngày.", 13, Color(0.8, 0.85, 0.9))
+		_add_label(_make_info_vbox(box), _lt("SM_MIS_NO_SECT", "Gia nhập tông môn để nhận nhiệm vụ hàng ngày."), 13, Color(0.8, 0.85, 0.9))
 		return
 	for m in DAILY_MISSIONS:
 		var st: Dictionary = _mission_state(d, str(m["id"]))
@@ -890,27 +935,27 @@ func _build_missions(d: Dictionary) -> void:
 		var claimed: bool = bool(st["claimed"])
 		var hbox: HBoxContainer = _make_card(Color(0.35, 1.0, 0.65, 0.8) if done else Color(0.55, 0.85, 1.0, 0.5))
 		var v: VBoxContainer = _make_info_vbox(hbox)
-		_add_label(v, str(m["name"]), 15, Color(0.45, 1.0, 0.7) if done else Color(0.7, 0.92, 1.0))
-		_add_label(v, str(m["desc"]), 12, Color(0.75, 0.82, 0.9))
+		_add_label(v, _ltx(str(m["name"])), 15, Color(0.45, 1.0, 0.7) if done else Color(0.7, 0.92, 1.0))
+		_add_label(v, _ltx(str(m["desc"])), 12, Color(0.75, 0.82, 0.9))
 		var bar: ProgressBar = ProgressBar.new()
 		bar.custom_minimum_size = Vector2(260, 14)
 		bar.max_value = target
 		bar.value = cur
 		bar.show_percentage = false
 		v.add_child(bar)
-		_add_label(v, "Tiến độ: %d / %d  |  Thưởng: +%d Cống Hiến, +%d Tu Vi, +%d %s Linh Thạch (Khóa)" % [cur, target, int(m["contribution"]), get_mission_exp(m), get_mission_stone_count(m), get_mission_stone_quality()], 11, Color(1.0, 0.82, 0.35))
+		_add_label(v, _lt("SM_MIS_PROG_RWD", "Tiến độ: {0} / {1}  |  Thưởng: +{2} Cống Hiến, +{3} Tu Vi, +{4} {5} Linh Thạch (Khóa)", [cur, target, int(m["contribution"]), get_mission_exp(m), get_mission_stone_count(m), _ltx(get_mission_stone_quality())]), 11, Color(1.0, 0.82, 0.35))
 		var captured: String = str(m["id"])
 		if claimed:
-			_add_action_button(hbox, "✓ Đã Nhận", Color(0.4, 0.4, 0.4), false, Callable())
+			_add_action_button(hbox, _lt("OH_WF_CLAIMED_BTN", "✓ Đã Nhận"), Color(0.4, 0.4, 0.4), false, Callable())
 		elif done:
-			_add_action_button(hbox, "✦ Nhận Thưởng", Color(0.45, 1.0, 0.55), true, func(): claim_mission(captured))
+			_add_action_button(hbox, _lt("QM_BTN_CLAIM", "✦ Nhận Thưởng"), Color(0.45, 1.0, 0.55), true, func(): claim_mission(captured))
 		else:
-			_add_action_button(hbox, "Đang Làm...", Color(0.25, 0.35, 0.45), false, Callable())
+			_add_action_button(hbox, _lt("QM_BTN_DOING", "Đang Làm..."), Color(0.25, 0.35, 0.45), false, Callable())
 
 func _build_library(d: Dictionary) -> void:
 	if not is_in_sect():
 		var box: HBoxContainer = _make_card(Color(0.4, 0.45, 0.55, 0.5))
-		_add_label(_make_info_vbox(box), "Gia nhập tông môn để vào Tàng Kinh Các.", 13, Color(0.8, 0.85, 0.9))
+		_add_label(_make_info_vbox(box), _lt("SM_LIB_NO_SECT", "Gia nhập tông môn để vào Tàng Kinh Các."), 13, Color(0.8, 0.85, 0.9))
 		return
 	var my_sect: String = str(d["sect_id"])
 	var rank_idx: int = get_rank_index()
@@ -930,19 +975,19 @@ func _build_library(d: Dictionary) -> void:
 		var v: VBoxContainer = _make_info_vbox(hbox)
 		var meta: String = ""
 		if entry.has("buff"):
-			_add_label(v, "%s (Tâm Pháp)" % entry["name"], 15, Color(1.0, 0.88, 0.45))
-			meta = "%s  |  Giá: %d Cống Hiến  |  Yêu cầu: %s" % [_buff_text(entry["buff"]), cost, RANKS[min_rank]["name"]]
+			_add_label(v, _lt("SM_LIB_MIND_HDR", "{0} (Tâm Pháp)", [_ltx(str(entry["name"]))]), 15, Color(1.0, 0.88, 0.45))
+			meta = _lt("SM_LIB_MIND_META", "{0}  |  Giá: {1} Cống Hiến  |  Yêu cầu: {2}", [_buff_text(entry["buff"]), cost, _ltx(str(RANKS[min_rank]["name"]))])
 		else:
 			var item: Dictionary = entry["item"]
-			_add_label(v, "%s (%s)" % [entry["name"], item.get("quality", "")], 15, Color(1.0, 0.88, 0.45))
-			meta = "Loại: %s  |  Giá: %d Cống Hiến  |  Yêu cầu: %s" % [item.get("type", ""), cost, RANKS[min_rank]["name"]]
+			_add_label(v, "%s (%s)" % [_ltx(str(entry["name"])), _ltx(str(item.get("quality", "")))], 15, Color(1.0, 0.88, 0.45))
+			meta = _lt("SM_LIB_ITEM_META", "Loại: {0}  |  Giá: {1} Cống Hiến  |  Yêu cầu: {2}", [_ltx(str(item.get("type", ""))), cost, _ltx(str(RANKS[min_rank]["name"]))])
 		if limit >= 0:
-			meta += "  |  Đã đổi %d/%d" % [times, limit]
+			meta += _lt("SM_LIB_EXCH_CNT", "  |  Đã đổi {0}/{1}", [times, limit])
 		_add_label(v, meta, 11, Color(0.65, 0.92, 1.0))
 		var captured: String = str(entry["id"])
 		if sold_out:
-			_add_action_button(hbox, "Đã Đổi", Color(0.4, 0.4, 0.4), false, Callable())
+			_add_action_button(hbox, _lt("SM_LIB_SOLD_OUT", "Đã Đổi"), Color(0.4, 0.4, 0.4), false, Callable())
 		elif not rank_ok:
-			_add_action_button(hbox, "Chưa Đủ Chức Vị", Color(0.4, 0.4, 0.4), false, Callable())
+			_add_action_button(hbox, _lt("SM_LIB_LOW_RANK", "Chưa Đủ Chức Vị"), Color(0.4, 0.4, 0.4), false, Callable())
 		else:
-			_add_action_button(hbox, "Đổi", Color(0.95, 0.75, 0.2) if affordable else Color(0.5, 0.5, 0.5), affordable, func(): buy_item(captured))
+			_add_action_button(hbox, _lt("SM_LIB_BUY", "Đổi"), Color(0.95, 0.75, 0.2) if affordable else Color(0.5, 0.5, 0.5), affordable, func(): buy_item(captured))

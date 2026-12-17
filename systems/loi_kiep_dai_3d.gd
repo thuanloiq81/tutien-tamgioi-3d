@@ -33,14 +33,36 @@ var btn_heal_no: Button = null
 var _awaiting_heal_choice: bool = false
 var _skip_prompt_for_strike: int = -1
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	_build_3d_altar_visuals()
 	_setup_hud_and_timer()
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed"):
+		loc.connect("language_changed", _on_language_changed)
+
+func _on_language_changed(_lang: String = "") -> void:
+	if is_instance_valid(label_title):
+		label_title.text = _lt("LKD_TITLE_3D")
+	if is_instance_valid(btn_heal_no):
+		btn_heal_no.text = _lt("LKD_BTN_NO_HEAL")
+	_update_prompt_text()
 
 func _build_3d_altar_visuals() -> void:
 	# Tích hợp trực tiếp vào Quảng Trường Trung Tâm (bỏ mô hình tạm Lôi Kiếp Đài)
 	label_title = Label3D.new()
-	label_title.text = "⚡ QUẢNG TRƯỜNG ĐỘ KIẾP & TỤ LINH ⚡\n[Đột Phá Đại Cảnh Giới & Phi Thăng]"
+	label_title.text = _lt("LKD_TITLE_3D")
 	label_title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label_title.position = Vector3(0, 3.6, 0)
 	label_title.font_size = 24
@@ -137,7 +159,7 @@ func _build_lethal_heal_prompt_ui() -> void:
 
 	btn_heal_yes = Button.new()
 	btn_heal_yes.name = "BtnTribHealYes"
-	btn_heal_yes.text = "💊 Dùng Đan Hồi Máu"
+	btn_heal_yes.text = _lt("LKD_BTN_USE_HEAL")
 	btn_heal_yes.custom_minimum_size = Vector2(210, 42)
 	btn_heal_yes.focus_mode = Control.FOCUS_NONE
 	btn_heal_yes.add_theme_font_size_override("font_size", 13)
@@ -147,7 +169,7 @@ func _build_lethal_heal_prompt_ui() -> void:
 
 	btn_heal_no = Button.new()
 	btn_heal_no.name = "BtnTribHealNo"
-	btn_heal_no.text = "💀 Không (Chịu Kiếp)"
+	btn_heal_no.text = _lt("LKD_BTN_NO_HEAL")
 	btn_heal_no.custom_minimum_size = Vector2(185, 42)
 	btn_heal_no.focus_mode = Control.FOCUS_NONE
 	btn_heal_no.add_theme_font_size_override("font_size", 13)
@@ -201,13 +223,13 @@ func _build_tribulation_config(r_idx: int) -> Dictionary:
 	var base_strike_dmg: float = total_raw_dmg / float(strikes)
 	var stone_cost: int = (120 if r_idx == 4 else 450) if is_ascension else (15 * (r_idx + 1))
 
-	var trib_title: String = "Độ Kiếp Thông Thường (3 Đạo Lôi)"
+	var trib_title: String = _lt("LKD_TIER_NORMAL")
 	var bolt_col: Color = Color(0.45, 0.85, 1.0)
 	if r_idx == 4:
-		trib_title = "Cửu Tiêu Thần Lôi — Phi Thăng Thượng Giới (9 Đạo Lôi)"
+		trib_title = _lt("LKD_TIER_UPPER")
 		bolt_col = Color(0.75, 0.4, 1.0)
 	elif r_idx == 9:
-		trib_title = "Hỗn Độn Tiên Kiếp — Phi Thăng Tiên Giới (9 Đạo Lôi)"
+		trib_title = _lt("LKD_TIER_IMMORTAL")
 		bolt_col = Color(1.0, 0.85, 0.25)
 
 	return {
@@ -235,22 +257,22 @@ func _update_prompt_text() -> void:
 	if not label_prompt:
 		return
 	if is_tribulation_active:
-		label_prompt.text = "⚡ Đang Độ Kiếp... Tuyệt đối không rời khỏi Lôi Kiếp Đài! ⚡"
+		label_prompt.text = _lt("LKD_PROMPT_ACTIVE")
 		label_prompt.modulate = Color(1.0, 0.45, 0.35)
 		return
 	if not is_instance_valid(target_player):
 		return
 	var r_idx: int = int(target_player.get("realm_index"))
 	if r_idx >= Global.REALM_NAMES.size() - 1:
-		label_prompt.text = "✦ Đã chứng đạo Thánh Nhân Đỉnh Phong! ✦"
+		label_prompt.text = _lt("LKD_PROMPT_MAX_SAINT")
 		label_prompt.modulate = Color(1.0, 0.88, 0.30)
 		return
 	var cfg: Dictionary = _build_tribulation_config(r_idx)
 	if not _is_player_ready(target_player):
-		label_prompt.text = "Tu luyện đạt Tầng 9 viên mãn để Độ Kiếp lên %s (%d Đạo Lôi)" % [cfg["next_realm_name"], cfg["strikes"]]
+		label_prompt.text = _lt("LKD_PROMPT_NEED_L9", [_ltx(str(cfg["next_realm_name"])), int(cfg["strikes"])])
 		label_prompt.modulate = Color(0.78, 0.88, 1.0)
 	else:
-		label_prompt.text = "⚡ Dẫn Lôi Độ Kiếp: %s (Cần %d Linh Thạch)" % [cfg["name"], cfg["stone_cost"]]
+		label_prompt.text = _lt("LKD_PROMPT_READY", [str(cfg["name"]), int(cfg["stone_cost"])])
 		label_prompt.modulate = Color(1.0, 0.92, 0.35)
 
 func _input(event: InputEvent) -> void:
@@ -272,13 +294,13 @@ func try_start_tribulation() -> void:
 
 	var is_test_mode: bool = (target_player.get("test_unlock_all_skills") == true)
 	if not _is_player_ready(target_player) and not is_test_mode:
-		_show_banner("Tu Vi Chưa Viên Mãn!", "Hãy tu luyện đạt Tầng 9 đầy Tu Vi để dẫn lôi Độ Kiếp đột phá cảnh giới.", 3.2)
+		_show_banner(_lt("LKD_BANNER_NOT_READY_T"), _lt("LKD_BANNER_NOT_READY_D"), 3.2)
 		return
 
 	var cfg: Dictionary = _build_tribulation_config(r_idx)
 	var cost: int = int(cfg["stone_cost"])
 	if not is_test_mode and not Global.spend_linh_thach(cost):
-		_show_banner("Thiếu Linh Thạch Dẫn Lôi!", "Cần %d Linh Thạch trong túi để kích hoạt Lôi Kiếp Đài." % cost, 3.5)
+		_show_banner(_lt("LKD_BANNER_NO_LT_T"), _lt("LKD_BANNER_NO_LT_D", [cost]), 3.5)
 		return
 
 	if (target_player.get("is_flying") == true) and target_player.has_method("toggle_flight"):
@@ -296,8 +318,8 @@ func try_start_tribulation() -> void:
 
 	var total_red: int = int(round(_get_total_damage_reduction() * 100.0))
 	_show_banner(
-		"⚡ THIÊN KIẾP GIÁNG LÂM: %s ⚡" % str(cfg["name"]).to_upper(),
-		"Lôi Kiếp Đài & Trận Bàn giảm %d%% uy lực Thiên Lôi!" % total_red,
+		_lt("LKD_BANNER_START_T", [str(cfg["name"]).to_upper()]),
+		_lt("LKD_BANNER_START_D", [total_red]),
 		0.0
 	)
 	GameSFX.play("rune", -2.0)
@@ -358,7 +380,7 @@ func _find_best_hp_pill_in_bag() -> Dictionary:
 				if eff_h > best_heal:
 					best_heal = eff_h
 					best_idx = i
-					best_name = str(it.get("name", "Đan Hồi Huyết"))
+					best_name = _ltx(str(it.get("name", _lt("LKD_PILL_FALLBACK"))))
 	return {
 		"slot_idx": best_idx,
 		"heal": best_heal,
@@ -379,19 +401,19 @@ func _show_lethal_heal_prompt(pred: Dictionary) -> void:
 	var pill_info := _find_best_hp_pill_in_bag()
 
 	if is_instance_valid(heal_prompt_title):
-		heal_prompt_title.text = "⚠ CẢNH BÁO TỬ KIẾP — ĐẠO LÔI THỨ %d/%d ⚠" % [next_s, total_s]
+		heal_prompt_title.text = _lt("LKD_LETHAL_TITLE", [next_s, total_s])
 	if is_instance_valid(heal_prompt_body):
-		var sh_txt: String = (" (Giáp: %d)" % cur_sh) if cur_sh > 0 else ""
+		var sh_txt: String = _lt("LKD_SHIELD_TAG", [cur_sh]) if cur_sh > 0 else ""
 		var pill_txt: String = (
-			"💊 Đan trong túi: %s (+%d HP · Còn %d viên)" % [str(pill_info["name"]), int(pill_info["heal"]), int(pill_info["total_count"])]
-		) if int(pill_info["slot_idx"]) >= 0 else "❌ Túi đồ hiện không còn Đan Hồi Máu nào!"
-		heal_prompt_body.text = "Sinh lực: %d / %d HP%s · Đạo lôi thứ %d gây -%d HP.\nBạn sẽ CHẾT sau đạo lôi thứ %d! Có muốn dùng Đan Hồi Máu không?\n\n%s" % [
+			_lt("LKD_PILL_STOCK", [str(pill_info["name"]), int(pill_info["heal"]), int(pill_info["total_count"])])
+		) if int(pill_info["slot_idx"]) >= 0 else _lt("LKD_NO_PILL_BAG")
+		heal_prompt_body.text = _lt("LKD_LETHAL_BODY", [
 			cur_hp, max_hp, sh_txt, next_s, net_dmg, next_s, pill_txt
-		]
+		])
 	if is_instance_valid(btn_heal_yes):
 		var has_pill: bool = int(pill_info["slot_idx"]) >= 0
 		btn_heal_yes.disabled = not has_pill
-		btn_heal_yes.text = ("💊 Dùng Đan (+%d HP)" % int(pill_info["heal"])) if has_pill else "💊 Hết Đan Hồi Máu"
+		btn_heal_yes.text = (_lt("LKD_BTN_USE_HEAL") + " (+%d HP)" % int(pill_info["heal"])) if has_pill else _lt("LKD_BTN_OUT_OF_PILL")
 	if is_instance_valid(heal_prompt_panel):
 		heal_prompt_panel.visible = true
 		heal_prompt_panel.move_to_front()
@@ -436,7 +458,7 @@ func use_hp_pill_during_tribulation() -> bool:
 		_awaiting_heal_choice = false
 		if is_instance_valid(heal_prompt_panel):
 			heal_prompt_panel.visible = false
-		sub_banner_label.text = "💊 Đã dùng %s (+%d HP)! Chuẩn bị đón đạo lôi thứ %d..." % [str(pill_info["name"]), heal_amt, next_s]
+		sub_banner_label.text = _lt("LKD_USED_PILL_MSG", [str(pill_info["name"]), heal_amt, next_s])
 		strike_timer.start(0.35)
 	else:
 		_show_lethal_heal_prompt(pred)
@@ -484,9 +506,7 @@ func _execute_next_strike() -> void:
 	if current_strike >= total_strikes:
 		_finish_tribulation(true)
 	else:
-		sub_banner_label.text = "Chống đỡ đạo %d/%d (-%d HP) — Đạo tiếp theo sắp giáng xuống!" % [
-			current_strike, total_strikes, actual_lost
-		]
+		sub_banner_label.text = _lt("LKD_SURVIVED_STRIKE", [current_strike, total_strikes, actual_lost])
 		strike_timer.start(float(current_cfg["interval"]))
 
 func _exit_tree() -> void:
@@ -539,9 +559,9 @@ func _finish_tribulation(success: bool) -> void:
 		if qm and qm.has_method("record_realm_breakthrough"):
 			qm.call("record_realm_breakthrough", next_r_idx)
 
-		var next_r_name: String = str(current_cfg["next_realm_name"]).to_upper()
-		var title_msg: String = ("✦ PHI THĂNG THÀNH CÔNG — %s! ✦" % next_r_name) if bool(current_cfg["is_ascension"]) else ("✦ ĐỘ KIẾP THÀNH CÔNG — TẤN THĂNG %s! ✦" % next_r_name)
-		var sub_msg: String = "Chúc mừng đạo hữu vượt qua Thiên Lôi, thọ nguyên và linh lực đại tăng!"
+		var next_r_name: String = _ltx(str(current_cfg["next_realm_name"])).to_upper()
+		var title_msg: String = _lt("LKD_ASCEND_WIN_T", [next_r_name]) if bool(current_cfg["is_ascension"]) else _lt("LKD_TRIB_WIN_T", [next_r_name])
+		var sub_msg: String = _lt("LKD_WIN_DESC")
 		_show_banner(title_msg, sub_msg, 5.0)
 	elif is_instance_valid(target_player):
 		target_player.set("is_ready_for_tribulation", false)
@@ -550,7 +570,7 @@ func _finish_tribulation(success: bool) -> void:
 		target_player.set("current_hp", maxi(15, int(float(target_player.get("MAX_HP")) * 0.25)))
 		if target_player.has_method("save_data_to_global"):
 			target_player.call("save_data_to_global", true)
-		_show_banner("ĐỘ KIẾP THẤT BẠI!", "Tổn hao 30% Tu Vi. Hãy luyện thêm Đan Hồi Máu & Trận Bàn trước khi thử lại!", 5.0)
+		_show_banner(_lt("LKD_FAIL_TITLE"), _lt("LKD_FAIL_DESC"), 5.0)
 
 	_update_prompt_text()
 
@@ -572,7 +592,7 @@ func _apply_lightning_damage_to_player(p: Node3D, raw_bolt_dmg: int) -> int:
 		if cur_shield >= net_dmg:
 			p.set("shield_hp", cur_shield - net_dmg)
 			if p.has_method("show_floating_text"):
-				p.call("show_floating_text", p.global_position + Vector3(0, 2.3, 0), "Kiếp Lôi %d: Giáp chặn -%d" % [current_strike, net_dmg], Color(0.5, 0.85, 1.0))
+				p.call("show_floating_text", p.global_position + Vector3(0, 2.3, 0), _lt("LKD_SHIELD_BLOCK", [current_strike, net_dmg]), Color(0.5, 0.85, 1.0))
 			return 0
 		else:
 			net_dmg -= cur_shield
@@ -581,7 +601,7 @@ func _apply_lightning_damage_to_player(p: Node3D, raw_bolt_dmg: int) -> int:
 	var cur_hp: int = maxi(0, int(p.get("current_hp")) - net_dmg)
 	p.set("current_hp", cur_hp)
 	if p.has_method("show_floating_text"):
-		p.call("show_floating_text", p.global_position + Vector3(0, 2.3, 0), "⚡ Kiếp Lôi %d/%d: -%d HP!" % [current_strike, current_cfg["strikes"], net_dmg], Color(1.0, 0.30, 0.25))
+		p.call("show_floating_text", p.global_position + Vector3(0, 2.3, 0), _lt("LKD_STRIKE_HIT", [current_strike, int(current_cfg["strikes"]), net_dmg]), Color(1.0, 0.30, 0.25))
 	return net_dmg
 
 func _spawn_3d_lightning_vfx(hit_pos: Vector3, bolt_col: Color) -> void:

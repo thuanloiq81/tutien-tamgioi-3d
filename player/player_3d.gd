@@ -595,6 +595,25 @@ func _ready():
 		if not Global.active_outfit_id.is_empty() and Global.active_outfit_id != "default" and (OUTFIT_MODELS.has(Global.active_outfit_id) or OutfitDye3D.get_preset_index_by_shop_id(Global.active_outfit_id) >= 0):
 			equip_outfit_3d(Global.active_outfit_id)
 		_sync_network_appearance(true)
+		var loc := get_node_or_null("/root/Loc")
+		if loc and loc.has_signal("language_changed") and not loc.is_connected("language_changed", _on_language_changed):
+			loc.connect("language_changed", _on_language_changed)
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _on_language_changed(_lang: String = "") -> void:
+	update_player_overhead_ui()
+	_update_companion_pet_label()
 
 var _last_net_appearance_sig: String = ""
 var _last_net_showcase_sig: String = ""
@@ -1089,7 +1108,7 @@ func _sync_worn_equipment_visuals() -> void:
 			_refresh_player_xray_overlay()
 		_play_anim(prev_anim, 0.0)
 		if not new_set_id.is_empty() and new_set_id != prev_set_id:
-			show_floating_text(global_position, "✨ Hóa Thân Bộ Giáp: %s (3/3)!" % str(full_set.get("set_title", new_set_id)), Color(1.0, 0.86, 0.35))
+			show_floating_text(global_position, _lt("PLR_ARMOR_TRANSFORM", [_ltx(str(full_set.get("set_title", new_set_id)))]), Color(1.0, 0.86, 0.35))
 	else:
 		_active_full_set_id = new_set_id
 
@@ -1454,7 +1473,7 @@ func _physics_process(delta: float):
 			global_position = safe_p + Vector3(0.0, 0.85, 0.0)
 			velocity = Vector3.ZERO
 			jumps_used = 0
-			show_floating_text(global_position + Vector3(0.0, 2.2, 0.0), "⚠ Rơi khỏi rìa đảo — đã đưa về bờ an toàn!", Color(1.0, 0.82, 0.30))
+			show_floating_text(global_position + Vector3(0.0, 2.2, 0.0), _lt("PLR_VOID_RESCUE"), Color(1.0, 0.82, 0.30))
 			return
 		# Nếu bước hụt khỏi mỏm đá/vách cao khi đang đi/đứng -> giữ dáng trên không & vẫn cho phép nhảy thêm 1 nhịp
 		if coyote_timer <= 0.0 and velocity.y < -2.2 and not is_busy and current_state in [State.IDLE, State.RUN]:
@@ -1490,7 +1509,7 @@ func _physics_process(delta: float):
 				if hp_r >= 0.85 and (mp_r >= 0.85 or is_mp_recovery_blocked()):
 					_auto_meditate_recovering = false
 					stop_meditation(true)
-					show_floating_text(global_position, "⚔ Hồi phục ổn định — Tiếp tục Auto đánh!", Color(0.35, 1.0, 0.65))
+					show_floating_text(global_position, _lt("PLR_AUTO_MED_DONE"), Color(0.35, 1.0, 0.65))
 		floor_snap_length = 0.25
 		move_and_slide()
 		_handle_interrupt_input()
@@ -1667,15 +1686,15 @@ func _apply_meditation_tick() -> void:
 		hp_gain *= 2
 		mp_gain *= 2
 		exp_gain *= 2
-		city_tag = " [Tụ Linh Tiên Thành x2]"
+		city_tag = _lt("PLR_CITY_SPIRIT_X2")
 
 	heal_hp(hp_gain, true)
 	add_exp(exp_gain)
 	if is_mp_recovery_blocked():
-		show_floating_text(global_position, "+%d HP, +%d Tu Vi%s (Cấm hồi MP)" % [hp_gain, exp_gain, city_tag], Color(0.95, 0.75, 0.35))
+		show_floating_text(global_position, _lt("PLR_MED_TICK_NO_MP", [hp_gain, exp_gain, city_tag]), Color(0.95, 0.75, 0.35))
 	else:
 		heal_mp(mp_gain)
-		show_floating_text(global_position, "+%d HP, +%d MP, +%d Tu Vi%s" % [hp_gain, mp_gain, exp_gain, city_tag], Color(0.35, 1.0, 0.65) if not in_central_city else Color(1.0, 0.90, 0.35))
+		show_floating_text(global_position, _lt("PLR_MED_TICK", [hp_gain, mp_gain, exp_gain, city_tag]), Color(0.35, 1.0, 0.65) if not in_central_city else Color(1.0, 0.90, 0.35))
 
 const CLASS_LIST: Array[String] = [
 	"Kiếm Tu (Nam)", "Kiếm Tu (Nữ)", "Thể Tu (Nam)", "Pháp Tu (Nữ)",
@@ -1686,7 +1705,7 @@ func cycle_character_class():
 	var idx = CLASS_LIST.find(character_class)
 	idx = (idx + 1) % CLASS_LIST.size()
 	character_class = CLASS_LIST[idx]
-	show_floating_text(global_position, "Đổi Môn Phái: " + character_class, Color(1.0, 0.88, 0.35))
+	show_floating_text(global_position, _lt("PLR_SWITCH_SECT_CLASS", [_ltx(character_class)]), Color(1.0, 0.88, 0.35))
 
 func cycle_outfit_dye() -> void:
 	outfit_dye_index = (outfit_dye_index + 1) % OutfitDye3D.OUTFIT_PRESETS.size()
@@ -1694,7 +1713,7 @@ func cycle_outfit_dye() -> void:
 	_sync_network_appearance()
 	var preset := OutfitDye3D.get_preset(outfit_dye_index)
 	GameSFX.play("equip", -5.0)
-	show_floating_text(global_position, "🎨 Y Phục: %s" % str(preset["name"]), preset["main"] if bool(preset["enabled"]) else Color(0.95, 0.95, 0.95))
+	show_floating_text(global_position, _ltx("🎨 Y Phục: %s" % str(preset["name"])), preset["main"] if bool(preset["enabled"]) else Color(0.95, 0.95, 0.95))
 
 func _apply_outfit_dye() -> void:
 	var model_root := get_node_or_null("Model")
@@ -1722,15 +1741,15 @@ func set_class(new_class: String) -> void:
 		recalculate_stats()
 		save_data_to_global()
 		_sync_network_appearance()
-		show_floating_text(global_position, "Chuyển hệ: " + selected_class, Color(1.0, 0.88, 0.35))
+		show_floating_text(global_position, _lt("PLR_SWITCH_CLASS", [_ltx(selected_class)]), Color(1.0, 0.88, 0.35))
 
 func toggle_test_unlock_skills() -> void:
 	test_unlock_all_skills = not test_unlock_all_skills
 	GameSFX.play("rune", -4.0)
 	if test_unlock_all_skills:
-		show_floating_text(global_position, "🔓 Chế Độ Test: ĐÃ MỞ KHÓA FULL 4 CHIÊU!", Color(0.35, 1.0, 0.65))
+		show_floating_text(global_position, _lt("PLR_TEST_SKILLS_ON"), Color(0.35, 1.0, 0.65))
 	else:
-		show_floating_text(global_position, "🔒 Chế Độ Tu Luyện: Mở khóa kỹ năng chuẩn theo Cảnh Giới!", Color(1.0, 0.85, 0.3))
+		show_floating_text(global_position, _lt("PLR_TEST_SKILLS_OFF"), Color(1.0, 0.85, 0.3))
 
 func debug_cycle_realm(step: int = 1) -> void:
 	var n: int = REALMS.size()
@@ -1748,7 +1767,7 @@ func debug_cycle_realm(step: int = 1) -> void:
 	if get_parent():
 		SkillVFX3D.spawn_explosion(get_parent(), global_position, style["primary"], 3.0)
 	GameSFX.play("rune", -3.5)
-	show_floating_text(global_position, "✦ Cảnh Giới: %s [%d/%d]" % [CANH_GIOI, realm_index + 1, n], style["primary"])
+	show_floating_text(global_position, _ltx("✦ Cảnh Giới: %s [%d/%d]" % [_ltx(CANH_GIOI), realm_index + 1, n]), style["primary"])
 
 func _update_realm_visuals() -> void:
 	if Engine.is_editor_hint():
@@ -1775,14 +1794,14 @@ func toggle_ride_sword() -> void:
 func toggle_pk_mode() -> void:
 	if Global.is_in_safe_zone:
 		Global.pk_mode_enabled = false
-		show_floating_text(global_position, "🛡 Tiên Thành Hòa Bình — Cấm bật PK đánh nhau!", Color(0.45, 0.95, 0.72))
+		show_floating_text(global_position, _lt("PLR_PK_SAFE_ZONE"), Color(0.45, 0.95, 0.72))
 		return
 	var new_state := Global.set_pk_mode(not Global.pk_mode_enabled)
 	GameSFX.play("rune", -4.0)
 	if new_state:
-		show_floating_text(global_position, "⚔ ĐÃ BẬT CHẾ ĐỘ PK TỰ DO TRONG BÍ CẢNH!", Color(1.0, 0.35, 0.25))
+		show_floating_text(global_position, _lt("PLR_PK_ENABLED"), Color(1.0, 0.35, 0.25))
 	else:
-		show_floating_text(global_position, "🛡 Đã tắt chế độ PK (Hòa Bình)", Color(0.55, 0.92, 1.0))
+		show_floating_text(global_position, _lt("PLR_PK_DISABLED"), Color(0.55, 0.92, 1.0))
 
 # ==============================================================================
 # HỆ THỐNG THÚ CƯỠI 3D (VỊ TRÍ NGỒI TÍNH CHUẨN TỪ LƯNG 3D + BÁM XƯƠNG SỐNG)
@@ -1792,7 +1811,7 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 	if cfg.is_empty():
 		return false
 	if not (mount_id in Global.unlocked_mounts) and not test_unlock_all_skills:
-		show_floating_text(global_position, "🔒 Chưa thu phục %s! Hãy săn Boss Vương Thú tại Bí Cảnh %s." % [str(cfg["name"]), str(cfg["tier"])], Color(1.0, 0.55, 0.28))
+		show_floating_text(global_position, _lt("PLR_MOUNT_LOCKED_BOSS", [_ltx(str(cfg["name"])), _ltx(str(cfg["tier"]))]), Color(1.0, 0.55, 0.28))
 		return false
 
 	if is_meditating:
@@ -1910,7 +1929,7 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 		_set_mount_hoof_clouds_scale(1.35)
 		if is_instance_valid(mount_aura):
 			mount_aura.set_flight_boost(true)
-		show_floating_text(global_position, "🐉 Ngự %s %s" % [str(cfg["name"]), stat_tag], Color(1.0, 0.88, 0.32))
+		show_floating_text(global_position, _lt("PLR_MOUNT_FLYING", [_ltx(str(cfg["name"])), stat_tag]), Color(1.0, 0.88, 0.32))
 	else:
 		is_flying = false
 		current_state = State.IDLE
@@ -1918,7 +1937,7 @@ func mount_beast(mount_id: String, start_flying: bool = false) -> bool:
 		_set_mount_hoof_clouds_scale(0.82)
 		if is_instance_valid(mount_aura):
 			mount_aura.set_flight_boost(false)
-		show_floating_text(global_position, "🐎 Cưỡi %s %s" % [str(cfg["name"]), stat_tag], Color(0.45, 0.96, 1.0))
+		show_floating_text(global_position, _lt("PLR_MOUNT_RIDING", [_ltx(str(cfg["name"])), stat_tag]), Color(0.45, 0.96, 1.0))
 
 	GameSFX.play("rune", -3.0)
 	if _xray_player_active:
@@ -1958,7 +1977,7 @@ func dismount_beast(silent: bool = false) -> void:
 		current_state = State.IDLE
 		_play_anim("idle", 0.15)
 	if not silent:
-		show_floating_text(global_position, "Đã thu hồi Thú Cưỡi!", Color(0.82, 0.90, 1.0))
+		show_floating_text(global_position, _lt("PLR_MOUNT_DISMOUNTED"), Color(0.82, 0.90, 1.0))
 
 func toggle_beast_mount() -> void:
 	if current_state == State.DEAD:
@@ -1973,7 +1992,7 @@ func toggle_beast_mount() -> void:
 		elif test_unlock_all_skills:
 			target_id = "ky_lan"
 		else:
-			show_floating_text(global_position, "Chưa có Thú Cưỡi! Hãy săn Boss Vương Thú ở 12 Bí Cảnh rồi bấm [M] để chọn thú.", Color(1.0, 0.78, 0.32))
+			show_floating_text(global_position, _lt("PLR_MOUNT_NONE_HINT"), Color(1.0, 0.78, 0.32))
 			return
 	mount_beast(target_id, false)
 
@@ -2079,7 +2098,7 @@ func toggle_flight() -> void:
 	if is_busy and current_state != State.FLY:
 		return
 	if not is_flying and not test_unlock_all_skills and realm_index < 1:
-		show_floating_text(global_position, "Cần đạt Trúc Cơ Kỳ để Ngự Khí Phi Hành!", Color(1.0, 0.55, 0.25))
+		show_floating_text(global_position, _lt("PLR_FLY_NEED_TRUC_CO"), Color(1.0, 0.55, 0.25))
 		return
 	if is_meditating:
 		stop_meditation()
@@ -2098,14 +2117,14 @@ func toggle_flight() -> void:
 			_play_beast_mount_anim("fly")
 			_play_rider_seat_anim()
 			_set_mount_hoof_clouds_scale(1.35)
-			show_floating_text(global_position, "🐉 %s Đằng Không Phi Hành (0 MP)!" % str(beast_mount_cfg.get("name", "Thần Thú")), Color(1.0, 0.88, 0.32))
+			show_floating_text(global_position, _lt("PLR_FLY_MOUNT_FREE", [_ltx(str(beast_mount_cfg.get("name", "Thần Thú")))]), Color(1.0, 0.88, 0.32))
 		else:
 			current_state = State.IDLE
 			velocity.y = 0.0
 			_play_beast_mount_anim("idle")
 			_play_rider_seat_anim()
 			_set_mount_hoof_clouds_scale(0.82)
-			show_floating_text(global_position, "Hạ cánh về mặt đất!", Color(0.55, 0.92, 1.0))
+			show_floating_text(global_position, _lt("PLR_FLY_LANDED"), Color(0.55, 0.92, 1.0))
 		_sync_network_showcase()
 		return
 
@@ -2120,7 +2139,7 @@ func toggle_flight() -> void:
 
 	# Bay bằng Khí Linh bản mệnh cần đủ Linh Lực tối thiểu 5 MP/s
 	if not is_flying and current_mp < FLY_MP_COST_PER_SEC:
-		show_floating_text(global_position, "Linh lực không đủ để Ngự Khí bay! (Cần %d MP/s)" % FLY_MP_COST_PER_SEC, Color(0.35, 0.78, 1.0))
+		show_floating_text(global_position, _lt("PLR_FLY_NO_MP", [FLY_MP_COST_PER_SEC]), Color(0.35, 0.78, 1.0))
 		return
 
 	is_flying = not is_flying
@@ -2140,7 +2159,7 @@ func toggle_flight() -> void:
 		_play_anim("fly_cloud", 0.25)
 		_set_overhead_mount_offset(0.32)
 		var wb_fly: String = VatPham.get_default_weapon_base_for_class(get_base_class())
-		show_floating_text(global_position, "⚔ Ngự %s Phi Hành (-%d MP/s)!" % [wb_fly, FLY_MP_COST_PER_SEC], Color(0.45, 0.95, 1.0))
+		show_floating_text(global_position, _lt("PLR_FLY_ARTIFACT", [_ltx(wb_fly), FLY_MP_COST_PER_SEC]), Color(0.45, 0.95, 1.0))
 	else:
 		current_state = State.IDLE
 		velocity.y = 0.0
@@ -2304,7 +2323,7 @@ func get_used_perm_pills_in_current_realm() -> int:
 	return stats_node.get_used_perm_pills_in_current_realm() if stats_node else 0
 
 func get_perm_pill_quota_text() -> String:
-	return "%d / %d viên (Cảnh giới hiện tại)" % [get_used_perm_pills_in_current_realm(), get_max_perm_pills_for_realm()]
+	return _lt("PLR_PERM_PILL_QUOTA", [get_used_perm_pills_in_current_realm(), get_max_perm_pills_for_realm()])
 
 func consume_perm_stat_pill(item_data: Dictionary, pill_mult: float = 1.0) -> bool:
 	return stats_node.consume_perm_stat_pill(item_data, pill_mult) if stats_node else false
@@ -2345,7 +2364,7 @@ func equip_gear(item_data: Dictionary, skip_save: bool = false) -> Dictionary:
 	var cls_chk := VatPham.can_class_equip(item_data, selected_class)
 	if not bool(cls_chk.get("ok", true)):
 		if has_method("show_floating_text"):
-			show_floating_text(global_position + Vector3(0.0, 2.1, 0.0), str(cls_chk.get("reason", "Lệch hệ phái!")), Color(1.0, 0.35, 0.30))
+			show_floating_text(global_position + Vector3(0.0, 2.1, 0.0), _ltx(str(cls_chk.get("reason", _lt("PLR_WRONG_CLASS")))), Color(1.0, 0.35, 0.30))
 		return item_data.duplicate(true)
 	var old_item = {}
 	match type:
@@ -2541,7 +2560,7 @@ func update_player_overhead_ui() -> void:
 		var t_info: Dictionary = osm.get_equipped_title_info() if (osm and osm.has_method("get_equipped_title_info")) else {}
 		if show_names and not t_info.is_empty():
 			overhead_title_3d.visible = true
-			overhead_title_3d.text = str(t_info.get("name", ""))
+			overhead_title_3d.text = _ltx(str(t_info.get("name", "")))
 			overhead_title_3d.modulate = t_info.get("color", Color(1.0, 0.90, 0.35))
 			overhead_title_3d.outline_modulate = Color(0.02, 0.01, 0.01, 1.0)
 		else:
@@ -2551,7 +2570,7 @@ func update_player_overhead_ui() -> void:
 		overhead_label_3d.visible = show_names
 		var p_name := str(Global.get("player_name")).strip_edges() if "player_name" in Global else "Đạo Hữu"
 		if p_name.is_empty(): p_name = "Đạo Hữu"
-		overhead_label_3d.text = "%s✦ %s ✦\n[%s · %s]" % [guild_prefix, p_name, selected_class, CANH_GIOI]
+		overhead_label_3d.text = "%s✦ %s ✦\n[%s · %s]" % [guild_prefix, p_name, _ltx(selected_class), _ltx(CANH_GIOI)]
 		overhead_label_3d.modulate = RealmAura3D.get_realm_name_color(get_effective_realm_index())
 	var max_h: int = maxi(1, MAX_HP)
 	var max_m: int = maxi(1, MAX_MP)
@@ -2605,10 +2624,10 @@ func apply_fall_damage(fall_height: float) -> int:
 	update_player_overhead_ui()
 	save_data_to_global()
 	if current_hp <= 0:
-		show_floating_text(global_position + Vector3(0, 2.3, 0), "☠ Rơi từ độ cao %.1fm — Vỡ nát thân xác!" % fall_height, Color(1.0, 0.22, 0.18))
+		show_floating_text(global_position + Vector3(0, 2.3, 0), _lt("PLR_FALL_LETHAL", ["%.1f" % fall_height]), Color(1.0, 0.22, 0.18))
 		die()
 	else:
-		show_floating_text(global_position + Vector3(0, 2.1, 0), "💢 Té ngã từ %.1fm! -%d HP" % [fall_height, dmg], Color(1.0, 0.52, 0.25))
+		show_floating_text(global_position + Vector3(0, 2.1, 0), _lt("PLR_FALL_DAMAGE", ["%.1f" % fall_height, dmg]), Color(1.0, 0.52, 0.25))
 	return dmg
 
 func get_skill_cd(base_cd: float, slot: int = 0) -> float:
@@ -2636,7 +2655,7 @@ func complete_tribulation_success() -> void:
 	current_mp = MAX_MP
 	save_data_to_global()
 	SkillVFX3D.spawn_explosion(get_parent(), global_position, Color(1.0, 0.88, 0.25), 4.2)
-	show_floating_text(global_position, "⚡ ĐỘ KIẾP THÀNH CÔNG! Đột phá " + CANH_GIOI + "!", Color.GOLD)
+	show_floating_text(global_position, _lt("PLR_TRIB_SUCCESS", [_ltx(CANH_GIOI)]), Color.GOLD)
 
 func fail_tribulation() -> void:
 	is_undergoing_tribulation = false
@@ -2644,7 +2663,7 @@ func fail_tribulation() -> void:
 	current_hp = maxi(1, int(float(MAX_HP) * 0.25))
 	update_player_overhead_ui()
 	save_data_to_global()
-	show_floating_text(global_position, "⚡ Độ kiếp thất bại! Tổn thất 35% Tu Vi!", Color(1.0, 0.35, 0.35))
+	show_floating_text(global_position, _lt("PLR_TRIB_FAIL"), Color(1.0, 0.35, 0.35))
 
 func _is_in_active_duel() -> bool:
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
@@ -2713,9 +2732,10 @@ func set_manual_target(t: Node3D, announce: bool = true) -> void:
 	current_target = t
 	if announce and changed:
 		var t_name := get_target_display_name(t)
-		var tag := "⚔ Chỉ định Đạo Hữu: " if _is_target_player(t) else "🎯 Chỉ định mục tiêu: "
-		var col := Color(1.0, 0.45, 0.68) if _is_target_player(t) else Color(0.35, 0.95, 1.0)
-		show_floating_text(global_position, tag + t_name, col)
+		var is_p_t: bool = _is_target_player(t)
+		var msg_t := _lt("PLR_TARGET_PLAYER", [t_name]) if is_p_t else _lt("PLR_TARGET_MONSTER", [_ltx(t_name)])
+		var col := Color(1.0, 0.45, 0.68) if is_p_t else Color(0.35, 0.95, 1.0)
+		show_floating_text(global_position, msg_t, col)
 
 func clear_target() -> void:
 	if is_instance_valid(current_target):
@@ -2831,16 +2851,16 @@ func add_exp(amount: int, from_party_share: bool = false, share_with_party: bool
 			if not is_mp_recovery_blocked():
 				current_mp = MAX_MP
 			SkillVFX3D.spawn_explosion(get_parent(), global_position, Color(1.0, 0.85, 0.25), 3.2)
-			show_floating_text(global_position, "✦ Đột phá " + CANH_GIOI + "!", Color.GOLD)
+			show_floating_text(global_position, _lt("PLR_BREAKTHROUGH", [_ltx(CANH_GIOI)]), Color.GOLD)
 		else:
 			current_exp = max_exp
 			if realm_index < REALMS.size() - 1:
 				if not is_ready_for_tribulation:
 					is_ready_for_tribulation = true
-					show_floating_text(global_position, "⚡ Cảnh giới viên mãn! Hãy tới Lôi Kiếp Đài độ kiếp!", Color(1.0, 0.55, 0.2))
+					show_floating_text(global_position, _lt("PLR_REALM_PERFECTED"), Color(1.0, 0.55, 0.2))
 			else:
 				update_canh_gioi_name()
-				show_floating_text(global_position, "✦ Chứng Đạo Thành Thánh!", Color.GOLD)
+				show_floating_text(global_position, _lt("PLR_SAINT_ATTAINED"), Color.GOLD)
 			break
 	save_data_to_global()
 
@@ -2858,7 +2878,7 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false, d
 			return false
 	# Đang trong khung i-frame Né / Lướt [Shift]: né hoàn toàn đòn đánh!
 	if amount > 0 and dodge_iframe_timer > 0.0 and not force_duel:
-		SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "⚡ NÉ TRÁNH!", "dodge")
+		SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("COMBAT_DODGE"), "dodge")
 		GameSFX.play("sfx_palm_cast", -10.0)
 		return false
 	# Kiểm tra chênh lệch Tốc Độ (Thân Pháp): cao hơn đối thủ 2x=25%, 3x=50%, 4x=75%, >=5x=100% hụt (không mất máu!)
@@ -2866,7 +2886,7 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false, d
 		var eva: Dictionary = VatPham.roll_speed_evasion(attacker, self)
 		if bool(eva.get("missed", false)):
 			var ratio_v: float = float(eva.get("ratio", 2.0))
-			var miss_lbl: String = "💨 HỤT! (ÁP ĐẢO TỐC %.1fx)" % ratio_v if ratio_v >= 5.0 else "💨 HỤT!"
+			var miss_lbl: String = _lt("COMBAT_MISS_SPEED", ["%.1f" % ratio_v]) if ratio_v >= 5.0 else _lt("COMBAT_MISS")
 			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, miss_lbl, "miss")
 			GameSFX.play("sfx_palm_cast", -12.0)
 			return false
@@ -2881,7 +2901,7 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false, d
 		_auto_meditate_recovering = false
 		_auto_meditate_hit_cd = 4.0
 		stop_meditation(true)
-		show_floating_text(global_position, "⚠ Bị tấn công — Dừng ngồi tu luyện!", Color(1.0, 0.45, 0.30))
+		show_floating_text(global_position, _lt("PLR_MED_INTERRUPTED"), Color(1.0, 0.45, 0.30))
 	elif amount > 0 and is_instance_valid(attacker):
 		# Tránh Auto ngồi xuống ngay giữa lúc quái đang vung đòn trực diện
 		_auto_meditate_hit_cd = maxf(_auto_meditate_hit_cd, 2.2)
@@ -2892,12 +2912,12 @@ func take_damage(amount: int, attacker: Node = null, force_duel: bool = false, d
 	if shield_hp > 0:
 		if shield_hp >= mitigated:
 			shield_hp -= mitigated
-			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "🛡 HỘ GIÁP HẤP THỤ (-%d)" % mitigated, "shield")
+			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("PLR_SHIELD_ABSORB", [mitigated]), "shield")
 			return true
 		else:
 			mitigated -= shield_hp
 			shield_hp = 0
-			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "💥 VỠ HỘ GIÁP!", "shield", Color(0.55, 0.92, 1.0))
+			SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("PLR_SHIELD_BROKEN"), "shield", Color(0.55, 0.92, 1.0))
 
 	if is_duel_hit and _is_in_active_duel():
 		var duel_floor_hp: int = maxi(1, int(ceil(float(MAX_HP) * 0.10)))
@@ -2950,11 +2970,11 @@ func _can_receive_status_effect(attacker: Node = null, force_duel: bool = false)
 			return false
 	return true
 
-func apply_stun(duration: float, label_text: String = "Choáng!", attacker: Node = null, force_duel: bool = false) -> bool:
+func apply_stun(duration: float, label_text: String = "", attacker: Node = null, force_duel: bool = false) -> bool:
 	if not _can_receive_status_effect(attacker, force_duel):
 		return false
 	if _cc_immune_timer > 0.0:
-		SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "🛡 Kháng Khống Chế!", "shield")
+		SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("CC_IMMUNE"), "shield")
 		return false
 	var actual_dur: float = clampf(duration, 0.25, 2.2)
 	stun_timer = maxf(stun_timer, actual_dur)
@@ -2968,7 +2988,8 @@ func apply_stun(duration: float, label_text: String = "Choáng!", attacker: Node
 		is_busy = false
 		_set_mining_tool_active(false)
 		current_state = State.IDLE
-	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "⚡ %s (%.1fs)" % [label_text, actual_dur], "info", Color(0.35, 0.95, 0.95))
+	var shown_lbl: String = _ltx(label_text) if not label_text.is_empty() else _lt("CC_STUN")
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "⚡ %s (%.1fs)" % [shown_lbl, actual_dur], "info", Color(0.35, 0.95, 0.95))
 	return true
 
 func apply_slow(duration: float, mult: float = 0.50, attacker: Node = null, force_duel: bool = false) -> bool:
@@ -2977,7 +2998,7 @@ func apply_slow(duration: float, mult: float = 0.50, attacker: Node = null, forc
 	var actual_dur: float = clampf(duration, 0.5, 4.0)
 	slow_timer = maxf(slow_timer, actual_dur)
 	slow_mult = minf(slow_mult, clampf(mult, 0.40, 0.90))
-	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "❄ Làm Chậm!", "info", Color(0.42, 0.88, 1.0))
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("CC_SLOW_ICON"), "info", Color(0.42, 0.88, 1.0))
 	return true
 
 func apply_burn(duration: float, tick_dmg: int = 12, attacker: Node = null, force_duel: bool = false) -> bool:
@@ -2988,7 +3009,7 @@ func apply_burn(duration: float, tick_dmg: int = 12, attacker: Node = null, forc
 	burn_dmg_per_sec = maxi(burn_dmg_per_sec, tick_dmg)
 	_burn_attacker_ref = weakref(attacker) if is_instance_valid(attacker) else null
 	_burn_force_duel = force_duel or (is_instance_valid(attacker) and _is_active_duel_opponent(attacker))
-	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "🔥 Thiêu Đốt!", "info", Color(1.0, 0.48, 0.16))
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("CC_BURN_ICON"), "info", Color(1.0, 0.48, 0.16))
 	return true
 
 func apply_knockback(dir_vec: Vector3, distance: float = 2.5, attacker: Node = null, force_duel: bool = false) -> bool:
@@ -3000,7 +3021,7 @@ func apply_knockback(dir_vec: Vector3, distance: float = 2.5, attacker: Node = n
 	flat_dir = flat_dir.normalized()
 	var dist: float = clampf(distance, 0.5, 4.0)
 	move_and_collide(flat_dir * dist)
-	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, "💨 Đẩy Lùi!", "info", Color(1.0, 0.72, 0.25))
+	SkillVFX3D.spawn_combat_callout(get_parent(), global_position, _lt("CC_KNOCKBACK_ICON"), "info", Color(1.0, 0.72, 0.25))
 	return true
 
 func _get_death_anim_duration() -> float:
@@ -3074,9 +3095,9 @@ func die() -> void:
 	var in_arena_match: bool = (ldm != null and ldm.get("is_match_running") == true and ldm.has_method("on_player_defeated"))
 
 	if in_arena_match:
-		show_floating_text(global_position, "⚔ Thất bại trên Lôi Đài!", Color(1.0, 0.35, 0.30))
+		show_floating_text(global_position, _lt("PLR_ARENA_DEFEAT"), Color(1.0, 0.35, 0.30))
 	else:
-		show_floating_text(global_position, "☠ Trọng thương ngã gục...", Color(1.0, 0.25, 0.25))
+		show_floating_text(global_position, _lt("PLR_DEFEATED"), Color(1.0, 0.25, 0.25))
 
 	var death_wait: float = _get_death_anim_duration() + 0.65
 	if tree:
@@ -3110,7 +3131,7 @@ func _complete_death_sequence(token: int, in_arena_match: bool) -> void:
 	_apply_death_durability_penalty()
 	if ldm and ldm.has_method("on_player_defeated"):
 		ldm.call("on_player_defeated")
-	show_floating_text(global_position, "Trọng thương! Hồi phục tại Tiên Thành!", Color(1.0, 0.25, 0.25))
+	show_floating_text(global_position, _lt("PLR_RESPAWN_CITY"), Color(1.0, 0.25, 0.25))
 	var main_map := "res://world/maps/map_tien_thanh.tscn"
 	Global.active_realm_suppression = ""
 	Global.is_in_safe_zone = true
@@ -3136,14 +3157,16 @@ func show_floating_text(_pos: Variant, text_msg: String, color: Color = Color.WH
 	var parent_node = get_parent() if get_parent() else get_tree().current_scene
 	if not parent_node:
 		return
+	var loc_msg: String = _ltx(text_msg)
 	var kind: String = "info"
-	if "HỤT" in text_msg.to_upper():
+	var up_msg: String = loc_msg.to_upper()
+	if "HỤT" in up_msg or "MISS" in up_msg or "落空" in loc_msg:
 		kind = "miss"
-	elif "NÉ TRÁNH" in text_msg.to_upper():
+	elif "NÉ TRÁNH" in up_msg or "DODGE" in up_msg or "閃避" in loc_msg:
 		kind = "dodge"
-	elif "+%d HP" in text_msg or "HP," in text_msg or "Hồi phục" in text_msg:
+	elif "HP," in loc_msg or "Hồi phục" in text_msg or "RESTORE" in up_msg or "氣血," in loc_msg:
 		kind = "heal"
-	SkillVFX3D.spawn_combat_callout(parent_node, global_position, text_msg, kind, color)
+	SkillVFX3D.spawn_combat_callout(parent_node, global_position, loc_msg, kind, color)
 
 # ==============================================================================
 # HỆ THỐNG KỸ NĂNG & CHIẾN ĐẤU 3D TIÊN HIỆP RỰC RỠ
@@ -3252,24 +3275,24 @@ func cast_skill(slot: int) -> void:
 func _check_can_cast_slot(slot: int) -> bool:
 	if stun_timer > 0.0:
 		if not auto_battle_enabled:
-			show_floating_text(global_position, "⚡ Đang bị khống chế (%.1fs)!" % stun_timer, Color(0.45, 0.92, 1.0))
+			show_floating_text(global_position, _lt("PLR_STUNNED_CAST", ["%.1f" % stun_timer]), Color(0.45, 0.92, 1.0))
 		return false
 	# Thành Chính Tam Giới: Khóa cứng Hòa Bình — cấm rút kiếm / xuất chiêu đánh nhau (trừ khi đấu trong Lôi Đài hoặc Tỷ Thí đã đồng ý!)
 	if Global.is_in_safe_zone and not is_in_arena and not _is_in_active_duel():
-		show_floating_text(global_position, "🛡 Tiên Thành Hòa Bình — Cấm động võ! (Hãy vào 12 Bí Cảnh hoặc mời Tỷ Thí)", Color(0.45, 0.95, 0.72))
+		show_floating_text(global_position, _lt("PLR_SAFE_ZONE_COMBAT"), Color(0.45, 0.95, 0.72))
 		return false
 	# Cho phép TẤN CÔNG & THI TRIỂN KỸ NĂNG ngay khi đang ngồi trên lưng Thú Cưỡi!
 	if is_meditating:
 		stop_meditation()
 	if slot >= 1 and not is_skill_unlocked(slot):
 		var req_realm_idx = get_skill_unlock_realm(slot)
-		var req_name = REALMS[clampi(req_realm_idx, 0, REALMS.size() - 1)]
-		show_floating_text(global_position, "🔒 Cần đạt [%s] để mở khóa Chiêu %d (Hoặc bật Test Full Chiêu)!" % [req_name, slot], Color(1.0, 0.45, 0.3))
+		var req_name = _ltx(REALMS[clampi(req_realm_idx, 0, REALMS.size() - 1)])
+		show_floating_text(global_position, _lt("PLR_SKILL_LOCKED", [req_name, slot]), Color(1.0, 0.45, 0.3))
 		return false
 	var mp_cost: int = get_skill_mp_cost(slot)
 	if mp_cost > 0:
 		if current_mp < mp_cost:
-			show_floating_text(global_position, "Linh lực không đủ! (Cần %d MP)" % mp_cost, Color(0.35, 0.78, 1.0))
+			show_floating_text(global_position, _lt("PLR_NO_MP_SKILL", [mp_cost]), Color(0.35, 0.78, 1.0))
 			return false
 		current_mp -= mp_cost
 	_apply_offensive_gear_wear(slot >= 1)
@@ -3290,14 +3313,14 @@ func damage_equipment_durability(gear: Dictionary, amount: int) -> bool:
 	var prev_ratio: float = VatPham.get_durability_ratio(gear)
 	gear["durability"] = maxi(0, cur_d - amount)
 	var new_ratio: float = VatPham.get_durability_ratio(gear)
-	var g_name: String = str(gear.get("name", "Trang Bị"))
+	var g_name: String = _ltx(str(gear.get("name", "Trang Bị")))
 	if new_ratio <= 0.0 and prev_ratio > 0.0:
 		recalculate_stats()
 		GameSFX.play("slam", -6.0)
-		show_floating_text(global_position, "❌ %s ĐÃ HỎNG! Hãy tới Tiệm Rèn [T] sửa chữa!" % g_name, Color(1.0, 0.25, 0.22))
+		show_floating_text(global_position, _lt("PLR_GEAR_BROKEN", [g_name]), Color(1.0, 0.25, 0.22))
 	elif new_ratio <= 0.20 and prev_ratio > 0.20:
 		recalculate_stats()
-		show_floating_text(global_position, "⚠ %s sắp hỏng (≤20%%)! Tới Tiệm Rèn [T] sửa!" % g_name, Color(1.0, 0.80, 0.22))
+		show_floating_text(global_position, _lt("PLR_GEAR_LOW_DUR", [g_name]), Color(1.0, 0.80, 0.22))
 	return true
 
 func _apply_offensive_gear_wear(is_skill: bool) -> void:
@@ -3357,22 +3380,22 @@ func get_skill_detail_info(slot: int) -> Dictionary:
 	var req_realm_name: String = REALMS[clampi(req_realm_idx, 0, REALMS.size() - 1)]
 
 	# Tên kỹ năng (kể cả khi đang khóa vẫn hiện tên gốc để người chơi xem trước)
-	var title: String = "Đánh Thường"
+	var title: String = _ltx("Đánh Thường")
 	if s == 0:
 		match b_class:
-			"Kiếm Tu": title = "Kiếm Trảm"
-			"Pháp Tu": title = "Chưởng Ấn Linh Lực"
-			"Thể Tu": title = "Hoành Tảo Thiên Quân"
-			"Luyện Đan": title = "Hỏa Tinh Chiết Ấn"
-			"Luyện Khí": title = "Chùy Kích"
-			"Trận Pháp": title = "Phù Ấn Bát Quái"
+			"Kiếm Tu": title = _lt("SK_BASIC_KIEM")
+			"Pháp Tu": title = _lt("SK_BASIC_PHAP")
+			"Thể Tu": title = _lt("SK_BASIC_THE")
+			"Luyện Đan": title = _lt("SK_BASIC_DAN")
+			"Luyện Khí": title = _lt("SK_BASIC_KHI")
+			"Trận Pháp": title = _lt("SK_BASIC_TRAN")
 	else:
 		var cls_names: Dictionary = EVOLVED_SKILL_NAMES.get(b_class, {})
 		var arr: Array = cls_names.get("skill" + str(s), [])
 		if arr.size() > evo_lvl:
-			title = str(arr[evo_lvl])
+			title = _ltx(str(arr[evo_lvl]))
 		else:
-			title = "Kỹ Năng %d" % s
+			title = _ltx("Kỹ Năng %d" % s)
 
 	# Tiêu hao MP thực tế (nền + % Linh Lực tối đa, đã trừ giảm tiêu hao Tông Môn)
 	var mp_cost: int = get_skill_mp_cost(s)
@@ -3399,180 +3422,180 @@ func get_skill_detail_info(slot: int) -> Dictionary:
 	if s == 0:
 		match b_class:
 			"Kiếm Tu":
-				range_txt = "Cận chiến 3.6m (phía trước)"
-				effect_txt = "Chém cung kiếm khí nguyệt nha theo hướng nhìn, tự quay mặt về mục tiêu đã chỉ định."
+				range_txt = _lt("SK_RNG_MELEE_36")
+				effect_txt = _lt("SK_EFF_B_KIEM")
 			"Pháp Tu":
-				range_txt = "Tầm xa 8.5m · Tự khóa"
-				effect_txt = "Phóng Chưởng Ấn Linh Lực tự dẫn đường truy đuổi mục tiêu trong tầm."
+				range_txt = _lt("SK_RNG_RANGED_85")
+				effect_txt = _lt("SK_EFF_B_PHAP")
 			"Thể Tu":
-				range_txt = "Quét 360° bán kính 2.8m"
-				effect_txt = "Vung côn quét kình lực hoàng kim xung quanh thân, gây sát thương toàn bộ kẻ địch gần."
+				range_txt = _lt("SK_RNG_SWEEP_360")
+				effect_txt = _lt("SK_EFF_B_THE")
 			"Luyện Đan":
-				range_txt = "Tầm xa 8.5m · Tự khóa"
-				effect_txt = "Phóng Hỏa Tinh Đan Khí tự dẫn đường nổ nhẹ khi chạm mục tiêu."
+				range_txt = _lt("SK_RNG_RANGED_85")
+				effect_txt = _lt("SK_EFF_B_DAN")
 			"Luyện Khí":
-				range_txt = "Cận chiến 3.6m (phía trước)"
-				effect_txt = "Vung thần búa đập thẳng phía trước, uy lực ổn định."
+				range_txt = _lt("SK_RNG_MELEE_36")
+				effect_txt = _lt("SK_EFF_B_KHI")
 			"Trận Pháp":
-				range_txt = "Tầm xa 8.5m · Tự khóa"
-				effect_txt = "Phóng Phù Ấn Bát Quái tự dẫn đường đánh trúng mục tiêu từ xa."
-		next_evo_txt = "Đánh thường tăng sát thương trực tiếp theo Công Kích, Pháp Bảo & Tốc Đánh."
+				range_txt = _lt("SK_RNG_RANGED_85")
+				effect_txt = _lt("SK_EFF_B_TRAN")
+		next_evo_txt = _lt("SK_NOTE_BASIC")
 	else:
-		var next_hint: String = "Bậc II (Hợp Thể / Tông Môn): +35% ST" if evo_lvl == 0 else ("Bậc III (Kim Tiên / Tông Môn): +70% ST" if evo_lvl == 1 else "")
+		var next_hint: String = _lt("SK_EVO_HINT_2") if evo_lvl == 0 else (_lt("SK_EVO_HINT_3") if evo_lvl == 1 else "")
 		match b_class:
 			"Kiếm Tu":
 				match s:
 					1:
 						var cnt: int = 1 + evo_lvl
-						range_txt = "Tầm 10.0m · Tự khóa"
-						effect_txt = "Phóng %d thanh Phi Kiếm tự dẫn đường truy sát mục tiêu và phát nổ." % cnt
-						next_evo_txt = (next_hint + " · Phóng %d Phi Kiếm hội tụ." % (cnt + 1)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (3 Tam Tài Phi Kiếm · +70% ST)!"
+						range_txt = _lt("SK_RNG_LOCK_10")
+						effect_txt = _lt("SK_KIEM_1_EFF", [cnt])
+						next_evo_txt = _lt("SK_KIEM_1_NEXT", [next_hint, cnt + 1]) if evo_lvl < 2 else _lt("SK_KIEM_1_MAX")
 					2:
 						var cnt: int = 3 + evo_lvl * 2
-						range_txt = "Tầm 9.0m · Tự khóa hội tụ"
-						effect_txt = "Tỏa quạt %d thanh Phi Kiếm rồi cùng bẻ góc hội tụ đâm vào mục tiêu." % cnt
-						next_evo_txt = (next_hint + " · Tăng lên %d thanh Phi Kiếm." % (cnt + 2)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (7 Thanh Kiếm Vũ · +70% ST)!"
+						range_txt = _lt("SK_RNG_LOCK_9_CONV")
+						effect_txt = _lt("SK_KIEM_2_EFF", [cnt])
+						next_evo_txt = _lt("SK_KIEM_2_NEXT", [next_hint, cnt + 2]) if evo_lvl < 2 else _lt("SK_KIEM_2_MAX")
 					3:
 						var rad: float = 3.2 + float(evo_lvl) * 0.4
 						var sw_cnt: int = 6 + evo_lvl * 2
 						var dur: float = 4.5 + float(evo_lvl) * 0.45
-						range_txt = "Tầm 3.2–6.8m · AoE %.1fm" % rad
-						effect_txt = "Triệu hồi Kiếm Trận gồm %d kiếm cắm & %d kiếm bay ngôi sao duy trì %.1fs (giật 2 đòn mỗi 0.5s)." % [sw_cnt, sw_cnt, dur]
-						next_evo_txt = (next_hint + " · Mở rộng %.1fm, %d kiếm bay." % [rad + 0.4, sw_cnt + 2]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (10 Kiếm Ngôi Sao · +70% ST)!"
+						range_txt = _lt("SK_RNG_32_68", ["%.1f" % rad])
+						effect_txt = _lt("SK_KIEM_3_EFF", [sw_cnt, sw_cnt, "%.1f" % dur])
+						next_evo_txt = _lt("SK_KIEM_3_NEXT", [next_hint, "%.1f" % (rad + 0.4), sw_cnt + 2]) if evo_lvl < 2 else _lt("SK_KIEM_3_MAX")
 					4:
 						var rad: float = 4.0 + float(evo_lvl) * 0.5
 						var sat: int = 0 if evo_lvl == 0 else (4 if evo_lvl == 1 else 6)
-						range_txt = "Tầm 4.0–7.5m · AoE %.1fm" % rad
-						effect_txt = "Giáng Cự Kiếm Khai Thiên%s chấn nổ toàn bộ kẻ địch trong vùng." % ("" if sat == 0 else " kèm %d vệ kiếm" % sat)
-						next_evo_txt = (next_hint + " · AoE %.1fm + %d vệ kiếm giáng song hành." % [rad + 0.5, 4 if evo_lvl == 0 else 6]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Cự Kiếm + 6 Vệ Kiếm · +70% ST)!"
+						range_txt = _lt("SK_RNG_40_75", ["%.1f" % rad])
+						effect_txt = _lt("SK_KIEM_4_EFF", ["" if sat == 0 else _lt("SK_KIEM_4_SAT", [sat])])
+						next_evo_txt = _lt("SK_KIEM_4_NEXT", [next_hint, "%.1f" % (rad + 0.5), 4 if evo_lvl == 0 else 6]) if evo_lvl < 2 else _lt("SK_KIEM_4_MAX")
 			"Pháp Tu":
 				match s:
 					1:
 						var cnt: int = 1 + evo_lvl
 						var rad: float = 2.4 + float(evo_lvl) * 0.3
-						range_txt = "Tầm 4.2–8.0m · AoE %.1fm" % rad
-						effect_txt = "Triệu hồi %d tia Thiên Lôi giáng thẳng xuống điểm định hướng." % cnt
-						next_evo_txt = (next_hint + " · Giáng %d tia sét liên hoàn." % (cnt + 1)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (3 Tia Cửu Tiêu Lôi · +70% ST)!"
+						range_txt = _lt("SK_RNG_42_80", ["%.1f" % rad])
+						effect_txt = _lt("SK_PHAP_1_EFF", [cnt])
+						next_evo_txt = _lt("SK_PHAP_1_NEXT", [next_hint, cnt + 1]) if evo_lvl < 2 else _lt("SK_PHAP_1_MAX")
 					2:
 						var rad: float = 3.0 + float(evo_lvl) * 0.4
 						var slow_d: float = 3.0 + float(evo_lvl) * 0.6
-						range_txt = "Tầm 4.0–7.8m · AoE %.1fm" % rad
-						effect_txt = "Trồi %d gai băng tinh thể gây sát thương & làm chậm mục tiêu %.1fs." % [8 + evo_lvl * 4, slow_d]
-						next_evo_txt = (next_hint + " · AoE %.1fm, làm chậm %.1fs." % [rad + 0.4, slow_d + 0.6]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (16 Gai Băng Cực Hàn · +70% ST)!"
+						range_txt = _lt("SK_RNG_40_78", ["%.1f" % rad])
+						effect_txt = _lt("SK_PHAP_2_EFF", [8 + evo_lvl * 4, "%.1f" % slow_d])
+						next_evo_txt = _lt("SK_PHAP_2_NEXT", [next_hint, "%.1f" % (rad + 0.4), "%.1f" % (slow_d + 0.6)]) if evo_lvl < 2 else _lt("SK_PHAP_2_MAX")
 					3:
 						var rad: float = 2.8 + float(evo_lvl) * 0.4
 						var dur: float = 4.0 + float(evo_lvl) * 0.6
-						range_txt = "Quanh thân · AoE %.1fm" % rad
-						effect_txt = "Bật vòng Hỏa Quang bám thân %.1fs%s, thiêu đốt liên tục kẻ địch lân cận." % [dur, "" if evo_lvl == 0 else " + %d hỏa châu xoay" % (3 if evo_lvl == 1 else 5)]
-						next_evo_txt = (next_hint + " · AoE %.1fm + %d hỏa châu xoay." % [rad + 0.4, 3 if evo_lvl == 0 else 5]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (5 Tiên Hỏa Châu · +70% ST)!"
+						range_txt = _lt("SK_RNG_SELF_AOE", ["%.1f" % rad])
+						effect_txt = _lt("SK_PHAP_3_EFF", ["%.1f" % dur, "" if evo_lvl == 0 else _lt("SK_PHAP_3_ORBS", [3 if evo_lvl == 1 else 5])])
+						next_evo_txt = _lt("SK_PHAP_3_NEXT", [next_hint, "%.1f" % (rad + 0.4), 3 if evo_lvl == 0 else 5]) if evo_lvl < 2 else _lt("SK_PHAP_3_MAX")
 					4:
 						var strikes: int = 3 + evo_lvl * 2
 						var rad: float = 4.0 + float(evo_lvl) * 0.5
-						range_txt = "Tầm 4.0–7.5m · AoE %.1fm" % rad
-						effect_txt = "Giáng liên tiếp %d cột Thái Cổ Thần Lôi oanh tạc toàn khu vực." % strikes
-						next_evo_txt = (next_hint + " · Tăng lên %d cột thần lôi." % (strikes + 2)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (7 Cột Hạo Kiếp Lôi · +70% ST)!"
+						range_txt = _lt("SK_RNG_40_75", ["%.1f" % rad])
+						effect_txt = _lt("SK_PHAP_4_EFF", [strikes])
+						next_evo_txt = _lt("SK_PHAP_4_NEXT", [next_hint, strikes + 2]) if evo_lvl < 2 else _lt("SK_PHAP_4_MAX")
 			"Thể Tu":
 				match s:
 					1:
 						var rad: float = 2.8 + float(evo_lvl) * 0.4
 						var stun_d: float = 1.1 + float(evo_lvl) * 0.25
-						range_txt = "Phía trước 2.4m · AoE %.1fm" % rad
-						effect_txt = "Nện Thần Côn chấn vỡ mặt đất, làm choáng mục tiêu %.2fs%s." % [stun_d, " + sóng chấn phụ" if evo_lvl >= 1 else ""]
-						next_evo_txt = (next_hint + " · AoE %.1fm, choáng %.2fs." % [rad + 0.4, stun_d + 0.25]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Song Chấn · Choáng 1.6s)!"
+						range_txt = _lt("SK_RNG_FRONT_24", ["%.1f" % rad])
+						effect_txt = _lt("SK_THE_1_EFF", ["%.2f" % stun_d, _lt("SK_THE_1_WAVE") if evo_lvl >= 1 else ""])
+						next_evo_txt = _lt("SK_THE_1_NEXT", [next_hint, "%.1f" % (rad + 0.4), "%.2f" % (stun_d + 0.25)]) if evo_lvl < 2 else _lt("SK_THE_1_MAX")
 					2:
 						var def_pct: int = 50 + evo_lvl * 15
 						var dur: float = 6.0 + float(evo_lvl) * 1.0
 						var rad: float = 2.4 + float(evo_lvl) * 0.4
-						range_txt = "Bản thân · Phản chấn %.1fm" % rad
-						effect_txt = "Tăng +%d%% Phòng Thủ trong %.0fs%s." % [def_pct, dur, (" & phản chấn gây sát thương quanh thân" if evo_lvl >= 1 else "")]
-						next_evo_txt = (next_hint + " · +%d%% Thủ trong %.0fs + phản chấn." % [def_pct + 15, dur + 1.0]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (+80% Thủ · Hào Quang Phản Chấn)!"
+						range_txt = _lt("SK_RNG_SELF_REFLECT", ["%.1f" % rad])
+						effect_txt = _lt("SK_THE_2_EFF", [def_pct, "%.0f" % dur, _lt("SK_THE_2_REFLECT") if evo_lvl >= 1 else ""])
+						next_evo_txt = _lt("SK_THE_2_NEXT", [next_hint, def_pct + 15, "%.0f" % (dur + 1.0)]) if evo_lvl < 2 else _lt("SK_THE_2_MAX")
 					3:
 						var rad: float = 2.8 + float(evo_lvl) * 0.4
-						range_txt = "Lướt 3.0m · AoE %.1fm" % rad
-						effect_txt = "Xung kích lao tới tông bay kẻ địch%s." % (" kèm song trảm & choáng 1.0s" if evo_lvl >= 2 else (" kèm song trảm" if evo_lvl == 1 else ""))
-						next_evo_txt = (next_hint + " · AoE %.1fm%s." % [rad + 0.4, " + choáng 1.0s" if evo_lvl == 1 else " + song trảm"]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Song Trảm Hoàng Kim · Choáng)!"
+						range_txt = _lt("SK_RNG_DASH_30", ["%.1f" % rad])
+						effect_txt = _lt("SK_THE_3_EFF", [_lt("SK_THE_3_EXTRA_2") if evo_lvl >= 2 else (_lt("SK_THE_3_EXTRA_1") if evo_lvl == 1 else "")])
+						next_evo_txt = _lt("SK_THE_3_NEXT", [next_hint, "%.1f" % (rad + 0.4), _lt("SK_THE_3_N_STUN") if evo_lvl == 1 else _lt("SK_THE_3_N_SLASH")]) if evo_lvl < 2 else _lt("SK_THE_3_MAX")
 					4:
 						var rad: float = 4.0 + float(evo_lvl) * 0.5
-						range_txt = "Tầm 4.0–7.5m · AoE %.1fm" % rad
-						effect_txt = "Triệu hồi Định Hải Thần Châm khổng lồ giáng xuống%s." % ("" if evo_lvl == 0 else " & trấn áp choáng %.1fs" % (1.4 if evo_lvl == 1 else 1.8))
-						next_evo_txt = (next_hint + " · AoE %.1fm + choáng %.1fs." % [rad + 0.5, 1.4 if evo_lvl == 0 else 1.8]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Song Chấn · Choáng 1.8s)!"
+						range_txt = _lt("SK_RNG_40_75", ["%.1f" % rad])
+						effect_txt = _lt("SK_THE_4_EFF", ["" if evo_lvl == 0 else _lt("SK_THE_4_STUN", ["%.1f" % (1.4 if evo_lvl == 1 else 1.8)])])
+						next_evo_txt = _lt("SK_THE_4_NEXT", [next_hint, "%.1f" % (rad + 0.5), "%.1f" % (1.4 if evo_lvl == 0 else 1.8)]) if evo_lvl < 2 else _lt("SK_THE_4_MAX")
 			"Luyện Đan":
 				match s:
 					1:
 						var cnt: int = 1 + evo_lvl
-						range_txt = "Tầm 9.0m · Tự khóa"
-						effect_txt = "Phóng %d cầu Tam Muội Chân Hỏa nổ AoE & thiêu đốt kẻ địch 3.0s." % cnt
-						next_evo_txt = (next_hint + " · Phóng %d cầu Chân Hỏa." % (cnt + 1)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (3 Cầu Thần Hỏa · +70% ST)!"
+						range_txt = _lt("SK_RNG_LOCK_9")
+						effect_txt = _lt("SK_DAN_1_EFF", [cnt])
+						next_evo_txt = _lt("SK_DAN_1_NEXT", [next_hint, cnt + 1]) if evo_lvl < 2 else _lt("SK_DAN_1_MAX")
 					2:
 						var rad: float = 3.0 + float(evo_lvl) * 0.4
 						var burn_d: float = 3.0 + float(evo_lvl) * 0.6
-						range_txt = "Tầm 4.0–7.8m · AoE %.1fm" % rad
-						effect_txt = "Giáng Đan Đỉnh nổ lửa diện rộng & thiêu đốt mạnh trong %.1fs." % burn_d
-						next_evo_txt = (next_hint + " · AoE %.1fm, thiêu đốt %.1fs." % [rad + 0.4, burn_d + 0.6]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (4 Vòng Phù Văn · Nổ Kép)!"
+						range_txt = _lt("SK_RNG_40_78", ["%.1f" % rad])
+						effect_txt = _lt("SK_DAN_2_EFF", ["%.1f" % burn_d])
+						next_evo_txt = _lt("SK_DAN_2_NEXT", [next_hint, "%.1f" % (rad + 0.4), "%.1f" % (burn_d + 0.6)]) if evo_lvl < 2 else _lt("SK_DAN_2_MAX")
 					3:
 						var atk_pct: int = 40 + evo_lvl * 10
 						var dur: float = 7.0 + float(evo_lvl) * 1.0
 						var rad: float = 2.8 + float(evo_lvl) * 0.4
-						range_txt = "Bản thân + Tổ Đội · AoE %.1fm" % rad
-						effect_txt = "Tăng +%d%% Công Kích trong %.0fs (chia sẻ Tổ Đội) & đốt kẻ địch xung quanh." % [atk_pct, dur]
-						next_evo_txt = (next_hint + " · +%d%% Công trong %.0fs." % [atk_pct + 10, dur + 1.0]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (+60% Công · 5 Đan Châu)!"
+						range_txt = _lt("SK_RNG_PARTY_AOE", ["%.1f" % rad])
+						effect_txt = _lt("SK_DAN_3_EFF", [atk_pct, "%.0f" % dur])
+						next_evo_txt = _lt("SK_DAN_3_NEXT", [next_hint, atk_pct + 10, "%.0f" % (dur + 1.0)]) if evo_lvl < 2 else _lt("SK_DAN_3_MAX")
 					4:
 						var rad: float = 4.0 + float(evo_lvl) * 0.5
 						var heal_pct: int = int(round((0.35 + float(evo_lvl) * 0.075) * 100.0))
-						range_txt = "Tầm 4.0–7.5m · AoE %.1fm" % rad
-						effect_txt = "Nở Sen Dược Thần gây đại sát thương & hồi ngay %d%% HP cho bản thân và Tổ Đội." % heal_pct
-						next_evo_txt = (next_hint + " · AoE %.1fm, hồi %d%% HP." % [rad + 0.5, int(round((0.35 + float(evo_lvl + 1) * 0.075) * 100.0))]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (24 Cánh Sen · Hồi 50% HP)!"
+						range_txt = _lt("SK_RNG_40_75", ["%.1f" % rad])
+						effect_txt = _lt("SK_DAN_4_EFF", [heal_pct])
+						next_evo_txt = _lt("SK_DAN_4_NEXT", [next_hint, "%.1f" % (rad + 0.5), int(round((0.35 + float(evo_lvl + 1) * 0.075) * 100.0))]) if evo_lvl < 2 else _lt("SK_DAN_4_MAX")
 			"Luyện Khí":
 				match s:
 					1:
 						var cnt: int = 1 + evo_lvl
-						range_txt = "Tầm 9.0m · Tự khóa"
-						effect_txt = "Ném %d Phi Chùy xoay tự dẫn đường đập nổ mục tiêu." % cnt
-						next_evo_txt = (next_hint + " · Ném %d Phi Chùy liên kích." % (cnt + 1)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (3 Tam Chùy · +70% ST)!"
+						range_txt = _lt("SK_RNG_LOCK_9")
+						effect_txt = _lt("SK_KHI_1_EFF", [cnt])
+						next_evo_txt = _lt("SK_KHI_1_NEXT", [next_hint, cnt + 1]) if evo_lvl < 2 else _lt("SK_KHI_1_MAX")
 					2:
 						var rad: float = 3.0 + float(evo_lvl) * 0.4
 						var stun_d: float = 1.3 + float(evo_lvl) * 0.25
-						range_txt = "Phía trước 2.8m · AoE %.1fm" % rad
-						effect_txt = "Nện Lôi Thần Búa gây tê liệt %.2fs%s." % [stun_d, "" if evo_lvl == 0 else " + %d tia thiên lôi" % evo_lvl]
-						next_evo_txt = (next_hint + " · AoE %.1fm, choáng %.2fs + thiên lôi." % [rad + 0.4, stun_d + 0.25]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Choáng 1.8s · 2 Tia Lôi)!"
+						range_txt = _lt("SK_RNG_FRONT_28", ["%.1f" % rad])
+						effect_txt = _lt("SK_KHI_2_EFF", ["%.2f" % stun_d, "" if evo_lvl == 0 else _lt("SK_KHI_2_BOLT", [evo_lvl])])
+						next_evo_txt = _lt("SK_KHI_2_NEXT", [next_hint, "%.1f" % (rad + 0.4), "%.2f" % (stun_d + 0.25)]) if evo_lvl < 2 else _lt("SK_KHI_2_MAX")
 					3:
 						var sh_pct: int = 30 + evo_lvl * 8
 						var dur: float = 7.0 + float(evo_lvl) * 1.0
 						var plates: int = 4 + evo_lvl * 2
-						range_txt = "Bản thân + Tổ Đội · AoE %.1fm" % (2.8 + float(evo_lvl) * 0.4)
-						effect_txt = "Tạo Khiên Hộ Giáp hấp thụ %d%% HP tối đa trong %.0fs (chia sẻ Tổ Đội) + %d phù giáp xoay." % [sh_pct, dur, plates]
-						next_evo_txt = (next_hint + " · Giáp %d%% HP trong %.0fs, %d phù giáp." % [sh_pct + 8, dur + 1.0, plates + 2]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Giáp 46% HP · 8 Phù Giáp)!"
+						range_txt = _lt("SK_RNG_PARTY_AOE", ["%.1f" % (2.8 + float(evo_lvl) * 0.4)])
+						effect_txt = _lt("SK_KHI_3_EFF", [sh_pct, "%.0f" % dur, plates])
+						next_evo_txt = _lt("SK_KHI_3_NEXT", [next_hint, sh_pct + 8, "%.0f" % (dur + 1.0), plates + 2]) if evo_lvl < 2 else _lt("SK_KHI_3_MAX")
 					4:
 						var cnt: int = 6 + evo_lvl * 3
 						var rad: float = 3.8 + float(evo_lvl) * 0.5
-						range_txt = "Tầm 4.0–7.5m · AoE %.1fm" % rad
-						effect_txt = "Triệu hồi mưa %d Thần Binh giáng từ trời xuống oanh tạc mục tiêu." % cnt
-						next_evo_txt = (next_hint + " · Tăng lên %d Thần Binh." % (cnt + 3)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (12 Thần Binh + Nổ Tâm)!"
+						range_txt = _lt("SK_RNG_40_75", ["%.1f" % rad])
+						effect_txt = _lt("SK_KHI_4_EFF", [cnt])
+						next_evo_txt = _lt("SK_KHI_4_NEXT", [next_hint, cnt + 3]) if evo_lvl < 2 else _lt("SK_KHI_4_MAX")
 			"Trận Pháp":
 				match s:
 					1:
 						var cnt: int = 1 + evo_lvl
-						range_txt = "Tầm 9.0m · Tự khóa"
-						effect_txt = "Phóng %d Trận Bàn Bát Quái xoay tự dẫn đường nổ linh lực." % cnt
-						next_evo_txt = (next_hint + " · Phóng %d Trận Bàn." % (cnt + 1)) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (3 Tam Tinh Trận · +70% ST)!"
+						range_txt = _lt("SK_RNG_LOCK_9")
+						effect_txt = _lt("SK_TRAN_1_EFF", [cnt])
+						next_evo_txt = _lt("SK_TRAN_1_NEXT", [next_hint, cnt + 1]) if evo_lvl < 2 else _lt("SK_TRAN_1_MAX")
 					2:
 						var rad: float = 2.8 + float(evo_lvl) * 0.4
 						var stun_d: float = 2.2 + float(evo_lvl) * 0.4
-						range_txt = "Tầm 4.0–7.8m · AoE %.1fm" % rad
-						effect_txt = "Khóa mục tiêu trong Lồng Trận %d trụ, định thân hoàn toàn %.1fs." % [6 + evo_lvl * 2, stun_d]
-						next_evo_txt = (next_hint + " · AoE %.1fm, định thân %.1fs." % [rad + 0.4, stun_d + 0.4]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (10 Trụ · Định Thân 3.0s)!"
+						range_txt = _lt("SK_RNG_40_78", ["%.1f" % rad])
+						effect_txt = _lt("SK_TRAN_2_EFF", [6 + evo_lvl * 2, "%.1f" % stun_d])
+						next_evo_txt = _lt("SK_TRAN_2_NEXT", [next_hint, "%.1f" % (rad + 0.4), "%.1f" % (stun_d + 0.4)]) if evo_lvl < 2 else _lt("SK_TRAN_2_MAX")
 					3:
 						var mp_pct: int = int(round((0.25 + float(evo_lvl) * 0.075) * 100.0))
 						var rad: float = 3.0 + float(evo_lvl) * 0.4
-						range_txt = "Bản thân + Tổ Đội · AoE %.1fm" % rad
-						effect_txt = "Hồi ngay %d%% Linh Lực (chia sẻ Tổ Đội) & tạo %d tinh thạch gây sát thương quanh thân." % [mp_pct, 4 + evo_lvl * 2]
-						next_evo_txt = (next_hint + " · Hồi %d%% MP, %d tinh thạch." % [int(round((0.25 + float(evo_lvl + 1) * 0.075) * 100.0)), 6 + evo_lvl * 2]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Hồi 40% MP · 8 Tinh Thạch)!"
+						range_txt = _lt("SK_RNG_PARTY_AOE", ["%.1f" % rad])
+						effect_txt = _lt("SK_TRAN_3_EFF", [mp_pct, 4 + evo_lvl * 2])
+						next_evo_txt = _lt("SK_TRAN_3_NEXT", [next_hint, int(round((0.25 + float(evo_lvl + 1) * 0.075) * 100.0)), 6 + evo_lvl * 2]) if evo_lvl < 2 else _lt("SK_TRAN_3_MAX")
 					4:
 						var p_cnt: int = 5 + evo_lvl * 2
 						var rad: float = 3.8 + float(evo_lvl) * 0.5
-						range_txt = "Tầm 4.0–7.5m · AoE %.1fm" % rad
-						effect_txt = "Triệu hồi Đại Pháp Trận %d cột quang trụ xoay & giáng Thiên Lôi tại trung tâm." % p_cnt
-						next_evo_txt = (next_hint + " · AoE %.1fm, %d cột quang trụ." % [rad + 0.5, p_cnt + 2]) if evo_lvl < 2 else "✦ Đã đạt Đỉnh Phong Bậc III (Cửu Cung 9 Trụ Trọn Vẹn)!"
+						range_txt = _lt("SK_RNG_40_75", ["%.1f" % rad])
+						effect_txt = _lt("SK_TRAN_4_EFF", [p_cnt])
+						next_evo_txt = _lt("SK_TRAN_4_NEXT", [next_hint, "%.1f" % (rad + 0.5), p_cnt + 2]) if evo_lvl < 2 else _lt("SK_TRAN_4_MAX")
 
 	return {
 		"slot": s,
@@ -3864,7 +3887,7 @@ func cast_skill_3():
 			shield_hp = int(MAX_HP * sh_pct)
 			shield_timer = 7.0 + float(evo) * 1.0
 			SkillVFX3D.spawn_shield_barrier(get_parent(), self, shield_timer, evo, aura_tick_dmg, is_crit)
-			show_floating_text(global_position, "Giáp Hộ Thân (+%d Giáp)" % shield_hp, Color(0.35, 0.9, 1.0))
+			show_floating_text(global_position, _lt("PLR_SHIELD_SELF", [shield_hp]), Color(0.35, 0.9, 1.0))
 			_apply_party_buff("shield", sh_pct, shield_timer, "Giáp Hộ Thân")
 			GameSFX.play("sfx_giap_ho_than", -1.0)
 		"Trận Pháp":
@@ -3965,7 +3988,7 @@ func _apply_party_buff(buff_type: String, value: float, duration: float, skill_n
 func receive_network_party_buff(_from_peer_id: int, from_name: String, buff_type: String, value: float, duration: float, skill_name: String = "") -> void:
 	if current_state == State.DEAD:
 		return
-	var s_lbl: String = skill_name if not skill_name.is_empty() else "Tiên Pháp"
+	var s_lbl: String = _ltx(skill_name) if not skill_name.is_empty() else _lt("PLR_PARTY_BUFF_DEFAULT")
 	match buff_type:
 		"atk":
 			buff_atk_mult = maxf(buff_atk_mult, value)
@@ -3982,7 +4005,7 @@ func receive_network_party_buff(_from_peer_id: int, from_name: String, buff_type
 			shield_hp = maxi(shield_hp, sh)
 			shield_timer = maxf(shield_timer, duration)
 			SkillVFX3D.spawn_shield_barrier(get_parent(), self, duration, 0)
-			show_floating_text(global_position, "🛡 +%d Giáp (%s · %s)" % [sh, s_lbl, from_name], Color(0.35, 0.92, 1.0))
+			show_floating_text(global_position, _lt("PLR_PARTY_SHIELD_GAIN", [sh, s_lbl, from_name]), Color(0.35, 0.92, 1.0))
 		"mp":
 			var mp_gain: int = maxi(1, int(float(MAX_MP) * value))
 			heal_mp(mp_gain)
@@ -4052,7 +4075,7 @@ func stop_meditation(silent: bool = false):
 		GameSFX.set_meditation_bgm(false)
 		_play_anim("idle")
 		if not silent:
-			show_floating_text(global_position, "Thu công xuất quan!", Color(0.95, 0.85, 0.45))
+			show_floating_text(global_position, _lt("PLR_MED_STOP"), Color(0.95, 0.85, 0.45))
 
 func toggle_meditate():
 	if current_state == State.DEAD:
@@ -4074,7 +4097,7 @@ func toggle_meditate():
 		SkillVFX3D.spawn_meditation_aura(self, in_central_city)
 		GameSFX.play("sfx_tu_linh_tran", -7.0)
 		GameSFX.set_meditation_bgm(true)
-		show_floating_text(global_position, "✦ Bắt đầu Tọa Thiền Tu Luyện...", Color(0.35, 0.95, 1.0))
+		show_floating_text(global_position, _lt("PLR_MED_START"), Color(0.35, 0.95, 1.0))
 
 func perform_jump() -> bool:
 	if Engine.is_editor_hint() or current_state == State.DEAD or is_flying:
@@ -4277,10 +4300,10 @@ func toggle_auto_battle() -> void:
 			stop_auto_path()
 		GameSFX.play("rune", -4.0)
 		var scan_r: int = int(round(get_auto_battle_scan_radius()))
-		show_floating_text(global_position, "⚔ Bật Auto (Tầm quét %dm < Sương Mù · <10%% HP/MP tự tọa thiền)" % scan_r, Color(0.35, 1.0, 0.65))
+		show_floating_text(global_position, _lt("PLR_AUTO_ON", [scan_r]), Color(0.35, 1.0, 0.65))
 	else:
 		GameSFX.play("equip", -6.0)
-		show_floating_text(global_position, "⏹ Đã tắt Tự Động Chiến Đấu", Color(0.88, 0.88, 0.94))
+		show_floating_text(global_position, _lt("PLR_AUTO_OFF"), Color(0.88, 0.88, 0.94))
 
 func get_auto_battle_scan_radius() -> float:
 	var default_radius: float = 18.0
@@ -4312,8 +4335,8 @@ func _start_auto_meditation(low_hp: bool, low_mp: bool) -> void:
 	toggle_meditate()
 	if current_state == State.MEDITATE or is_meditating:
 		_auto_meditate_recovering = true
-		var reason: String = "HP & MP" if (low_hp and low_mp) else ("HP" if low_hp else "Năng Lượng/MP")
-		show_floating_text(global_position, "🧘 %s dưới 10%% — Tự ngồi tu luyện hồi phục!" % reason, Color(0.35, 0.95, 1.0))
+		var reason: String = "HP & MP" if (low_hp and low_mp) else ("HP" if low_hp else _lt("PLR_MP_LABEL"))
+		show_floating_text(global_position, _lt("PLR_AUTO_MED_LOW", [reason]), Color(0.35, 0.95, 1.0))
 
 func _get_char_ui_ref() -> Node:
 	var sc := get_tree().current_scene if is_inside_tree() else null
@@ -4353,9 +4376,9 @@ func _tick_auto_potion(delta: float) -> void:
 		if _auto_no_pill_warn_cd <= 0.0:
 			_auto_no_pill_warn_cd = 20.0
 			if missing_hp:
-				show_floating_text(global_position, "Hết Đan Hồi HP trong túi!", Color(1.0, 0.55, 0.35))
+				show_floating_text(global_position, _lt("PLR_NO_HP_PILL"), Color(1.0, 0.55, 0.35))
 			else:
-				show_floating_text(global_position, "Hết Đan Hồi MP trong túi!", Color(0.55, 0.80, 1.0))
+				show_floating_text(global_position, _lt("PLR_NO_MP_PILL"), Color(0.55, 0.80, 1.0))
 
 func _compute_auto_battle_move_and_cast(delta: float) -> Vector3:
 	if _auto_cast_cd > 0.0:
@@ -4431,8 +4454,8 @@ func start_auto_path_to(target_pos: Vector3, label: String = "") -> void:
 	if is_instance_valid(_nav_arrow_3d):
 		_nav_arrow_3d.visible = true
 	GameSFX.play("rune", -5.0)
-	var tag := label if not label.is_empty() else "Mục tiêu"
-	show_floating_text(global_position, "🧭 Đang dẫn đường tới: %s" % tag, Color(1.0, 0.90, 0.40))
+	var tag := _ltx(label) if not label.is_empty() else _lt("PLR_NAV_DEFAULT_TARGET")
+	show_floating_text(global_position, _lt("PLR_NAV_START", [tag]), Color(1.0, 0.90, 0.40))
 
 func stop_auto_path() -> void:
 	auto_path_active = false
@@ -4493,7 +4516,7 @@ func start_quest_auto_path(quest_dict: Dictionary) -> bool:
 					best_d = d
 					target_node = g as Node3D
 					var r_t := str(g.get("resource_type"))
-					target_label = "Mỏ " + r_t if not r_t.is_empty() else "Mỏ Tài Nguyên"
+					target_label = _lt("PLR_NAV_NODE_PREFIX", [_ltx(r_t)]) if not r_t.is_empty() else _lt("PLR_NAV_NODE_GENERIC")
 
 	if target_node == null and (q_type in ["kill", "kill_monster", "kill_boss", "combat"] or not Global.is_in_safe_zone):
 		var m := find_nearest_monster(95.0)
@@ -4506,7 +4529,7 @@ func start_quest_auto_path(quest_dict: Dictionary) -> bool:
 		var portal := sc.find_child("CongDichChuyen3D", true, false)
 		if portal is Node3D:
 			target_node = portal as Node3D
-			target_label = "Đại Truyền Tống Trận (Vào Bí Cảnh)"
+			target_label = _lt("PLR_NAV_PORTAL")
 
 	if target_node == null:
 		return false
@@ -4518,9 +4541,9 @@ func _compute_auto_path_move() -> Vector3:
 	to_p.y = 0.0
 	var dist: float = to_p.length()
 	if dist <= 2.6:
-		var arrived_lbl := auto_path_label
+		var arrived_lbl := _ltx(auto_path_label)
 		stop_auto_path()
-		show_floating_text(global_position, "✦ Đã tới: %s!" % arrived_lbl, Color(0.45, 1.0, 0.65))
+		show_floating_text(global_position, _lt("PLR_NAV_ARRIVED", [arrived_lbl]), Color(0.45, 1.0, 0.65))
 		return Vector3.ZERO
 	return to_p.normalized()
 
@@ -4600,10 +4623,10 @@ func summon_companion_pet(mount_id: String) -> bool:
 	if cfg.is_empty():
 		return false
 	if not (mount_id in Global.unlocked_mounts) and not test_unlock_all_skills:
-		show_floating_text(global_position, "🔒 Chưa thu phục Linh Thú này!", Color(1.0, 0.45, 0.35))
+		show_floating_text(global_position, _lt("PLR_PET_NOT_TAMED"), Color(1.0, 0.45, 0.35))
 		return false
 	if companion_pet_revive_cd > 0.0:
-		show_floating_text(global_position, "⏳ Linh Sủng đang hồi phục trọng thương (còn %.0fs)!" % ceil(companion_pet_revive_cd), Color(1.0, 0.65, 0.32))
+		show_floating_text(global_position, _lt("PLR_PET_REVIVING", [int(ceil(companion_pet_revive_cd))]), Color(1.0, 0.65, 0.32))
 		return false
 	if is_mounted_beast and Global.active_mount_id == mount_id:
 		dismount_beast(true)
@@ -4659,7 +4682,7 @@ func summon_companion_pet(mount_id: String) -> bool:
 	_update_companion_pet_label()
 	GameSFX.play("rune", -3.0)
 	SkillVFX3D.spawn_explosion(parent_n, pet_root.global_position, Color(0.45, 1.0, 0.75), 1.8)
-	show_floating_text(global_position, "🐾 Triệu hồi Linh Sủng: %s (HP %d)!" % [str(cfg.get("name", "Linh Sủng")), companion_pet_max_hp], Color(0.45, 1.0, 0.75))
+	show_floating_text(global_position, _lt("PLR_PET_SUMMONED", [_ltx(str(cfg.get("name", "Linh Sủng"))), companion_pet_max_hp]), Color(0.45, 1.0, 0.75))
 	_sync_network_showcase()
 	return true
 
@@ -4682,7 +4705,7 @@ func _update_companion_pet_label() -> void:
 	var max_h: int = maxi(1, companion_pet_max_hp)
 	var blocks: int = clampi(int(round(float(companion_pet_hp) / float(max_h) * 6.0)), 0, 6)
 	var bar_txt := "█".repeat(blocks) + "░".repeat(6 - blocks)
-	_companion_pet_hp_lbl.text = "🐾 %s (Cấp %d)\n[%s] %d/%d" % [str(cfg.get("name", "Linh Sủng")), lv, bar_txt, companion_pet_hp, max_h]
+	_companion_pet_hp_lbl.text = _lt("PLR_PET_OVERHEAD", [_ltx(str(cfg.get("name", "Linh Sủng"))), lv, bar_txt, companion_pet_hp, max_h])
 
 func damage_companion_pet(amount: int) -> void:
 	if not is_instance_valid(_companion_pet_node) or companion_pet_hp <= 0 or amount <= 0:
@@ -4697,7 +4720,7 @@ func damage_companion_pet(amount: int) -> void:
 		if get_parent():
 			SkillVFX3D.spawn_explosion(get_parent(), pet_pos, Color(1.0, 0.35, 0.28), 2.0)
 		GameSFX.play("slam", -4.0)
-		show_floating_text(global_position, "💔 Linh Sủng trọng thương! Tự thu hồi (Hồi sinh sau 30s)!", Color(1.0, 0.42, 0.32))
+		show_floating_text(global_position, _lt("PLR_PET_FALLEN"), Color(1.0, 0.42, 0.32))
 		dismiss_companion_pet()
 		companion_pet_revive_cd = 30.0
 

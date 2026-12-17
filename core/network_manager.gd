@@ -340,6 +340,45 @@ func cancel_auto_retry(close_peer: bool = false) -> void:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
 
+func _lt(key: String, args: Array = []) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		return str(loc.call("t", key, args))
+	return key
+
+func _ltx(text: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _localize_server_msg(msg: String) -> String:
+	var loc := get_node_or_null("/root/Loc")
+	if not loc or not loc.has_method("get_language") or str(loc.call("get_language")) == "vi":
+		return msg
+	var rx := RegEx.new()
+	if "Tiên Ngọc trên Server" in msg:
+		rx.compile("(\\d+).*?(\\d+)")
+		var m := rx.search(msg)
+		if m:
+			return _lt("NET_OUTFIT_NO_JADE", [m.get_string(1), m.get_string(2)])
+	elif "giây nữa để xem tiếp" in msg:
+		rx.compile("(\\d+)")
+		var m := rx.search(msg)
+		if m:
+			return _lt("NET_AD_WAIT_SEC", [m.get_string(1)])
+	elif "Làm mới sau" in msg and "/" in msg:
+		rx.compile("(\\d+)/(\\d+).*?(\\d+)\\D+(\\d+)")
+		var m := rx.search(msg)
+		if m:
+			return _lt("NET_AD_LIMIT_REACHED", [m.get_string(1), m.get_string(2), m.get_string(3), m.get_string(4)])
+	elif "Xác thực Server thành công" in msg:
+		rx.compile("\\+(\\d+).*?(\\d+)/(\\d+)")
+		var m := rx.search(msg)
+		if m:
+			return _lt("NET_AD_SUCCESS", [m.get_string(1), m.get_string(2), m.get_string(3)])
+	return _ltx(msg)
+
 func _schedule_auto_retry() -> bool:
 	if is_server or not _auto_retry_enabled or _target_server_url.is_empty():
 		return false
@@ -348,7 +387,7 @@ func _schedule_auto_retry() -> bool:
 	_retry_attempt += 1
 	_retry_countdown = AUTO_RETRY_DELAY_SECONDS
 	if _in_game_reconnecting:
-		_show_disconnect_overlay("🔄 Mất kết nối Internet / Server! Đang tự kết nối lại lần %d/%d (sau %.1fs)..." % [_retry_attempt, AUTO_RETRY_MAX_ATTEMPTS, AUTO_RETRY_DELAY_SECONDS], false)
+		_show_disconnect_overlay(_lt("NET_RECONNECT_TRY", [_retry_attempt, AUTO_RETRY_MAX_ATTEMPTS, "%.1f" % AUTO_RETRY_DELAY_SECONDS]), false)
 	connection_retrying.emit(_retry_attempt, AUTO_RETRY_MAX_ATTEMPTS, AUTO_RETRY_DELAY_SECONDS)
 	return true
 
@@ -368,7 +407,7 @@ func _on_connection_failed() -> void:
 	_auto_retry_enabled = false
 	if _in_game_reconnecting:
 		_in_game_reconnecting = false
-		_show_disconnect_overlay("❌ Không thể kết nối lại Server Online!\nGame hoạt động 100% Online (không hỗ trợ chơi ngoại tuyến).\nVui lòng kiểm tra Wi-Fi / 4G rồi bấm Thử Kết Nối Lại.", true)
+		_show_disconnect_overlay(_lt("NET_RECONNECT_FAIL"), true)
 		return
 	connection_failed.emit()
 
@@ -385,12 +424,12 @@ func _on_server_disconnected() -> void:
 			_in_game_reconnecting = true
 			_auto_retry_enabled = true
 			_retry_attempt = 0
-			_show_disconnect_overlay("⚠ Mất kết nối Internet / Server! Đang tự động kết nối lại...", false)
+			_show_disconnect_overlay(_lt("NET_DISCONN_AUTO"), false)
 			if _schedule_auto_retry():
 				return
 		_in_game_reconnecting = false
 		_auto_retry_enabled = false
-		_show_disconnect_overlay("❌ Đã mất kết nối tới Server Online!\nVui lòng kiểm tra mạng Internet rồi kết nối lại.", true)
+		_show_disconnect_overlay(_lt("NET_DISCONN_MANUAL"), true)
 		return
 	if _schedule_auto_retry():
 		return
@@ -424,7 +463,8 @@ func _ensure_disconnect_overlay() -> void:
 	card.add_child(vb)
 
 	var title := Label.new()
-	title.text = "⚠ MẤT KẾT NỐI MÁY CHỦ ONLINE"
+	title.name = "DisconnectTitleLbl"
+	title.text = _lt("NET_OVERLAY_TITLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.30))
@@ -443,7 +483,7 @@ func _ensure_disconnect_overlay() -> void:
 	vb.add_child(hb)
 
 	_disconnect_retry_btn = Button.new()
-	_disconnect_retry_btn.text = "🔄 Thử Kết Nối Lại"
+	_disconnect_retry_btn.text = _lt("NET_BTN_RETRY")
 	_disconnect_retry_btn.custom_minimum_size = Vector2(150, 40)
 	UITheme.apply_gold_button(_disconnect_retry_btn, true)
 	_disconnect_retry_btn.pressed.connect(func():
@@ -451,13 +491,14 @@ func _ensure_disconnect_overlay() -> void:
 			_in_game_reconnecting = true
 			_auto_retry_enabled = true
 			_retry_attempt = 0
-			_show_disconnect_overlay("🔄 Đang kết nối lại tới Server Online...", false)
+			_show_disconnect_overlay(_lt("NET_RECONNECTING"), false)
 			_open_client_peer(_target_server_url)
 	)
 	hb.add_child(_disconnect_retry_btn)
 
 	var btn_login_back := Button.new()
-	btn_login_back.text = "🚪 Về Đăng Nhập"
+	btn_login_back.name = "DisconnectLoginBtn"
+	btn_login_back.text = _lt("NET_BTN_LOGIN")
 	btn_login_back.custom_minimum_size = Vector2(140, 40)
 	UITheme.apply_gold_button(btn_login_back, false)
 	btn_login_back.pressed.connect(func():
@@ -476,9 +517,16 @@ func _show_disconnect_overlay(msg: String, allow_manual_retry: bool) -> void:
 	_ensure_disconnect_overlay()
 	if is_instance_valid(_disconnect_overlay):
 		_disconnect_overlay.visible = true
+		var t_lbl := _disconnect_overlay.find_child("DisconnectTitleLbl", true, false) as Label
+		if is_instance_valid(t_lbl):
+			t_lbl.text = _lt("NET_OVERLAY_TITLE")
+		var b_lgn := _disconnect_overlay.find_child("DisconnectLoginBtn", true, false) as Button
+		if is_instance_valid(b_lgn):
+			b_lgn.text = _lt("NET_BTN_LOGIN")
 	if is_instance_valid(_disconnect_status_lbl):
 		_disconnect_status_lbl.text = msg
 	if is_instance_valid(_disconnect_retry_btn):
+		_disconnect_retry_btn.text = _lt("NET_BTN_RETRY")
 		_disconnect_retry_btn.disabled = not allow_manual_retry
 
 func _hide_disconnect_overlay() -> void:
@@ -506,7 +554,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if is_server:
 		_save_player_to_disk(id)
 		_leave_party_server(id)
-		_clear_duel_for_peer_server(id, "Đối phương đã rời khỏi trận.")
+		_clear_duel_for_peer_server(id, _lt("NET_DUEL_OPP_LEFT"))
 		if is_instance_valid(_coop_relay) and _coop_relay.has_method("clear_peer_cache"):
 			_coop_relay.call("clear_peer_cache", id)
 		if is_instance_valid(_duel_relay) and _duel_relay.has_method("clear_peer_cache"):
@@ -526,12 +574,12 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 	var sender_id: int = multiplayer.get_remote_sender_id()
 	var clean_acc: String = account_id.strip_edges().validate_filename()
 	if clean_acc.is_empty():
-		rpc_id(sender_id, "rpc_login_result", false, {}, "Tên tài khoản không hợp lệ!")
+		rpc_id(sender_id, "rpc_login_result", false, {}, _lt("NET_AUTH_INVALID_ACC"))
 		return
 
 	for pid in connected_players.keys():
 		if int(pid) != sender_id and str(connected_players[pid].get("account_id", "")) == clean_acc:
-			rpc_id(sender_id, "rpc_login_result", false, {}, "Tài khoản đang đăng nhập ở nơi khác!")
+			rpc_id(sender_id, "rpc_login_result", false, {}, _lt("NET_AUTH_ALREADY_ON"))
 			return
 
 	var save_data: Dictionary = {}
@@ -541,13 +589,13 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 		if not is_online_connected() or not (sender_id in multiplayer.get_peers()):
 			return
 		if bool(save_data.get("_firestore_error", false)):
-			rpc_id(sender_id, "rpc_login_result", false, {}, "Máy chủ lưu trữ Cloud đang bận, vui lòng thử đăng nhập lại sau vài giây!")
+			rpc_id(sender_id, "rpc_login_result", false, {}, _lt("NET_AUTH_CLOUD_BUSY"))
 			return
 		loaded_from_cloud = true
 	else:
 		save_data = _load_player_from_disk(clean_acc, password_hash)
 	if save_data.is_empty():
-		rpc_id(sender_id, "rpc_login_result", false, {}, "Sai tài khoản hoặc mật khẩu!")
+		rpc_id(sender_id, "rpc_login_result", false, {}, _lt("NET_AUTH_WRONG_PASS"))
 		return
 
 	save_data.erase("_firestore_error")
@@ -591,7 +639,7 @@ func rpc_login(account_id: String, password_hash: String) -> void:
 
 	var client_payload: Dictionary = save_data.duplicate(true)
 	client_payload.erase("_auth_hash")
-	rpc_id(sender_id, "rpc_login_result", true, client_payload, "Đăng nhập thành công!")
+	rpc_id(sender_id, "rpc_login_result", true, client_payload, _lt("NET_AUTH_OK"))
 	if is_instance_valid(_world_state_relay) and _world_state_relay.has_method("push_world_state_to_peer"):
 		_world_state_relay.call("push_world_state_to_peer", sender_id, p_name)
 
@@ -621,7 +669,7 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 			_in_game_reconnecting = false
 			var cs := get_node_or_null("/root/ChatSystem")
 			if cs and cs.has_method("add_message"):
-				cs.call("add_message", "Hệ Thống", "✦ Đã khôi phục kết nối Server & đồng bộ dữ liệu chuẩn từ Cloud!", "Hệ Thống", Color(0.45, 1.0, 0.65))
+				cs.call("add_message", "Hệ Thống", _lt("NET_RECONN_RESTORED"), "Hệ Thống", Color(0.45, 1.0, 0.65))
 			var tree_rc := get_tree()
 			if tree_rc:
 				for p in tree_rc.get_nodes_in_group("player"):
@@ -636,8 +684,9 @@ func rpc_login_result(success: bool, save_data: Dictionary, msg: String) -> void
 		player_data_loaded.emit()
 	else:
 		cancel_auto_retry(false)
-		push_warning("Đăng nhập thất bại: " + msg)
-		login_rejected.emit(msg)
+		var loc_msg: String = _localize_server_msg(msg)
+		push_warning("Login failed: " + loc_msg)
+		login_rejected.emit(loc_msg)
 
 func request_sync_player_snapshot(expect_ack: bool = false) -> void:
 	if is_online_connected() and not is_server:
@@ -795,7 +844,7 @@ func rpc_sync_player_snapshot(snapshot: Dictionary, expect_ack: bool = false) ->
 			rpc_id(sender_id, "rpc_sync_player_snapshot_ack", int(merged["save_revision"]))
 	if inv_tampered and is_instance_valid(_world_state_relay):
 		var auth_inv: Array = (merged.get("inventory_slots", []) as Array).duplicate(true)
-		_world_state_relay.rpc_id(sender_id, "rpc_client_force_inventory_sync", auth_inv, int(merged["save_revision"]), "⚠ Phát hiện lệch Linh Thạch Không Khóa — đã đồng bộ lại kho chuẩn từ Server!")
+		_world_state_relay.rpc_id(sender_id, "rpc_client_force_inventory_sync", auth_inv, int(merged["save_revision"]), _lt("NET_ANTICHEAT_LT_SYNC"))
 
 func validate_snapshot_unbound_lt(entry: Dictionary, cur_data: Dictionary, merged: Dictionary, old_ngoc: int, safe_ngoc: int) -> bool:
 	var ws_cls = load("res://core/world_state_relay.gd")
@@ -900,14 +949,14 @@ func rpc_request_unlock_outfit(outfit_id: String) -> void:
 				unlocked.append(sx)
 
 	if not SERVER_OUTFIT_COSTS.has(outfit_id):
-		rpc_id(sender_id, "rpc_outfit_action_result", false, "Ngoại trang không hợp lệ!", cur_ngoc, unlocked)
+		rpc_id(sender_id, "rpc_outfit_action_result", false, _lt("NET_OUTFIT_INVALID"), cur_ngoc, unlocked)
 		return
 	if outfit_id in unlocked:
-		rpc_id(sender_id, "rpc_outfit_action_result", true, "Ngoại trang đã được sở hữu!", cur_ngoc, unlocked)
+		rpc_id(sender_id, "rpc_outfit_action_result", true, _lt("NET_OUTFIT_OWNED"), cur_ngoc, unlocked)
 		return
 	var cost: int = int(SERVER_OUTFIT_COSTS[outfit_id])
 	if cur_ngoc < cost:
-		rpc_id(sender_id, "rpc_outfit_action_result", false, "Không đủ Tiên Ngọc trên Server! (Cần %d, hiện có %d)" % [cost, cur_ngoc], cur_ngoc, unlocked)
+		rpc_id(sender_id, "rpc_outfit_action_result", false, _lt("NET_OUTFIT_NO_JADE", [cost, cur_ngoc]), cur_ngoc, unlocked)
 		return
 
 	cur_ngoc -= cost
@@ -916,7 +965,7 @@ func rpc_request_unlock_outfit(outfit_id: String) -> void:
 	cur_data["unlocked_outfits"] = unlocked
 	entry["data"] = cur_data
 	_save_player_to_disk(sender_id)
-	rpc_id(sender_id, "rpc_outfit_action_result", true, "Đã mở khóa ngoại trang thành công!", cur_ngoc, unlocked)
+	rpc_id(sender_id, "rpc_outfit_action_result", true, _lt("NET_OUTFIT_UNLOCKED"), cur_ngoc, unlocked)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_outfit_action_result(success: bool, msg: String, server_ngoc: int, server_unlocked: Array) -> void:
@@ -928,8 +977,9 @@ func rpc_outfit_action_result(success: bool, msg: String, server_ngoc: int, serv
 			Global.unlocked_outfits.append(s_oid)
 	Global.save_online_cache()
 	Global._notify_character_ui_refresh()
-	Global.show_announcement(msg, Color.GREEN if success else Color.RED)
-	outfit_action_result.emit(success, msg, Global.tien_ngoc, Global.unlocked_outfits.duplicate())
+	var loc_msg: String = _localize_server_msg(msg)
+	Global.show_announcement(loc_msg, Color.GREEN if success else Color.RED)
+	outfit_action_result.emit(success, loc_msg, Global.tien_ngoc, Global.unlocked_outfits.duplicate())
 
 func request_claim_ad_reward(ad_token: String = "") -> bool:
 	if not is_online_connected() or is_server:
@@ -959,13 +1009,13 @@ func rpc_request_claim_ad_reward(_ad_token: String = "") -> void:
 
 	var cd_rem: int = maxi(0, SERVER_AD_COOLDOWN_SECONDS - (now - last_claim)) if last_claim > 0 else 0
 	if cd_rem > 0:
-		rpc_id(sender_id, "rpc_ad_reward_result", false, "⏳ Vui lòng đợi %d giây nữa để xem tiếp!" % cd_rem, cur_ngoc, claims_used)
+		rpc_id(sender_id, "rpc_ad_reward_result", false, _lt("NET_AD_WAIT_SEC", [cd_rem]), cur_ngoc, claims_used)
 		return
 	if claims_used >= SERVER_AD_MAX_CLAIMS:
 		var rem_sec: int = maxi(0, SERVER_AD_WINDOW_SECONDS - (now - win_start))
 		var rem_hrs: int = int(float(rem_sec) / 3600.0)
 		var rem_mins: int = int(float(rem_sec % 3600) / 60.0)
-		rpc_id(sender_id, "rpc_ad_reward_result", false, "⏳ Đã hết %d/%d lượt! Làm mới sau %d giờ %d phút." % [claims_used, SERVER_AD_MAX_CLAIMS, rem_hrs, rem_mins], cur_ngoc, claims_used)
+		rpc_id(sender_id, "rpc_ad_reward_result", false, _lt("NET_AD_LIMIT_REACHED", [claims_used, SERVER_AD_MAX_CLAIMS, rem_hrs, rem_mins]), cur_ngoc, claims_used)
 		return
 
 	if win_start <= 0:
@@ -981,20 +1031,21 @@ func rpc_request_claim_ad_reward(_ad_token: String = "") -> void:
 	}
 	entry["data"] = cur_data
 	_save_player_to_disk(sender_id)
-	var ok_msg: String = "🎬 Xác thực Server thành công! Nhận +%d Tiên Ngọc (Lượt %d/%d)" % [SERVER_AD_REWARD_JADE, claims_used, SERVER_AD_MAX_CLAIMS]
+	var ok_msg: String = _lt("NET_AD_SUCCESS", [SERVER_AD_REWARD_JADE, claims_used, SERVER_AD_MAX_CLAIMS])
 	rpc_id(sender_id, "rpc_ad_reward_result", true, ok_msg, cur_ngoc, claims_used)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_ad_reward_result(success: bool, msg: String, server_ngoc: int, server_claims_used: int) -> void:
 	Global.tien_ngoc = maxi(0, server_ngoc)
 	Global.save_online_cache()
+	var loc_msg: String = _localize_server_msg(msg)
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm and osm.has_method("apply_server_ad_reward"):
-		osm.call("apply_server_ad_reward", success, msg, Global.tien_ngoc, server_claims_used)
+		osm.call("apply_server_ad_reward", success, loc_msg, Global.tien_ngoc, server_claims_used)
 	else:
-		Global.show_announcement(msg, Color.GREEN if success else Color.RED)
+		Global.show_announcement(loc_msg, Color.GREEN if success else Color.RED)
 	Global._notify_character_ui_refresh()
-	ad_reward_result.emit(success, msg, Global.tien_ngoc, server_claims_used)
+	ad_reward_result.emit(success, loc_msg, Global.tien_ngoc, server_claims_used)
 
 # ================= TỔ ĐỘI (PARTY SYSTEM) =================
 func request_create_party() -> void:
@@ -1103,7 +1154,9 @@ func rpc_friend_accepted(peer_id: int, peer_name: String) -> void:
 func _are_peers_dueling(p1: int, p2: int) -> bool:
 	return int(active_duels.get(p1, -1)) == p2 and int(active_duels.get(p2, -1)) == p1
 
-func _clear_duel_for_peer_server(peer_id: int, reason: String = "Trận đấu kết thúc.") -> void:
+func _clear_duel_for_peer_server(peer_id: int, reason: String = "") -> void:
+	if reason.is_empty():
+		reason = _lt("NET_DUEL_ENDED")
 	pending_duel_invites.erase(peer_id)
 	for k in pending_duel_invites.keys():
 		if int(pending_duel_invites[k].get("from", -1)) == peer_id:
@@ -1248,7 +1301,7 @@ func rpc_share_party_exp(exp_amount: int) -> void:
 		return
 	var safe_exp: int = clampi(exp_amount, 1, 2000000)
 	var sender_info: Dictionary = connected_players.get(sender_id, {})
-	var sender_name: String = str(sender_info.get("name", "Đồng Đội"))
+	var sender_name: String = str(sender_info.get("name", _lt("NET_PARTY_MATE")))
 	var sender_ch: String = str(sender_info.get("channel", ""))
 	for m_id in active_parties[party_id]["members"]:
 		var target_pid: int = int(m_id)
@@ -1809,7 +1862,7 @@ func rpc_apply_pvp_status(attacker_peer_id: int, status_type: String, duration: 
 	match status_type:
 		"stun":
 			if p.has_method("apply_stun"):
-				p.call("apply_stun", duration, label_text if not label_text.is_empty() else "Choáng!", attacker_node, is_duel_attacker)
+				p.call("apply_stun", duration, _ltx(label_text) if not label_text.is_empty() else _lt("CC_STUN"), attacker_node, is_duel_attacker)
 		"slow":
 			if p.has_method("apply_slow"):
 				p.call("apply_slow", duration, value if value > 0.0 else 0.50, attacker_node, is_duel_attacker)
@@ -1875,7 +1928,7 @@ func rpc_route_mail(_sender_name: String, recipient: String, subject: String, bo
 	if not connected_players.has(sender_id):
 		return
 	if attach_lt > 0:
-		rpc_id(sender_id, "rpc_mail_rejected", "Thư tay không hỗ trợ gửi Linh Thạch! Hãy giao dịch qua Sàn Đấu Giá.")
+		rpc_id(sender_id, "rpc_mail_rejected", _lt("NET_MAIL_NO_LT"))
 		return
 	var real_sender: String = str(connected_players[sender_id].get("name", "Đạo Hữu"))
 	var target_pid: int = _find_peer_by_player_name(recipient)
@@ -1884,8 +1937,9 @@ func rpc_route_mail(_sender_name: String, recipient: String, subject: String, bo
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_mail_rejected(reason: String) -> void:
-	push_warning("[SERVER] Thư bị từ chối: " + reason)
-	mail_rejected.emit(reason)
+	var loc_r: String = _localize_server_msg(reason)
+	push_warning("[SERVER] Mail rejected: " + loc_r)
+	mail_rejected.emit(loc_r)
 
 @rpc("authority", "call_remote", "reliable")
 func rpc_receive_mail(sender_name: String, subject: String, body: String, attach_lt: int) -> void:
