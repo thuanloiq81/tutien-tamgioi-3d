@@ -1498,7 +1498,39 @@ func _render_titles() -> void:
 			b.text = _lt("OH_TTL_LOCKED", "🔒 Chưa Mở"); b.disabled = true
 		hb.add_child(b)
 
-# --- 9. BẢN ĐỒ LỚN ---
+# --- 9. BẢN ĐỒ THẾ GIỚI THỦY MẶC & RADAR ĐỊA HÌNH 3D (UITheme v4 — Ảnh 5) ---
+var _world_map_view_mode: String = "painterly" # "painterly" (Ảnh 5) | "radar" (Radar 3D)
+var _world_map_selected_tier: String = ""
+var _world_map_selected_zone: String = "plains"
+
+func _teleport_from_world_map(tier: String, zone_id: String) -> void:
+	var rule := BiCanhConfig.get_realm_rule(tier)
+	var req_r: int = int(rule.get("min_realm", 0))
+	var p_realm: int = int(Global.realm_index)
+	var players := get_tree().get_nodes_in_group("player")
+	if players.size() > 0 and players[0].get("realm_index") != null:
+		p_realm = int(players[0].get("realm_index"))
+	if zone_id != "tien_thanh" and p_realm < req_r:
+		var req_name := _ltx(Global.REALM_NAMES[clampi(req_r, 0, Global.REALM_NAMES.size() - 1)])
+		_set_feedback(_lt("PRT_LOCKED_NEED", "Cần đạt {1} để tiến vào {0}!", [_ltx(tier), req_name]))
+		return
+	var target_scene: String = "res://world/maps/map_tien_thanh.tscn"
+	var target_pos: Vector3 = Vector3(0.0, 0.2, 3.5)
+	if zone_id != "tien_thanh":
+		Global.current_bi_canh_realm = tier
+		target_scene = str(BiCanhConfig.GREAT_ISLAND_SCENES.get(tier, "res://world/maps/map_dai_dao_ha_gioi.tscn"))
+		target_pos = BiCanhConfig.GREAT_ISLAND_ZONE_SPAWNS.get(zone_id, Vector3(-195.0, 1.5, 190.0))
+	close_modal()
+	var sc := get_tree().current_scene
+	if sc and sc.scene_file_path == target_scene:
+		if players.size() > 0 and players[0] is Node3D:
+			(players[0] as Node3D).global_position = target_pos
+	else:
+		if zone_id != "tien_thanh":
+			Global.set_meta("pending_great_island_spawn", target_pos)
+		if ResourceLoader.exists(target_scene):
+			get_tree().change_scene_to_file(target_scene)
+
 func _render_fullmap() -> void:
 	var sc := get_tree().current_scene
 	var island_id := ""
@@ -1520,9 +1552,167 @@ func _render_fullmap() -> void:
 			"desert": map_lbl = _ltx("Sa Mạc")
 			"boss": map_lbl = _ltx("Đảo Boss")
 			_: map_lbl = _ltx("Tiên Thành")
+	if _world_map_selected_tier.is_empty():
+		_world_map_selected_tier = str(Global.current_bi_canh_realm) if not str(Global.current_bi_canh_realm).is_empty() else "Hạ Giới"
 	var realm_txt: String = _lt("OH_FM_SAFE", "Khu Hòa Bình") if Global.is_in_safe_zone else _ltx(str(Global.current_bi_canh_realm))
-
 	modal_title.text = _lt("OH_FM_TITLE", "🗺 BẢN ĐỒ: {0} · {1}", [map_lbl, realm_txt])
+
+	# Thanh chuyển chế độ Tranh Thủy Mặc (Ảnh 5) / Radar 3D + 3 tab Giới Vực
+	var mode_hb := HBoxContainer.new()
+	mode_hb.add_theme_constant_override("separation", 6)
+	modal_body.add_child(mode_hb)
+
+	var btn_art := Button.new()
+	btn_art.text = "🏔 " + _ltx("Bản Đồ Thế Giới")
+	btn_art.focus_mode = Control.FOCUS_NONE
+	btn_art.custom_minimum_size = Vector2(148, 32)
+	UITheme.apply_gold_button(btn_art, _world_map_view_mode == "painterly", UITheme.GOLD_BRIGHT)
+	btn_art.pressed.connect(func():
+		_world_map_view_mode = "painterly"
+		open_modal("map")
+	)
+	mode_hb.add_child(btn_art)
+
+	var btn_rad := Button.new()
+	btn_rad.text = "🧭 " + _ltx("Radar 3D")
+	btn_rad.focus_mode = Control.FOCUS_NONE
+	btn_rad.custom_minimum_size = Vector2(110, 32)
+	UITheme.apply_gold_button(btn_rad, _world_map_view_mode == "radar", UITheme.JADE_ACCENT)
+	btn_rad.pressed.connect(func():
+		_world_map_view_mode = "radar"
+		open_modal("map")
+	)
+	mode_hb.add_child(btn_rad)
+
+	var spacer_m := Control.new()
+	spacer_m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mode_hb.add_child(spacer_m)
+
+	if _world_map_view_mode == "painterly":
+		for r_tier in BiCanhConfig.REALM_ORDER:
+			var r_btn := Button.new()
+			r_btn.text = _ltx(r_tier)
+			r_btn.focus_mode = Control.FOCUS_NONE
+			r_btn.custom_minimum_size = Vector2(88, 32)
+			UITheme.apply_gold_button(r_btn, _world_map_selected_tier == r_tier, UITheme.GOLD_BRIGHT)
+			var cap_t: String = r_tier
+			r_btn.pressed.connect(func():
+				_world_map_selected_tier = cap_t
+				open_modal("map")
+			)
+			mode_hb.add_child(r_btn)
+
+		var map_h: float = clampf(modal_panel.size.y - 210.0, 260.0, 410.0) if is_instance_valid(modal_panel) else 360.0
+		var canvas_wrap := Control.new()
+		canvas_wrap.name = "PainterlyWorldMapWrap"
+		canvas_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		canvas_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		canvas_wrap.custom_minimum_size = Vector2(0, map_h)
+		canvas_wrap.clip_contents = true
+		modal_body.add_child(canvas_wrap)
+
+		var map_tex := UITheme.load_ui_tex(UITheme.TEX_BG_WORLD_MAP)
+		if map_tex != null:
+			var bg := TextureRect.new()
+			bg.texture = map_tex
+			bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+			bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			canvas_wrap.add_child(bg)
+
+		var zones: Array[Dictionary] = [
+			{"id": "tien_thanh", "name": "Tiên Thành", "ax": 0.17, "ay": 0.22, "col": Color(0.98, 0.88, 0.48)},
+			{"id": "forest",     "name": "Rừng Rậm",   "ax": 0.15, "ay": 0.52, "col": Color(0.42, 0.94, 0.66)},
+			{"id": "plains",     "name": "Đồng Bằng",  "ax": 0.27, "ay": 0.78, "col": Color(0.62, 0.96, 0.54)},
+			{"id": "swamp",      "name": "Đầm Lầy",    "ax": 0.79, "ay": 0.24, "col": Color(0.66, 0.88, 0.52)},
+			{"id": "desert",     "name": "Sa Mạc",     "ax": 0.82, "ay": 0.62, "col": Color(1.0, 0.82, 0.42)},
+			{"id": "boss",       "name": "Thiên Ma Huyết Đài", "ax": 0.49, "ay": 0.44, "col": Color(1.0, 0.44, 0.36)},
+		]
+		for z in zones:
+			var zid: String = str(z["id"])
+			var is_sel: bool = (zid == _world_map_selected_zone)
+			var pin := Button.new()
+			pin.text = ("✦ " if is_sel else "◆ ") + _ltx(str(z["name"]))
+			pin.focus_mode = Control.FOCUS_NONE
+			pin.anchor_left = float(z["ax"])
+			pin.anchor_top = float(z["ay"])
+			pin.anchor_right = float(z["ax"])
+			pin.anchor_bottom = float(z["ay"])
+			pin.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			pin.grow_vertical = Control.GROW_DIRECTION_BOTH
+			pin.custom_minimum_size = Vector2(104, 34 if UITheme.is_mobile() else 30)
+			pin.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
+			UITheme.apply_gold_button(pin, is_sel, z["col"] as Color)
+			pin.pressed.connect(func():
+				_world_map_selected_zone = zid
+				open_modal("map")
+			)
+			canvas_wrap.add_child(pin)
+
+		# Thẻ Thông Tin Vùng góc dưới-phải + Nút Xuất Phát mạ vàng mây (Ảnh 5)
+		var info_card := PanelContainer.new()
+		info_card.anchor_left = 1.0
+		info_card.anchor_top = 1.0
+		info_card.anchor_right = 1.0
+		info_card.anchor_bottom = 1.0
+		info_card.offset_left = -318.0
+		info_card.offset_top = -154.0
+		info_card.offset_right = -10.0
+		info_card.offset_bottom = -10.0
+		info_card.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(14, 10))
+		canvas_wrap.add_child(info_card)
+
+		var ivb := VBoxContainer.new()
+		ivb.add_theme_constant_override("separation", 5)
+		info_card.add_child(ivb)
+
+		var z_title := Label.new()
+		var rule_sel := BiCanhConfig.get_realm_rule(_world_map_selected_tier)
+		var req_r_idx: int = int(rule_sel.get("min_realm", 0))
+		var req_r_lbl: String = _ltx(Global.REALM_NAMES[clampi(req_r_idx, 0, Global.REALM_NAMES.size() - 1)])
+		var sel_name_vi: String = "Tiên Thành"
+		var sel_desc: String = _lt("PRT_DEST_CITY_DESC", "Khu Hòa Bình trung tâm — Đủ 9 Đại Sư NPC, Lôi Kiếp Đài & Tụ Linh Đài x2 Tu Vi.")
+		if _world_map_selected_zone != "tien_thanh":
+			if _world_map_selected_zone == "boss":
+				sel_name_vi = "Thiên Ma Huyết Đài"
+				sel_desc = "%s · %s: %s" % [_ltx(_world_map_selected_tier), _ltx("Cảnh Giới"), req_r_lbl]
+			else:
+				var bc_info := BiCanhConfig.get_bi_canh_info(_world_map_selected_tier, _world_map_selected_zone)
+				var bst := BiCanhConfig.get_beast_for_bi_canh(_world_map_selected_tier, _world_map_selected_zone)
+				sel_name_vi = str(bc_info.get("name", _world_map_selected_zone))
+				sel_desc = "%s | %s (%s+)" % [_ltx(str(bst.get("name", ""))), _ltx(str(bst.get("king_name", ""))), req_r_lbl]
+		z_title.text = "✦ %s [%s]" % [_ltx(sel_name_vi), _ltx(_world_map_selected_tier) if _world_map_selected_zone != "tien_thanh" else _ltx("An Toàn")]
+		z_title.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+		z_title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+		ivb.add_child(z_title)
+
+		var z_desc := Label.new()
+		z_desc.text = sel_desc
+		z_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		z_desc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		z_desc.add_theme_font_size_override("font_size", UITheme.fs(10, 11))
+		z_desc.add_theme_color_override("font_color", Color(0.90, 0.94, 0.96))
+		ivb.add_child(z_desc)
+
+		var btn_go := Button.new()
+		btn_go.text = "✦ " + _ltx("Dịch Chuyển")
+		btn_go.custom_minimum_size = Vector2(180, 38)
+		btn_go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		btn_go.focus_mode = Control.FOCUS_NONE
+		btn_go.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
+		UITheme.apply_cloud_cta_button(btn_go)
+		var cap_tier2: String = _world_map_selected_tier
+		var cap_zone2: String = _world_map_selected_zone
+		btn_go.pressed.connect(func(): _teleport_from_world_map(cap_tier2, cap_zone2))
+		ivb.add_child(btn_go)
+
+		var bnav := UITheme.build_unified_bottom_nav("map", func(tid: String):
+			if tid != "map":
+				UITheme.navigate_unified_hub(self, tid)
+		)
+		modal_body.add_child(bnav)
+		return
 
 	var big := MinimapCanvas.new()
 	big.is_full_map = true
@@ -1573,10 +1763,10 @@ func _render_fullmap() -> void:
 	b_zrst.pressed.connect(func(): big.reset_zoom())
 	top_bar.add_child(b_zrst)
 
-	var map_h: float = clampf(modal_panel.size.y - 165.0, 260.0, 440.0) if is_instance_valid(modal_panel) else 380.0
+	var map_h2: float = clampf(modal_panel.size.y - 210.0, 240.0, 390.0) if is_instance_valid(modal_panel) else 340.0
 	big.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	big.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	big.custom_minimum_size = Vector2(0, map_h)
+	big.custom_minimum_size = Vector2(0, map_h2)
 	modal_body.add_child(big)
 
 	var leg := Label.new()
@@ -1586,6 +1776,12 @@ func _render_fullmap() -> void:
 	leg.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
 	leg.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
 	modal_body.add_child(leg)
+
+	var bnav2 := UITheme.build_unified_bottom_nav("map", func(tid: String):
+		if tid != "map":
+			UITheme.navigate_unified_hub(self, tid)
+	)
+	modal_body.add_child(bnav2)
 
 # --- 10. CÀI ĐẶT (SETTINGS) ---
 func _render_settings() -> void:

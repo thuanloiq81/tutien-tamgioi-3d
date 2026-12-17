@@ -67,6 +67,16 @@ var item_detail_equipped_slot: String = ""
 var _inventory_scroll: ScrollContainer = null
 var _right_col_vbox: VBoxContainer = null
 var char_preview_3d: CharacterPreviewViewport3D = null
+var _ui_sub_mode: String = "bag" # "character" (Ảnh 2: Tu Vi/Radar) | "bag" (Ảnh 3: Túi Đồ)
+var _tu_vi_panel: PanelContainer = null
+var _bag_content_vbox: VBoxContainer = null
+var _meridian_diagram: UITheme.CultivationMeridianDiagram = null
+var _radar_chart: UITheme.XianxiaRadarHexChart = null
+var _tu_vi_exp_bar: ProgressBar = null
+var _tu_vi_exp_lbl: Label = null
+var _tu_vi_power_lbl: Label = null
+var _btn_tu_vi_breakthrough: Button = null
+var _bottom_nav_host: HBoxContainer = null
 
 var is_open: bool = false
 var player: Node = null
@@ -233,6 +243,24 @@ func _assemble_responsive_layout() -> void:
 	var class_sec := panel.get_node_or_null("ClassSection") as Control
 	var header_box := panel.get_node_or_null("InventoryHeaderBox") as Control
 
+	# Nền tranh thủy mặc Tiên Sơn & Đài Bát Quái (UITheme v4 — Ảnh 2 & 3)
+	var bg_tex := UITheme.load_ui_tex(UITheme.TEX_BG_CHAR_SANCTUARY)
+	if bg_tex != null and not panel.get_node_or_null("SanctuaryBackdrop"):
+		var bg_rect := TextureRect.new()
+		bg_rect.name = "SanctuaryBackdrop"
+		bg_rect.texture = bg_tex
+		bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_rect.offset_left = 10.0
+		bg_rect.offset_top = 10.0
+		bg_rect.offset_right = -10.0
+		bg_rect.offset_bottom = -10.0
+		bg_rect.modulate = Color(0.28, 0.34, 0.38, 0.34)
+		bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(bg_rect)
+		panel.move_child(bg_rect, 0)
+
 	var margin := MarginContainer.new()
 	margin.name = "MainMargin"
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -361,16 +389,101 @@ func _assemble_responsive_layout() -> void:
 	_right_col_vbox.name = "RightColVBox"
 	_right_col_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_right_col_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_right_col_vbox.size_flags_stretch_ratio = 0.50
-	_right_col_vbox.add_theme_constant_override("separation", 8)
+	_right_col_vbox.size_flags_stretch_ratio = 0.52
+	_right_col_vbox.add_theme_constant_override("separation", 6)
 	body_hb.add_child(_right_col_vbox)
+
+	# --- A. KHỐI NHÂN VẬT · TU VI (ẢNH 2: SƠ ĐỒ NHÂN THỂ 12 MẢNH THIÊN ĐẠO + RADAR 6 CHỈ SỐ + ĐỘT PHÁ) ---
+	_tu_vi_panel = PanelContainer.new()
+	_tu_vi_panel.name = "TuViOverviewPanel"
+	_tu_vi_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tu_vi_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tu_vi_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_ANTIQUE, 2))
+	_tu_vi_panel.visible = false
+	_right_col_vbox.add_child(_tu_vi_panel)
+
+	var tv_vb := VBoxContainer.new()
+	tv_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tv_vb.add_theme_constant_override("separation", 8)
+	_tu_vi_panel.add_child(tv_vb)
+
+	_tu_vi_power_lbl = Label.new()
+	_tu_vi_power_lbl.text = "✦ CHIẾN LỰC: 0"
+	_tu_vi_power_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tu_vi_power_lbl.add_theme_font_size_override("font_size", UITheme.fs(15, 16))
+	_tu_vi_power_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	tv_vb.add_child(_tu_vi_power_lbl)
+
+	var charts_hb := HBoxContainer.new()
+	charts_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	charts_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	charts_hb.add_theme_constant_override("separation", 8)
+	tv_vb.add_child(charts_hb)
+
+	var mer_card := PanelContainer.new()
+	mer_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mer_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mer_card.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_DIM, 1))
+	charts_hb.add_child(mer_card)
+	_meridian_diagram = UITheme.CultivationMeridianDiagram.new()
+	_meridian_diagram.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_meridian_diagram.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mer_card.add_child(_meridian_diagram)
+
+	var rad_card := PanelContainer.new()
+	rad_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rad_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rad_card.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_DIM, 1))
+	charts_hb.add_child(rad_card)
+	_radar_chart = UITheme.XianxiaRadarHexChart.new()
+	_radar_chart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_radar_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rad_card.add_child(_radar_chart)
+
+	_tu_vi_exp_lbl = Label.new()
+	_tu_vi_exp_lbl.text = "LINH KHÍ TÍCH LŨY: 0 / 100"
+	_tu_vi_exp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tu_vi_exp_lbl.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
+	_tu_vi_exp_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.68))
+	tv_vb.add_child(_tu_vi_exp_lbl)
+
+	_tu_vi_exp_bar = ProgressBar.new()
+	_tu_vi_exp_bar.custom_minimum_size = Vector2(0, 14)
+	_tu_vi_exp_bar.show_percentage = false
+	_tu_vi_exp_bar.add_theme_stylebox_override("background", UITheme.make_bar_style(Color(0.04, 0.06, 0.09, 0.92), UITheme.GOLD_DIM, 6, 1, 1, 1))
+	_tu_vi_exp_bar.add_theme_stylebox_override("fill", UITheme.make_bar_style(UITheme.EXP_GOLD, UITheme.GOLD_BRIGHT, 5, 0, 0, 0))
+	tv_vb.add_child(_tu_vi_exp_bar)
+
+	_btn_tu_vi_breakthrough = Button.new()
+	_btn_tu_vi_breakthrough.text = "⚡ ĐỘT PHÁ · TỚI LÔI KIẾP ĐÀI"
+	_btn_tu_vi_breakthrough.custom_minimum_size = Vector2(240, 44 if UITheme.is_mobile() else 38)
+	_btn_tu_vi_breakthrough.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_btn_tu_vi_breakthrough.focus_mode = Control.FOCUS_NONE
+	_btn_tu_vi_breakthrough.add_theme_font_size_override("font_size", UITheme.fs(13, 14))
+	UITheme.apply_cloud_cta_button(_btn_tu_vi_breakthrough)
+	_btn_tu_vi_breakthrough.pressed.connect(func():
+		toggle_ui()
+		if not player: find_player()
+		if is_instance_valid(player) and player.has_method("start_quest_auto_path"):
+			player.call("start_quest_auto_path", {"type": "realm", "name": "Lôi Kiếp Đài"})
+	)
+	tv_vb.add_child(_btn_tu_vi_breakthrough)
+
+	# --- B. KHỐI TÚI ĐỒ · TRANG BỊ (ẢNH 3: BỘ LỌC + LƯỚI 7x7 + NGOẠI TRANG) ---
+	_bag_content_vbox = VBoxContainer.new()
+	_bag_content_vbox.name = "BagContentVBox"
+	_bag_content_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bag_content_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_bag_content_vbox.add_theme_constant_override("separation", 6)
+	_right_col_vbox.add_child(_bag_content_vbox)
 
 	if is_instance_valid(header_box):
 		var filter_scroll := ScrollContainer.new()
 		filter_scroll.custom_minimum_size = Vector2(0, 42 if UITheme.is_mobile() else 36)
 		filter_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		_right_col_vbox.add_child(filter_scroll)
+		_bag_content_vbox.add_child(filter_scroll)
 		_reparent_control(header_box, filter_scroll)
 		header_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
@@ -379,23 +492,61 @@ func _assemble_responsive_layout() -> void:
 	_inventory_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inventory_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_inventory_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_right_col_vbox.add_child(_inventory_scroll)
+	_bag_content_vbox.add_child(_inventory_scroll)
 
 	if is_instance_valid(inventory_grid):
 		_reparent_control(inventory_grid, _inventory_scroll)
 		inventory_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	if is_instance_valid(outfit_section):
-		_reparent_control(outfit_section, _right_col_vbox)
+		_reparent_control(outfit_section, _bag_content_vbox)
 		outfit_section.custom_minimum_size = Vector2.ZERO
 		outfit_section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		outfit_section.size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	# 3. Thanh Điều Hướng Đáy Thống Nhất (UITheme v4 — Ảnh 2..5)
+	_bottom_nav_host = HBoxContainer.new()
+	_bottom_nav_host.name = "BottomNavHost"
+	_bottom_nav_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_vb.add_child(_bottom_nav_host)
+	_rebuild_bottom_nav()
 
 	# Đảm bảo hoa văn góc luôn vẽ trên cùng không bị che
 	var ov := panel.get_node_or_null("XianxiaOrnamentOverlay")
 	if ov:
 		panel.move_child(ov, panel.get_child_count() - 1)
 	_relayout_responsive_character()
+
+func _rebuild_bottom_nav() -> void:
+	if not is_instance_valid(_bottom_nav_host):
+		return
+	for ch in _bottom_nav_host.get_children():
+		ch.queue_free()
+	var active_k: String = "character" if _ui_sub_mode == "character" else "bag"
+	var nav := UITheme.build_unified_bottom_nav(active_k, func(tab_id: String):
+		if tab_id == "character" or tab_id == "bag":
+			open_sub_mode(tab_id)
+		else:
+			UITheme.navigate_unified_hub(self, tab_id)
+	)
+	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bottom_nav_host.add_child(nav)
+
+func open_sub_mode(mode_name: String) -> void:
+	_ui_sub_mode = "character" if mode_name == "character" else "bag"
+	if is_instance_valid(_tu_vi_panel):
+		_tu_vi_panel.visible = (_ui_sub_mode == "character")
+	if is_instance_valid(_bag_content_vbox):
+		_bag_content_vbox.visible = (_ui_sub_mode == "bag")
+	var title_lbl := panel.get_node_or_null("MainMargin/MainVBox/HeaderBar/TitleLabel") as Label
+	if is_instance_valid(title_lbl):
+		title_lbl.text = _ltx("✦ NHÂN VẬT · TU VI ✦") if _ui_sub_mode == "character" else _ltx("✦ TÚI ĐỒ · TRANG BỊ ✦")
+	_rebuild_bottom_nav()
+	if not is_open:
+		toggle_ui()
+	else:
+		update_player_info()
+		_refresh_3d_preview()
 
 func _relayout_responsive_character() -> void:
 	if not is_instance_valid(panel):
@@ -932,8 +1083,8 @@ func setup_item_detail_popup() -> void:
 		panel.add_child(item_detail_popup)
 	item_detail_popup.visible = false
 	item_detail_popup.z_index = 60
-	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 15))
-	UITheme.decorate_xianxia_panel(item_detail_popup, UITheme.GOLD_BRIGHT, 12.0, true)
+	# Phong cách Cuộn Giấy Cổ (UITheme v4 — Ảnh 3)
+	item_detail_popup.add_theme_stylebox_override("panel", UITheme.make_parchment_panel_style(16, 14))
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
@@ -970,7 +1121,7 @@ func setup_item_detail_popup() -> void:
 	item_detail_body.custom_minimum_size = Vector2(320, 0)
 	item_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item_detail_body.add_theme_font_size_override("font_size", 12)
-	item_detail_body.add_theme_color_override("font_color", Color(0.92, 0.95, 1.0))
+	item_detail_body.add_theme_color_override("font_color", UITheme.INK_ON_PARCHMENT)
 	body_scroll.add_child(item_detail_body)
 
 	var act_hb := HBoxContainer.new()
@@ -1061,7 +1212,9 @@ func _open_equipped_detail_popup(slot_type: String) -> void:
 	var disp_name: String = _ltx(VatPham.get_display_name(item))
 	item_detail_icon.texture = VatPham.get_item_texture(item)
 	item_detail_title.text = "%s\n[%s · %s · %s]" % [disp_name, _ltx("Đang Mặc"), _ltx(slot_type), _ltx(q)]
-	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q))
+	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q).darkened(0.32))
+	item_detail_title.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.55))
+	item_detail_title.add_theme_constant_override("outline_size", 1)
 
 	var lines: Array[String] = []
 	if bool(item.get("is_bound", false)):
@@ -1116,7 +1269,9 @@ func _open_item_detail_popup(index: int) -> void:
 	var qty: int = maxi(1, int(item.get("count", 1)))
 	item_detail_icon.texture = VatPham.get_item_texture(item)
 	item_detail_title.text = "%s\n[%s · %s]" % [disp_name, _ltx(item_type), _ltx(q)]
-	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q))
+	item_detail_title.add_theme_color_override("font_color", Global.get_quality_color(q).darkened(0.32))
+	item_detail_title.add_theme_color_override("font_outline_color", Color(1.0, 0.96, 0.86, 0.55))
+	item_detail_title.add_theme_constant_override("outline_size", 1)
 
 	var lines: Array[String] = []
 	if is_item_stackable(item):
@@ -1780,6 +1935,39 @@ func update_player_info() -> void:
 						   "\n" + _ltx("Tốc Đánh") + " (ATK_SPD): " + str(snapped(player.get_total_atk_speed(), 0.01)) + \
 						   _lt("CHAR_STAT_SPD_LINE", [int(player.get_total_move_speed()), fly_speed_txt]) + _lt("CHAR_STAT_AGIL_SEP") + combat_spd_txt + \
 						   "\n" + _ltx("Tu Vi") + " (EXP): " + str(player.current_exp) + "/" + str(player.max_exp) + quota_str + extra_lines
+
+		# Đồng bộ Biểu Đồ Radar 6 Chỉ Số & Sơ Đồ Nhân Thể 12 Mảnh Thiên Đạo (UITheme v4 — Ảnh 2)
+		var tot_atk: float = float(player.get_total_atk())
+		var tot_def: float = float(player.get_total_def())
+		var tot_hp: float = float(player.MAX_HP)
+		var tot_mp: float = float(player.MAX_MP)
+		var cp_val: int = int(round(tot_atk * 12.0 + tot_def * 10.0 + tot_hp * 1.2 + tot_mp * 0.8))
+		if is_instance_valid(_tu_vi_power_lbl):
+			_tu_vi_power_lbl.text = "✦ %s: %d  ·  %s" % [_ltx("Chiến Lực"), cp_val, _ltx(str(player.CANH_GIOI))]
+		if is_instance_valid(_radar_chart):
+			var r_scale: float = pow(2.15, float(int(player.realm_index)))
+			var crit_v: float = float(player.call("get_total_crit_chance")) if player.has_method("get_total_crit_chance") else 0.08
+			var spd_v: float = float(player.get_total_move_speed())
+			_radar_chart.set_stats(
+				PackedStringArray([_ltx("Sát Thương"), _ltx("Phòng Thủ"), "HP", "MP", _ltx("Chí Mạng"), _ltx("Tốc Chạy")]),
+				PackedFloat32Array([
+					clampf(tot_atk / (65.0 * r_scale), 0.22, 1.0),
+					clampf(tot_def / (40.0 * r_scale), 0.22, 1.0),
+					clampf(tot_hp / (500.0 * r_scale), 0.22, 1.0),
+					clampf(tot_mp / (260.0 * r_scale), 0.22, 1.0),
+					clampf(crit_v / 0.50, 0.20, 1.0),
+					clampf(spd_v / 420.0, 0.25, 1.0)
+				])
+			)
+		if is_instance_valid(_meridian_diagram):
+			var sh_cnt: int = Global.collected_thien_dao_shards.size() if ("collected_thien_dao_shards" in Global) else 0
+			var lay_i: int = int(player.get("realm_layer")) if player.get("realm_layer") != null else 1
+			var f_txt: String = "%s: %d/12 · %s %d/9" % [_ltx("Mảnh Thiên Đạo"), sh_cnt, _ltx("Tầng"), lay_i]
+			_meridian_diagram.update_progress(int(player.realm_index), lay_i, sh_cnt, f_txt)
+		if is_instance_valid(_tu_vi_exp_bar) and is_instance_valid(_tu_vi_exp_lbl):
+			_tu_vi_exp_bar.max_value = maxf(1.0, float(player.max_exp))
+			_tu_vi_exp_bar.value = float(player.current_exp)
+			_tu_vi_exp_lbl.text = "%s: %d / %d" % [_ltx("Tu Vi"), int(player.current_exp), int(player.max_exp)]
 
 # ==============================================================================
 # HỆ THỐNG LĨNH NGỘ & ĐỘT PHÁ TẦNG CÔNG PHÁP (TẦNG 1 -> TẦNG 9)

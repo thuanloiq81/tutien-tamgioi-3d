@@ -2,38 +2,62 @@ class_name UITheme
 extends RefCounted
 
 # ==============================================================================
-# HỆ THỐNG MỸ THUẬT GIAO DIỆN CỔ PHONG TU TIÊN — UITheme v3 (XIANXIA AAA)
-# - Tông chủ đạo: Huyền Mặc Đêm – Viền Lưu Kim – Nhấn Bích Ngọc.
-# - Chiều sâu đa lớp: bóng đổ mềm tách nền 3D, ánh sáng hội tụ nội vi, viền kép.
-# - Hoa văn cổ phong vector thuần 2D (Hồi Văn góc, Kim Liên Ấn đỉnh/đáy,
-#   chốt ngọc 4 cạnh) — 0 texture VRAM thừa, 0 tụt FPS trên Mobile.
-# - Động cơ căn khung chống tràn (deferred label stabilization + viewport clamp).
+# HỆ THỐNG MỸ THUẬT GIAO DIỆN CỔ PHONG TU TIÊN — UITheme v4 (THỦY MẶC LƯU KIM AAA)
+# - Tông chủ đạo: Thủy Mặc Đêm Xanh (#141F26) – Viền Mây Lưu Kim – Giấy Cổ – Bích Ngọc.
+# - Khung 9-Slice viền mây vàng, cuộn giấy cổ, nút mạ vàng mây, thanh HP/MP vát đầu,
+#   Biểu đồ Radar 6 chỉ số & Sơ đồ Nhân Thể Cảnh Giới / 12 Mảnh Thiên Đạo.
+# - Tối ưu Mobile 60 FPS: bộ asset nén ~1.2 MB tổng, cache 100% StyleBoxTexture.
 # ==============================================================================
 
-const BG_INK_DARK := Color(0.038, 0.062, 0.108, 0.96)
-const BG_JADE_DEEP := Color(0.055, 0.102, 0.162, 0.96)
-const BG_GLASS_INK := Color(0.045, 0.075, 0.128, 0.90)
-const BG_CARD_DEEP := Color(0.062, 0.104, 0.178, 0.95)
-const GOLD_BRIGHT := Color(0.98, 0.84, 0.44, 1.0)
-const GOLD_ANTIQUE := Color(0.84, 0.65, 0.27, 0.96)
-const GOLD_DIM := Color(0.68, 0.52, 0.22, 0.55)
-const JADE_ACCENT := Color(0.30, 0.90, 0.78, 0.94)
+const BG_INK_DARK := Color(0.055, 0.088, 0.118, 0.96)
+const BG_JADE_DEEP := Color(0.072, 0.122, 0.158, 0.96)
+const BG_GLASS_INK := Color(0.058, 0.092, 0.124, 0.88)
+const BG_CARD_DEEP := Color(0.082, 0.126, 0.165, 0.95)
+const PARCHMENT_BG := Color(0.93, 0.89, 0.79, 0.98)
+const INK_ON_PARCHMENT := Color(0.18, 0.13, 0.08, 1.0)
+const INK_SUB_PARCHMENT := Color(0.36, 0.28, 0.18, 1.0)
+const GOLD_BRIGHT := Color(0.98, 0.85, 0.48, 1.0)
+const GOLD_ANTIQUE := Color(0.84, 0.66, 0.30, 0.96)
+const GOLD_DIM := Color(0.68, 0.52, 0.24, 0.58)
+const JADE_ACCENT := Color(0.34, 0.90, 0.78, 0.94)
 const JADE_SOFT := Color(0.24, 0.74, 0.66, 0.45)
 const CRIMSON_PK := Color(0.96, 0.28, 0.26, 1.0)
-const CRIMSON_CLOSE := Color(0.62, 0.12, 0.14, 0.97)
-const HP_RED := Color(0.90, 0.20, 0.22, 0.98)
-const MP_BLUE := Color(0.20, 0.62, 0.98, 0.98)
-const EXP_GOLD := Color(0.95, 0.78, 0.20, 0.98)
-const TEXT_PRIMARY := Color(0.95, 0.96, 0.99, 1.0)
-const TEXT_SUBTLE := Color(0.74, 0.82, 0.92, 1.0)
+const CRIMSON_CLOSE := Color(0.58, 0.13, 0.14, 0.97)
+const HP_RED := Color(0.86, 0.20, 0.18, 0.98)
+const MP_BLUE := Color(0.22, 0.64, 0.92, 0.98)
+const EXP_GOLD := Color(0.96, 0.80, 0.28, 0.98)
+const TEXT_PRIMARY := Color(0.95, 0.95, 0.92, 1.0)
+const TEXT_SUBTLE := Color(0.76, 0.82, 0.86, 1.0)
+
+const TEX_FRAME_DARK_GOLD := "res://Assets/ui_v4/frame_panel_dark_gold.png"
+const TEX_FRAME_PARCHMENT := "res://Assets/ui_v4/frame_scroll_parchment.png"
+const TEX_BTN_GOLD_CLOUD := "res://Assets/ui_v4/btn_gold_cloud.png"
+const TEX_HUD_COMPASS_RING := "res://Assets/ui_v4/hud_compass_ring.png"
+const TEX_HUD_YINYANG_KNOB := "res://Assets/ui_v4/hud_yinyang_knob.png"
+const TEX_HUD_DRAGON_SWORD := "res://Assets/ui_v4/hud_dragon_sword.png"
+const TEX_BG_CHAR_SANCTUARY := "res://Assets/ui_v4/bg_character_sanctuary.jpg"
+const TEX_BG_ALCHEMY_HALL := "res://Assets/ui_v4/bg_alchemy_cauldron_hall.jpg"
+const TEX_BG_FORGE_HALL := "res://Assets/ui_v4/bg_forge_hall.jpg"
+const TEX_BG_WORLD_MAP := "res://Assets/ui_v4/bg_world_map_xianxia.jpg"
 
 static var _panel_style_cache: Dictionary = {}
 static var _button_style_cache: Dictionary = {}
 static var _round_style_cache: Dictionary = {}
 static var _bar_style_cache: Dictionary = {}
 static var _input_style_cache: Dictionary = {}
+static var _tex_cache: Dictionary = {}
 static var _scroll_theme_cache: Theme = null
 static var _empty_focus_style: StyleBoxEmpty = null
+
+static func load_ui_tex(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var t := load(path) as Texture2D
+		_tex_cache[path] = t
+		return t
+	_tex_cache[path] = null
+	return null
 
 static func is_mobile() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
@@ -498,7 +522,440 @@ static func make_card_style(border_col: Color, border_w: int = 2) -> StyleBoxFla
 	_panel_style_cache[key] = st
 	return st
 
-static func make_ancient_panel_style(border_width: int = 3, corner_rad: int = 10, margin: int = 16) -> StyleBoxFlat:
+static func make_ornate_dark_panel_style(pad_x: int = 18, pad_y: int = 16, mod_col: Color = Color(1.0, 1.0, 1.0, 0.97)) -> StyleBox:
+	var key := "v4_dark9|%d|%d|%s" % [pad_x, pad_y, _col_key(mod_col)]
+	if _panel_style_cache.has(key):
+		return _panel_style_cache[key]
+	var tex := load_ui_tex(TEX_FRAME_DARK_GOLD)
+	if tex != null:
+		var st := StyleBoxTexture.new()
+		st.texture = tex
+		st.texture_margin_left = 54.0
+		st.texture_margin_right = 54.0
+		st.texture_margin_top = 54.0
+		st.texture_margin_bottom = 54.0
+		st.content_margin_left = pad_x
+		st.content_margin_right = pad_x
+		st.content_margin_top = pad_y
+		st.content_margin_bottom = pad_y
+		st.modulate_color = mod_col
+		_panel_style_cache[key] = st
+		return st
+	return make_xianxia_panel_style(GOLD_BRIGHT, BG_INK_DARK, 3, 10, pad_x)
+
+static func make_parchment_panel_style(pad_x: int = 14, pad_y: int = 10) -> StyleBox:
+	var key := "v4_parch9|%d|%d" % [pad_x, pad_y]
+	if _panel_style_cache.has(key):
+		return _panel_style_cache[key]
+	var tex := load_ui_tex(TEX_FRAME_PARCHMENT)
+	if tex != null:
+		var st := StyleBoxTexture.new()
+		st.texture = tex
+		st.texture_margin_left = 28.0
+		st.texture_margin_right = 28.0
+		st.texture_margin_top = 28.0
+		st.texture_margin_bottom = 28.0
+		st.content_margin_left = pad_x
+		st.content_margin_right = pad_x
+		st.content_margin_top = pad_y
+		st.content_margin_bottom = pad_y
+		_panel_style_cache[key] = st
+		return st
+	return make_xianxia_panel_style(GOLD_ANTIQUE, PARCHMENT_BG, 2, 8, pad_x)
+
+static func apply_cloud_cta_button(btn: Button) -> void:
+	if not is_instance_valid(btn):
+		return
+	var tex := load_ui_tex(TEX_BTN_GOLD_CLOUD)
+	if tex == null:
+		apply_gold_button(btn, true, GOLD_BRIGHT)
+		return
+	var key := "v4_cloud_cta"
+	var styles: Dictionary
+	if _button_style_cache.has(key):
+		styles = _button_style_cache[key]
+	else:
+		var normal := StyleBoxTexture.new()
+		normal.texture = tex
+		normal.texture_margin_left = 86.0
+		normal.texture_margin_right = 86.0
+		normal.texture_margin_top = 22.0
+		normal.texture_margin_bottom = 22.0
+		normal.content_margin_left = 26.0
+		normal.content_margin_right = 26.0
+		normal.content_margin_top = 8.0
+		normal.content_margin_bottom = 8.0
+		normal.modulate_color = Color(1.0, 0.98, 0.94, 1.0)
+
+		var hover := normal.duplicate()
+		hover.modulate_color = Color(1.12, 1.08, 1.0, 1.0)
+
+		var pressed := normal.duplicate()
+		pressed.modulate_color = Color(0.84, 0.78, 0.68, 1.0)
+
+		var disabled_sb := normal.duplicate()
+		disabled_sb.modulate_color = Color(0.55, 0.55, 0.55, 0.68)
+
+		styles = {"normal": normal, "hover": hover, "pressed": pressed, "disabled": disabled_sb}
+		_button_style_cache[key] = styles
+
+	btn.add_theme_stylebox_override("normal", styles["normal"])
+	btn.add_theme_stylebox_override("hover", styles["hover"])
+	btn.add_theme_stylebox_override("pressed", styles["pressed"])
+	btn.add_theme_stylebox_override("disabled", styles["disabled"])
+	btn.add_theme_stylebox_override("focus", _get_empty_focus())
+	btn.add_theme_color_override("font_color", Color(0.20, 0.11, 0.03, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(0.14, 0.07, 0.01, 1.0))
+	btn.add_theme_color_override("font_pressed_color", Color(0.28, 0.16, 0.04, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.42, 0.36, 0.28, 0.80))
+	btn.add_theme_color_override("font_outline_color", Color(1.0, 0.93, 0.72, 0.65))
+	btn.add_theme_constant_override("outline_size", 1)
+	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var ml_ui := Engine.get_main_loop()
+	if ml_ui is SceneTree:
+		var loc_n := (ml_ui as SceneTree).root.get_node_or_null("Loc")
+		if loc_n and loc_n.has_method("get_multilingual_font"):
+			var mf: Font = loc_n.call("get_multilingual_font") as Font
+			if mf != null and not btn.has_theme_font_override("font"):
+				btn.add_theme_font_override("font", mf)
+
+# ==============================================================================
+# CÁC WIDGET CỔ PHONG v4: THANH MÁU/MANA VÁT NHỌN · BIỂU ĐỒ RADAR 6 CHỈ SỐ ·
+# SƠ ĐỒ NHÂN THỂ CẢNH GIỚI & 12 MẢNH THIÊN ĐẠO · THANH ĐIỀU HƯỚNG THỐNG NHẤT
+# ==============================================================================
+class TaperedVitalBar extends Control:
+	var fill_ratio: float = 1.0:
+		set(v):
+			var nv: float = clampf(v, 0.0, 1.0)
+			if absf(nv - fill_ratio) > 0.001:
+				fill_ratio = nv
+				queue_redraw()
+	var bar_color_left: Color = Color(0.68, 0.14, 0.12, 0.98)
+	var bar_color_right: Color = Color(0.96, 0.36, 0.20, 0.98)
+	var border_color: Color = Color(0.88, 0.72, 0.36, 0.92)
+	var label_text: String = "":
+		set(v):
+			if v != label_text:
+				label_text = v
+				queue_redraw()
+	var font_sz: int = 11
+
+	func _init(col_l: Color = Color(0.68, 0.14, 0.12, 0.98), col_r: Color = Color(0.96, 0.36, 0.20, 0.98)) -> void:
+		bar_color_left = col_l
+		bar_color_right = col_r
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(180, 18)
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 24.0 or h < 8.0:
+			return
+		var slant: float = minf(12.0, h * 0.72)
+		# Nền rãnh mực đầu vát nhọn cổ phong
+		var bg_poly := PackedVector2Array([
+			Vector2(0.0, 0.0), Vector2(w, 0.0),
+			Vector2(w - slant, h), Vector2(0.0, h)
+		])
+		draw_colored_polygon(bg_poly, Color(0.04, 0.06, 0.09, 0.88))
+		# Thanh năng lượng phát sáng vát đầu
+		if fill_ratio > 0.004:
+			var fw: float = maxf(slant + 2.0, w * fill_ratio)
+			var f_poly := PackedVector2Array([
+				Vector2(1.5, 1.5), Vector2(fw - 1.0, 1.5),
+				Vector2(maxf(2.0, fw - slant), h - 1.5), Vector2(1.5, h - 1.5)
+			])
+			var f_cols := PackedColorArray([bar_color_left, bar_color_right, bar_color_right.darkened(0.18), bar_color_left.darkened(0.18)])
+			draw_polygon(f_poly, f_cols)
+			# Ánh bóng lụa sáng mảnh trên đỉnh thanh
+			draw_line(Vector2(3.0, 2.6), Vector2(maxf(4.0, fw - 4.0), 2.6), Color(1.0, 0.96, 0.86, 0.42), 1.4, true)
+		# Viền vàng cổ phong
+		var border_pts := PackedVector2Array([
+			Vector2(0.5, 0.5), Vector2(w - 0.5, 0.5),
+			Vector2(w - slant, h - 0.5), Vector2(0.5, h - 0.5), Vector2(0.5, 0.5)
+		])
+		draw_polyline(border_pts, border_color, 1.4, true)
+		if not label_text.is_empty():
+			var fnt := ThemeDB.fallback_font
+			var ml := Engine.get_main_loop()
+			if ml is SceneTree:
+				var loc_n := (ml as SceneTree).root.get_node_or_null("Loc")
+				if loc_n and loc_n.has_method("get_multilingual_font"):
+					var mf := loc_n.call("get_multilingual_font") as Font
+					if mf:
+						fnt = mf
+			var ty: float = (h + float(font_sz) * 0.72) * 0.5 - 1.0
+			draw_string_outline(fnt, Vector2(9.0, ty), label_text, HORIZONTAL_ALIGNMENT_LEFT, w - slant - 12.0, font_sz, 3, Color(0.02, 0.03, 0.05, 0.95))
+			draw_string(fnt, Vector2(9.0, ty), label_text, HORIZONTAL_ALIGNMENT_LEFT, w - slant - 12.0, font_sz, Color(1.0, 0.97, 0.90, 1.0))
+
+class XianxiaRadarHexChart extends Control:
+	var labels: PackedStringArray = PackedStringArray(["ATK", "DEF", "HP", "MP", "CRIT", "SPD"])
+	var values: PackedFloat32Array = PackedFloat32Array([0.65, 0.55, 0.72, 0.60, 0.45, 0.58])
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(168, 150)
+
+	func set_stats(p_labels: PackedStringArray, p_vals: PackedFloat32Array) -> void:
+		labels = p_labels
+		values = p_vals
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r: float = minf(size.x, size.y) * 0.34
+		if r < 18.0:
+			return
+		# 3 vòng lục giác lưới cổ phong
+		for ring in [0.35, 0.68, 1.0]:
+			var pts := PackedVector2Array()
+			for i in range(7):
+				var a: float = -PI * 0.5 + float(i % 6) * (TAU / 6.0)
+				pts.append(c + Vector2(cos(a), sin(a)) * (r * ring))
+			draw_polyline(pts, Color(0.84, 0.68, 0.34, 0.28 if ring < 0.99 else 0.55), 1.1, true)
+		# 6 trục nan
+		for i in range(6):
+			var a: float = -PI * 0.5 + float(i) * (TAU / 6.0)
+			draw_line(c, c + Vector2(cos(a), sin(a)) * r, Color(0.84, 0.68, 0.34, 0.25), 1.0, true)
+		# Đa giác chỉ số phát sáng cam-vàng
+		var val_pts := PackedVector2Array()
+		for i in range(6):
+			var a: float = -PI * 0.5 + float(i) * (TAU / 6.0)
+			var v: float = clampf(values[i] if i < values.size() else 0.3, 0.14, 1.0)
+			val_pts.append(c + Vector2(cos(a), sin(a)) * (r * v))
+		draw_colored_polygon(val_pts, Color(0.95, 0.66, 0.22, 0.42))
+		var closed_pts := val_pts.duplicate()
+		closed_pts.append(val_pts[0])
+		draw_polyline(closed_pts, Color(1.0, 0.86, 0.42, 0.95), 2.0, true)
+		for pt in val_pts:
+			draw_circle(pt, 3.0, Color(1.0, 0.95, 0.72, 1.0))
+		# Nhãn 6 đỉnh
+		var fnt := ThemeDB.fallback_font
+		var ml := Engine.get_main_loop()
+		if ml is SceneTree:
+			var loc_n := (ml as SceneTree).root.get_node_or_null("Loc")
+			if loc_n and loc_n.has_method("get_multilingual_font"):
+				var mf := loc_n.call("get_multilingual_font") as Font
+				if mf:
+					fnt = mf
+		for i in range(mini(6, labels.size())):
+			var a: float = -PI * 0.5 + float(i) * (TAU / 6.0)
+			var lp := c + Vector2(cos(a), sin(a)) * (r + 17.0)
+			var txt: String = labels[i]
+			var tw: float = fnt.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
+			draw_string_outline(fnt, Vector2(lp.x - tw * 0.5, lp.y + 4.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, 2, Color(0.02, 0.04, 0.07, 0.92))
+			draw_string(fnt, Vector2(lp.x - tw * 0.5, lp.y + 4.0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.96, 0.88, 0.64, 0.98))
+
+class CultivationMeridianDiagram extends Control:
+	var realm_idx: int = 0
+	var layer_idx: int = 1
+	var shards_count: int = 0
+	var footer_text: String = ""
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(180, 195)
+
+	func update_progress(p_realm: int, p_layer: int, p_shards: int, p_footer: String) -> void:
+		realm_idx = p_realm
+		layer_idx = p_layer
+		shards_count = p_shards
+		footer_text = p_footer
+		queue_redraw()
+
+	func _draw() -> void:
+		var cx: float = size.x * 0.5
+		var cy: float = size.y * 0.46
+		var sc: float = minf(size.x / 190.0, size.y / 210.0)
+		if sc < 0.35:
+			return
+		# Vòng Thái Cực / Hào quang Đạo Vận phía sau nhân thể tọa thiền
+		draw_arc(Vector2(cx, cy - 8.0 * sc), 62.0 * sc, 0.0, TAU, 48, Color(0.92, 0.76, 0.36, 0.22), 1.5, true)
+		draw_arc(Vector2(cx, cy - 8.0 * sc), 50.0 * sc, 0.0, TAU, 36, Color(0.32, 0.88, 0.78, 0.16), 1.0, true)
+		# Đường viền nhân thể tọa thiền thủy mặc phát sáng nhẹ
+		var sil := Color(0.88, 0.76, 0.48, 0.44)
+		draw_arc(Vector2(cx, cy - 52.0 * sc), 15.0 * sc, 0.0, TAU, 24, sil, 1.8, true)
+		var body_pts := PackedVector2Array([
+			Vector2(cx - 8.0 * sc, cy - 36.0 * sc),
+			Vector2(cx - 32.0 * sc, cy - 18.0 * sc),
+			Vector2(cx - 48.0 * sc, cy + 28.0 * sc),
+			Vector2(cx - 64.0 * sc, cy + 48.0 * sc),
+			Vector2(cx - 18.0 * sc, cy + 56.0 * sc),
+			Vector2(cx + 18.0 * sc, cy + 56.0 * sc),
+			Vector2(cx + 64.0 * sc, cy + 48.0 * sc),
+			Vector2(cx + 48.0 * sc, cy + 28.0 * sc),
+			Vector2(cx + 32.0 * sc, cy - 18.0 * sc),
+			Vector2(cx + 8.0 * sc, cy - 36.0 * sc),
+		])
+		draw_polyline(body_pts, sil, 1.8, true)
+		# 12 Điểm Huyệt Đạo / Mảnh Thiên Đạo nối mạch linh khí phát sáng vàng
+		var nodes: Array[Vector2] = [
+			Vector2(cx, cy - 56.0 * sc),              # 1. Bách Hội
+			Vector2(cx, cy - 30.0 * sc),              # 2. Thiên Đột
+			Vector2(cx, cy - 8.0 * sc),               # 3. Đản Trung
+			Vector2(cx, cy + 16.0 * sc),              # 4. Khí Hải / Đan Điền
+			Vector2(cx, cy + 42.0 * sc),              # 5. Mệnh Môn
+			Vector2(cx - 24.0 * sc, cy - 12.0 * sc),  # 6. Tả Kiên
+			Vector2(cx + 24.0 * sc, cy - 12.0 * sc),  # 7. Hữu Kiên
+			Vector2(cx - 36.0 * sc, cy + 14.0 * sc),  # 8. Tả Thủ
+			Vector2(cx + 36.0 * sc, cy + 14.0 * sc),  # 9. Hữu Thủ
+			Vector2(cx - 28.0 * sc, cy + 40.0 * sc),  # 10. Tả Túc
+			Vector2(cx + 28.0 * sc, cy + 40.0 * sc),  # 11. Hữu Túc
+			Vector2(cx, cy - 72.0 * sc),              # 12. Thiên Đỉnh
+		]
+		var edges: Array[Vector2i] = [
+			Vector2i(11, 0), Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 3), Vector2i(3, 4),
+			Vector2i(1, 5), Vector2i(1, 6), Vector2i(5, 7), Vector2i(6, 8),
+			Vector2i(3, 9), Vector2i(3, 10), Vector2i(9, 4), Vector2i(10, 4)
+		]
+		var lit_count: int = clampi(maxi(shards_count, mini(12, realm_idx + (1 if layer_idx >= 5 else 0))), 1, 12)
+		for e in edges:
+			var lit_e: bool = (e.x < lit_count and e.y < lit_count)
+			draw_line(nodes[e.x], nodes[e.y], Color(1.0, 0.85, 0.42, 0.88) if lit_e else Color(0.55, 0.62, 0.68, 0.25), 2.0 if lit_e else 1.2, true)
+		for idx in range(nodes.size()):
+			var p: Vector2 = nodes[idx]
+			var is_lit: bool = idx < lit_count
+			if is_lit:
+				draw_circle(p, 7.5 * sc, Color(1.0, 0.78, 0.28, 0.26))
+				draw_circle(p, 4.0 * sc, Color(1.0, 0.94, 0.68, 1.0))
+			else:
+				draw_circle(p, 3.0 * sc, Color(0.45, 0.56, 0.62, 0.55))
+		if not footer_text.is_empty():
+			var fnt := ThemeDB.fallback_font
+			var ml := Engine.get_main_loop()
+			if ml is SceneTree:
+				var loc_n := (ml as SceneTree).root.get_node_or_null("Loc")
+				if loc_n and loc_n.has_method("get_multilingual_font"):
+					var mf := loc_n.call("get_multilingual_font") as Font
+					if mf:
+						fnt = mf
+			var tw: float = fnt.get_string_size(footer_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+			draw_string_outline(fnt, Vector2(cx - tw * 0.5, size.y - 6.0), footer_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 2, Color(0.02, 0.03, 0.05, 0.95))
+			draw_string(fnt, Vector2(cx - tw * 0.5, size.y - 6.0), footer_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.88, 0.52, 0.98))
+
+static func build_unified_bottom_nav(active_tab: String, on_select: Callable) -> PanelContainer:
+	var bar := PanelContainer.new()
+	bar.name = "UnifiedBottomNav"
+	bar.custom_minimum_size = Vector2(0, 44 if is_mobile() else 38)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.045, 0.068, 0.095, 0.96)
+	sb.border_color = Color(0.84, 0.66, 0.30, 0.72)
+	sb.border_width_top = 2
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	bar.add_theme_stylebox_override("panel", sb)
+
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 6)
+	bar.add_child(hb)
+
+	var tabs := [
+		["character", "NHÂN VẬT"],
+		["bag", "TÚI ĐỒ"],
+		["alchemy", "LUYỆN ĐAN"],
+		["forge", "LUYỆN KHÍ"],
+		["map", "BẢN ĐỒ"],
+		["sect", "TÔNG MÔN"],
+		["hub", "TIÊN GIA"]
+	]
+	var loc_n: Node = null
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		loc_n = (ml as SceneTree).root.get_node_or_null("Loc")
+	for td in tabs:
+		var tid: String = td[0]
+		var lbl_raw: String = td[1]
+		var btn := Button.new()
+		btn.text = str(loc_n.call("tx", lbl_raw)) if (loc_n and loc_n.has_method("tx")) else lbl_raw
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(72, 34 if is_mobile() else 30)
+		btn.add_theme_font_size_override("font_size", fs(11, 12))
+		var is_act: bool = (tid == active_tab)
+		apply_gold_button(btn, is_act, GOLD_BRIGHT if is_act else GOLD_DIM)
+		btn.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if is_act else Color(0.82, 0.84, 0.86))
+		btn.pressed.connect(func():
+			if on_select.is_valid():
+				on_select.call(tid)
+		)
+		hb.add_child(btn)
+	return bar
+
+static func navigate_unified_hub(caller: Node, target_tab: String) -> void:
+	if not is_instance_valid(caller) or not caller.is_inside_tree():
+		return
+	var tree := caller.get_tree()
+	var sc := tree.current_scene
+	if sc == null:
+		return
+	# Đóng gọn các cửa sổ Hub đang mở khác trước khi chuyển sang tab đích
+	var char_ui := sc.find_child("CharacterUI", true, false)
+	var ld_ui := sc.find_child("LuyenDanUI", true, false)
+	var lk_ui := sc.find_child("LuyenKhiUI", true, false)
+	var lt_ui := sc.find_child("LuyenTranUI", true, false)
+	var sm := tree.root.get_node_or_null("SectManager")
+	var oh := tree.root.get_node_or_null("OnlineHubUI")
+	if is_instance_valid(char_ui) and target_tab not in ["character", "bag"]:
+		if char_ui.get("is_open") == true and char_ui.has_method("toggle_ui"):
+			char_ui.call("toggle_ui")
+	if is_instance_valid(ld_ui) and target_tab != "alchemy":
+		var lp := ld_ui.get("panel") as Control
+		if is_instance_valid(lp): lp.visible = false
+	if is_instance_valid(lk_ui) and target_tab != "forge":
+		var kp := lk_ui.get("panel") as Control
+		if is_instance_valid(kp): kp.visible = false
+	if is_instance_valid(lt_ui):
+		var tp := lt_ui.get("panel") as Control
+		if is_instance_valid(tp): tp.visible = false
+	if is_instance_valid(sm) and target_tab != "sect":
+		var sp := sm.get("ui_panel") as Control
+		if is_instance_valid(sp) and sp.visible and sm.has_method("toggle_ui"):
+			sm.call("toggle_ui")
+	if is_instance_valid(oh) and target_tab not in ["map", "hub"]:
+		if oh.has_method("close_modal"):
+			oh.call("close_modal")
+
+	match target_tab:
+		"character":
+			if is_instance_valid(char_ui):
+				if char_ui.has_method("open_sub_mode"):
+					char_ui.call("open_sub_mode", "character")
+				elif char_ui.has_method("toggle_ui") and char_ui.get("is_open") != true:
+					char_ui.call("toggle_ui")
+		"bag":
+			if is_instance_valid(char_ui):
+				if char_ui.has_method("open_sub_mode"):
+					char_ui.call("open_sub_mode", "bag")
+				elif char_ui.has_method("toggle_ui") and char_ui.get("is_open") != true:
+					char_ui.call("toggle_ui")
+		"alchemy":
+			if is_instance_valid(ld_ui) and ld_ui.has_method("open_ui"):
+				ld_ui.call("open_ui")
+			elif is_instance_valid(ld_ui) and ld_ui.get("panel") is Control:
+				(ld_ui.get("panel") as Control).visible = true
+		"forge":
+			if is_instance_valid(lk_ui) and lk_ui.has_method("open_ui"):
+				lk_ui.call("open_ui")
+			elif is_instance_valid(lk_ui) and lk_ui.get("panel") is Control:
+				(lk_ui.get("panel") as Control).visible = true
+		"map":
+			if is_instance_valid(oh) and oh.has_method("open_modal"):
+				oh.call("open_modal", "map")
+		"sect":
+			if is_instance_valid(sm) and sm.has_method("toggle_ui"):
+				var sp2 := sm.get("ui_panel") as Control
+				if not is_instance_valid(sp2) or not sp2.visible:
+					sm.call("toggle_ui")
+		"hub":
+			if is_instance_valid(oh) and oh.has_method("open_modal"):
+				oh.call("open_modal", "friends")
+
+static func make_ancient_panel_style(border_width: int = 3, corner_rad: int = 10, margin: int = 16) -> StyleBox:
+	if border_width >= 3:
+		return make_ornate_dark_panel_style(margin, maxi(12, margin - 2))
 	return make_xianxia_panel_style(GOLD_BRIGHT, BG_INK_DARK, border_width, corner_rad, margin)
 
 # Thanh cuộn Cổ Phong mảnh gọn, đồng bộ tông Lưu Kim – Bích Ngọc
@@ -673,6 +1130,8 @@ static func apply_ancient_window(panel: Control, min_size: Vector2 = Vector2(720
 	if not is_instance_valid(panel):
 		return
 	panel.clip_contents = true
-	attach_responsive_window(panel, min_size, 0.92, 0.88)
-	panel.add_theme_stylebox_override("panel", make_ancient_panel_style(3, 10, 16))
-	decorate_xianxia_panel(panel, GOLD_BRIGHT, 16.0, true)
+	attach_responsive_window(panel, min_size, 0.94, 0.90)
+	panel.add_theme_stylebox_override("panel", make_ornate_dark_panel_style(18, 16))
+	# Khung 9-slice v4 đã có sẵn hoa văn mây vàng cổ phong sắc nét -> chỉ giữ overlay nhẹ khi không có texture
+	if load_ui_tex(TEX_FRAME_DARK_GOLD) == null:
+		decorate_xianxia_panel(panel, GOLD_BRIGHT, 16.0, true)

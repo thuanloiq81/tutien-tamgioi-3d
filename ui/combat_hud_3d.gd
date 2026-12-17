@@ -84,6 +84,8 @@ var mp_bar: ProgressBar = null
 var mp_lbl: Label = null
 var exp_bar: ProgressBar = null
 var exp_lbl: Label = null
+var _tapered_hp_bar: UITheme.TaperedVitalBar = null
+var _tapered_mp_bar: UITheme.TaperedVitalBar = null
 var _cached_pk_state: int = -1
 var _cached_auto_state: int = -1
 var _cached_target_kind: int = -1
@@ -333,7 +335,16 @@ func _create_hud_elements() -> void:
 	var avatar_box := PanelContainer.new()
 	avatar_box.custom_minimum_size = Vector2(50, 50)
 	avatar_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	avatar_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	avatar_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	avatar_box.add_theme_stylebox_override("panel", UITheme.make_round_style(50, Color(0.08, 0.14, 0.24, 0.96), UITheme.GOLD_BRIGHT, 2))
+	avatar_box.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			var sc := get_tree().current_scene
+			var cui := sc.find_child("CharacterUI", true, false) if sc else null
+			if is_instance_valid(cui) and cui.has_method("open_sub_mode"):
+				cui.call("open_sub_mode", "character")
+	)
 	avatar_col.add_child(avatar_box)
 
 	portrait_avatar_lbl = Label.new()
@@ -382,15 +393,27 @@ func _create_hud_elements() -> void:
 	var hp_data := _create_progress_bar(UITheme.HP_RED, "HP: 100 / 100")
 	hp_bar = hp_data[0]
 	hp_lbl = hp_data[1]
-	hp_bar.custom_minimum_size = Vector2(0, 16)
-	hp_lbl.add_theme_font_size_override("font_size", _mfs(10, 11))
+	hp_bar.custom_minimum_size = Vector2(0, 18)
+	hp_bar.self_modulate = Color(1, 1, 1, 0)
+	hp_lbl.visible = false
+	_tapered_hp_bar = UITheme.TaperedVitalBar.new(Color(0.64, 0.12, 0.11, 0.98), Color(0.95, 0.34, 0.20, 0.98))
+	_tapered_hp_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tapered_hp_bar.font_sz = _mfs(10, 11)
+	_tapered_hp_bar.label_text = "HP: 100 / 100"
+	hp_bar.add_child(_tapered_hp_bar)
 	status_vbox.add_child(hp_bar)
 
 	var mp_data := _create_progress_bar(UITheme.MP_BLUE, "MP: 100 / 100")
 	mp_bar = mp_data[0]
 	mp_lbl = mp_data[1]
-	mp_bar.custom_minimum_size = Vector2(0, 14)
-	mp_lbl.add_theme_font_size_override("font_size", _mfs(10, 11))
+	mp_bar.custom_minimum_size = Vector2(0, 16)
+	mp_bar.self_modulate = Color(1, 1, 1, 0)
+	mp_lbl.visible = false
+	_tapered_mp_bar = UITheme.TaperedVitalBar.new(Color(0.10, 0.42, 0.72, 0.98), Color(0.28, 0.78, 0.96, 0.98))
+	_tapered_mp_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tapered_mp_bar.font_sz = _mfs(10, 11)
+	_tapered_mp_bar.label_text = "MP: 100 / 100"
+	mp_bar.add_child(_tapered_mp_bar)
 	status_vbox.add_child(mp_bar)
 
 	# Nút Tông Môn xếp ngang hàng ngay bên cạnh nút Tổ Đội [F5] (x = 124, y = 104)
@@ -676,16 +699,28 @@ func _create_hud_elements() -> void:
 	joy_base.size = Vector2(base_d, base_d)
 	joy_base.position = joy_center - Vector2(joy_radius, joy_radius)
 	joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	joy_base.add_theme_stylebox_override("panel", _make_round_style(base_d, Color(0.06, 0.10, 0.16, 0.52), Color(0.85, 0.72, 0.35, 0.65), 2))
+	joy_base.add_theme_stylebox_override("panel", _make_round_style(base_d, Color(0.05, 0.08, 0.11, 0.38), Color(0.90, 0.76, 0.42, 0.62), 2))
 	root.add_child(joy_base)
 
-	var knob_d: int = 56
+	var knob_d: int = 66
 	joy_knob = Panel.new()
 	joy_knob.name = "VirtualJoystickKnob"
 	joy_knob.size = Vector2(knob_d, knob_d)
 	joy_knob.position = Vector2(joy_radius - knob_d * 0.5, joy_radius - knob_d * 0.5)
 	joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	joy_knob.add_theme_stylebox_override("panel", _make_round_style(knob_d, Color(0.95, 0.80, 0.32, 0.85), Color(1.0, 0.96, 0.75, 0.95), 2))
+	var yy_tex := UITheme.load_ui_tex(UITheme.TEX_HUD_YINYANG_KNOB)
+	if yy_tex != null:
+		joy_knob.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		var yy_rect := TextureRect.new()
+		yy_rect.name = "YinYangMedallion"
+		yy_rect.texture = yy_tex
+		yy_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		yy_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		yy_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		yy_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		joy_knob.add_child(yy_rect)
+	else:
+		joy_knob.add_theme_stylebox_override("panel", _make_round_style(knob_d, Color(0.95, 0.80, 0.32, 0.85), Color(1.0, 0.96, 0.75, 0.95), 2))
 	joy_base.add_child(joy_knob)
 
 	# =========================================================================
@@ -695,8 +730,9 @@ func _create_hud_elements() -> void:
 	var center_y: float = vp_size.y - 156.0
 	var atk_pos := Vector2(center_x, center_y)
 
-	# 1. NÚT ĐÁNH THƯỜNG (108px dễ chạm ngón cái — bỏ chú thích phím PC [J] thừa trên Mobile)
-	btn_attack = _create_action_btn(root, atk_pos, 108, "res://Assets/icons/skill_danh_thuong.png", "", Color(1.0, 0.85, 0.35, 1.0), 3)
+	# 1. NÚT ĐÁNH THƯỜNG HUY HIỆU LONG KIẾM LƯU KIM (112px dễ chạm ngón cái)
+	var atk_icon_path: String = UITheme.TEX_HUD_DRAGON_SWORD if ResourceLoader.exists(UITheme.TEX_HUD_DRAGON_SWORD) else "res://Assets/icons/skill_danh_thuong.png"
+	btn_attack = _create_action_btn(root, atk_pos, 112, atk_icon_path, "", Color(1.0, 0.86, 0.40, 1.0), 3)
 	_bind_skill_hold_inspect(btn_attack, 0)
 
 	# 2. VÒNG KỸ NĂNG VÒNG CUNG ĐỒNG ĐỀU QUANH NÚT ĐÁNH (Skill 1 -> 4, gọn sạch chuẩn Mobile)
@@ -2182,6 +2218,9 @@ func _update_status_bars() -> void:
 		hp_bar.max_value = max_h
 		hp_bar.value = cur_hp
 		hp_lbl.text = "HP: %d / %d" % [cur_hp, max_h]
+		if is_instance_valid(_tapered_hp_bar):
+			_tapered_hp_bar.fill_ratio = float(cur_hp) / float(maxi(1, max_h))
+			_tapered_hp_bar.label_text = "HP: %d / %d" % [cur_hp, max_h]
 
 	if mp_bar and mp_lbl and (cur_mp != _cached_mp_val or max_m != _cached_mp_max):
 		_cached_mp_val = cur_mp
@@ -2189,6 +2228,9 @@ func _update_status_bars() -> void:
 		mp_bar.max_value = max_m
 		mp_bar.value = cur_mp
 		mp_lbl.text = "MP: %d / %d" % [cur_mp, max_m]
+		if is_instance_valid(_tapered_mp_bar):
+			_tapered_mp_bar.fill_ratio = float(cur_mp) / float(maxi(1, max_m))
+			_tapered_mp_bar.label_text = "MP: %d / %d" % [cur_mp, max_m]
 
 	if exp_bar and exp_lbl and (cur_exp != _cached_exp_val or max_e != _cached_exp_max or ready_trib != _cached_ready_trib):
 		_cached_exp_val = cur_exp

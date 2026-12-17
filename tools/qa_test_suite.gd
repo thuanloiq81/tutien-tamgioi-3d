@@ -2836,7 +2836,8 @@ func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
 			ui_v3_fail_reason += "%s(stretch=%dx%d>%dx%d) " % [lbl, int(r.size.x), int(r.size.y), int(max_sz.x), int(max_sz.y)]
 
 	var div_v3 := UITheme.make_header_divider()
-	var theme_v3_ok: bool = (div_v3 != null and UITheme.make_ancient_panel_style().shadow_size >= 12)
+	var anc_sb := UITheme.make_ancient_panel_style()
+	var theme_v3_ok: bool = (div_v3 != null and ((anc_sb is StyleBoxTexture and (anc_sb as StyleBoxTexture).texture != null) or (anc_sb is StyleBoxFlat and (anc_sb as StyleBoxFlat).shadow_size >= 12)))
 	if is_instance_valid(div_v3):
 		div_v3.free()
 

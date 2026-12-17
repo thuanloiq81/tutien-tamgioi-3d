@@ -59,6 +59,22 @@ func _ready() -> void:
 	_overlay_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_overlay_canvas)
 
+	# Vòng La Bàn Cổ Phong Lưu Kim (UITheme v4) ôm sát viền bản đồ radar 3D
+	var bezel_tex := UITheme.load_ui_tex(UITheme.TEX_HUD_COMPASS_RING)
+	if bezel_tex != null:
+		var bezel := TextureRect.new()
+		bezel.name = "BaguaCompassBezel"
+		bezel.texture = bezel_tex
+		bezel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bezel.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		bezel.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bezel.offset_left = -5.0
+		bezel.offset_top = -5.0
+		bezel.offset_right = 5.0
+		bezel.offset_bottom = 5.0
+		bezel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bezel)
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var hub := get_node_or_null("/root/OnlineHubUI")

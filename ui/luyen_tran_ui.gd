@@ -171,7 +171,7 @@ func setup_recipe_selector_ui() -> void:
 	stat_preview_panel.name = "StatPreviewPanel"
 	stat_preview_panel.position = Vector2(22, 224)
 	stat_preview_panel.size = Vector2(362, 168)
-	stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_ANTIQUE, 1))
+	stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_parchment_panel_style(14, 10))
 	panel.add_child(stat_preview_panel)
 
 	var preview_scroll := ScrollContainer.new()
@@ -185,7 +185,7 @@ func setup_recipe_selector_ui() -> void:
 	stat_preview_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stat_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stat_preview_label.add_theme_font_size_override("font_size", 11)
-	stat_preview_label.add_theme_color_override("font_color", Color(0.90, 0.96, 1.0))
+	stat_preview_label.add_theme_color_override("font_color", UITheme.INK_ON_PARCHMENT)
 	preview_scroll.add_child(stat_preview_label)
 
 	if btn_luyen_tran:
@@ -194,7 +194,7 @@ func setup_recipe_selector_ui() -> void:
 		btn_luyen_tran.size = Vector2(362, 52)
 		btn_luyen_tran.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn_luyen_tran.add_theme_font_size_override("font_size", 12)
-		_apply_gold_button_style(btn_luyen_tran, true)
+		UITheme.apply_cloud_cta_button(btn_luyen_tran)
 
 	status_label = panel.get_node_or_null("StatusLabel") as Label
 	if not status_label:
@@ -218,7 +218,23 @@ func setup_animation_frame() -> void:
 	anim_frame.position = Vector2(400, 52)
 	anim_frame.size = Vector2(298, 466)
 	anim_frame.clip_contents = true
-	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.17, 0.94), 2, 8, 6))
+	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.14, 0.94), 2, 8, 4))
+
+	var tr_bg := UITheme.load_ui_tex(UITheme.TEX_BG_FORGE_HALL)
+	if tr_bg != null and not anim_frame.get_node_or_null("ForgeHallBg"):
+		var bg_tr := TextureRect.new()
+		bg_tr.name = "ForgeHallBg"
+		bg_tr.texture = tr_bg
+		bg_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_tr.offset_left = 3.0
+		bg_tr.offset_top = 3.0
+		bg_tr.offset_right = -3.0
+		bg_tr.offset_bottom = -3.0
+		bg_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		anim_frame.add_child(bg_tr)
+		anim_frame.move_child(bg_tr, 0)
 
 	if anim_sprite:
 		if anim_sprite.get_parent() != anim_frame:
