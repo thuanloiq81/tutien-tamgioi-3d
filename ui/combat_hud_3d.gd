@@ -230,8 +230,37 @@ func _ready() -> void:
 	if loc_h and loc_h.has_signal("language_changed") and not loc_h.language_changed.is_connected(_on_hud_language_changed):
 		loc_h.language_changed.connect(_on_hud_language_changed)
 
+var _guide_body_lbl: RichTextLabel = null
+var _guide_active_tab: String = "roadmap"
+
+func _lt(key: String, args: Array = []) -> String:
+	var loc_h := get_node_or_null("/root/Loc")
+	if loc_h and loc_h.has_method("t"):
+		return str(loc_h.call("t", key, args))
+	return key
+
+func _ltx(vi_s: String) -> String:
+	var loc_h := get_node_or_null("/root/Loc")
+	if loc_h and loc_h.has_method("tx"):
+		return str(loc_h.call("tx", vi_s))
+	return vi_s
+
 func _on_hud_language_changed(_lang: String) -> void:
+	_cached_realm_sub_str = ""
+	_cached_currency_str = ""
+	_cached_quest_sig = ""
+	_cached_coord_str = ""
+	_cached_day_night_str = ""
+	_cached_pk_state = -1
+	_refresh_pk_button()
 	_refresh_phap_tuong_toggle_btn()
+	_update_currency_and_identity_labels()
+	_update_quick_pills_and_tracker_and_minimap()
+	if is_instance_valid(mount_panel) and mount_panel.visible:
+		_refresh_mount_panel()
+	if is_instance_valid(_guide_body_lbl):
+		var gk := "GUIDE_SEC_ROADMAP" if _guide_active_tab == "roadmap" else ("GUIDE_SEC_CONTROLS" if _guide_active_tab == "controls" else "GUIDE_SEC_FEATURES")
+		_guide_body_lbl.text = _lt(gk)
 	var loc_h := get_node_or_null("/root/Loc")
 	if loc_h and loc_h.has_method("apply_to_scene_tree"):
 		loc_h.call("apply_to_scene_tree", self)
@@ -423,8 +452,8 @@ func _create_hud_elements() -> void:
 	# =========================================================================
 	# B. CÁC NÚT CHỨC NĂNG QUANH CỤM CHIẾN ĐẤU PHẢI (ĐÃ XÓA DOCK GIỮA ĐÁY CŨ)
 	# =========================================================================
-	# Số 2: Trạng thái PK [F9] (cột phải nút Đánh Thường [J])
-	btn_pk_mode = _create_round_utility_btn(root, 70, "🛡", "H.Bình", "Chuyển Trạng Thái PK / Hòa Bình [F9]", Color(0.45, 0.95, 0.72), func():
+	# Số 2: Trạng thái PK / Hòa Bình
+	btn_pk_mode = _create_round_utility_btn(root, 70, "🛡", "H.Bình", "Chuyển Trạng Thái PK / Hòa Bình", Color(0.45, 0.95, 0.72), func():
 		if is_instance_valid(player) and player.has_method("toggle_pk_mode"):
 			player.call("toggle_pk_mode")
 			_refresh_pk_button()
@@ -432,16 +461,16 @@ func _create_hud_elements() -> void:
 	_pk_icon_lbl = btn_pk_mode.get_node_or_null("UtilIcon") as Label
 	_pk_hint_lbl = btn_pk_mode.get_node_or_null("UtilHint") as Label
 
-	# Số 3: Thú Cưỡi nhanh [G] (xếp thẳng hàng ngay trên nút PK)
-	btn_mount_quick = _create_round_utility_btn(root, 70, "🐉", "Cưỡi", "Triệu hồi / Xuống Thú Cưỡi Nhanh [G] (Kho Thú: [M])", Color(0.45, 0.96, 1.0), func():
+	# Số 3: Thú Cưỡi nhanh
+	btn_mount_quick = _create_round_utility_btn(root, 70, "🐉", "Cưỡi", "Triệu hồi / Xuống Thú Cưỡi Nhanh", Color(0.45, 0.96, 1.0), func():
 		if is_instance_valid(player) and player.has_method("toggle_beast_mount"):
 			player.call("toggle_beast_mount")
 		else:
 			_toggle_mount_panel()
 	)
 
-	# Số 8: Chọn Quái & Chuyển Đổi Mục Tiêu Nhanh [Tab] (xếp vòng cung trong cùng với Auto ngay phía trên [J])
-	btn_target_cycle = _create_round_utility_btn(root, 70, "🎯", "M.Tiêu", "Chọn Quái / Chuyển Đổi Mục Tiêu Nhanh [Tab]", Color(1.0, 0.72, 0.36), func():
+	# Số 8: Chọn Quái & Chuyển Đổi Mục Tiêu Nhanh
+	btn_target_cycle = _create_round_utility_btn(root, 70, "🎯", "M.Tiêu", "Chọn Quái / Chuyển Đổi Mục Tiêu Nhanh", Color(1.0, 0.72, 0.36), func():
 		if is_instance_valid(player) and player.has_method("cycle_combat_target"):
 			player.call("cycle_combat_target")
 	)
@@ -485,7 +514,7 @@ func _create_hud_elements() -> void:
 	quest_tracker_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	quest_tracker_title_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
 	quest_tracker_title_lbl.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	quest_tracker_title_lbl.tooltip_text = "Nhấp để mở Sổ Nhiệm Vụ Chính Tuyến & Tông Môn [Q]"
+	quest_tracker_title_lbl.tooltip_text = "Chạm để mở Sổ Nhiệm Vụ Chính Tuyến & Tông Môn"
 	quest_tracker_title_lbl.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			var qm := get_node_or_null("/root/QuestManager")
@@ -748,7 +777,7 @@ func _create_hud_elements() -> void:
 	lbl_quick_mp_cnt = _add_pill_count_badge(btn_quick_mp, 70, "💧 0", Color(0.48, 0.90, 1.0))
 
 	# 8. Tự Động Chiến Đấu / Treo Máy [F3] (70px — VỊ TRÍ SỐ 1 phía trên [J]!)
-	btn_auto_battle = _create_round_utility_btn(root, 70, "⚡", "Auto", "Bật/Tắt Tự Động Chiến Đấu (Treo Máy) & Tự Uống Đan HP/MP [F3]", Color(0.95, 0.82, 0.38, 0.95), func():
+	btn_auto_battle = _create_round_utility_btn(root, 70, "⚡", "Auto", "Bật/Tắt Tự Động Chiến Đấu (Treo Máy) & Tự Uống Đan HP/MP", Color(0.95, 0.82, 0.38, 0.95), func():
 		if is_instance_valid(player) and player.has_method("toggle_auto_battle"):
 			player.call("toggle_auto_battle")
 			_refresh_auto_battle_button()
@@ -918,7 +947,7 @@ func _build_target_hud_panel(root: Control) -> void:
 	btn_clr.custom_minimum_size = Vector2(28, 26)
 	btn_clr.focus_mode = Control.FOCUS_NONE
 	UITheme.apply_gold_button(btn_clr, false, Color(1.0, 0.45, 0.38))
-	btn_clr.tooltip_text = "Bỏ chỉ định mục tiêu [Esc]"
+	btn_clr.tooltip_text = "Bỏ chỉ định mục tiêu"
 	btn_clr.pressed.connect(func():
 		if is_instance_valid(player) and player.has_method("clear_target"):
 			player.call("clear_target")
@@ -1043,21 +1072,21 @@ func _build_net_invite_banner(root: Control) -> void:
 func _on_net_friend_request_received(from_peer_id: int, from_name: String) -> void:
 	_pending_invite_data = {"kind": "friend", "peer_id": from_peer_id, "name": from_name}
 	if is_instance_valid(_net_invite_lbl):
-		_net_invite_lbl.text = "🤝 %s muốn kết bạn với bạn!" % from_name
+		_net_invite_lbl.text = _lt("HUD_INV_FRIEND_MSG", [from_name])
 	if is_instance_valid(_net_invite_panel):
 		_net_invite_panel.visible = true
 
 func _on_net_party_invite_received(p_id: String, from_peer_id: int, from_name: String) -> void:
 	_pending_invite_data = {"kind": "party", "party_id": p_id, "peer_id": from_peer_id, "name": from_name}
 	if is_instance_valid(_net_invite_lbl):
-		_net_invite_lbl.text = "👥 %s mời bạn vào Tổ Đội!" % from_name
+		_net_invite_lbl.text = _lt("HUD_INV_PARTY_MSG", [from_name])
 	if is_instance_valid(_net_invite_panel):
 		_net_invite_panel.visible = true
 
 func _on_net_duel_invite_received(from_peer_id: int, from_name: String) -> void:
 	_pending_invite_data = {"kind": "duel", "peer_id": from_peer_id, "name": from_name}
 	if is_instance_valid(_net_invite_lbl):
-		_net_invite_lbl.text = "⚔ %s mời bạn Tỷ Thí 1-1! (Dừng ở 10%% HP, không tử vong)" % from_name
+		_net_invite_lbl.text = _lt("HUD_INV_DUEL_MSG", [from_name])
 	if is_instance_valid(_net_invite_panel):
 		_net_invite_panel.visible = true
 
@@ -1105,7 +1134,7 @@ func _on_target_invite_party_pressed() -> void:
 	if nm and peer_id > 0 and nm.has_method("request_invite_party"):
 		nm.call("request_invite_party", peer_id)
 		if player.has_method("show_floating_text"):
-			player.call("show_floating_text", player.global_position, "👥 Đã gửi lời mời Tổ Đội tới %s!" % t_name, Color(0.45, 0.90, 1.0))
+			player.call("show_floating_text", player.global_position, _lt("HUD_INV_PARTY_SENT", [t_name]), Color(0.45, 0.90, 1.0))
 
 func _on_target_duel_pressed() -> void:
 	if not is_instance_valid(player):
@@ -1291,18 +1320,18 @@ func _show_skill_detail_popup(slot: int) -> void:
 	var cls_txt: String = str(info.get("class_name", "Kiếm Tu"))
 	var loc_sk := get_node_or_null("/root/Loc")
 
-	var raw_title: String = title_txt
+	var raw_title: String = _ltx(title_txt)
 	var raw_tier: String = ""
 	if s_idx == 0:
-		raw_tier = "✦ Đánh Thường · %s" % cls_txt
+		raw_tier = _lt("HUD_SKILL_BASIC_TIER", [cls_txt])
 		skill_detail_tier_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	elif not unlocked:
-		raw_tier = "🔒 Chưa mở khóa · Cần đạt %s" % str(info.get("unlock_req", "Trúc Cơ"))
+		raw_tier = _lt("HUD_SKILL_LOCKED_TIER", [str(info.get("unlock_req", "Trúc Cơ"))])
 		skill_detail_tier_lbl.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 	else:
 		var evo_bonus: int = int(info.get("evo_bonus_pct", 0))
-		var bonus_tag := (" (+%d%% ST Tiến Hóa)" % evo_bonus) if evo_bonus > 0 else " (Cơ Bản)"
-		raw_tier = "✦ %s · Bậc %s%s" % [cls_txt, roman[evo_lvl], bonus_tag]
+		var bonus_tag := _lt("HUD_SKILL_EVO_BONUS", [evo_bonus]) if evo_bonus > 0 else _lt("HUD_SKILL_EVO_BASE")
+		raw_tier = _lt("HUD_SKILL_TIER_LINE", [cls_txt, roman[evo_lvl], bonus_tag])
 		var tier_cols := [Color(0.70, 0.94, 1.0), Color(1.0, 0.88, 0.34), Color(1.0, 0.48, 0.30)]
 		skill_detail_tier_lbl.add_theme_color_override("font_color", tier_cols[evo_lvl])
 
@@ -1310,34 +1339,13 @@ func _show_skill_detail_popup(slot: int) -> void:
 	var atk_pct: int = int(info.get("atk_ratio_pct", 100))
 	var mp_cost: int = int(info.get("mp_cost", 0))
 	var cd_sec: float = float(info.get("cd_sec", 1.0))
-	var range_txt: String = str(info.get("range_text", ""))
+	var range_txt: String = _ltx(str(info.get("range_text", "")))
 
-	var raw_stats: String = (
-		"[color=#ff8a65]⚔ Sát thương:[/color] [color=#fff3c4]~%d[/color] [color=#b0c4de](%d%% Công)[/color]   " +
-		"[color=#4fc3f7]💧 MP:[/color] [color=#e1f5fe]%d[/color]\n" +
-		"[color=#ffd54f]⏱ Hồi chiêu:[/color] [color=#fff8e1]%.1fs[/color]   " +
-		"[color=#80cbc4]🎯 Phạm vi:[/color] [color=#e0f2f1]%s[/color]"
-	) % [est_dmg, atk_pct, mp_cost, cd_sec, range_txt]
-	var raw_desc: String = "[color=#e8edf5]%s[/color]" % str(info.get("effect_text", ""))
-	var raw_evo: String = "⬆ " + str(info.get("next_evo_text", ""))
-
-	if loc_sk and loc_sk.has_method("tx"):
-		skill_detail_title_lbl.set_meta("_loc_orig_vi", raw_title)
-		skill_detail_title_lbl.text = str(loc_sk.call("tx", raw_title))
-		skill_detail_tier_lbl.set_meta("_loc_orig_vi", raw_tier)
-		skill_detail_tier_lbl.text = str(loc_sk.call("tx", raw_tier))
-		skill_detail_stats_lbl.set_meta("_loc_orig_vi", raw_stats)
-		skill_detail_stats_lbl.text = str(loc_sk.call("tx", raw_stats))
-		skill_detail_desc_lbl.set_meta("_loc_orig_vi", raw_desc)
-		skill_detail_desc_lbl.text = str(loc_sk.call("tx", raw_desc))
-		skill_detail_evo_lbl.set_meta("_loc_orig_vi", raw_evo)
-		skill_detail_evo_lbl.text = str(loc_sk.call("tx", raw_evo))
-	else:
-		skill_detail_title_lbl.text = raw_title
-		skill_detail_tier_lbl.text = raw_tier
-		skill_detail_stats_lbl.text = raw_stats
-		skill_detail_desc_lbl.text = raw_desc
-		skill_detail_evo_lbl.text = raw_evo
+	skill_detail_title_lbl.text = raw_title
+	skill_detail_tier_lbl.text = raw_tier
+	skill_detail_stats_lbl.text = _lt("HUD_SKILL_STATS_BB", [est_dmg, atk_pct, mp_cost, "%.1f" % cd_sec, range_txt])
+	skill_detail_desc_lbl.text = "[color=#e8edf5]%s[/color]" % _ltx(str(info.get("effect_text", "")))
+	skill_detail_evo_lbl.text = "⬆ " + _ltx(str(info.get("next_evo_text", "")))
 	skill_detail_panel.visible = true
 
 func _build_mount_stable_panel(root: Control) -> void:
@@ -1359,7 +1367,7 @@ func _build_mount_stable_panel(root: Control) -> void:
 	vb.add_child(hdr)
 
 	var t_lbl := Label.new()
-	t_lbl.text = "🐉 KHO LINH THÚ & THÚ CƯỠI TAM GIỚI (Nhấn [G] cưỡi nhanh · [V] Bay · [Space] Nhảy)"
+	t_lbl.text = "🐉 KHO LINH THÚ & THÚ CƯỠI TAM GIỚI"
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t_lbl.add_theme_font_size_override("font_size", 13)
 	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
@@ -1374,7 +1382,7 @@ func _build_mount_stable_panel(root: Control) -> void:
 	top_bar.add_theme_constant_override("separation", 8)
 	vb.add_child(top_bar)
 
-	var btn_cloud := _create_menu_pill_btn(top_bar, "☁ Dùng Đám Mây Mặc Định", Color(0.55, 0.95, 1.0), func():
+	var btn_cloud := _create_menu_pill_btn(top_bar, "☁ Dùng Vũ Khí Bay Mặc Định", Color(0.55, 0.95, 1.0), func():
 		Global.active_mount_id = ""
 		if is_instance_valid(player) and player.has_method("dismount_beast"):
 			player.call("dismount_beast", false)
@@ -1445,32 +1453,32 @@ func _refresh_mount_panel() -> void:
 		hb.add_child(info_vb)
 
 		var title_l := Label.new()
-		var fly_badge := " ✦ [BAY + ĐẠP VÂN]" if bool(cfg.get("hoof_clouds", false)) else (" ✦ [THẦN THÚ BAY]" if can_fly else " · [Chạy + Nhảy]")
-		var lv_tag := (" (Cấp %d)" % lv) if owned else (" [Mở Test]" if test_mode else " [Chưa thu phục]")
-		title_l.text = "%s [%s]%s%s" % [str(cfg["name"]), tier, fly_badge, lv_tag]
+		var fly_badge := _lt("MOUNT_BADGE_CLOUD") if bool(cfg.get("hoof_clouds", false)) else (_lt("MOUNT_BADGE_FLY") if can_fly else _lt("MOUNT_BADGE_GROUND"))
+		var lv_tag := _lt("MOUNT_LV_TAG", [lv]) if owned else (_lt("MOUNT_TEST_TAG") if test_mode else _lt("MOUNT_LOCKED_TAG"))
+		title_l.text = "%s [%s]%s%s" % [_ltx(str(cfg["name"])), _ltx(tier), fly_badge, lv_tag]
 		title_l.add_theme_font_size_override("font_size", 12)
 		title_l.add_theme_color_override("font_color", tier_col if unlocked else Color(0.60, 0.64, 0.70))
 		info_vb.add_child(title_l)
 
 		var sub_l := Label.new()
 		var g_pct := int(round((float(cfg.get("ground_speed_mult", 1.45)) - 1.0) * 100.0))
-		var f_txt := (" | Bay +%d%%" % int(round((float(cfg.get("fly_speed_mult", 1.35)) - 1.0) * 100.0))) if can_fly else ""
-		sub_l.text = "Tốc chạy +%d%%%s | Đánh & Xuất Chiêu Trên Lưng Thú | Rơi từ Boss Vương Thú %s: %d%%" % [g_pct, f_txt, tier, tame_pct]
+		var f_txt := _lt("MOUNT_FLY_SPD", [int(round((float(cfg.get("fly_speed_mult", 1.35)) - 1.0) * 100.0))]) if can_fly else ""
+		sub_l.text = _lt("MOUNT_SUB_LINE", [g_pct, f_txt, tier, tame_pct])
 		sub_l.add_theme_font_size_override("font_size", 10)
 		sub_l.add_theme_color_override("font_color", Color(0.76, 0.84, 0.92))
 		info_vb.add_child(sub_l)
 
 		var stat_b: Dictionary = BiCanhConfig.get_mount_stat_bonuses(mid, lv, Global.active_realm_suppression)
-		var sup_note := " [Áp Chế %s]" % Global.active_realm_suppression if (not Global.active_realm_suppression.is_empty() and float(stat_b.get("suppression_scale", 1.0)) < 0.999) else ""
+		var sup_note := _lt("MOUNT_SUP_NOTE", [Global.active_realm_suppression]) if (not Global.active_realm_suppression.is_empty() and float(stat_b.get("suppression_scale", 1.0)) < 0.999) else ""
 		var stat_l := Label.new()
-		stat_l.text = "✦ Cộng chỉ số khi cưỡi: +%d HP · +%d MP · +%d Công · +%d Thủ · +%d Tốc%s" % [
+		stat_l.text = _lt("MOUNT_STAT_LINE", [
 			int(stat_b.get("hp", 0)),
 			int(stat_b.get("mp", 0)),
 			int(stat_b.get("atk", 0)),
 			int(stat_b.get("def", 0)),
 			int(round(float(stat_b.get("speed", 0.0)))),
 			sup_note
-		]
+		])
 		stat_l.add_theme_font_size_override("font_size", 10)
 		stat_l.add_theme_color_override("font_color", Color(0.55, 1.0, 0.72) if unlocked else Color(0.55, 0.65, 0.60))
 		info_vb.add_child(stat_l)
@@ -1488,7 +1496,7 @@ func _refresh_mount_panel() -> void:
 		btn_ride.custom_minimum_size = Vector2(86, 28)
 		btn_ride.disabled = not unlocked
 		btn_ride.add_theme_font_size_override("font_size", 11)
-		btn_ride.text = "✓ Đang Cưỡi" if cur_riding_id == mid else ("Cưỡi Ngay" if unlocked else "Chưa Có")
+		btn_ride.text = _lt("MOUNT_BTN_RIDING") if cur_riding_id == mid else (_lt("MOUNT_BTN_RIDE") if unlocked else _lt("MOUNT_BTN_NONE"))
 		btn_ride.pressed.connect(func():
 			if is_instance_valid(player) and player.has_method("mount_beast"):
 				player.call("mount_beast", captured_id, false)
@@ -1501,7 +1509,7 @@ func _refresh_mount_panel() -> void:
 			btn_fly_m.custom_minimum_size = Vector2(74, 28)
 			btn_fly_m.disabled = not unlocked
 			btn_fly_m.add_theme_font_size_override("font_size", 11)
-			btn_fly_m.text = "Bay Ngay"
+			btn_fly_m.text = _lt("MOUNT_BTN_FLY")
 			btn_fly_m.pressed.connect(func():
 				if is_instance_valid(player) and player.has_method("mount_beast"):
 					player.call("mount_beast", captured_id, true)
@@ -1523,11 +1531,11 @@ func _refresh_mount_panel() -> void:
 
 		var req_l := Label.new()
 		if is_max_lv:
-			req_l.text = "✦ Đã đạt Đỉnh Phong Thú Vương Cấp %d/%d!" % [lv, Global.MAX_MOUNT_LEVEL]
+			req_l.text = _lt("MOUNT_MAX_LBL", [lv, Global.MAX_MOUNT_LEVEL])
 			req_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
 		else:
-			var act_txt := "⚡ Đột Phá C%d→C%d" % [lv, int(upg_info["next_lv"])] if is_bt else "⬆ Nâng C%d→C%d" % [lv, int(upg_info["next_lv"])]
-			req_l.text = "%s: %d LT + %d Yêu Đan [%s] (Có %d)" % [act_txt, upg_cost, req_yd_qty, req_yd_q, have_yd_qty]
+			var act_txt := _lt("MOUNT_ACT_BT", [lv, int(upg_info["next_lv"])]) if is_bt else _lt("MOUNT_ACT_UP", [lv, int(upg_info["next_lv"])])
+			req_l.text = _lt("MOUNT_REQ_LINE", [act_txt, upg_cost, req_yd_qty, req_yd_q, have_yd_qty])
 			req_l.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32) if is_bt else Color(0.74, 0.88, 1.0))
 		req_l.add_theme_font_size_override("font_size", 10)
 		info_vb.add_child(req_l)
@@ -1536,12 +1544,12 @@ func _refresh_mount_panel() -> void:
 		btn_upg.custom_minimum_size = Vector2(106, 26)
 		btn_upg.add_theme_font_size_override("font_size", 10)
 		if is_max_lv:
-			btn_upg.text = "✦ MAX C%d" % Global.MAX_MOUNT_LEVEL
+			btn_upg.text = _lt("MOUNT_BTN_MAX", [Global.MAX_MOUNT_LEVEL])
 			btn_upg.disabled = true
 		else:
 			var can_upg: bool = owned and (Global.count_all_linh_thach() >= upg_cost) and (have_yd_qty >= req_yd_qty)
-			btn_upg.text = ("⚡ Đột Phá C%d" % int(upg_info["next_lv"])) if is_bt else ("⬆ Nâng C%d" % int(upg_info["next_lv"]))
-			btn_upg.tooltip_text = "Cần %d LT + %d Yêu Đan [%s] (Hiện có: %d)" % [upg_cost, req_yd_qty, req_yd_q, have_yd_qty]
+			btn_upg.text = _lt("MOUNT_BTN_BT", [int(upg_info["next_lv"])]) if is_bt else _lt("MOUNT_BTN_UP", [int(upg_info["next_lv"])])
+			btn_upg.tooltip_text = _lt("MOUNT_BTN_UP_TIP", [upg_cost, req_yd_qty, req_yd_q, have_yd_qty])
 			btn_upg.disabled = not can_upg
 			btn_upg.pressed.connect(func():
 				var res: Dictionary = Global.feed_upgrade_mount(captured_id)
@@ -1562,7 +1570,7 @@ func _refresh_mount_panel() -> void:
 		btn_pet.custom_minimum_size = Vector2(74, 26)
 		btn_pet.add_theme_font_size_override("font_size", 10)
 		btn_pet.disabled = not unlocked
-		btn_pet.text = "✕ Thu Hồi" if cur_pet_id == mid else "🐾 Trợ Chiến"
+		btn_pet.text = _lt("MOUNT_BTN_RECALL") if cur_pet_id == mid else _lt("MOUNT_BTN_PET")
 		btn_pet.pressed.connect(func():
 			if is_instance_valid(player):
 				if str(player.get("companion_pet_id")) == captured_id and player.has_method("dismiss_companion_pet"):
@@ -1603,7 +1611,7 @@ func _refresh_pk_button() -> void:
 		_pk_icon_lbl.text = icon_txt
 		_pk_icon_lbl.add_theme_color_override("font_color", col_border)
 	if is_instance_valid(_pk_hint_lbl):
-		_pk_hint_lbl.text = hint_txt
+		_pk_hint_lbl.text = _ltx(hint_txt)
 		_pk_hint_lbl.add_theme_color_override("font_color", col_border)
 
 func _create_progress_bar(fill_col: Color, init_text: String) -> Array:
@@ -1823,15 +1831,15 @@ func _refresh_vfx_quality_button() -> void:
 		return
 	match SkillVFX3D.vfx_quality_level:
 		0:
-			btn_vfx_quality.text = "⚡ VFX: Nhẹ"
+			btn_vfx_quality.text = _lt("HUD_VFX_LOW")
 			btn_vfx_quality.add_theme_color_override("font_color", Color(0.45, 1.0, 0.62))
 			btn_vfx_quality.add_theme_stylebox_override("normal", _make_bar_style(Color(0.08, 0.22, 0.14, 0.94), Color(0.40, 0.95, 0.55), 6, 1))
 		1:
-			btn_vfx_quality.text = "✨ VFX: Vừa"
+			btn_vfx_quality.text = _lt("HUD_VFX_MED")
 			btn_vfx_quality.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
 			btn_vfx_quality.add_theme_stylebox_override("normal", _make_bar_style(Color(0.22, 0.16, 0.06, 0.94), Color(0.95, 0.78, 0.28), 6, 1))
 		_:
-			btn_vfx_quality.text = "✨ VFX: Cao"
+			btn_vfx_quality.text = _lt("HUD_VFX_HIGH")
 			btn_vfx_quality.add_theme_color_override("font_color", Color(0.48, 0.94, 1.0))
 			btn_vfx_quality.add_theme_stylebox_override("normal", _make_bar_style(Color(0.06, 0.18, 0.26, 0.94), Color(0.35, 0.85, 1.0), 6, 1))
 
@@ -1851,7 +1859,7 @@ func _refresh_class_ui() -> void:
 	var col: Color = info["color"]
 
 	if class_title_label:
-		class_title_label.text = "Môn Phái: %s" % p_class
+		class_title_label.text = _lt("HUD_SECT_CLASS_LBL", [p_class])
 		class_title_label.add_theme_color_override("font_color", col)
 
 	_apply_skill_btn_info(btn_skill1, info["s1"], col, 60, 2, 1)
@@ -1900,9 +1908,9 @@ func _sync_evolved_skill_tooltips() -> void:
 	var badges: Array[Label] = [evo_badge_s1, evo_badge_s2, evo_badge_s3, evo_badge_s4]
 	var roman := ["I", "II", "III"]
 	var tier_desc := [
-		"Bậc I (Cơ Bản)",
-		"Bậc II (+35% ST · Đa Đòn / Tăng Hiệu Ứng)",
-		"Bậc III (+70% ST · Tiên Quang Tối Thượng)"
+		_lt("HUD_EVO_T1"),
+		_lt("HUD_EVO_T2"),
+		_lt("HUD_EVO_T3")
 	]
 	var tier_cols := [
 		Color(0.74, 0.95, 1.0),
@@ -2139,19 +2147,19 @@ func _update_target_hud() -> void:
 		var c_txt := str(t3.get("player_class")) if t3.get("player_class") != null else ""
 		var osm := get_node_or_null("/root/OnlineSystemsManager")
 		var is_dueling_this: bool = (osm != null and osm.has_method("is_dueling_node") and bool(osm.call("is_dueling_node", t3)))
-		var pvp_txt := "⚔ Đang Tỷ Thí (10% HP dừng)" if is_dueling_this else ("🛡 Hòa Bình" if Global.is_in_safe_zone else "⚔ Có thể PK")
-		target_info_lbl.text = "Đạo Hữu [%s · %s] | Khoảng cách: %.1fm | %s" % [c_txt, r_txt, dist_m, pvp_txt]
+		var pvp_txt := _lt("HUD_TARGET_ST_DUEL") if is_dueling_this else (_lt("HUD_TARGET_ST_PEACE") if Global.is_in_safe_zone else _lt("HUD_TARGET_ST_PK"))
+		target_info_lbl.text = _lt("HUD_TARGET_PLAYER_SUB", [c_txt, r_txt, "%.1f" % dist_m, pvp_txt])
 		if is_instance_valid(target_player_actions_hb):
 			target_player_actions_hb.visible = (t3 != player)
 		if is_instance_valid(target_btn_duel):
-			target_btn_duel.text = "⚔ Đang Đấu" if is_dueling_this else "⚔ Tỷ Thí"
+			target_btn_duel.text = _lt("HUD_SOCIAL_DUELING") if is_dueling_this else _lt("HUD_SOCIAL_DUEL")
 			target_btn_duel.disabled = is_dueling_this
 	else:
 		if is_instance_valid(target_player_actions_hb):
 			target_player_actions_hb.visible = false
 		var tier_txt := str(t3.get("realm_tier")) if t3.get("realm_tier") != null else ""
-		var role_txt := "Boss Vương Thú (Rơi Thú Cưỡi)" if is_king else ("Boss Thế Giới" if is_wb else "Quái Bí Cảnh")
-		target_info_lbl.text = "%s [%s] | Khoảng cách: %.1fm | [Tab] Đổi · [Esc] Bỏ chọn" % [role_txt, tier_txt, dist_m]
+		var role_txt := _lt("HUD_TARGET_TAG_KING") if is_king else (_lt("HUD_TARGET_TAG_WB") if is_wb else _lt("HUD_TARGET_TAG_MOB"))
+		target_info_lbl.text = _lt("HUD_TARGET_MOB_SUB", [role_txt, tier_txt, "%.1f" % dist_m])
 
 func _update_status_bars() -> void:
 	var cur_hp: int = int(player.get("current_hp"))
@@ -2193,7 +2201,7 @@ func _update_currency_and_identity_labels() -> void:
 	if is_instance_valid(portrait_realm_sub_lbl):
 		var cls_str: String = str(player.get("selected_class")) if is_instance_valid(player) else Global.selected_class
 		var realm_str: String = Global.get_realm_display_name()
-		var sub_txt := "%s · %s" % [cls_str, realm_str]
+		var sub_txt := "%s · %s" % [_ltx(cls_str), _ltx(realm_str)]
 		if sub_txt != _cached_realm_sub_str:
 			_cached_realm_sub_str = sub_txt
 			portrait_realm_sub_lbl.text = sub_txt
@@ -2205,12 +2213,12 @@ func _update_currency_and_identity_labels() -> void:
 		var unbound_lt: int = int(bd.get("unbound", 0))
 		var bound_lt: int = int(bd.get("bound", 0))
 		var tn_cnt: int = int(Global.tien_ngoc) if "tien_ngoc" in Global else 0
-		var cur_txt := "💎 %d LT  |  🔒 %d Khóa  |  ✦ %d Ngọc" % [unbound_lt, bound_lt, tn_cnt]
+		var cur_txt := _lt("HUD_CURRENCY_BAR", [unbound_lt, bound_lt, tn_cnt])
 		if cur_txt != _cached_currency_str:
 			_cached_currency_str = cur_txt
 			currency_lbl.text = cur_txt
 			if is_instance_valid(currency_plaque):
-				currency_plaque.tooltip_text = "Linh Thạch Không Khóa: %d\nLinh Thạch Khóa: %d\nTiên Ngọc: %d" % [unbound_lt, bound_lt, tn_cnt]
+				currency_plaque.tooltip_text = _lt("HUD_CURRENCY_TIP", [unbound_lt, bound_lt, tn_cnt])
 
 func _update_skill_locks() -> void:
 	var s2_unlocked: bool = player.call("is_skill_unlocked", 2) if player.has_method("is_skill_unlocked") else true
@@ -2292,13 +2300,13 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 				quest_tracker_panel.visible = true
 				_tracked_quest_id = qid
 				_tracked_quest_dict = active_q
-				quest_tracker_title_lbl.text = "📜 %s" % str(active_q.get("name", "Nhiệm Vụ Chính"))
+				quest_tracker_title_lbl.text = "📜 %s" % _ltx(str(active_q.get("name", "Nhiệm Vụ Chính")))
 				if cur_v >= tgt_v:
-					quest_tracker_prog_lbl.text = "✦ Hoàn thành (%d/%d)!" % [cur_v, tgt_v]
+					quest_tracker_prog_lbl.text = _lt("HUD_QUEST_DONE", [cur_v, tgt_v])
 					quest_tracker_prog_lbl.add_theme_color_override("font_color", Color(0.35, 1.0, 0.52))
 					quest_tracker_claim_btn.visible = true
 				else:
-					quest_tracker_prog_lbl.text = "Tiến độ: %d / %d" % [cur_v, tgt_v]
+					quest_tracker_prog_lbl.text = _lt("HUD_QUEST_PROG", [cur_v, tgt_v])
 					quest_tracker_prog_lbl.add_theme_color_override("font_color", Color(0.84, 0.94, 1.0))
 					quest_tracker_claim_btn.visible = false
 				_fit_quest_tracker_height()
@@ -2320,17 +2328,17 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 				"desert": map_lbl = "Sa Mạc"
 				"boss": map_lbl = "Đảo Boss"
 				_: map_lbl = "Tiên Thành"
-		var realm_short: String = "An Toàn" if Global.is_in_safe_zone else (
-			"Hạ" if Global.current_bi_canh_realm == "Hạ Giới" else ("Thượng" if Global.current_bi_canh_realm == "Thượng Giới" else "Tiên")
+		var realm_short: String = _ltx("An Toàn") if Global.is_in_safe_zone else (
+			_lt("HUD_REALM_SHORT_HA") if Global.current_bi_canh_realm == "Hạ Giới" else (_lt("HUD_REALM_SHORT_THUONG") if Global.current_bi_canh_realm == "Thượng Giới" else _lt("HUD_REALM_SHORT_TIEN"))
 		)
-		var coord_txt := "%s·%s (%d,%d)" % [map_lbl, realm_short, int(round(player.global_position.x)), int(round(player.global_position.z))]
+		var coord_txt := "%s·%s (%d,%d)" % [_ltx(map_lbl), realm_short, int(round(player.global_position.x)), int(round(player.global_position.z))]
 		if coord_txt != _cached_coord_str:
 			_cached_coord_str = coord_txt
 			minimap_coord_lbl.text = coord_txt
 	if is_instance_valid(day_night_lbl):
 		var wa := get_node_or_null("/root/WorldAtmosphere")
 		if wa and wa.has_method("get_compact_hud_text"):
-			var dn_txt: String = str(wa.call("get_compact_hud_text"))
+			var dn_txt: String = _ltx(str(wa.call("get_compact_hud_text")))
 			if dn_txt != _cached_day_night_str:
 				_cached_day_night_str = dn_txt
 				day_night_lbl.text = dn_txt
@@ -2348,7 +2356,7 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 	btn_fly_up = Button.new()
 	btn_fly_up.name = "BtnFlyUp"
 	btn_fly_up.text = "▲\nLên"
-	btn_fly_up.tooltip_text = "Bay Lên Cao [Space]"
+	btn_fly_up.tooltip_text = "Bay Lên Cao"
 	btn_fly_up.size = Vector2(fly_sz, fly_sz)
 	btn_fly_up.custom_minimum_size = Vector2(fly_sz, fly_sz)
 	btn_fly_up.focus_mode = Control.FOCUS_NONE
@@ -2368,7 +2376,7 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 	btn_fly_down = Button.new()
 	btn_fly_down.name = "BtnFlyDown"
 	btn_fly_down.text = "▼\nXuống"
-	btn_fly_down.tooltip_text = "Hạ Độ Cao Khi Bay [Shift / Ctrl]"
+	btn_fly_down.tooltip_text = "Hạ Độ Cao Khi Bay"
 	btn_fly_down.size = Vector2(fly_sz, fly_sz)
 	btn_fly_down.custom_minimum_size = Vector2(fly_sz, fly_sz)
 	btn_fly_down.focus_mode = Control.FOCUS_NONE
@@ -2438,62 +2446,17 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 	body_lbl.add_theme_color_override("default_color", Color(0.92, 0.96, 1.0))
 	sc_guide.add_child(body_lbl)
 
-	var guide_sections: Dictionary = {
-		"roadmap": (
-			"[color=#ffd54f][b]🎯 VÀO GAME NÊN LÀM GÌ NGAY? (4 BƯỚC CƠ BẢN)[/b][/color]\n\n" +
-			"[color=#66ffcc][b]Bước 1 — Nhận Quà & Theo Dõi Nhiệm Vụ Chính:[/b][/color]\n" +
-			"• Mở Ngăn Kéo góc trên-phải → bấm [b]🎁 Quà [K][/b] để Điểm Danh 7 Ngày & nhận Quà Online.\n" +
-			"• Nhìn khung [b]📜 Nhiệm Vụ Chính[/b] ở góc trên-trái: bấm thẳng nút [b]🧭 Đi[/b] để nhân vật [b]tự chạy tới mục tiêu[/b] (hoặc bấm [b]📜 NV [Q][/b] xem toàn bộ nhiệm vụ).\n\n" +
-			"[color=#66ffcc][b]Bước 2 — Sang Bí Cảnh Đánh Quái & Lên Cấp:[/b][/color]\n" +
-			"• Lại gần [b]Đại Truyền Tống Trận[/b] ở Tiên Thành nhấn [b][E][/b] để chọn Bí Cảnh ([i]Đồng Bằng → Rừng Rậm → Đầm Lầy → Sa Mạc → Đảo Boss[/i]).\n" +
-			"• Bật nút [b]⚡ Auto [F3][/b] bên trái nút Đánh để tự tìm quái, tự xuất chiêu & tự uống đan hồi máu/mana, hoặc bấm [b]🎯 M.Tiêu [Tab][/b] + nút Đánh [b][J][/b] & Chiêu [b]1..4[/b].\n\n" +
-			"[color=#66ffcc][b]Bước 3 — Khai Thác Nguyên Liệu & Nâng Cấp Trang Bị:[/b][/color]\n" +
-			"• Đứng cạnh mỏ [i]Thảo Dược / Khoáng Thạch / Linh Thạch[/i] nhấn [b][E][/b] để thu thập nguyên liệu chế tạo.\n" +
-			"• Mở [b]🎒 Túi [C][/b] → chạm vào trang bị/đan dược để [b]Mặc / Dùng[/b], bấm [b]📖 Luyện Công Pháp[/b] đột phá tầng, hoặc sang tab [b]Ngoại Trang[/b] đổi áo & nhuộm màu.\n\n" +
-			"[color=#66ffcc][b]Bước 4 — Tu Luyện Tọa Thiền, Độ Kiếp & Ngự Kiếm Bay:[/b][/color]\n" +
-			"• Bấm [b]🧘 Tu Luyện [Z][/b] để ngồi thiền tăng Tu Vi (đứng tại Quảng Trường Tiên Thành được [b]x2 tốc độ[/b]).\n" +
-			"• Khi đạt [b]Tầng 9 đầy 100% Tu Vi[/b], tới [b]Lôi Kiếp Đài[/b] nhấn [b][E][/b] để vượt Thiên Kiếp lên Đại Cảnh Giới! Đạt [b]Trúc Cơ Kỳ[/b] sẽ mở khóa [b]Ngự Kiếm Bay [V][/b] và quyền gia nhập [b]Tông Môn[/b]."
-		),
-		"controls": (
-			"[color=#ffd54f][b]🎮 HƯỚNG DẪN TOÀN BỘ NÚT BẤM & PHÍM TẮT (MOBILE / PC)[/b][/color]\n\n" +
-			"[color=#66ffcc][b]1. Di Chuyển & Giao Tiếp (Góc Trái):[/b][/color]\n" +
-			"• [b]Joystick Trái[/b] (PC: [b]W A S D[/b] / Mũi tên): Di chuyển nhân vật; vuốt vùng trống màn hình để xoay góc nhìn.\n" +
-			"• [b]✦ Truyền Âm[/b] (PC: [b]Enter[/b]): Mở khung Chat đa kênh ([i]Thế Giới / Tổ Đội / Khu Vực / Thế Lực / Mật[/i]).\n\n" +
-			"[color=#66ffcc][b]2. Cụm Chiến Đấu & Sinh Tồn (Góc Dưới-Phải quanh nút Đánh):[/b][/color]\n" +
-			"• [b]Đánh Thường [J][/b] & [b]4 Chiêu Thức [1]..[4][/b]: Tung đòn tấn công ([i]giữ lâu nút chiêu trên Mobile hoặc chuột phải để xem thông số sát thương & hồi chiêu[/i]).\n" +
-			"• [b]⚡ Auto [F3][/b] (bên trái Đánh): Bật/tắt tự đánh quái & tự uống đan.\n" +
-			"• [b]🎯 M.Tiêu [Tab][/b] (cạnh nút Đánh): Chọn nhanh quái/người chơi gần nhất; hiện khung Mục Tiêu trên đỉnh màn hình (kèm nút Kết Bạn / Mời Tổ Đội khi chọn người chơi).\n" +
-			"• [b]🛡/⚔ PK [F9][/b] (trên-phải Đánh): Đổi Hòa Bình / Đồ Sát ở Bí Cảnh ([i]Tiên Thành luôn khóa Hòa Bình[/i]).\n" +
-			"• [b]🐉 Cưỡi [G][/b] (trên nút PK): Triệu hồi / xuống Thú Cưỡi nhanh.\n" +
-			"• [b]❤ Đan HP [F1][/b] & [b]💧 Đan MP [F2][/b] (góc dưới-phải Đánh): Uống nhanh đan hồi máu/linh lực.\n" +
-			"• [b]Nhảy [Space][/b] (nhấn 2 lần để nhảy đúp) & [b]🧘 Tu Luyện [Z][/b] (trái nút Nhảy): Ngồi thiền tăng Tu Vi.\n" +
-			"• [b]Tương tác [E][/b]: Nói chuyện NPC, hái thảo dược/đào khoáng, mở Cổng Truyền Tống & Lôi Kiếp Đài.\n" +
-			"• [b]Bay [V][/b]: Bật Ngự Kiếm / Đằng Vân (từ Trúc Cơ), hiện 2 nút [b]▲ Lên / ▼ Xuống[/b] (PC: [b]Space[/b] bay lên / [b]Shift[/b] hạ độ cao; khi ở dưới đất: [b]Shift[/b] dùng để [b]Lướt Né Khinh Công[/b]).\n\n" +
-			"[color=#66ffcc][b]3. Cụm Trên Màn Hình:[/b][/color]\n" +
-			"• [b]Trên-Trái:[/b] Khung Chân Dung (HP/MP 2D), [b]✦ Tổ Đội [F5][/b], [b]⛩ Tông Môn[/b], Bảng Nhiệm Vụ (bấm [b]▾[/b] để thu gọn).\n" +
-			"• [b]Trên-Phải:[/b] Thanh Tiền Tệ ([i]Linh Thạch Tự Do | Linh Thạch Khóa | Tiên Ngọc[/i]), [b]La Bàn Minimap[/b] (chạm để mở [b]Bản Đồ Lớn [N][/b]), và [b]Ngăn Kéo Tính Năng[/b] ([b]☰ Tính Năng / ✕ Thu Gọn[/b])."
-		),
-		"features": (
-			"[color=#ffd54f][b]🏯 CẨM NANG TOÀN BỘ TÍNH NĂNG TRONG GAME[/b][/color]\n\n" +
-			"[color=#66ffcc][b]1. Ngăn Kéo Tính Năng (14 nút góc trên-phải):[/b][/color]\n" +
-			"• [b]🎒 Túi [C]:[/b] Xem chỉ số, tháo/mặc 7 ô trang bị, dùng/vứt đồ, [b]Luyện Công Pháp[/b] (+12%/tầng) & [b]Ngoại Trang / Nhuộm Màu[/b].\n" +
-			"• [b]📜 NV [Q]:[/b] Xem nhiệm vụ Cốt Truyện & Nhiệm Vụ Tông Môn.\n" +
-			"• [b]🐉 Thú [M]:[/b] Xem & chọn Thú Cưỡi / Linh Thú Đồng Hành (săn Boss Vương Thú tại các Bí Cảnh để mở khóa).\n" +
-			"• [b]👥 Bạn [O] / 🏯 Bang [B] / ✉ Thư [I] / 🏆 BXH [L] / 🎁 Quà [K] / 👑 Danh [U]:[/b] Kết giao Đạo Hữu, Thế Lực, nhận thư thưởng, đua BXH, nhận Điểm Danh/Giftcode, đeo Danh Hiệu phát sáng trên đầu.\n" +
-			"• [b]🧪 Đan [R] / 🔨 Khí [T] / 🌀 Trận [Y]:[/b] Bách Nghệ — Luyện Đan Dược, Rèn/Cường Hóa (+15)/Sửa Chữa/Phân Giải trang bị, Khắc Trận Bàn ([i]bậc Tiên Phẩm+ cần thêm Nguyên Liệu Boss[/i]).\n" +
-			"• [b]⚙ Cài Đặt [ESC]:[/b] Chỉnh âm lượng, đổ bóng, ẩn/hiện tên 3D, [b]Giới Hạn Hiển Thị Người Chơi (5 / 10 / Toàn Bộ)[/b] & [b]Đổi Đạo Hiệu / Chọn Nhân Vật[/b].\n\n" +
-			"[color=#66ffcc][b]2. NPC & Hoạt Động Lớn Tại Tiên Thành & Bí Cảnh:[/b][/color]\n" +
-			"• [b]Thiên Cơ Phường Thị (NPC):[/b] Mua Công Pháp/Đan Dược theo cảnh giới, [b]Bán đồ thừa lấy Linh Thạch[/b], Đổi Tiên Ngọc, nhận Bảng Treo Thưởng.\n" +
-			"• [b]Đấu Giá Hành (NPC):[/b] Giao dịch vật phẩm & đấu giá giữa người chơi bằng [b]Linh Thạch Không Khóa[/b].\n" +
-			"• [b]Lôi Đài Luận Kiếm (NPC):[/b] Leo [b]Tháp 42 Tầng (PvE)[/b] & đấu [b]Top 100 PvP[/b] nhận lộc Linh Thạch mỗi ngày.\n" +
-			"• [b]Tông Môn (NPC & ⛩):[/b] Gia nhập 1 trong 6 Tông Môn học nội tại & [b]Tuyệt Kỹ Tông Môn[/b].\n" +
-			"• [b]Đại Truyền Tống Trận [E]:[/b] Chuyển kênh [b]Hạ / Thượng / Tiên Giới[/b] và dịch chuyển nhanh giữa 12 Bí Cảnh & Đảo Boss Thế Giới."
-		)
+	_guide_body_lbl = body_lbl
+	var guide_key_map: Dictionary = {
+		"roadmap": "GUIDE_SEC_ROADMAP",
+		"controls": "GUIDE_SEC_CONTROLS",
+		"features": "GUIDE_SEC_FEATURES"
 	}
 
 	var guide_tabs: Dictionary = {}
 	var select_guide_tab := func(tab_key: String):
-		body_lbl.text = str(guide_sections.get(tab_key, ""))
+		_guide_active_tab = tab_key
+		body_lbl.text = _lt(str(guide_key_map.get(tab_key, "GUIDE_SEC_ROADMAP")))
 		sc_guide.scroll_vertical = 0
 		for k in guide_tabs.keys():
 			var tb := guide_tabs[k] as Button
@@ -2502,7 +2465,7 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 
 	var tab_defs := [
 		["roadmap", "🧭 Lộ Trình Tân Thủ"],
-		["controls", "🎮 Nút & Phím Tắt"],
+		["controls", "🎮 Hướng Dẫn Nút"],
 		["features", "🏯 Toàn Bộ Tính Năng"]
 	]
 	var btn_ask_kl := Button.new()
@@ -2559,13 +2522,13 @@ func _refresh_phap_tuong_toggle_btn() -> void:
 		return
 	var is_on: bool = VFXTuningConfig.get_bool("enable_phap_tuong")
 	if is_on:
-		btn_phap_tuong_toggle.text = "✦ PT:Bật"
-		btn_phap_tuong_toggle.tooltip_text = "Đang HIỆN Pháp Tướng — Nhấn để ẩn (chỉ khai mở từ cảnh giới Hóa Thần trở lên)"
+		btn_phap_tuong_toggle.text = _lt("HUD_PT_ON")
+		btn_phap_tuong_toggle.tooltip_text = _lt("HUD_PT_ON_TIP")
 		btn_phap_tuong_toggle.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48))
 		UITheme.apply_gold_button(btn_phap_tuong_toggle, true, UITheme.GOLD_BRIGHT)
 	else:
-		btn_phap_tuong_toggle.text = "✧ PT:Tắt"
-		btn_phap_tuong_toggle.tooltip_text = "Đang ẨN Pháp Tướng — Nhấn để bật hiện lại (yêu cầu Hóa Thần Kỳ)"
+		btn_phap_tuong_toggle.text = _lt("HUD_PT_OFF")
+		btn_phap_tuong_toggle.tooltip_text = _lt("HUD_PT_OFF_TIP")
 		btn_phap_tuong_toggle.add_theme_color_override("font_color", Color(0.68, 0.75, 0.84))
 		UITheme.apply_gold_button(btn_phap_tuong_toggle, false, Color(0.42, 0.50, 0.62))
 
@@ -2583,7 +2546,7 @@ func _on_toggle_phap_tuong_pressed() -> void:
 		elif player.get("realm_aura_3d") != null and is_instance_valid(player.get("realm_aura_3d")):
 			player.get("realm_aura_3d").call("apply_tuning_live")
 		if player.has_method("show_floating_text"):
-			var msg: String = ("✦ Đã HIỆN Pháp Tướng Hóa Thần" if Global.realm_index >= 4 else "✦ Đã BẬT Pháp Tướng (khai mở khi đạt Hóa Thần Kỳ)") if next_on else "✧ Đã ẨN Pháp Tướng"
+			var msg: String = (_lt("HUD_PT_MSG_SHOWN") if Global.realm_index >= 4 else _lt("HUD_PT_MSG_ARMED")) if next_on else _lt("HUD_PT_MSG_HIDDEN")
 			player.call("show_floating_text", player.global_position, msg, Color(1.0, 0.90, 0.42) if next_on else Color(0.72, 0.80, 0.90))
 	var tree := get_tree()
 	if tree:

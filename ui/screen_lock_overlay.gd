@@ -265,7 +265,11 @@ func _apply_dim_level() -> void:
 	if is_instance_valid(_dim_rect):
 		_dim_rect.color = Color(0.004, 0.005, 0.008, 0.985 if _ultra_dim else 0.93)
 	if is_instance_valid(_dim_toggle_btn):
-		_dim_toggle_btn.text = "🌑 Độ tối: 98% Siêu Tối (Chạm về 93%)" if _ultra_dim else "🌑 Độ tối: 93% (Chạm để tối đen 98%)"
+		var loc_sl := get_node_or_null("/root/Loc")
+		if loc_sl and loc_sl.has_method("set_text"):
+			loc_sl.call("set_text", _dim_toggle_btn, "LOCK_DIM_98" if _ultra_dim else "LOCK_DIM_93")
+		else:
+			_dim_toggle_btn.text = "🌑 Độ tối: 98% Siêu Tối (Chạm về 93%)" if _ultra_dim else "🌑 Độ tối: 93% (Chạm để tối đen 98%)"
 	var text_alpha: float = 0.42 if _ultra_dim else 0.82
 	if is_instance_valid(_title_lbl):
 		_title_lbl.modulate.a = text_alpha
@@ -412,17 +416,20 @@ func _process(delta: float) -> void:
 		_update_status_labels()
 
 func _update_status_labels() -> void:
-	var p_name: String = str(Global.player_name) if not Global.player_name.is_empty() else "Đạo Hữu"
-	var realm_str: String = "Tu Sĩ"
+	var loc_sl := get_node_or_null("/root/Loc")
+	var has_lt: bool = (loc_sl != null and loc_sl.has_method("t"))
+	var p_name: String = str(Global.player_name) if not Global.player_name.is_empty() else (str(loc_sl.call("tx", "Đạo Hữu")) if (loc_sl and loc_sl.has_method("tx")) else "Đạo Hữu")
+	var realm_str: String = str(loc_sl.call("t", "LOCK_REALM_FALLBACK")) if has_lt else "Tu Sĩ"
 	var hp_pct: int = 100
 	var mp_pct: int = 100
-	var status_txt: String = "🛡 Đang đứng yên treo máy"
+	var status_key: String = "LOCK_STATUS_IDLE"
 
 	var players := get_tree().get_nodes_in_group("player")
 	if not players.is_empty() and is_instance_valid(players[0]):
 		var p = players[0]
 		if "CANH_GIOI" in p:
-			realm_str = str(p.get("CANH_GIOI"))
+			var raw_r: String = str(p.get("CANH_GIOI"))
+			realm_str = str(loc_sl.call("tx", raw_r)) if (loc_sl and loc_sl.has_method("tx")) else raw_r
 		var max_hp: float = maxf(1.0, float(p.get("MAX_HP")))
 		var max_mp: float = maxf(1.0, float(p.get("MAX_MP")))
 		hp_pct = clampi(int(round(float(p.get("current_hp")) / max_hp * 100.0)), 0, 100)
@@ -430,16 +437,19 @@ func _update_status_labels() -> void:
 		var is_auto: bool = bool(p.get("auto_battle_enabled"))
 		var is_med: bool = bool(p.get("is_meditating"))
 		if is_med and is_auto:
-			status_txt = "🧘 Đang tự tọa thiền hồi phục (Auto sẽ tự đánh lại)"
+			status_key = "LOCK_STATUS_AUTO_MED"
 		elif is_med:
-			status_txt = "🧘 Đang tọa thiền tu luyện"
+			status_key = "LOCK_STATUS_MED"
 		elif is_auto:
-			status_txt = "⚔ Auto Chiến Đấu đang hoạt động"
+			status_key = "LOCK_STATUS_AUTO"
 
 	if is_instance_valid(_info_lbl):
 		_info_lbl.text = "%s · %s  |  HP %d%% · MP %d%%" % [p_name, realm_str, hp_pct, mp_pct]
 	if is_instance_valid(_status_lbl):
-		_status_lbl.text = status_txt
+		if has_lt and loc_sl.has_method("set_text"):
+			loc_sl.call("set_text", _status_lbl, status_key)
+		else:
+			_status_lbl.text = str(loc_sl.call("t", status_key)) if has_lt else "🛡 Đang đứng yên treo máy"
 
 	var elapsed: int = maxi(0, int(Time.get_unix_time_from_system() - _lock_start_unix))
 	var hh: int = int(floor(float(elapsed) / 3600.0))
@@ -448,6 +458,11 @@ func _update_status_labels() -> void:
 	var phase_txt: String = ""
 	var wa := get_node_or_null("/root/WorldAtmosphere")
 	if wa and wa.has_method("get_compact_hud_text"):
-		phase_txt = "  ·  " + str(wa.call("get_compact_hud_text"))
+		var raw_ph: String = str(wa.call("get_compact_hud_text"))
+		phase_txt = "  ·  " + (str(loc_sl.call("tx", raw_ph)) if (loc_sl and loc_sl.has_method("tx")) else raw_ph)
 	if is_instance_valid(_time_lbl):
-		_time_lbl.text = "Đã treo: %02d:%02d:%02d%s" % [hh, mm, ss, phase_txt]
+		var time_hms: String = "%02d:%02d:%02d" % [hh, mm, ss]
+		if has_lt:
+			_time_lbl.text = str(loc_sl.call("t", "LOCK_ELAPSED", [time_hms, phase_txt]))
+		else:
+			_time_lbl.text = "Đã treo: %s%s" % [time_hms, phase_txt]

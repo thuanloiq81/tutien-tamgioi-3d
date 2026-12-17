@@ -389,13 +389,20 @@ func _ensure_server_input() -> void:
 	var is_mobile_prod: bool = (OS.has_feature("android") or OS.has_feature("mobile")) and _cli_server_url.is_empty()
 	var srv_lbl := Label.new()
 	srv_lbl.name = "ServerLabel"
-	srv_lbl.text = "🌐 Máy Chủ: Tam Giới Online (Yêu cầu Internet 100%)" if is_mobile_prod else "🌐 Máy Chủ Online (Link wss:// hoặc IP:Cổng):"
+	var loc_a := get_node_or_null("/root/Loc")
+	if loc_a and loc_a.has_method("set_text"):
+		loc_a.call("set_text", srv_lbl, "AUTH_SRV_PROD" if is_mobile_prod else "AUTH_SRV_DEV")
+	else:
+		srv_lbl.text = "🌐 Máy Chủ: Tam Giới Online (Yêu cầu Internet 100%)" if is_mobile_prod else "🌐 Máy Chủ Online (Link wss:// hoặc IP:Cổng):"
 	srv_lbl.add_theme_font_size_override("font_size", 12)
 	srv_lbl.add_theme_color_override("font_color", Color(0.55, 0.96, 0.78) if is_mobile_prod else Color(0.75, 0.92, 1.0))
 
 	server_input = LineEdit.new()
 	server_input.name = "ServerInput"
-	server_input.placeholder_text = "VD: ten-server.onrender.com hoặc 127.0.0.1:8910"
+	if loc_a and loc_a.has_method("set_placeholder"):
+		loc_a.call("set_placeholder", server_input, "AUTH_SRV_PH")
+	else:
+		server_input.placeholder_text = "VD: ten-server.onrender.com hoặc 127.0.0.1:8910"
 	server_input.text = DEFAULT_SERVER_ADDR if is_mobile_prod else _load_saved_server_addr()
 	server_input.max_length = 96
 	server_input.visible = not is_mobile_prod
@@ -507,8 +514,12 @@ func _begin_online_auth(acc: String, pass_str: String, is_register: bool) -> voi
 	if _auth_in_flight:
 		return
 	var nm := get_node_or_null("/root/NetworkManager")
+	var loc_a := get_node_or_null("/root/Loc")
 	if not nm:
-		status_label.text = "Không tìm thấy NetworkManager!"
+		if loc_a and loc_a.has_method("set_text"):
+			loc_a.call("set_text", status_label, "AUTH_ERR_NO_NM")
+		else:
+			status_label.text = "Không tìm thấy NetworkManager!"
 		return
 	var url: String = _get_server_url()
 	_pending_acc = acc
@@ -519,7 +530,10 @@ func _begin_online_auth(acc: String, pass_str: String, is_register: bool) -> voi
 	var my_attempt: int = _auth_attempt_id
 	_set_auth_busy(true)
 	status_label.modulate = Color(0.55, 0.92, 1.0)
-	status_label.text = "⏳ Đang kết nối %s... (Server Render có thể mất 15–25s để khởi động)" % url
+	if loc_a and loc_a.has_method("set_text"):
+		loc_a.call("set_text", status_label, "AUTH_STATUS_CONNECTING", [url])
+	else:
+		status_label.text = "⏳ Đang kết nối %s... (Server Render có thể mất 15–25s để khởi động)" % url
 
 	if nm.has_method("cancel_auto_retry"):
 		nm.call("cancel_auto_retry", true)
@@ -537,20 +551,32 @@ func _begin_online_auth(acc: String, pass_str: String, is_register: bool) -> voi
 				multiplayer.multiplayer_peer.close()
 				multiplayer.multiplayer_peer = null
 			status_label.modulate = Color(1.0, 0.45, 0.4)
-			status_label.text = "❌ Hết thời gian kết nối %s! Server có thể vẫn đang khởi động, hãy thử Đăng Nhập lại." % url
+			var loc_t := get_node_or_null("/root/Loc")
+			if loc_t and loc_t.has_method("set_text"):
+				loc_t.call("set_text", status_label, "AUTH_STATUS_TIMEOUT", [url])
+			else:
+				status_label.text = "❌ Hết thời gian kết nối %s! Server có thể vẫn đang khởi động, hãy thử Đăng Nhập lại." % url
 	)
 
 func _on_net_retrying(attempt: int, max_attempts: int, wait_seconds: float) -> void:
 	if not _auth_in_flight:
 		return
 	status_label.modulate = Color(1.0, 0.85, 0.35)
-	status_label.text = "🔄 Server Render đang khởi động (15–25s)... Tự thử kết nối lại lần %d/%d (sau %.1fs)" % [attempt, max_attempts, wait_seconds]
+	var loc_a := get_node_or_null("/root/Loc")
+	if loc_a and loc_a.has_method("set_text"):
+		loc_a.call("set_text", status_label, "AUTH_STATUS_RETRY", [attempt, max_attempts, "%.1f" % wait_seconds])
+	else:
+		status_label.text = "🔄 Server Render đang khởi động (15–25s)... Tự thử kết nối lại lần %d/%d (sau %.1fs)" % [attempt, max_attempts, wait_seconds]
 
 func _on_net_connected() -> void:
 	if not _auth_in_flight:
 		return
 	status_label.modulate = Color(0.45, 1.0, 0.72)
-	status_label.text = "✦ Đã nối mạng! Đang xác thực tài khoản..."
+	var loc_a := get_node_or_null("/root/Loc")
+	if loc_a and loc_a.has_method("set_text"):
+		loc_a.call("set_text", status_label, "AUTH_STATUS_CONNECTED")
+	else:
+		status_label.text = "✦ Đã nối mạng! Đang xác thực tài khoản..."
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm:
 		if nm.has_method("remember_login_credentials"):
@@ -562,7 +588,11 @@ func _on_net_failed() -> void:
 		return
 	_set_auth_busy(false)
 	status_label.modulate = Color(1.0, 0.45, 0.4)
-	status_label.text = "❌ Không thể kết nối tới Server sau nhiều lần thử! Hãy kiểm tra mạng hoặc thử Đăng Nhập lại."
+	var loc_a := get_node_or_null("/root/Loc")
+	if loc_a and loc_a.has_method("set_text"):
+		loc_a.call("set_text", status_label, "AUTH_STATUS_FAILED")
+	else:
+		status_label.text = "❌ Không thể kết nối tới Server sau nhiều lần thử! Hãy kiểm tra mạng hoặc thử Đăng Nhập lại."
 
 func _on_net_login_rejected(msg: String) -> void:
 	if not _auth_in_flight:
@@ -575,7 +605,9 @@ func _on_net_login_rejected(msg: String) -> void:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
 	status_label.modulate = Color(1.0, 0.45, 0.4)
-	status_label.text = "❌ " + msg
+	status_label.remove_meta("_loc_key")
+	var loc_a := get_node_or_null("/root/Loc")
+	status_label.text = "❌ " + (str(loc_a.call("tx", msg)) if (loc_a and loc_a.has_method("tx")) else msg)
 
 func _on_net_data_loaded() -> void:
 	if not _auth_in_flight:
@@ -630,7 +662,11 @@ func _on_login_pressed() -> void:
 	var pass_str: String = pass_input.text.strip_edges()
 	if acc.is_empty() or pass_str.is_empty():
 		status_label.modulate = Color(1.0, 0.45, 0.4)
-		status_label.text = "Vui lòng nhập đầy đủ tài khoản và mật khẩu!"
+		var loc_a := get_node_or_null("/root/Loc")
+		if loc_a and loc_a.has_method("set_text"):
+			loc_a.call("set_text", status_label, "AUTH_ERR_EMPTY")
+		else:
+			status_label.text = "Vui lòng nhập đầy đủ tài khoản và mật khẩu!"
 		return
 	_begin_online_auth(acc, pass_str, false)
 
@@ -639,7 +675,11 @@ func _on_register_pressed() -> void:
 	var pass_str: String = pass_input.text.strip_edges()
 	if acc.length() < 3 or pass_str.length() < 3:
 		status_label.modulate = Color(1.0, 0.45, 0.4)
-		status_label.text = "Tài khoản và mật khẩu cần tối thiểu 3 ký tự!"
+		var loc_a := get_node_or_null("/root/Loc")
+		if loc_a and loc_a.has_method("set_text"):
+			loc_a.call("set_text", status_label, "AUTH_ERR_SHORT")
+		else:
+			status_label.text = "Tài khoản và mật khẩu cần tối thiểu 3 ký tự!"
 		return
 	_begin_online_auth(acc, pass_str, true)
 
@@ -677,14 +717,23 @@ func _select_gender(g: String) -> void:
 	if not locked_g.is_empty():
 		g = locked_g
 	current_gender = g
+	var loc_a := get_node_or_null("/root/Loc")
 	var is_male: bool = (g == "Nam")
 	if is_instance_valid(btn_gender_male):
 		btn_gender_male.disabled = (locked_g == "Nữ")
-		btn_gender_male.tooltip_text = "Pháp Tu chỉ dành cho nhân vật Nữ" if locked_g == "Nữ" else ""
+		if locked_g == "Nữ" and loc_a and loc_a.has_method("set_tooltip"):
+			loc_a.call("set_tooltip", btn_gender_male, "AUTH_LOCK_FEMALE_ONLY")
+		else:
+			btn_gender_male.remove_meta("_loc_tip_key")
+			btn_gender_male.tooltip_text = "Pháp Tu chỉ dành cho nhân vật Nữ" if locked_g == "Nữ" else ""
 		_style_gender_btn(btn_gender_male, is_male, Color(0.4, 0.85, 1.0))
 	if is_instance_valid(btn_gender_female):
 		btn_gender_female.disabled = (locked_g == "Nam")
-		btn_gender_female.tooltip_text = "%s chỉ dành cho nhân vật Nam" % current_selected_class if locked_g == "Nam" else ""
+		if locked_g == "Nam" and loc_a and loc_a.has_method("set_tooltip"):
+			loc_a.call("set_tooltip", btn_gender_female, "AUTH_LOCK_MALE_ONLY", [current_selected_class])
+		else:
+			btn_gender_female.remove_meta("_loc_tip_key")
+			btn_gender_female.tooltip_text = "%s chỉ dành cho nhân vật Nam" % current_selected_class if locked_g == "Nam" else ""
 		_style_gender_btn(btn_gender_female, not is_male, Color(1.0, 0.6, 0.85))
 
 func _select_physique(cls_name: String) -> void:
@@ -701,9 +750,20 @@ func _select_physique(cls_name: String) -> void:
 
 	var info = PHYSIQUES.get(cls_name, {})
 	if not info.is_empty():
-		var desc_txt: String = "【%s】— %s\n%s" % [info["name"], info["tag"], info["desc"]]
+		var loc_p := get_node_or_null("/root/Loc")
+		var nm_s: String = str(loc_p.call("tx", str(info["name"]))) if (loc_p and loc_p.has_method("tx")) else str(info["name"])
+		var tg_s: String = str(loc_p.call("tx", str(info["tag"]))) if (loc_p and loc_p.has_method("tx")) else str(info["tag"])
+		var ds_s: String = str(loc_p.call("tx", str(info["desc"]))) if (loc_p and loc_p.has_method("tx")) else str(info["desc"])
+		var desc_txt: String = "【%s】— %s\n%s" % [nm_s, tg_s, ds_s]
 		if not locked_g.is_empty():
-			desc_txt += "\n🔒 Quy định môn phái: Chỉ dành cho nhân vật %s." % locked_g
+			if loc_p and loc_p.has_method("t"):
+				desc_txt += str(loc_p.call("t", "AUTH_LOCK_RULE", [locked_g]))
+			else:
+				desc_txt += "\n🔒 Quy định môn phái: Chỉ dành cho nhân vật %s." % locked_g
+		physique_desc_lbl.set_meta("_loc_orig_vi", "【%s】— %s\n%s%s" % [
+			info["name"], info["tag"], info["desc"],
+			("\n🔒 Quy định môn phái: Chỉ dành cho nhân vật %s." % locked_g) if not locked_g.is_empty() else ""
+		])
 		physique_desc_lbl.text = desc_txt
 
 func _randomize_name() -> void:
@@ -714,11 +774,18 @@ func _randomize_name() -> void:
 
 func _on_start_journey_pressed() -> void:
 	var p_name = name_input.text.strip_edges()
+	var loc_a := get_node_or_null("/root/Loc")
 	if p_name.length() < 2:
-		creation_error_lbl.text = "Đạo hiệu tối thiểu 2 ký tự!"
+		if loc_a and loc_a.has_method("set_text"):
+			loc_a.call("set_text", creation_error_lbl, "AUTH_ERR_NAME_MIN")
+		else:
+			creation_error_lbl.text = "Đạo hiệu tối thiểu 2 ký tự!"
 		return
 	if p_name.length() > 14:
-		creation_error_lbl.text = "Đạo hiệu tối đa 14 ký tự!"
+		if loc_a and loc_a.has_method("set_text"):
+			loc_a.call("set_text", creation_error_lbl, "AUTH_ERR_NAME_MAX")
+		else:
+			creation_error_lbl.text = "Đạo hiệu tối đa 14 ký tự!"
 		return
 
 	var locked_g: String = _get_locked_gender_for_class(current_selected_class)
@@ -851,7 +918,9 @@ func _apply_character_to_world(silent: bool = false) -> void:
 			var p_info = PHYSIQUES.get(Global.selected_class, {})
 			var th_name = p_info.get("name", Global.selected_class)
 			var f_pos: Variant = p.global_position if p is Node3D else (p.global_position + Vector2(0, -170))
-			p.show_floating_text(f_pos, "✦ Giác ngộ: " + th_name + "!", Color(1.0, 0.9, 0.4))
+			var loc_aw := get_node_or_null("/root/Loc")
+			var aw_msg: String = str(loc_aw.call("t", "AUTH_AWAKEN_FLOAT", [th_name])) if (loc_aw and loc_aw.has_method("t")) else ("✦ Giác ngộ: " + th_name + "!")
+			p.show_floating_text(f_pos, aw_msg, Color(1.0, 0.9, 0.4))
 
 	var char_ui = scene.find_child("CharacterUI", true, false)
 	if char_ui:

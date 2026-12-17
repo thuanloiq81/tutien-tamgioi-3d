@@ -15,8 +15,8 @@ UI_CANCEL,Hủy,Cancel,取消
 UI_SAVE_AND_QUIT,💾 Lưu & Thoát,💾 Save & Quit,💾 儲存並離開
 UI_PREVIEW_3D,✨ Phòng Thử 3D,✨ 3D Dressing Room,✨ 3D 試衣間
 UI_SWITCH_ACCOUNT,🔄 Đổi Tài Khoản / Nhân Vật,🔄 Switch Account / Character,🔄 切換帳號／角色
-UI_BGM_VOL,"🎵 Âm lượng Nhạc Nền (BGM): {0}%","🎵 Background Music (BGM): {0}%","🎵 背景音樂 (BGM)：{0}%"
-UI_SFX_VOL,"🔊 Âm lượng Hiệu Ứng (SFX): {0}%","🔊 Sound Effects (SFX): {0}%","🔊 音效音量 (SFX)：{0}%"
+UI_BGM_VOL,🎵 Âm lượng Nhạc Nền (BGM): {0}%,🎵 Background Music (BGM): {0}%,🎵 背景音樂 (BGM)：{0}%
+UI_SFX_VOL,🔊 Âm lượng Hiệu Ứng (SFX): {0}%,🔊 Sound Effects (SFX): {0}%,🔊 音效音量 (SFX)：{0}%
 UI_SHADOWS_TOGGLE,Bật đổ bóng 3D thời gian thực (tắt để tăng FPS),Enable real-time 3D shadows (disable for higher FPS),開啟即時 3D 陰影（關閉以提升幀率）
 UI_OVERHEAD_NAMES,Hiển thị Tên & Danh Hiệu phát sáng trên đầu nhân vật,Show glowing Names & Titles overhead,顯示角色頭頂名稱與發光稱號
 UI_MAX_PLAYERS,👥 Hiện số người chơi khác:,👥 Visible Nearby Players:,👥 顯示周圍玩家數量：
@@ -144,11 +144,11 @@ NPC_VO_NHAI,Vô Nhai Trưởng Lão,Elder Wu Ya,無涯長老
 BOSS_CUU_U,Ma Tôn Cửu U,Nine-Nether Demon Lord,九幽魔尊
 BOSS_HUYET_MA,Huyết Ma Chí Tôn,Blood Demon Sovereign,血魔至尊
 BOSS_HON_DON,Hỗn Độn Thiên Ma Hoàng,Chaos Heavenly Demon Emperor,混沌天魔皇
-MSG_TRIBULATION_WARN,"Lôi kiếp sẽ giáng xuống sau {0} giây!","Lightning Tribulation strikes in {0}s!","雷劫將於 {0} 秒後降臨！"
-MSG_LANG_CHANGED,"🌐 Đã chuyển ngôn ngữ sang: {0}","🌐 Language switched to: {0}","🌐 語言已切換為：{0}"
-MSG_ONLINE_ONLY,"Yêu cầu kết nối Internet để vào Tiên Giới Online!","Internet connection required for Online Cultivation!","需要網路連線才能進入線上修仙世界！"
-STORE_TITLE,"Tu Tiên Tam Giới 3D — Ngự Kiếm Phi Thăng","Immortal Cultivation 3D: Sword Flight & Realms","修仙三界 3D：御劍飛升"
-STORE_SHORT_DESC,"Xuyên không vào Tiên Thành 3D, Ngự Khí phi hành xuyên mây, luyện đan rèn giáp, săn 12 Yêu Vương thu Mảnh Thiên Đạo và độ Lôi Kiếp chứng Thánh!","Transmigrate into a 3D Xianxia world! Ride your Weapon Spirit through clouds, craft Elixirs & Artifacts, hunt 12 Beast Kings for Heavenly Dao Shards, and ascend through Lightning Tribulation!","穿越 3D 仙城世界！御器飛行穿梭雲海、煉丹煉器、獵殺十二妖王收集天道碎片、渡九重雷劫證道成聖！"
+MSG_TRIBULATION_WARN,Lôi kiếp sẽ giáng xuống sau {0} giây!,Lightning Tribulation strikes in {0}s!,雷劫將於 {0} 秒後降臨！
+MSG_LANG_CHANGED,🌐 Đã chuyển ngôn ngữ sang: {0},🌐 Language switched to: {0},🌐 語言已切換為：{0}
+MSG_ONLINE_ONLY,Yêu cầu kết nối Internet để vào Tiên Giới Online!,Internet connection required for Online Cultivation!,需要網路連線才能進入線上修仙世界！
+STORE_TITLE,Tu Tiên Tam Giới 3D — Ngự Kiếm Phi Thăng,Immortal Cultivation 3D: Sword Flight & Realms,修仙三界 3D：御劍飛升
+STORE_SHORT_DESC,"Xuyên không vào Tiên Thành 3D, Ngự Khí phi hành xuyên mây, luyện đan rèn giáp, săn 12 Yêu Vương thu Mảnh Thiên Đạo và độ Lôi Kiếp chứng Thánh!","Transmigrate into a 3D Xianxia world! Ride your Weapon Spirit through clouds, craft Elixirs & Artifacts, hunt 12 Beast Kings for Heavenly Dao Shards, and ascend through Lightning Tribulation!",穿越 3D 仙城世界！御器飛行穿梭雲海、煉丹煉器、獵殺十二妖王收集天道碎片、渡九重雷劫證道成聖！
 HUD_LOCK_NA,N.Anh,N.Soul,元嬰
 HUD_BASIC_ATK,Đánh Thường,Basic Attack,普通攻擊
 HUD_SKILL_INSPECT_DMG,Sát thương,Damage,傷害
@@ -318,7 +318,7 @@ STORY_16,[Hồi 16] Thái Cổ Tiên Mạch — Thu Thập Thần Tài,[Ch. 16] 
 STORY_17,[Hồi 17] Vạn Cổ Ma Vương — Quy Tụ Thập Nhị Thiên Đạo,[Ch. 17] Eternal Demon Lord — Uniting the Twelve Dao Shards,[第十七回] 萬古魔王——齊聚十二天道
 STORY_18,[Hồi 18] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt,[Ch. 18] Dao Saint Ascension — Eternal Immortality,[第十八回] 證道聖人——萬劫不滅
 AUTH_TITLE,TU TIÊN TAM GIỚI 3D,IMMORTAL CULTIVATION: THREE REALMS 3D,修仙三界 3D
-AUTH_SUBTITLE,Đăng Nhập Hoặc Tạo Tài Khoản Tiên Đồ Online,Log In or Create an Online Cultivation Account,登入或註冊線上修仙帳號
+AUTH_SUBTITLE,— Đăng Nhập Tiên Giới —,— Enter the Immortal Realm —,— 登入仙界 —
 AUTH_ACC_PH,Nhập tên tài khoản...,Enter account name...,輸入帳號名稱…
 AUTH_PASS_PH,Nhập mật khẩu...,Enter password...,輸入密碼…
 AUTH_CREATE_TITLE,KHAI MỞ TIÊN ĐỒ — TẠO NHÂN VẬT,BEGIN CULTIVATION — CREATE CHARACTER,開啟仙途——創建角色
@@ -348,7 +348,7 @@ CRAFT_KHI_DISMANTLE_LOW,♻ Phân Giải Đồ Hạ / Trung Phẩm,♻ Dismantle
 CRAFT_TRAN_TITLE,✦ ĐÀI LUYỆN TRẬN PHÁP ✦,✦ FORMATION ARRAY ALTAR ✦,✦ 煉陣法台 ✦
 CRAFT_TRAN_BTN,Luyện Trận (Cần 1 Linh Thạch),Inscribe Array (Requires 1 Spirit Stone),煉製陣盤（需 1 塊靈石）
 CRAFT_TRAN_PICK,Chọn Trận Đồ (Tiên Phẩm+ cần Tiên Thạch + NL Boss):,Select Array Diagram (Immortal+ requires Immortal Ore + Boss Core):,選擇陣圖（仙品以上需仙石＋妖王材料）：
-SHOP_WELCOME,Chào mừng đạo hữu đến với Thiên Cơ Phường Thị!,Welcome, Fellow Daoist, to Celestial Pavilion Market!,歡迎道友蒞臨天機坊市！
+SHOP_WELCOME,Chào mừng đạo hữu đến với Thiên Cơ Phường Thị!,Welcome, Fellow Daoist
 SHOP_TAB_TRADE,1. Thương Hội Giao Dịch,1. Pavilion Market,1. 商會交易
 SHOP_TAB_BOUNTY,2. Bảng Treo Thưởng,2. Bounty Board,2. 懸賞榜
 SHOP_TAB_SELL,Bán Đồ Dư Thừa,Sell Surplus Items,出售多餘物品
@@ -401,23 +401,427 @@ KL_TITLE_6,Nguyên Anh Xuất Khiếu — Đại Chiêu 4 & Linh Sủng!,Nascent
 KL_TITLE_7,Hóa Thần Cảnh — Khai Mở Pháp Tướng Uy Chấn Thiên Địa!,Soul Formation — Dao Avatar Unleashed!,化神之境——開啟威震天地法相！
 KL_TITLE_8,Luyện Hư Phi Thăng — Thượng Giới & 12 Mảnh Thiên Đạo!,Void Refinement — Upper Realm & 12 Dao Shards!,煉虛飛升——上界與十二天道碎片！
 KL_MENU_HEADER,📖 HỎI KHÍ LINH — XEM LẠI HƯỚNG DẪN,📖 ASK WEAPON SPIRIT — TUTORIAL ARCHIVE,📖 詢問器靈——重溫修仙指引
-GUIDE_TAB_ROADMAP,🧭 Lộ Trình Tân Thủ,🧭 Beginner Roadmap,🧭 新手修仙路線
-GUIDE_TAB_CONTROLS,🎮 Nút & Phím Tắt,🎮 Controls & Buttons,🎮 操作與按鍵說明
-GUIDE_TAB_FEATURES,🏯 Toàn Bộ Tính Năng,🏯 All Game Features,🏯 完整系統功能
+GUIDE_TAB_ROADMAP,🧭 Lộ Trình Tân Thủ,🧭 Starter Path,🧭 新手路線
+GUIDE_TAB_CONTROLS,🎮 Hướng Dẫn Nút,🎮 Controls,🎮 操作指南
+GUIDE_TAB_FEATURES,🏯 Toàn Bộ Tính Năng,🏯 All Features,🏯 系統總覽
 LOCK_SCREEN_MSG,🔒 ĐÃ KHÓA MÀN HÌNH TREO MÁY (30 FPS TIẾT KIỆM PIN) — KÉO THANH TRƯỢT ĐỂ MỞ KHÓA,🔒 AFK SCREEN LOCKED (30 FPS BATTERY SAVER) — SLIDE TO UNLOCK,🔒 掛機鎖屏中（30 FPS 省電模式）——滑動解鎖
 DAY_DAWN,✨ Rạng Đông,✨ First Light,✨ 黎明破曉
 DAY_NEXT_NIGHT,phút nữa đêm,min until night,分鐘後入夜
 DAY_NEXT_DAY,phút nữa ngày,min until dawn,分鐘後天明
-DIALOG_PLACEHOLDER,Nhập điều đạo hữu muốn hỏi hoặc tâm sự (vd: săn boss, độ kiếp, mảnh thiên đạo...),Ask anything or converse freely (e.g. boss hunt, tribulation, dao shards...),輸入想詢問或閒聊的內容（如：妖王、渡劫、天道碎片…）
+DIALOG_PLACEHOLDER,Nhập điều đạo hữu muốn hỏi hoặc tâm sự (vd: săn boss, độ kiếp, mảnh thiên đạo...)
 TOPIC_TU_LUYEN,🧘 Hỏi kinh nghiệm Tu Luyện & Độ Kiếp,🧘 Ask about Cultivation & Tribulation,🧘 請教修煉與渡劫心得
 TOPIC_THIEN_DAO,✨ Hỏi về 12 Mảnh Thiên Đạo & Cốt Truyện,✨ Ask about 12 Heavenly Dao Shards & Lore,✨ 詢問十二天道碎片與傳說
 TOPIC_VUONG_THU,🐉 Hỏi cách săn Yêu Vương & bắt Thú Cưỡi,🐉 Ask about Beast Kings & Mount Taming,🐉 請教獵殺妖王與收服坐騎
-TOPIC_LUYEN_CHE,🔥 Hỏi bí quyết Luyện Đan / Rèn Giáp / Trận,🔥 Ask about Alchemy, Forging & Arrays,🔥 請教煉丹／煉器／煉陣秘訣
+TOPIC_LUYEN_CHE,🔥 Hỏi bí quyết Luyện Đan / Rèn Giáp / Trận,🔥 Ask about Alchemy, Forging & Arrays
 TOPIC_LOI_DAI,⚔ Hỏi về Lôi Đài 42 Tầng & Top 100,⚔ Ask about 42-Floor Arena & Top 100 PvP,⚔ 詢問四十二層擂台與百強榜
 TOPIC_TONG_MON,⛩ Hỏi về 6 Đại Tông Môn & Công Pháp,⛩ Ask about the 6 Great Sects & Techniques,⛩ 詢問六大宗門與修煉功法
 TOPIC_PHAP_BAO,🛡 Hỏi về Pháp Bảo & Bộ Giáp (Kim Long...),🛡 Ask about Dharma Artifacts & Armor Sets,🛡 詢問法寶與套裝（金龍等）
 TOPIC_KINH_TE,💎 Hỏi cách kiếm Linh Thạch & Đấu Giá,💎 Ask about Spirit Stones & Auction House,💎 請教賺取靈石與拍賣行
-TOPIC_TAM_GIOI,🌌 Hỏi về Hạ Giới – Thượng Giới – Tiên Giới,🌌 Ask about Lower, Upper & Immortal Realms,🌌 詢問下界、上界與仙界
+TOPIC_TAM_GIOI,🌌 Hỏi về Hạ Giới – Thượng Giới – Tiên Giới,🌌 Ask about Lower, Upper & Immortal Realms
 TOPIC_KHI_LINH,🗡 Hỏi về Khí Linh & Ngự Khí Phi Hành,🗡 Ask about Weapon Spirit & Artifact Flight,🗡 詢問本命器靈與御器飛行
 TOPIC_XUYEN_KHONG,🌀 Chuyện Xuyên Không & Cuộc Sống Tiên Thành,🌀 Talk about Transmigration & City Life,🌀 閒聊穿越奇遇與仙城日常
 TOPIC_BI_CANH,🗺 Hỏi đường đi các Đại Đảo & Bí Cảnh,🗺 Ask about the Great Islands & Secret Realms,🗺 詢問五大島嶼與秘境路線
+AUTH_GAME_TITLE,✦ VẠN GIỚI TIÊN ĐỒ ✦,✦ PATH OF MYRIAD REALMS ✦,✦ 萬界仙途 ✦
+AUTH_ACC_LABEL,Đạo Hữu Tài Khoản:,Cultivator Account:,道友帳號：
+AUTH_PASS_LABEL,Khẩu Quyết (Mật khẩu):,Secret Mantra (Password):,口訣（密碼）：
+AUTH_BTN_LOGIN_FULL,✦ Vào Tiên Giới (Đăng Nhập) ✦,✦ Enter Immortal Realm (Login) ✦,✦ 踏入仙界（登入） ✦
+AUTH_BTN_REG_FULL,Tạo Đạo Hiệu Mới (Đăng Ký),Forge New Daoist Title (Register),創立新道號（註冊）
+AUTH_BTN_GUEST_FULL,Chơi Nhanh (Khách Vãng Lai),Quick Play (Wandering Guest),快速遊玩（雲遊訪客）
+AUTH_CREATE_TITLE_FULL,✦ THỨC TỈNH TIÊN THỂ - KHỞI TẠO ĐẠO HIỆU ✦,✦ AWAKEN IMMORTAL PHYSIQUE · FORGE DAOIST TITLE ✦,✦ 覺醒仙體 · 創立道號 ✦
+AUTH_NAME_LABEL,Đạo Hiệu:,Daoist Title:,道號：
+AUTH_NAME_PH,Nhập đạo hiệu (2-14 ký tự)...,Enter Daoist title (2-14 chars)...,輸入道號（2-14字）…
+AUTH_BTN_RAND_NAME,🎲 Đổi Tên,🎲 Random,🎲 隨機名號
+AUTH_GENDER_LABEL,Căn Cốt Giới Tính:,Mortal Vessel Gender:,根骨性別：
+AUTH_GENDER_MALE_BTN,♂ Nam Tu,♂ Male Cultivator,♂ 男修
+AUTH_GENDER_FEMALE_BTN,♀ Nữ Tu,♀ Female Cultivator,♀ 女修
+AUTH_PHYSIQUE_LABEL,Chọn Tiên Thiên Thể Chất:,Select Innate Physique:,選擇先天體質：
+AUTH_PHYSIQUE_DESC_PH,Mô tả thể chất...,Physique description...,體質說明…
+AUTH_BTN_START_FULL,✦ Khởi Tạo Tiên Đồ (Vào Game) ✦,✦ Begin Immortal Path (Enter) ✦,✦ 開啟仙途（進入遊戲） ✦
+AUTH_SRV_PROD,🌐 Máy Chủ: Tam Giới Online (Yêu cầu Internet 100%),🌐 Server: Three Realms Online (Internet Required),🌐 伺服器：三界連線（需全程連網）
+AUTH_SRV_DEV,🌐 Máy Chủ Online (Link wss:// hoặc IP:Cổng):,🌐 Online Server (wss:// URL or IP:Port):,🌐 連線伺服器（wss:// 或 IP:埠號）：
+AUTH_SRV_PH,VD: ten-server.onrender.com hoặc 127.0.0.1:8910,e.g. your-server.onrender.com or 127.0.0.1:8910,例：server.onrender.com 或 127.0.0.1:8910
+AUTH_ERR_NO_NM,Không tìm thấy NetworkManager!,NetworkManager not found!,找不到網路管理器！
+AUTH_STATUS_CONNECTING,⏳ Đang kết nối {0}... (Server Render có thể mất 15–25s để khởi động),⏳ Connecting to {0}... (Cloud server may take 15–25s to wake),⏳ 正在連線至 {0}…（雲端伺服器喚醒約需 15–25 秒）
+AUTH_STATUS_TIMEOUT,"❌ Hết thời gian kết nối {0}! Server có thể vẫn đang khởi động, hãy thử Đăng Nhập lại.",❌ Connection to {0} timed out! The server may still be waking up — please tap Login again.,❌ 連線 {0} 逾時！伺服器可能仍在啟動中，請重新點擊登入。
+AUTH_STATUS_RETRY,🔄 Server Render đang khởi động (15–25s)... Tự thử kết nối lại lần {0}/{1} (sau {2}s),🔄 Server waking up (15–25s)... Auto-retry {0}/{1} (in {2}s),🔄 伺服器啟動中（15–25秒）…自動重試第 {0}/{1} 次（{2}秒後）
+AUTH_STATUS_CONNECTED,✦ Đã nối mạng! Đang xác thực tài khoản...,✦ Connected! Authenticating cultivator account...,✦ 已連線！正在驗證道友帳號…
+AUTH_STATUS_FAILED,❌ Không thể kết nối tới Server sau nhiều lần thử! Hãy kiểm tra mạng hoặc thử Đăng Nhập lại.,❌ Unable to reach the server after multiple retries! Please check your internet and try again.,❌ 多次嘗試仍無法連線伺服器！請檢查網路後重新登入。
+AUTH_ERR_EMPTY,Vui lòng nhập đầy đủ tài khoản và mật khẩu!,Please enter both account name and password!,請完整輸入帳號與密碼！
+AUTH_ERR_SHORT,Tài khoản và mật khẩu cần tối thiểu 3 ký tự!,Account name and password must be at least 3 characters!,帳號與密碼至少需 3 個字元！
+AUTH_ERR_NAME_MIN,Đạo hiệu tối thiểu 2 ký tự!,Daoist title must be at least 2 characters!,道號至少需 2 個字元！
+AUTH_ERR_NAME_MAX,Đạo hiệu tối đa 14 ký tự!,Daoist title can be at most 14 characters!,道號最多 14 個字元！
+AUTH_LOCK_FEMALE_ONLY,Pháp Tu chỉ dành cho nhân vật Nữ,Spell Cultivator is exclusive to Female cultivators,法修僅限女修角色選擇
+AUTH_LOCK_MALE_ONLY,{0} chỉ dành cho nhân vật Nam,{0} is exclusive to Male cultivators,{0} 僅限男修角色選擇
+AUTH_LOCK_RULE,"
+🔒 Quy định môn phái: Chỉ dành cho nhân vật {0}.","
+🔒 Sect Regulation: Exclusive to {0} cultivators.","
+🔒 門派規矩：僅限{0}角色修煉。"
+AUTH_AWAKEN_FLOAT,✦ Giác ngộ: {0}!,✦ Awakened: {0}!,✦ 覺醒體質：{0}！
+PHYS_KIEM_NAME,⚔️ Hỗn Nguyên Kiếm Thể,⚔️ Primordial Sword Physique,⚔️ 混元劍體
+PHYS_KIEM_TAG,Vạn Kiếm Triều Tông,Myriad Swords Homage,萬劍朝宗
+PHYS_KIEM_DESC,"Sinh ra đã ngưng tụ Kiếm Cốt, kiếm ý sắc bén xé rách hư không.
+• Tăng 15% Sát Thương Tấn Công (ATK).
+• Tăng 20% Tốc Độ Ngự Kiếm Phi Hành.","Born with a condensed Sword Bone, sharp sword intent cleaving the void.
+• +15% Attack Power (ATK).
+• +20% Sword Flight Speed.","天生凝聚劍骨，劍意凌厲可裂虛空。
+• 攻擊力 (ATK) 提升 15%。
+• 御劍飛行速度提升 20%。"
+PHYS_PHAP_NAME,⚡ Cửu Tiêu Linh Thể,⚡ Nine-Heavens Spirit Physique,⚡ 九霄靈體
+PHYS_PHAP_TAG,Thống Lĩnh Lôi Băng,Sovereign of Thunder & Frost,統領雷冰
+PHYS_PHAP_DESC,"Thân hòa cùng thiên địa linh khí, ngưng tụ phong lôi sương hỏa pháp thuật.
+• Tăng 25% Linh Lực Tối Đa (MAX_MP).
+• Tăng 15% Tầm Thi Triển Pháp Thuật.","Harmonized with heaven-earth Qi, commanding wind, thunder, frost, and flame.
+• +25% Max Spiritual Qi (MAX_MP).
+• +15% Spell Cast Range.","身合天地靈氣，掌控風雷冰火諸法。
+• 最大靈力 (MAX_MP) 提升 25%。
+• 法術施法距離提升 15%。"
+PHYS_THE_NAME,🛡️ Bất Diệt Hoang Thể,🛡️ Undying Desolate Physique,🛡️ 不滅荒體
+PHYS_THE_TAG,Khí Huyết Như Long,Dragon-Blood Vitality,氣血如龍
+PHYS_THE_DESC,"Nhục thân tôi luyện từ thời thượng cổ, mình đồng da sắt, bách chiến bất bại.
+• Tăng 25% Khí Huyết Tối Đa (MAX_HP).
+• Tăng 25% Khả Năng Phòng Ngự (DEF).","Tempered since primordial eras — bronze skin, iron bones, undefeated in battle.
+• +25% Max Vitality (MAX_HP).
+• +25% Defense (DEF).","上古煉體傳承，銅皮鐵骨，百戰不敗。
+• 最大氣血 (MAX_HP) 提升 25%。
+• 防禦力 (DEF) 提升 25%。"
+PHYS_DAN_NAME,🧪 Dược Vương Thánh Thể,🧪 Pill King Sacred Physique,🧪 藥王聖體
+PHYS_DAN_TAG,Diệu Thủ Hồi Xuân,Miraculous Rejuvenation,妙手回春
+PHYS_DAN_DESC,"Bẩm sinh đan hỏa thuần dương, hiểu rõ vạn linh dược thảo, bách độc bất xâm.
+• Tăng 30% Hiệu Quả Hồi Phục của Đan Dược.
+• Tăng 20% Tỷ Lệ Đột Biến Nhảy Bậc khi Luyện Đan.","Born with Pure-Yang Pill Flame, mastering ten thousand herbs and immune to toxins.
+• +30% Elixir Recovery Effectiveness.
+• +20% Alchemy Grade-Breakthrough Chance.","天生純陽丹火，通曉萬靈藥草，百毒不侵。
+• 丹藥回復效果提升 30%。
+• 煉丹躍品突變機率提升 20%。"
+PHYS_KHI_NAME,🔨 Thần Công Khôi Thể,🔨 Divine Artificer Physique,🔨 神工傀體
+PHYS_KHI_TAG,Bách Luyện Thành Thần,Forged Into Divinity,百煉成神
+PHYS_KHI_DESC,"Bẩm sinh cảm ứng kim thạch linh khoáng, rèn binh đúc khí bậc nhất thiên hạ.
+• Tăng 25% Thuộc Tính Gia Tăng từ Mọi Trang Bị.
+• Tăng 20% Tỷ Lệ Thăng Phẩm khi Luyện Khí.","Innate resonance with spirit ores, peerless under heaven in artifact forging.
+• +25% Bonus Stats from All Equipped Gear.
+• +20% Artifact Forging Upgrade Chance.","天生感應金石靈礦，鍛兵鑄器天下無雙。
+• 全身裝備附加屬性提升 25%。
+• 煉器升品機率提升 20%。"
+PHYS_TRAN_NAME,🌀 Thiên Cơ Đạo Thể,🌀 Heavenly Mystery Dao Physique,🌀 天機道體
+PHYS_TRAN_TAG,Di Tinh Hoán Đẩu,Shifting Stars & Dippers,移星換斗
+PHYS_TRAN_DESC,"Minh ngộ quy luật âm dương ngũ hành, mượn càn khôn đại trận trấn áp cường địch.
+• Tăng 30% Thuộc Tính Kích Hoạt từ Trận Bàn.
+• Tăng 0.15 Tốc Độ Đánh & 20% Tỷ Lệ Thăng Cấp Luyện Trận.","Enlightened in Yin-Yang & Five Elements, suppressing foes with grand arrays.
+• +30% Formation Disk Active Stats.
+• +0.15 Attack Speed & +20% Array Engraving Upgrade Chance.","明悟陰陽五行之理，藉乾坤大陣鎮壓強敵。
+• 陣盤啟動屬性提升 30%。
+• 攻速 +0.15 且煉陣升品機率提升 20%。"
+HUD_MINIMAP_TIP,La Bàn Linh Cảnh — Chạm để mở Bản Đồ Lớn,Spirit Realm Compass — Tap to open World Map,靈境羅盤 — 點擊開啟大地圖
+LOCK_TITLE,🔒  CHẾ ĐỘ TREO MÁY — ĐÃ KHÓA MÀN HÌNH,🔒  AFK CULTIVATION — SCREEN LOCKED,🔒  掛機修煉 — 螢幕已鎖定
+LOCK_SLIDE_HINT,Trượt sang phải để mở khóa   ➔,Slide right to unlock   ➔,向右滑動解鎖   ➔
+LOCK_DIM_93,🌑 Độ tối: 93% (Chạm để tối đen 98%),🌑 Dim: 93% (Tap for 98% Ultra-Dark),🌑 暗度：93%（點擊切換 98% 極暗）
+LOCK_DIM_98,🌑 Độ tối: 98% Siêu Tối (Chạm về 93%),🌑 Dim: 98% Ultra-Dark (Tap for 93%),🌑 暗度：98% 極暗（點擊切回 93%）
+LOCK_STATUS_IDLE,🛡 Đang đứng yên treo máy,🛡 Standing idle in AFK lock,🛡 靜立掛機中
+LOCK_STATUS_AUTO_MED,🧘 Đang tự tọa thiền hồi phục (Auto sẽ tự đánh lại),🧘 Auto-meditating to recover (Auto-combat will resume),🧘 自動打坐恢復中（回滿後自動續戰）
+LOCK_STATUS_MED,🧘 Đang tọa thiền tu luyện,🧘 Meditating to gather Cultivation EXP,🧘 打坐修煉中
+LOCK_STATUS_AUTO,⚔ Auto Chiến Đấu đang hoạt động,⚔ Auto-Battle active,⚔ 自動戰鬥運行中
+LOCK_ELAPSED,Đã treo: {0}{1},AFK Time: {0}{1},已掛機：{0}{1}
+LOCK_REALM_FALLBACK,Tu Sĩ,Cultivator,修士
+CLS_DAN_TU,Đan Tu,Alchemist,丹修
+CLS_KHI_TU,Khí Tu,Artificer,器修
+CLS_TRAN_TU,Trận Tu,Array Master,陣修
+SKILL_SHORT_KT1,Phi Kiếm,Flying Sword,飛劍
+SKILL_SHORT_KT2,Đa Trọng Kiếm,Multi-Sword,多重劍
+SKILL_SHORT_KT3,Kiếm Trận,Sword Array,劍陣
+SKILL_SHORT_KT4,Khai Thiên Môn,Heaven Gate,開天門
+SKILL_SHORT_PT1,Dẫn Lôi,Thunder Call,引雷
+SKILL_SHORT_PT2,Băng Sương,Frost Nova,冰霜
+SKILL_SHORT_PT3,Bát Quái Hỏa,Bagua Flame,八卦火
+SKILL_SHORT_PT4,Thái Cổ Lôi,Ancient Thunder,太古雷
+SKILL_SHORT_TT1,Phách Sơn Côn,Mountain Staff,劈山棍
+SKILL_SHORT_TT2,Kim Cang Thể,Vajra Body,金剛體
+SKILL_SHORT_TT3,Man Hoang Xung,Savage Charge,蠻荒衝
+SKILL_SHORT_TT4,Định Hải Châm,Sea-Calming Pin,定海針
+SKILL_SHORT_LD1,Chân Hỏa,True Flame,真火
+SKILL_SHORT_LD2,Liệt Hỏa Đỉnh,Blazing Cauldron,烈火鼎
+SKILL_SHORT_LD3,Cuồng Bạo Ấn,Fury Seal,狂暴印
+SKILL_SHORT_LD4,Vạn Linh Sen,Spirit Lotus,萬靈蓮
+SKILL_SHORT_LK1,Phi Chùy,Flying Hammer,飛錘
+SKILL_SHORT_LK2,Lôi Thần Búa,Thunder Axe,雷神斧
+SKILL_SHORT_LK3,Giáp Hộ Thân,Aegis Armor,護身甲
+SKILL_SHORT_LK4,Vạn Binh Tông,Myriad Arms,萬兵宗
+SKILL_SHORT_TP1,Trận Ấn,Array Seal,陣印
+SKILL_SHORT_TP2,Định Thân Trận,Binding Array,定身陣
+SKILL_SHORT_TP3,Tụ Linh Trận,Qi Array,聚靈陣
+SKILL_SHORT_TP4,Cửu Cung Sát,Nine-Palace Kill,九宮殺
+HUD_SECT_BTN,⛩ Tông Môn,⛩ Sect,⛩ 宗門
+HUD_SECT_TIP,Mở Giao Diện Tông Môn & Tàng Kinh Các,Open Sect Hall & Scripture Pavilion,開啟宗門與藏經閣介面
+HUD_PK_TIP,Chuyển Trạng Thái PK / Hòa Bình,Toggle Peaceful / PK Mode,切換和平／紅名模式
+HUD_MOUNT_TIP,Triệu hồi / Xuống Thú Cưỡi Nhanh,Summon / Dismount Spirit Mount,快速召喚／下坐騎
+HUD_TARGET_TIP,Chọn Quái / Chuyển Đổi Mục Tiêu Nhanh,Lock / Switch Nearest Target,快速鎖定／切換目標
+HUD_QUEST_HDR,📜 Nhiệm Vụ Chính,📜 Main Quest,📜 主線任務
+HUD_QUEST_HDR_TIP,Chạm để mở Sổ Nhiệm Vụ Chính Tuyến & Tông Môn,Tap to open Main Story & Sect Quests,點擊開啟主線與宗門任務錄
+HUD_QUEST_FOLD_TIP,Thu gọn / Mở rộng Bảng Nhiệm Vụ,Collapse / Expand Quest Tracker,收合／展開任務欄
+HUD_QUEST_CLAIM,🎁 Nhận,🎁 Claim,🎁 領取
+HUD_QUEST_GO,🧭 Đi,🧭 Go,🧭 前往
+HUD_QUEST_GO_TIP,Tự động dẫn đường tới mục tiêu nhiệm vụ hiện tại,Auto-path to current quest objective,自動尋路前往當前任務目標
+HUD_QUEST_DONE,✦ Hoàn thành ({0}/{1})!,✦ Complete ({0}/{1})!,✦ 已完成（{0}/{1}）！
+HUD_QUEST_PROG,Tiến độ: {0} / {1},Progress: {0} / {1},進度：{0} / {1}
+HUD_DAY_COMPACT,☀ Ngày,☀ Day,☀ 白晝
+HUD_LOCK_BTN,🔒 Khóa,🔒 Lock,🔒 鎖屏
+HUD_LOCK_TIP,"Khóa màn hình treo máy (giảm sáng tối đa, chặn mọi nút bấm — trượt để mở khóa)","AFK Screen Lock (ultra-dim screen, blocks accidental taps — slide to unlock)",掛機鎖屏（極致省電防誤觸 — 滑動解鎖）
+HUD_FLY_TIP,Ngự Khí Phi Hành,Artifact Flight,御器飛行
+HUD_MED_TIP,Tọa Thiền Tu Luyện,Meditate for Cultivation EXP,打坐吐納修煉
+HUD_USE_TIP,Khai Thác / Trò Chuyện / Độ Kiếp,Gather / Talk / Tribulation,採集／對話／渡劫
+HUD_JUMP_TIP,Khinh Công Nhảy / Chạm Lần 2 Để Nhảy Đúp,Qinggong Jump / Double-Tap to Double Jump,輕功跳躍／雙擊二段跳
+HUD_DASH_TIP,Lướt Né Khinh Công (Miễn thương 0.34s),Qinggong Dash (0.34s Invulnerability),輕功閃避（0.34秒無敵）
+HUD_POT_HP_TIP,Uống Nhanh Đan Hồi Sinh Lực,Quick-Drink HP Elixir,快捷服用回血丹
+HUD_POT_MP_TIP,Uống Nhanh Đan Hồi Linh Lực,Quick-Drink Qi Elixir,快捷服用回藍丹
+HUD_AUTO_TIP,Bật/Tắt Tự Động Chiến Đấu (Treo Máy) & Tự Uống Đan HP/MP,Toggle Auto-Battle & Auto-Elixir,開關自動掛機戰鬥與自動吃丹
+HUD_ALT_UP_TIP,Bay Lên Cao,Ascend Higher,御空上升
+HUD_ALT_DN_TIP,Hạ Độ Cao Khi Bay,Descend Lower,御空下降
+HUD_TARGET_DEFAULT,🎯 Mục tiêu,🎯 Target,🎯 目標
+HUD_TARGET_CLEAR_TIP,Bỏ chỉ định mục tiêu,Clear Target Lock,取消鎖定目標
+HUD_SOCIAL_FRIEND,🤝 Kết Bạn,🤝 Add Friend,🤝 加好友
+HUD_SOCIAL_PARTY,👥 Tổ Đội,👥 Invite Party,👥 邀請組隊
+HUD_SOCIAL_DUEL,⚔ Tỷ Thí,⚔ Spar,⚔ 切磋
+HUD_SOCIAL_DUELING,⚔ Đang Đấu,⚔ Sparring,⚔ 切磋中
+HUD_SOCIAL_WHISPER,💬 Mật,💬 Whisper,💬 私聊
+HUD_INV_ACCEPT,✓ Đồng Ý,✓ Accept,✓ 同意
+HUD_INV_FRIEND_MSG,🤝 {0} muốn kết bạn với bạn!,🤝 {0} wants to add you as a friend!,🤝 {0} 請求加你為道友！
+HUD_INV_PARTY_MSG,👥 {0} mời bạn vào Tổ Đội!,👥 {0} invited you to join a Party!,👥 {0} 邀請你加入隊伍！
+HUD_INV_DUEL_MSG,"⚔ {0} mời bạn Tỷ Thí 1-1! (Dừng ở 10% HP, không tử vong)","⚔ {0} challenges you to a 1v1 Spar! (Stops at 10% HP, no death)",⚔ {0} 向你發起 1對1 切磋！（10%血量即止，不致死亡）
+HUD_INV_PARTY_SENT,👥 Đã gửi lời mời Tổ Đội tới {0}!,👥 Party invite sent to {0}!,👥 已向 {0} 發送組隊邀請！
+HUD_TARGET_ST_DUEL,⚔ Đang Tỷ Thí (10% HP dừng),⚔ Sparring (Stops at 10% HP),⚔ 切磋中（10%血止）
+HUD_TARGET_ST_PEACE,🛡 Hòa Bình,🛡 Peaceful,🛡 和平
+HUD_TARGET_ST_PK,⚔ Có thể PK,⚔ PK Enabled,⚔ 可紅名對戰
+HUD_TARGET_PLAYER_SUB,Đạo Hữu [{0} · {1}] | Khoảng cách: {2}m | {3},Cultivator [{0} · {1}] | Distance: {2}m | {3},道友 [{0} · {1}]｜距離：{2}米｜{3}
+HUD_TARGET_TAG_KING,Yêu Vương (Rơi Thú Cưỡi),Beast King (Mount Drop),妖王（掉落坐騎）
+HUD_TARGET_TAG_WB,Boss Thế Giới,World Boss,世界首領
+HUD_TARGET_TAG_MOB,Yêu Thú Bí Cảnh,Secret Realm Beast,秘境妖獸
+HUD_TARGET_MOB_SUB,{0} [{1}] | Khoảng cách: {2}m,{0} [{1}] | Distance: {2}m,{0} [{1}]｜距離：{2}米
+HUD_CURRENCY_BAR,💎 {0} LT  |  🔒 {1} Khóa  |  ✦ {2} Ngọc,💎 {0} SS  |  🔒 {1} Bound  |  ✦ {2} Jade,💎 {0} 靈石  |  🔒 {1} 綁定  |  ✦ {2} 仙玉
+HUD_CURRENCY_TIP,"Linh Thạch Không Khóa: {0}
+Linh Thạch Khóa: {1}
+Tiên Ngọc: {2}","Unbound Spirit Stones: {0}
+Bound Spirit Stones: {1}
+Immortal Jade: {2}","非綁定靈石：{0}
+綁定靈石：{1}
+仙玉：{2}"
+HUD_VFX_LOW,⚡ VFX: Nhẹ,⚡ VFX: Low,⚡ 特效：簡約
+HUD_VFX_MED,✨ VFX: Vừa,✨ VFX: Med,✨ 特效：標準
+HUD_SECT_CLASS_LBL,Môn Phái: {0},Path: {0},流派：{0}
+HUD_SKILL_HOLD_HINT,✦ Thả tay để đóng · Nhấn nhanh để xuất chiêu,✦ Release to close · Tap quickly to cast,✦ 鬆手關閉 · 輕觸施放技能
+HUD_SKILL_BASIC_TIER,✦ Đánh Thường · {0},✦ Basic Attack · {0},✦ 普通攻擊 · {0}
+HUD_SKILL_LOCKED_TIER,🔒 Chưa mở khóa · Cần đạt {0},🔒 Locked · Requires {0},🔒 未解鎖 · 需達 {0}
+HUD_SKILL_EVO_BONUS, (+{0}% ST Tiến Hóa), (+{0}% Evolved DMG),（+{0}% 進階傷害）
+HUD_SKILL_EVO_BASE, (Cơ Bản), (Base),（基礎）
+HUD_SKILL_TIER_LINE,✦ {0} · Bậc {1}{2},✦ {0} · Tier {1}{2},✦ {0} · 第 {1} 階{2}
+HUD_SKILL_STATS_BB,"[color=#ff8a65]⚔ Sát thương:[/color] [color=#fff3c4]~{0}[/color] [color=#b0c4de]({1}% Công)[/color]   [color=#4fc3f7]💧 MP:[/color] [color=#e1f5fe]{2}[/color]
+[color=#ffd54f]⏱ Hồi chiêu:[/color] [color=#fff8e1]{3}s[/color]   [color=#80cbc4]🎯 Phạm vi:[/color] [color=#e0f2f1]{4}[/color]","[color=#ff8a65]⚔ Damage:[/color] [color=#fff3c4]~{0}[/color] [color=#b0c4de]({1}% ATK)[/color]   [color=#4fc3f7]💧 Qi:[/color] [color=#e1f5fe]{2}[/color]
+[color=#ffd54f]⏱ Cooldown:[/color] [color=#fff8e1]{3}s[/color]   [color=#80cbc4]🎯 Range:[/color] [color=#e0f2f1]{4}[/color]","[color=#ff8a65]⚔ 傷害：[/color] [color=#fff3c4]~{0}[/color] [color=#b0c4de]({1}% 攻擊)[/color]   [color=#4fc3f7]💧 靈力：[/color] [color=#e1f5fe]{2}[/color]
+[color=#ffd54f]⏱ 冷卻：[/color] [color=#fff8e1]{3}秒[/color]   [color=#80cbc4]🎯 範圍：[/color] [color=#e0f2f1]{4}[/color]"
+HUD_EVO_T1,Bậc I (Cơ Bản),Tier I (Base),第一階（基礎）
+HUD_EVO_T2,Bậc II (+35% ST · Đa Đòn / Tăng Hiệu Ứng),Tier II (+35% DMG · Multi-Hit / Enhanced Effect),第二階（+35% 傷害 · 多重打擊／強化特效）
+HUD_EVO_T3,Bậc III (+70% ST · Tiên Quang Tối Thượng),Tier III (+70% DMG · Supreme Immortal Radiance),第三階（+70% 傷害 · 無上仙光）
+MOUNT_PANEL_HDR,🐉 KHO LINH THÚ & THÚ CƯỠI TAM GIỚI,🐉 THREE REALMS SPIRIT MOUNT STABLE,🐉 三界靈獸坐騎閣
+MOUNT_BTN_CLOUD,☁ Dùng Vũ Khí Bay Mặc Định,☁ Use Bonded Artifact Flight,☁ 使用本命御器飛行
+MOUNT_BTN_DISMOUNT,⬇ Xuống Thú,⬇ Dismount,⬇ 下坐騎
+MOUNT_BADGE_CLOUD, ✦ [BAY + ĐẠP VÂN], ✦ [FLIGHT + CLOUD-STEP], ✦ [御空踏雲]
+MOUNT_BADGE_FLY, ✦ [THẦN THÚ BAY], ✦ [FLYING DIVINE BEAST], ✦ [飛行神獸]
+MOUNT_BADGE_GROUND, · [Chạy + Nhảy], · [Sprint + Leap], · [奔馳躍空]
+MOUNT_LV_TAG, (Cấp {0}), (Lv.{0}),（第 {0} 級）
+MOUNT_TEST_TAG, [Mở Test], [Test Unlocked], [測試解鎖]
+MOUNT_LOCKED_TAG, [Chưa thu phục], [Not Tamed], [尚未收服]
+MOUNT_FLY_SPD, | Bay +{0}%, | Flight +{0}%,｜御空 +{0}%
+MOUNT_SUB_LINE,Tốc chạy +{0}%{1} | Đánh & Xuất Chiêu Trên Lưng Thú | Rơi từ Yêu Vương {2}: {3}%,Move Speed +{0}%{1} | Mounted Combat Enabled | Drops from {2} Beast King: {3}%,移速 +{0}%{1}｜可馬上戰鬥施法｜{2}妖王掉落率：{3}%
+MOUNT_SUP_NOTE, [Áp Chế {0}], [{0} Suppressed], [{0}境界壓制]
+MOUNT_STAT_LINE,✦ Cộng chỉ số khi cưỡi: +{0} HP · +{1} MP · +{2} Công · +{3} Thủ · +{4} Tốc{5},✦ Mounted Bonus: +{0} HP · +{1} MP · +{2} ATK · +{3} DEF · +{4} SPD{5},✦ 騎乘屬性加成：+{0} 氣血 · +{1} 靈力 · +{2} 攻擊 · +{3} 防禦 · +{4} 移速{5}
+MOUNT_BTN_RIDING,✓ Đang Cưỡi,✓ Riding,✓ 騎乘中
+MOUNT_BTN_RIDE,Cưỡi Ngay,Ride Now,立即騎乘
+MOUNT_BTN_NONE,Chưa Có,Locked,未獲得
+MOUNT_BTN_FLY,Bay Ngay,Fly Now,立即御空
+MOUNT_MAX_LBL,✦ Đã đạt Đỉnh Phong Thú Vương Cấp {0}/{1}!,✦ Reached Peak Beast Sovereign Lv.{0}/{1}!,✦ 已達獸王巔峰 {0}/{1} 級！
+MOUNT_ACT_BT,⚡ Đột Phá C{0}→C{1},⚡ Breakthrough Lv.{0}→{1},⚡ 突破 {0}→{1}級
+MOUNT_ACT_UP,⬆ Nâng C{0}→C{1},⬆ Upgrade Lv.{0}→{1},⬆ 升級 {0}→{1}級
+MOUNT_REQ_LINE,{0}: {1} LT + {2} Yêu Đan [{3}] (Có {4}),{0}: {1} SS + {2} Beast Core [{3}] (Owned {4}),{0}：{1} 靈石 + {2} 妖丹 [{3}]（持有 {4}）
+MOUNT_BTN_MAX,✦ MAX C{0},✦ MAX Lv.{0},✦ 滿級 {0}
+MOUNT_BTN_BT,⚡ Đột Phá C{0},⚡ Break Lv.{0},⚡ 突破 {0}級
+MOUNT_BTN_UP,⬆ Nâng C{0},⬆ Up Lv.{0},⬆ 升至 {0}級
+MOUNT_BTN_UP_TIP,Cần {0} LT + {1} Yêu Đan [{2}] (Hiện có: {3}),Requires {0} SS + {1} Beast Core [{2}] (Owned: {3}),需要 {0} 靈石 + {1} 妖丹 [{2}]（現有：{3}）
+MOUNT_BTN_RECALL,✕ Thu Hồi,✕ Recall,✕ 收回
+MOUNT_BTN_PET,🐾 Trợ Chiến,🐾 Deploy,🐾 出戰
+HUD_PT_ON_TIP,Đang HIỆN Pháp Tướng — Chạm để ẩn (khai mở từ cảnh giới Hóa Thần trở lên),Dao Avatar VISIBLE — Tap to hide (unlocks at Soul Formation),法相已顯示 — 點擊隱藏（化神期解鎖）
+HUD_PT_OFF_TIP,Đang ẨN Pháp Tướng — Chạm để bật hiện lại (yêu cầu Hóa Thần Kỳ),Dao Avatar HIDDEN — Tap to show (requires Soul Formation),法相已隱藏 — 點擊顯示（需化神期）
+HUD_PT_MSG_SHOWN,✦ Đã HIỆN Pháp Tướng Hóa Thần,✦ Soul Formation Dao Avatar Shown,✦ 已顯示化神法相
+HUD_PT_MSG_ARMED,✦ Đã BẬT Pháp Tướng (khai mở khi đạt Hóa Thần Kỳ),✦ Dao Avatar Enabled (manifests at Soul Formation),✦ 已開啟法相（達化神期顯形）
+HUD_PT_MSG_HIDDEN,✧ Đã ẨN Pháp Tướng,✧ Dao Avatar Hidden,✧ 已隱藏法相
+HUD_REALM_SHORT_HA,Hạ,Lower,下界
+HUD_REALM_SHORT_THUONG,Thượng,Upper,上界
+HUD_REALM_SHORT_TIEN,Tiên,Immortal,仙界
+GUIDE_POPUP_TITLE,✦ CẨM NANG TÂN THỦ — TU TIÊN TAM GIỚI 3D ✦,✦ CULTIVATOR'S HANDBOOK — THREE REALMS 3D ✦,✦ 新手修仙寶典 — 三界修仙 3D ✦
+GUIDE_BTN_ASK_KL,✨ Hỏi Khí Linh,✨ Ask Spirit,✨ 請教器靈
+GUIDE_BTN_OK,✦ Đã Hiểu — Bắt Đầu Tu Tiên ✦,✦ Understood — Begin Cultivation ✦,✦ 已明白 — 踏上仙途 ✦
+GUIDE_SEC_ROADMAP,"[color=#ffd54f][b]🎯 VÀO GAME NÊN LÀM GÌ NGAY? (4 BƯỚC CƠ BẢN)[/b][/color]
+
+[color=#66ffcc][b]Bước 1 — Nhận Quà & Theo Dõi Nhiệm Vụ Chính:[/b][/color]
+• Mở Ngăn Kéo góc trên-phải → chạm [b]🎁 Quà[/b] để Điểm Danh 7 Ngày & nhận Quà Online.
+• Nhìn khung [b]📜 Nhiệm Vụ Chính[/b] ở góc trên-trái: chạm thẳng nút [b]🧭 Đi[/b] để nhân vật [b]tự chạy tới mục tiêu[/b] (hoặc mở [b]📜 NV[/b] xem toàn bộ cốt truyện 18 Hồi).
+
+[color=#66ffcc][b]Bước 2 — Sang Bí Cảnh Đánh Quái & Lên Cấp:[/b][/color]
+• Qua cầu phía Nam tới [b]Đồng Bằng Hạ Giới[/b] hoặc tới [b]Đại Truyền Tống Trận[/b] chọn Bí Cảnh ([i]Đồng Bằng → Rừng Rậm → Đầm Lầy → Sa Mạc → Đảo Boss[/i]).
+• Bật nút [b]⚡ Auto[/b] để tự tìm quái, tự xuất chiêu & tự uống đan, hoặc chạm [b]🎯 M.Tiêu[/b] + nút Đánh & 4 Chiêu Thức.
+
+[color=#66ffcc][b]Bước 3 — Khai Thác Nguyên Liệu & Nâng Cấp Trang Bị:[/b][/color]
+• Đứng cạnh mỏ [i]Thảo Dược / Khoáng Thạch / Linh Thạch[/i] chạm [b]Dùng[/b] để thu thập nguyên liệu chế tạo.
+• Mở [b]🎒 Túi[/b] → chạm vào trang bị/đan dược để [b]Mặc / Dùng[/b], luyện [b]Công Pháp[/b] (+12%/tầng) hoặc sang tab [b]Ngoại Trang[/b] đổi sắc màu.
+
+[color=#66ffcc][b]Bước 4 — Tọa Thiền, Độ Kiếp & Ngự Khí Phi Hành:[/b][/color]
+• Chạm [b]🧘 Thiền[/b] để ngồi thiền tăng Tu Vi (tại Quảng Trường Tiên Thành nhận [b]x2 tốc độ[/b]).
+• Khi đạt [b]Tầng 9 đầy 100% Tu Vi[/b], tới [b]Lôi Kiếp Đài[/b] vượt Thiên Kiếp lên Đại Cảnh Giới! Đạt [b]Trúc Cơ Kỳ[/b] mở khóa [b]Ngự Khí Bay[/b] & gia nhập [b]Tông Môn[/b].","[color=#ffd54f][b]🎯 WHAT TO DO FIRST? (4 ESSENTIAL STEPS)[/b][/color]
+
+[color=#66ffcc][b]Step 1 — Claim Daily Gifts & Follow Main Quests:[/b][/color]
+• Open the top-right Drawer → tap [b]🎁 Gifts[/b] for 7-Day Check-In & Online Rewards.
+• Look at [b]📜 Main Quest[/b] at top-left: tap [b]🧭 Go[/b] to [b]auto-path directly to the objective[/b] (or open [b]📜 Quests[/b] for all 18 Story Chapters).
+
+[color=#66ffcc][b]Step 2 — Hunt Spirit Beasts & Level Up:[/b][/color]
+• Cross the South Bridge to the [b]Lower Plains[/b] or visit the [b]Grand Teleport Array[/b] to enter Secret Realms ([i]Plains → Ancient Forest → Mystic Swamp → Crimson Desert → Boss Island[/i]).
+• Toggle [b]⚡ Auto[/b] for auto-hunting & auto-elixirs, or tap [b]🎯 Target[/b] + Basic Attack & 4 Skills.
+
+[color=#66ffcc][b]Step 3 — Gather Resources & Upgrade Gear:[/b][/color]
+• Stand near [i]Spirit Herbs / Spirit Ores / Spirit Stone Veins[/i] and tap [b]Use[/b] to gather crafting materials.
+• Open [b]🎒 Bag[/b] → tap items to [b]Equip / Use[/b], cultivate your [b]Technique[/b] (+12%/tier), or customize colors in the [b]Outfits[/b] tab.
+
+[color=#66ffcc][b]Step 4 — Meditate, Face Tribulation & Artifact Flight:[/b][/color]
+• Tap [b]🧘 Meditate[/b] to absorb Spiritual Qi (at Immortal City Grand Plaza gain [b]2x speed[/b]).
+• At [b]Layer 9 (100% EXP)[/b], visit the [b]Tribulation Altar[/b] to break through! Reaching [b]Foundation Establishment[/b] unlocks [b]Artifact Flight[/b] & [b]Sects[/b].","[color=#ffd54f][b]🎯 初入仙界必做事項（四大核心步驟）[/b][/color]
+
+[color=#66ffcc][b]第一步 — 領取福利並追蹤主線任務：[/b][/color]
+• 開啟右上角功能選單 → 點擊 [b]🎁 福利[/b] 領取七日簽到與在線獎勵。
+• 點擊左上角 [b]📜 主線任務[/b] 旁的 [b]🧭 前往[/b]，角色即可 [b]自動尋路至目標[/b]（亦可開啟 [b]📜 任務[/b] 查閱十八回主線劇情）。
+
+[color=#66ffcc][b]第二步 — 前往秘境斬妖提升修為：[/b][/color]
+• 過南橋進入 [b]下界平原[/b]，或透過 [b]大傳送陣[/b] 前往各大秘境（[i]平原 → 古林 → 幽澤 → 赤沙 → 妖王島[/i]）。
+• 開啟 [b]⚡ 掛機[/b] 即可自動打怪吃丹，或手動點擊 [b]🎯 鎖定[/b] 搭配普攻與四大技能。
+
+[color=#66ffcc][b]第三步 — 採集靈材與強化法寶裝備：[/b][/color]
+• 靠近 [i]靈草／靈礦／靈石脈[/i] 點擊 [b]互動[/b] 採集煉製材料。
+• 開啟 [b]🎒 背包[/b] 點擊裝備／丹藥即可 [b]穿戴／服用[/b]，修煉 [b]功法[/b]（每層 +12% 屬性）或前往 [b]外觀[/b] 分頁自由染色。
+
+[color=#66ffcc][b]第四步 — 打坐渡劫與御器飛行：[/b][/color]
+• 點擊 [b]🧘 打坐[/b] 吐納修為（於仙城廣場可享 [b]雙倍修煉速度[/b]）。
+• 修至 [b]第九層圓滿[/b] 後，前往 [b]雷劫台[/b] 渡劫突破大境界！達 [b]築基期[/b] 即解鎖 [b]御器飛行[/b] 與六大 [b]宗門[/b]。"
+GUIDE_SEC_CONTROLS,"[color=#ffd54f][b]🎮 HƯỚNG DẪN TOÀN BỘ NÚT BẤM TRÊN MÀN HÌNH[/b][/color]
+
+[color=#66ffcc][b]1. Di Chuyển & Giao Tiếp (Bên Trái):[/b][/color]
+• [b]Joystick Trái:[/b] Di chuyển nhân vật; vuốt vùng trống màn hình để xoay góc nhìn.
+• [b]✦ Truyền Âm:[/b] Mở khung Chat đa kênh ([i]Thế Giới / Tổ Đội / Khu Vực / Thế Lực / Mật[/i]).
+
+[color=#66ffcc][b]2. Cụm Chiến Đấu & Sinh Tồn (Góc Dưới-Phải):[/b][/color]
+• [b]Đánh Thường[/b] & [b]4 Chiêu Thức:[/b] Tung đòn tấn công ([i]nhấn giữ nút chiêu để xem sát thương & hiệu ứng[/i]). Đánh thường tiêu hao 0.5% MP.
+• [b]⚡ Auto:[/b] Bật/tắt tự đánh quái & tự uống đan hồi phục.
+• [b]🎯 M.Tiêu:[/b] Chọn nhanh quái/người chơi gần nhất; hiện khung Mục Tiêu trên đỉnh (kèm nút Kết Bạn / Tổ Đội / Tỷ Thí).
+• [b]🛡/⚔ PK:[/b] Đổi Hòa Bình / Đồ Sát ở Bí Cảnh ([i]Tiên Thành luôn khóa Hòa Bình[/i]).
+• [b]🐉 Cưỡi:[/b] Triệu hồi / xuống Thú Cưỡi nhanh (Thú Cưỡi Bay tiêu hao 0 MP!).
+• [b]❤ Đan HP[/b] & [b]💧 Đan MP:[/b] Uống nhanh đan hồi sinh lực/linh lực.
+• [b]Nhảy[/b] (chạm 2 lần nhảy đúp), [b]Lướt[/b] (né miễn thương) & [b]🧘 Thiền[/b] (tăng Tu Vi).
+• [b]Dùng:[/b] Nói chuyện NPC, hái thảo dược/đào khoáng, mở Cổng Truyền Tống & Lôi Kiếp Đài.
+• [b]Bay:[/b] Bật Ngự Khí Phi Hành (từ Trúc Cơ), hiện 2 nút [b]▲ Lên / ▼ Xuống[/b]. Cẩn thận hết MP ở trên cao sẽ rơi mất máu!
+
+[color=#66ffcc][b]3. Cụm Trên Màn Hình:[/b][/color]
+• [b]Trên-Trái:[/b] Khung Chân Dung, nút ẩn/hiện [b]Pháp Tướng[/b] (Hóa Thần+), [b]✦ Tổ Đội[/b], [b]⛩ Tông Môn[/b], Bảng Nhiệm Vụ.
+• [b]Trên-Phải:[/b] Thanh Tiền Tệ, [b]La Bàn Minimap[/b] (chạm mở Bản Đồ Lớn), nút [b]🔒 Khóa[/b] treo máy & [b]☰ Tính Năng[/b].","[color=#ffd54f][b]🎮 COMPLETE ON-SCREEN CONTROLS GUIDE[/b][/color]
+
+[color=#66ffcc][b]1. Movement & Chat (Left Side):[/b][/color]
+• [b]Left Joystick:[/b] Move your cultivator; swipe empty screen space to rotate camera.
+• [b]✦ Chat:[/b] Open multi-channel Chat ([i]World / Party / Nearby / Guild / Whisper[/i]).
+
+[color=#66ffcc][b]2. Combat & Survival Cluster (Bottom-Right):[/b][/color]
+• [b]Basic Attack[/b] & [b]4 Skills:[/b] Unleash attacks ([i]press and hold any skill button to inspect damage & effects[/i]). Basic attacks cost 0.5% Max MP.
+• [b]⚡ Auto:[/b] Toggle Auto-Battle & Auto-Elixirs.
+• [b]🎯 Target:[/b] Lock onto the nearest beast/cultivator; opens top Target Bar (Friend / Party / Spar actions).
+• [b]🛡/⚔ PK:[/b] Switch Peaceful / PK Mode in Secret Realms ([i]Immortal City is always Peaceful[/i]).
+• [b]🐉 Mount:[/b] Quick-summon / dismount Spirit Mount (Flying Mounts consume 0 MP!).
+• [b]❤ HP Elixir[/b] & [b]💧 Qi Elixir:[/b] Quick-drink recovery pills.
+• [b]Jump[/b] (double-tap for double jump), [b]Dash[/b] (invulnerable dodge) & [b]🧘 Meditate[/b] (Cultivation EXP).
+• [b]Use:[/b] Talk to NPCs, gather herbs/ores, open Teleport Array & Tribulation Altar.
+• [b]Fly:[/b] Toggle Bonded Artifact Flight (Foundation+), revealing [b]▲ Up / ▼ Down[/b]. Watch your MP — falling from great height deals lethal fall damage!
+
+[color=#66ffcc][b]3. Top Screen Panels:[/b][/color]
+• [b]Top-Left:[/b] Portrait, [b]Dao Avatar[/b] toggle (Soul Formation+), [b]✦ Party[/b], [b]⛩ Sect[/b], Quest Tracker.
+• [b]Top-Right:[/b] Currency Bar, [b]Compass Minimap[/b] (tap for World Map), [b]🔒 AFK Lock[/b] & [b]☰ Features Drawer[/b].","[color=#ffd54f][b]🎮 畫面操作按鈕完整說明[/b][/color]
+
+[color=#66ffcc][b]一、移動與傳音（畫面左側）：[/b][/color]
+• [b]左側搖桿：[/b]控制角色移動；滑動空白畫面可旋轉視角。
+• [b]✦ 傳音：[/b]開啟多頻道聊天視窗（[i]世界／隊伍／附近／勢力／私聊[/i]）。
+
+[color=#66ffcc][b]二、戰鬥與生存按鍵區（右下角）：[/b][/color]
+• [b]普攻[/b] 與 [b]四大技能：[/b]施展攻擊（[i]長按技能鍵可查看傷害與特效詳情[/i]），普攻消耗 0.5% 最大靈力。
+• [b]⚡ 掛機：[/b]開關自動打怪與自動服丹。
+• [b]🎯 鎖定：[/b]快速鎖定最近妖獸或道友；頂部將顯示目標欄（可加好友／組隊／切磋）。
+• [b]🛡／⚔ 紅名：[/b]於秘境切換和平／紅名模式（[i]仙城永遠為和平安全區[/i]）。
+• [b]🐉 騎乘：[/b]快速召喚／收起坐騎（飛行神獸御空完全不耗靈力！）。
+• [b]❤ 回血丹[/b] 與 [b]💧 回藍丹：[/b]一鍵快速服丹恢復。
+• [b]跳躍[/b]（雙擊二段跳）、[b]閃避[/b]（無敵位移）與 [b]🧘 打坐[/b]（修煉修為）。
+• [b]互動：[/b]與 NPC 對話、採集靈材、開啟傳送陣與雷劫台。
+• [b]御空：[/b]開啟本命器靈飛行（築基期解鎖），顯示 [b]▲ 上升／▼ 下降[/b]。注意高空靈力耗盡墜落會受重傷甚至身亡！
+
+[color=#66ffcc][b]三、頂部資訊區：[/b][/color]
+• [b]左上角：[/b]角色頭像、[b]法相顯示開關[/b]（化神期解鎖）、[b]✦ 組隊[/b]、[b]⛩ 宗門[/b]、主線任務追蹤。
+• [b]右上角：[/b]貨幣欄、[b]羅盤小地圖[/b]（點擊開大地圖）、[b]🔒 鎖屏掛機[/b] 與 [b]☰ 功能選單[/b]。"
+GUIDE_SEC_FEATURES,"[color=#ffd54f][b]🏯 CẨM NANG TOÀN BỘ TÍNH NĂNG TRONG GAME[/b][/color]
+
+[color=#66ffcc][b]1. Ngăn Kéo Tính Năng (Góc Trên-Phải):[/b][/color]
+• [b]🎒 Túi:[/b] Xem chỉ số, trang bị 7 ô (đủ bộ 3 món hóa thân Giáp Thần), [b]Luyện Công Pháp[/b] (+12%/tầng) & [b]Ngoại Trang Đa Sắc[/b].
+• [b]📜 NV:[/b] Theo dõi Cốt Truyện 18 Hồi, 12 Mảnh Thiên Đạo & Nhiệm Vụ Tông Môn.
+• [b]🐉 Thú:[/b] Quản lý, nâng cấp & đột phá 12 Linh Thú / Thú Cưỡi Tam Giới.
+• [b]👥 Bạn / 🏯 Bang / ✉ Thư / 🏆 BXH / 🎁 Quà / 👑 Danh:[/b] Kết giao Đạo Hữu, Thế Lực, nhận thư, đua BXH, Điểm Danh/Giftcode & Danh Hiệu phát sáng.
+• [b]🧪 Đan / 🔨 Khí / 🌀 Trận:[/b] Luyện Đan (Chủ Dược + Phụ Dược), Rèn/Cường Hóa (+15)/Sửa Chữa/Phân Giải trang bị, Khắc Trận Bàn.
+• [b]⚙ Cài Đặt:[/b] Đổi Ngôn Ngữ (Việt / EN / 繁體中文), chỉnh âm thanh, đồ họa, giới hạn hiển thị & đổi nhân vật.
+
+[color=#66ffcc][b]2. NPC & Hoạt Động Lớn Tại Tiên Thành & Bí Cảnh:[/b][/color]
+• [b]Thiên Cơ Phường Thị:[/b] Mua Công Pháp/Đan Dược, bán đồ thừa, Đổi Tiên Ngọc, nhận Bảng Treo Thưởng.
+• [b]Đấu Giá Hành:[/b] Giao dịch & đấu giá liên máy chủ bằng [b]Linh Thạch Không Khóa[/b].
+• [b]Lôi Đài Luận Kiếm (Kim Đan+):[/b] Leo [b]Tháp 42 Tầng (PvE)[/b] & đấu [b]Top 100 PvP[/b] nhận lộc Linh Thạch mỗi ngày.
+• [b]Tông Môn (Trúc Cơ+):[/b] Gia nhập 1 trong 6 Đại Tông Môn học nội tại & Tuyệt Kỹ.
+• [b]Đại Truyền Tống Trận:[/b] Chuyển [b]Hạ / Thượng / Tiên Giới[/b] và dịch chuyển nhanh giữa 12 Bí Cảnh & Đảo Boss Thế Giới.","[color=#ffd54f][b]🏯 COMPLETE GAME FEATURES HANDBOOK[/b][/color]
+
+[color=#66ffcc][b]1. Features Drawer (Top-Right):[/b][/color]
+• [b]🎒 Bag:[/b] Inspect stats, equip 7 gear slots (3-piece set transforms full armor appearance!), [b]Cultivate Techniques[/b] (+12%/tier) & [b]Chroma Outfits[/b].
+• [b]📜 Quests:[/b] Track all 18 Main Story Chapters, 12 Heavenly Dao Shards & Sect Missions.
+• [b]🐉 Mounts:[/b] Ride, deploy, upgrade & break through all 12 Spirit Beasts of the Three Realms.
+• [b]👥 Friends / 🏯 Guild / ✉ Mail / 🏆 Ranks / 🎁 Gifts / 👑 Titles:[/b] Social bonds, Guild Wars, Mail, Leaderboards, Check-In/Giftcodes & Glowing Titles.
+• [b]🧪 Pills / 🔨 Forge / 🌀 Array:[/b] Alchemy (Main + Aux Herbs), Artifact Forging/Enhance (+15)/Repair/Dismantle, and Formation Disk Engraving.
+• [b]⚙ Config:[/b] Switch Language (VN / EN / 繁體中文), audio, graphics, player crowd limit & account settings.
+
+[color=#66ffcc][b]2. Immortal City NPCs & Major Activities:[/b][/color]
+• [b]Heavenly Secret Market:[/b] Buy Techniques/Elixirs, sell excess loot, exchange Immortal Jade & accept Bounties.
+• [b]Auction House:[/b] Server-authoritative player trading & bidding with [b]Unbound Spirit Stones[/b].
+• [b]Sword Arena (Golden Core+):[/b] Climb the [b]42-Floor Tower (PvE)[/b] & compete in [b]Top 100 PvP[/b] for daily Spirit Stone stipends.
+• [b]Sects (Foundation+):[/b] Join 1 of 6 Great Sects to learn passives & Sect Ultimates.
+• [b]Grand Teleport Array:[/b] Travel across [b]Lower / Upper / Immortal Realms[/b], 12 Secret Realms & World Boss Islands.","[color=#ffd54f][b]🏯 遊戲全系統功能總覽[/b][/color]
+
+[color=#66ffcc][b]一、右上角功能選單：[/b][/color]
+• [b]🎒 背包：[/b]查看屬性、穿戴七大裝備（穿齊同套裝三件幻化戰甲外觀）、[b]功法修煉[/b]（每層 +12%）與 [b]多色外觀染色[/b]。
+• [b]📜 任務：[/b]追蹤十八回主線劇情、十二塊天道碎片與宗門委託。
+• [b]🐉 坐騎：[/b]騎乘、助戰、強化並突破三界十二大靈獸坐騎。
+• [b]👥 道友／🏯 勢力／✉ 郵件／🏆 排行／🎁 福利／👑 稱號：[/b]結交道友、勢力戰、收信領獎、衝榜、簽到禮包與頭頂流光稱號。
+• [b]🧪 煉丹／🔨 煉器／🌀 煉陣：[/b]主輔靈草煉丹、鍛造／強化 (+15)／修理／分解裝備與刻畫陣盤。
+• [b]⚙ 設定：[/b]即時切換語言（越／英／繁體中文）、音效畫質、同屏人數限制與切換帳號。
+
+[color=#66ffcc][b]二、仙城 NPC 與核心玩法：[/b][/color]
+• [b]天機坊市：[/b]購買各境界功法丹藥、出售多餘裝備、仙玉兌換與懸賞任務。
+• [b]拍賣行：[/b]全服玩家使用 [b]非綁定靈石[/b] 自由競標交易。
+• [b]論劍擂台（金丹期開放）：[/b]挑戰 [b]四十二層登天塔 (PvE)[/b] 與 [b]百強榜 (PvP)[/b]，每日領取靈石俸祿。
+• [b]六大宗門（築基期開放）：[/b]拜入宗門習得專屬心法與宗門絕學。
+• [b]大傳送陣：[/b]穿梭 [b]下界／上界／仙界[/b]，直達十二大秘境與世界首領妖王島。"
+HUD_VFX_HIGH,✨ VFX: Cao,✨ VFX: High,✨ 特效：極致
+HUD_SKILL_WORD,Kỹ Năng,Skill,技能
+HUD_SKILL_TITLE_DEF,✦ Kỹ Năng,✦ Skill,✦ 技能
+HUD_MAIN_QUEST_PLAIN,Nhiệm Vụ Chính,Main Quest,主線任務
+HUD_PROGRESS_PREFIX,Tiến độ:,Progress:,進度：
+HUD_FLY_UP_BTN,"▲
+Lên","▲
+Up","▲
+上升"
+HUD_FLY_DN_BTN,"▼
+Xuống","▼
+Down","▼
+下降"
+HUD_CURRENCY_INIT,💎 0 LT  |  🔒 0 Khóa  |  ✦ 0 Ngọc,💎 0 SS  |  🔒 0 Bound  |  ✦ 0 Jade,💎 0 靈石  |  🔒 0 綁定  |  ✦ 0 仙玉
+LOCK_ELAPSED_PREFIX,Đã treo:,AFK Time:,已掛機：

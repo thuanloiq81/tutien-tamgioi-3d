@@ -45,7 +45,11 @@ func _ready() -> void:
 	size = Vector2(148, 148)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	tooltip_text = "La Bàn Linh Cảnh — Chạm để mở Bản Đồ Lớn"
+	var loc_mm := get_node_or_null("/root/Loc")
+	if loc_mm and loc_mm.has_method("set_tooltip"):
+		loc_mm.call("set_tooltip", self, "HUD_MINIMAP_TIP")
+	else:
+		tooltip_text = "La Bàn Linh Cảnh — Chạm để mở Bản Đồ Lớn"
 	_setup_terrain_subviewport()
 
 	_overlay_canvas = _RadarOverlayCanvas.new()

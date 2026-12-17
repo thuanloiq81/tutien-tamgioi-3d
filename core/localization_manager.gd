@@ -66,12 +66,15 @@ const EXACT_ONLY_UI_TERMS: Dictionary = {
 	"Tất cả": {"en": "All", "zh_TW": "全部"},
 	"Tất Cả": {"en": "All", "zh_TW": "全部"},
 	"Có": {"en": "Yes", "zh_TW": "是"},
-	"Không": {"en": "No", "zh_TW": "否"}
+	"Không": {"en": "No", "zh_TW": "否"},
+	"Thanh Đồng": {"en": "Bronze Ore", "zh_TW": "青銅礦"}
 }
 
 var current_lang: String = "vi"
 var _entries: Dictionary = {}        # key -> {"vi": ..., "en": ..., "zh_TW": ...}
 var _vi_to_key: Dictionary = {}      # exact vi text -> key
+var _en_to_key: Dictionary = {}      # exact en text -> key
+var _tw_to_key: Dictionary = {}      # exact zh_TW text -> key
 var _phrase_pairs: Array[Dictionary] = [] # sorted longest-first [{"vi": ..., "en": ..., "zh_TW": ...}]
 var _tx_cache: Dictionary = {}       # (lang + "|" + vi) -> translated string (cache siêu nhanh!)
 var _fallback_font: Font = null
@@ -141,14 +144,20 @@ func _register_entry(k: String, vi_s: String, en_s: String, tw_s: String, seen_p
 	_entries[k] = {"vi": vi_s, "en": en_s, "zh_TW": tw_s}
 	if not vi_s.is_empty() and not _vi_to_key.has(vi_s):
 		_vi_to_key[vi_s] = k
+	if not en_s.is_empty() and not ("{" in en_s) and not _en_to_key.has(en_s):
+		_en_to_key[en_s] = k
+	if not tw_s.is_empty() and not ("{" in tw_s) and not _tw_to_key.has(tw_s):
+		_tw_to_key[tw_s] = k
 	# Bỏ qua từ đơn ngắn nằm trong EXACT_ONLY_UI_TERMS để không bao giờ dịch cắt ngang câu!
-	if not vi_s.is_empty() and not ("{" in vi_s) and vi_s.length() >= 4 and not EXACT_ONLY_UI_TERMS.has(vi_s) and not k.begins_with("STORE_") and not k.begins_with("UI_LANG_") and not seen_phrase.has(vi_s):
+	if not vi_s.is_empty() and not ("{" in vi_s) and vi_s.length() >= 4 and not EXACT_ONLY_UI_TERMS.has(vi_s) and not k.begins_with("STORE_") and not k.begins_with("UI_LANG_") and not k.begins_with("HUD_REALM_SHORT_") and not seen_phrase.has(vi_s):
 		seen_phrase[vi_s] = true
 		_phrase_pairs.append({"vi": vi_s, "en": en_s, "zh_TW": tw_s})
 
 func _load_csv() -> void:
 	_entries.clear()
 	_vi_to_key.clear()
+	_en_to_key.clear()
+	_tw_to_key.clear()
 	_phrase_pairs.clear()
 	_tx_cache.clear()
 	var seen_phrase: Dictionary = {}
@@ -420,8 +429,59 @@ func t(key: String, args: Array = []) -> String:
 	var entry: Dictionary = _entries.get(key, {})
 	var raw: String = str(entry.get(current_lang, entry.get("vi", key))) if not entry.is_empty() else key
 	for i in range(args.size()):
-		raw = raw.replace("{%d}" % i, str(args[i]))
+		var a = args[i]
+		var a_str: String = tx(str(a)) if (a is String and current_lang != "vi") else str(a)
+		raw = raw.replace("{%d}" % i, a_str)
 	return raw
+
+func set_text(node: Node, key: String, args: Array = []) -> void:
+	if not is_instance_valid(node):
+		return
+	node.set_meta("_loc_key", key)
+	node.set_meta("_loc_args", args.duplicate())
+	var rendered: String = t(key, args)
+	if node is Label:
+		(node as Label).text = rendered
+		node.set_meta("_loc_last_out", rendered)
+		if current_lang == "en":
+			_apply_overflow_guard(node as Label)
+	elif node is Button:
+		(node as Button).text = rendered
+		node.set_meta("_loc_last_out", rendered)
+		if current_lang == "en":
+			_apply_overflow_guard(node as Button)
+	elif node is RichTextLabel:
+		(node as RichTextLabel).text = rendered
+		node.set_meta("_loc_last_out", rendered)
+	elif node is Label3D:
+		var l3 := node as Label3D
+		if _fallback_font != null and (l3.font == null or current_lang == "zh_TW"):
+			l3.font = _fallback_font
+		l3.text = rendered
+		node.set_meta("_loc_last_out", rendered)
+
+func set_tooltip(ctrl: Control, key: String, args: Array = []) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	ctrl.set_meta("_loc_tip_key", key)
+	ctrl.set_meta("_loc_tip_args", args.duplicate())
+	ctrl.tooltip_text = t(key, args)
+
+func set_placeholder(le: LineEdit, key: String, args: Array = []) -> void:
+	if not is_instance_valid(le):
+		return
+	le.set_meta("_loc_ph_key", key)
+	le.set_meta("_loc_ph_args", args.duplicate())
+	le.placeholder_text = t(key, args)
+
+func _resolve_vi_source(txt: String) -> String:
+	if _en_to_key.has(txt):
+		var k: String = str(_en_to_key[txt])
+		return str((_entries[k] as Dictionary).get("vi", txt))
+	if _tw_to_key.has(txt):
+		var k2: String = str(_tw_to_key[txt])
+		return str((_entries[k2] as Dictionary).get("vi", txt))
+	return txt
 
 func tx(vi_text: String) -> String:
 	if current_lang == "vi" or vi_text.strip_edges().is_empty():
@@ -502,6 +562,36 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 		elif not (node as Control).has_theme_font_override("font"):
 			(node as Control).add_theme_font_override("font", _fallback_font)
 
+	# Hỗ trợ Tooltip cho mọi Control (kể cả MinimapRadar3D, Panel, Label, Button...)
+	if node is Control:
+		var ctrl_t := node as Control
+		if ctrl_t.has_meta("_loc_tip_key"):
+			var tk: String = str(ctrl_t.get_meta("_loc_tip_key"))
+			var ta: Array = ctrl_t.get_meta("_loc_tip_args", [])
+			var next_tip: String = t(tk, ta)
+			if ctrl_t.tooltip_text != next_tip:
+				ctrl_t.tooltip_text = next_tip
+		elif not ctrl_t.tooltip_text.is_empty():
+			if check_dynamic_change:
+				var last_tip: String = str(ctrl_t.get_meta("_loc_last_tip", ""))
+				if ctrl_t.tooltip_text != last_tip and _has_vn_diacritics(ctrl_t.tooltip_text):
+					ctrl_t.set_meta("_loc_orig_tip", ctrl_t.tooltip_text)
+			elif not ctrl_t.has_meta("_loc_orig_tip"):
+				ctrl_t.set_meta("_loc_orig_tip", _resolve_vi_source(ctrl_t.tooltip_text))
+			if ctrl_t.has_meta("_loc_orig_tip"):
+				var orig_tip: String = str(ctrl_t.get_meta("_loc_orig_tip"))
+				var out_tip: String = orig_tip if current_lang == "vi" else tx(orig_tip)
+				if ctrl_t.tooltip_text != out_tip:
+					ctrl_t.tooltip_text = out_tip
+				ctrl_t.set_meta("_loc_last_tip", out_tip)
+
+	# Nếu node đã gắn khóa chuẩn Loc.set_text() -> render trực tiếp theo khóa & đối số!
+	if node.has_meta("_loc_key"):
+		var lk: String = str(node.get_meta("_loc_key"))
+		var la: Array = node.get_meta("_loc_args", [])
+		set_text(node, lk, la)
+		return
+
 	if node is OptionButton:
 		var ob := node as OptionButton
 		var cnt: int = ob.item_count
@@ -509,7 +599,7 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 		if orig_arr.size() != cnt:
 			orig_arr = []
 			for i in range(cnt):
-				orig_arr.append(ob.get_item_text(i))
+				orig_arr.append(_resolve_vi_source(ob.get_item_text(i)))
 			ob.set_meta("_loc_orig_items", orig_arr)
 		for i in range(cnt):
 			var orig_it: String = str(orig_arr[i])
@@ -523,7 +613,7 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 		if orig_tabs.size() != t_cnt:
 			orig_tabs = []
 			for i in range(t_cnt):
-				orig_tabs.append(tc.get_tab_title(i))
+				orig_tabs.append(_resolve_vi_source(tc.get_tab_title(i)))
 			tc.set_meta("_loc_orig_tabs", orig_tabs)
 		for i in range(t_cnt):
 			var orig_tt: String = str(orig_tabs[i])
@@ -537,7 +627,7 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 			if rtl.text != last_r and _has_vn_diacritics(rtl.text):
 				rtl.set_meta("_loc_orig_vi", rtl.text)
 		elif not rtl.has_meta("_loc_orig_vi") and not rtl.text.is_empty():
-			rtl.set_meta("_loc_orig_vi", rtl.text)
+			rtl.set_meta("_loc_orig_vi", _resolve_vi_source(rtl.text))
 		if rtl.has_meta("_loc_orig_vi"):
 			var orig_r: String = str(rtl.get_meta("_loc_orig_vi"))
 			var next_r: String = orig_r if current_lang == "vi" else tx(orig_r)
@@ -551,7 +641,7 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 			if lbl.text != last_l and _has_vn_diacritics(lbl.text):
 				lbl.set_meta("_loc_orig_vi", lbl.text)
 		elif not lbl.has_meta("_loc_orig_vi") and not lbl.text.is_empty():
-			lbl.set_meta("_loc_orig_vi", lbl.text)
+			lbl.set_meta("_loc_orig_vi", _resolve_vi_source(lbl.text))
 		if lbl.has_meta("_loc_orig_vi"):
 			var orig: String = str(lbl.get_meta("_loc_orig_vi"))
 			var next_t: String = orig if current_lang == "vi" else tx(orig)
@@ -567,7 +657,7 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 			if btn.text != last_b and _has_vn_diacritics(btn.text):
 				btn.set_meta("_loc_orig_vi", btn.text)
 		elif not btn.has_meta("_loc_orig_vi") and not btn.text.is_empty():
-			btn.set_meta("_loc_orig_vi", btn.text)
+			btn.set_meta("_loc_orig_vi", _resolve_vi_source(btn.text))
 		if btn.has_meta("_loc_orig_vi"):
 			var orig_b: String = str(btn.get_meta("_loc_orig_vi"))
 			var next_b: String = orig_b if current_lang == "vi" else tx(orig_b)
@@ -576,28 +666,29 @@ func _translate_single_node(node: Node, check_dynamic_change: bool = false) -> v
 			btn.set_meta("_loc_last_out", next_b)
 			if current_lang == "en":
 				_apply_overflow_guard(btn)
-		if not btn.tooltip_text.is_empty():
-			if not btn.has_meta("_loc_orig_tip"):
-				btn.set_meta("_loc_orig_tip", btn.tooltip_text)
-			var orig_tip: String = str(btn.get_meta("_loc_orig_tip"))
-			btn.tooltip_text = orig_tip if current_lang == "vi" else tx(orig_tip)
 	elif node is LineEdit:
 		var le := node as LineEdit
-		if not le.placeholder_text.is_empty():
+		if le.has_meta("_loc_ph_key"):
+			var pk: String = str(le.get_meta("_loc_ph_key"))
+			var pa: Array = le.get_meta("_loc_ph_args", [])
+			var next_ph: String = t(pk, pa)
+			if le.placeholder_text != next_ph:
+				le.placeholder_text = next_ph
+		elif not le.placeholder_text.is_empty():
 			if not le.has_meta("_loc_orig_ph"):
-				le.set_meta("_loc_orig_ph", le.placeholder_text)
+				le.set_meta("_loc_orig_ph", _resolve_vi_source(le.placeholder_text))
 			var orig_ph: String = str(le.get_meta("_loc_orig_ph"))
 			le.placeholder_text = orig_ph if current_lang == "vi" else tx(orig_ph)
 	elif node is Label3D:
 		var l3 := node as Label3D
-		if _fallback_font != null and l3.font == null:
+		if _fallback_font != null and (l3.font == null or current_lang == "zh_TW"):
 			l3.font = _fallback_font
 		if check_dynamic_change:
 			var last_3: String = str(l3.get_meta("_loc_last_out", ""))
 			if l3.text != last_3 and _has_vn_diacritics(l3.text):
 				l3.set_meta("_loc_orig_vi", l3.text)
 		elif not l3.has_meta("_loc_orig_vi") and not l3.text.is_empty():
-			l3.set_meta("_loc_orig_vi", l3.text)
+			l3.set_meta("_loc_orig_vi", _resolve_vi_source(l3.text))
 		if l3.has_meta("_loc_orig_vi"):
 			var orig3: String = str(l3.get_meta("_loc_orig_vi"))
 			var next3: String = orig3 if current_lang == "vi" else tx(orig3)
@@ -616,7 +707,9 @@ func _sync_visible_dynamic_controls() -> void:
 			continue
 		if cur is CanvasLayer and not (cur as CanvasLayer).visible:
 			continue
-		if cur is Label or cur is Button or cur is OptionButton or cur is TabContainer or cur is RichTextLabel:
+		if cur is Node3D and not (cur as Node3D).visible:
+			continue
+		if cur is Label or cur is Button or cur is OptionButton or cur is TabContainer or cur is RichTextLabel or cur is Label3D:
 			_translate_single_node(cur, true)
 		for ch in cur.get_children():
 			stack.append(ch)
@@ -629,7 +722,7 @@ func apply_to_scene_tree(root_node: Node = null) -> int:
 	var stack: Array[Node] = [start]
 	while not stack.is_empty():
 		var cur: Node = stack.pop_back()
-		if cur is Label or cur is Button or cur is OptionButton or cur is TabContainer or cur is LineEdit or cur is Label3D or cur is RichTextLabel:
+		if cur is Label or cur is Button or cur is OptionButton or cur is TabContainer or cur is LineEdit or cur is Label3D or cur is RichTextLabel or (cur is Control and not (cur as Control).tooltip_text.is_empty()):
 			_translate_single_node(cur, false)
 			count += 1
 		for ch in cur.get_children():
