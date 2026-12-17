@@ -24,9 +24,9 @@ const MILESTONES: Array[Dictionary] = [
 		"min_realm": 0,
 		"title": "Khí Linh Thức Tỉnh — Nhập Đạo Tiên Thành",
 		"target_btn": "btn_auto_battle",
-		"text": "Ta là %s, Khí Linh bản mệnh gắn liền với hồn phách chủ nhân khi xuyên không tới Tiên Thành!\n• Hãy qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, bật nút [⚡ Auto] hoặc tung Chiêu 1 để trảm yêu tích lũy Tu Vi & nhặt bảo vật!",
-		"text_en": "I am %s, your Bonded Weapon Spirit awakened upon transmigrating into Immortal City!\n• Cross the South bridge to the Lower Plains, toggle [⚡ Auto] or unleash Skill 1 to slay Spirit Beasts and gather Cultivation EXP & treasures!",
-		"text_zh_tw": "吾乃 %s，隨主人穿越仙城而覺醒的本命器靈！\n• 請過南橋前往下界平原，開啟 [⚡ 掛機] 或施展第一招斬妖累積修為並拾取寶物！"
+		"text": "Ta là %s, Khí Linh bản mệnh gắn liền với hồn phách chủ nhân khi xuyên không tới Tiên Thành!\n• Hãy tới [🌀 Đại Truyền Tống Trận] phía Nam Quảng Trường (hoặc chạm [🧭 Đi] trên bảng Nhiệm Vụ) dịch chuyển ra Đại Đảo Hạ Giới — Đồng Bằng, bật [⚡ Auto] hoặc tung Chiêu 1 trảm yêu tích lũy Tu Vi & nhặt bảo vật!",
+		"text_en": "I am %s, your Bonded Weapon Spirit awakened upon transmigrating into Immortal City!\n• Head to the [🌀 Grand Teleport Array] south of the Grand Plaza (or tap [🧭 Go] on your Quest Tracker) to teleport to Lower Realm Great Island — Plains, then toggle [⚡ Auto] or unleash Skill 1 to slay Spirit Beasts and gather EXP & loot!",
+		"text_zh_tw": "吾乃 %s，隨主人穿越仙城而覺醒的本命器靈！\n• 請前往廣場南側的 [🌀 大傳送陣]（或點擊任務欄 [🧭 前往]）傳送至下界大島・平原區，開啟 [⚡ 掛機] 或施展第一招斬妖累積修為並拾取寶物！"
 	},
 	{
 		"id": "kl_bag_and_meditate",
@@ -34,9 +34,9 @@ const MILESTONES: Array[Dictionary] = [
 		"require_story_min": 1,
 		"title": "Túi Trữ Vật & Tọa Thiền Tu Luyện",
 		"target_btn": "btn_quest_quick",
-		"text": "Chủ nhân đã có chiến lợi phẩm đầu tiên! Hãy mở [☰ Tính Năng] → [🎒 Túi] để trang bị Pháp Bảo / Giáp Bộ (Kim Long, Huyết Long, Chu Tước...) và chạm [🧘 Thiền] tại Quảng Trường Tiên Thành để nhận x2 tốc độ Tu Vi!",
-		"text_en": "You've claimed your first spoils, Master! Open [☰ Features] → [🎒 Bag] to equip Dharma Artifacts & Armor Sets (Golden Dragon, Blood Dragon, Vermilion Bird...), and tap [🧘 Meditate] at Grand Plaza for 2x Cultivation EXP!",
-		"text_zh_tw": "主人已獲得首批戰利品！請開啟 [☰ 功能選單] → [🎒 背包] 穿戴法寶與套裝（金龍、血龍、朱雀…），並在仙城廣場點擊 [🧘 打坐] 享雙倍修為！"
+		"text": "Chủ nhân đã có chiến lợi phẩm đầu tiên! Mở [☰ Tính Năng] → [🎒 Túi] trang bị Pháp Bảo & Giáp Bộ (đủ 3 món cùng bộ hóa thân Giáp Thần), rồi chạm [🧘 Thiền] tại Tụ Linh Đài giữa Quảng Trường Tiên Thành để nhận x2 tốc độ Tu Vi!",
+		"text_en": "You've claimed your first spoils, Master! Open [☰ Features] → [🎒 Bag] to equip Dharma Artifacts & Armor Sets (3 matching pieces unlock full Armor Transformation!), then tap [🧘 Meditate] at the Immortal City Grand Plaza for 2x Cultivation EXP!",
+		"text_zh_tw": "主人已獲得首批戰利品！請開啟 [☰ 功能選單] → [🎒 背包] 穿戴法寶與套裝（穿齊三件觸發戰甲化身），再於仙城中央聚靈廣場點擊 [🧘 打坐] 享雙倍修為！"
 	},
 	{
 		"id": "kl_tribulation_ready",
@@ -44,36 +44,36 @@ const MILESTONES: Array[Dictionary] = [
 		"require_tribulation": true,
 		"title": "Lôi Kiếp Giáng Lâm — Đột Phá Đại Cảnh Giới!",
 		"target_btn": "",
-		"text": "Linh khí đan điền đã viên mãn Tầng 9! Hãy tới [⚡ Lôi Kiếp Đài] phía Bắc Tiên Thành để đón Thiên Lôi đột phá Đại Cảnh Giới. Nhớ mang theo Đan Hồi Máu phòng khi đạo lôi giáng xuống!",
-		"text_en": "Your Dantian has reached Layer 9 perfection! Head to the Northern [⚡ Tribulation Altar] to face Lightning Tribulation and break into the next Major Realm. Bring Origin-Gathering Elixirs to survive the bolts!",
-		"text_zh_tw": "丹田靈氣已達第九層圓滿！請前往仙城北方 [⚡ 雷劫台] 迎接天雷突破大境界，切記備妥回血丹藥！"
+		"text": "Linh khí đan điền đã viên mãn Tầng 9! Hãy tới [⚡ Lôi Kiếp Đài] ở góc Đông-Nam Tiên Thành (hoặc chạm [🧭 Đi]) để đón Thiên Lôi đột phá Đại Cảnh Giới. Nhớ thủ sẵn Đan Hồi Máu phòng khi đạo lôi giáng xuống!",
+		"text_en": "Your Dantian has reached Layer 9 perfection! Head to the [⚡ Tribulation Altar] in the southeast of Immortal City (or tap [🧭 Go]) to face Lightning Tribulation and break into the next Major Realm. Bring Origin-Gathering Elixirs to survive the bolts!",
+		"text_zh_tw": "丹田靈氣已達第九層圓滿！請前往仙城東南方的 [⚡ 雷劫台]（或點擊 [🧭 前往]）迎接天雷突破大境界，切記備妥回血丹藥！"
 	},
 	{
 		"id": "kl_unlock_truc_co",
 		"min_realm": 1,
 		"title": "Trúc Cơ Nhập Đạo — Ngự Khí Phi Hành & Tông Môn!",
 		"target_btn": "btn_fly",
-		"text": "Chúc mừng chủ nhân đột phá TRÚC CƠ KỲ!\n• Ta đã mở khóa [Chiêu 2] và bí thuật [Ngự %s Phi Hành] — chạm nút Bay để đứng trên thân ta bay xuyên mây trời!\n• Tông Môn & Tổ Đội cũng đã khai mở tại Tiên Thành!",
-		"text_en": "Congratulations on reaching FOUNDATION ESTABLISHMENT!\n• Skill 2 and [%s Artifact Flight] are now unlocked — tap Fly to ride atop me straight through the clouds!\n• Sects & Parties are now open in Immortal City!",
-		"text_zh_tw": "恭賀主人突破【築基期】！\n• 第二招與【御 %s 飛行】正式解鎖——點擊御空即可腳踏吾身穿梭雲海！\n• 仙城六大宗門與組隊系統亦已同步開啟！"
+		"text": "Chúc mừng chủ nhân đột phá TRÚC CƠ KỲ!\n• Mở khóa [Chiêu 2] và bí thuật [Ngự %s Phi Hành] — chạm nút Bay để đứng trên thân ta bay xuyên mây trời (tốn MP, cẩn thận kẻo cạn MP rơi từ trên cao)!\n• 6 Đại Tông Môn & Tổ Đội cũng đã khai mở tại Tiên Thành!",
+		"text_en": "Congratulations on reaching FOUNDATION ESTABLISHMENT!\n• Skill 2 and [%s Artifact Flight] are now unlocked — tap Fly to ride atop me through the clouds (consumes MP; watch out for falling from great heights)!\n• The Six Great Sects & Parties are now open in Immortal City!",
+		"text_zh_tw": "恭賀主人突破【築基期】！\n• 第二招與【御 %s 飛行】正式解鎖——點擊御空即可腳踏吾身穿梭雲海（御器飛行會消耗靈力，留意高空耗盡墜落）！\n• 仙城六大宗門與組隊系統亦已同步開啟！"
 	},
 	{
 		"id": "kl_unlock_kim_dan",
 		"min_realm": 2,
 		"title": "Kim Đan Đại Đạo — Lôi Đài & Săn Vương Thú Thu Thú Cưỡi!",
 		"target_btn": "btn_mount_quick",
-		"text": "Chúc mừng chủ nhân ngưng tụ KIM ĐAN!\n• Khai mở [Chiêu 3], [Lôi Đài 42 Tầng & Top 100 PvP], và [Luyện Công Pháp]!\n• Thực lực hiện tại đã đủ đơn đấu Yêu Vương Trấn Góc trên các Đại Đảo để đoạt [Mảnh Thiên Đạo] & thu phục [Thú Cưỡi]!",
-		"text_en": "Congratulations on forming your GOLDEN CORE!\n• Skill 3, the [42-Floor Sword Arena & Top 100 PvP], and [Technique Cultivation] are unlocked!\n• You are now strong enough to solo Beast Kings on the Great Islands for [Heavenly Dao Shards] & [Spirit Mounts]!",
-		"text_zh_tw": "恭賀主人凝結【金丹】！\n• 第三招、【四十二層論劍擂台與百強榜】及【功法修煉】正式開啟！\n• 此刻實力已足單挑各島鎮角妖王，奪取【天道碎片】並收服【坐騎】！"
+		"text": "Chúc mừng chủ nhân ngưng tụ KIM ĐAN!\n• Khai mở [Chiêu 3], [Lôi Đài 42 Tầng & Top 100 PvP], và [Luyện Công Pháp]!\n• Thực lực đã đủ đơn đấu Yêu Vương Trấn Góc tại 4 vùng trên Đại Đảo Hạ Giới (Đồng Bằng, Rừng Rậm, Đầm Lầy, Sa Mạc) để đoạt [Mảnh Thiên Đạo] & thu phục [Thú Cưỡi]!",
+		"text_en": "Congratulations on forming your GOLDEN CORE!\n• Skill 3, the [42-Floor Sword Arena & Top 100 PvP], and [Technique Cultivation] are unlocked!\n• You are now strong enough to solo Beast Kings across the 4 zones of the Lower Realm Great Island (Plains, Forest, Swamp, Desert) for [Heavenly Dao Shards] & [Spirit Mounts]!",
+		"text_zh_tw": "恭賀主人凝結【金丹】！\n• 第三招、【四十二層論劍擂台與百強榜】及【功法修煉】正式開啟！\n• 此刻實力已足單挑下界大島四大生態區（平原、古林、幽澤、赤沙）的鎮角妖王，奪取【天道碎片】並收服【坐騎】！"
 	},
 	{
 		"id": "kl_unlock_nguyen_anh",
 		"min_realm": 3,
 		"title": "Nguyên Anh Xuất Khiếu — Đại Chiêu 4 & Linh Sủng!",
 		"target_btn": "btn_skill4",
-		"text": "Nguyên Anh đã thành! Chủ nhân chính thức khai mở [Tuyệt Kỹ Chiêu 4] uy lực hủy thiên diệt địa cùng hệ thống [Linh Sủng Đồng Hành] trợ chiến. Đảo Boss Hạ Giới đang chờ chủ nhân chinh phạt!",
-		"text_en": "Your Nascent Soul is born! [Ultimate Skill 4] and [Spirit Companion Pets] are now unlocked. The Lower Boss Island awaits your conquest!",
-		"text_zh_tw": "元嬰已成！主人正式解鎖毀天滅地的【第四絕技】與【靈寵助戰】系統，下界妖王島正待您前去征伐！"
+		"text": "Nguyên Anh đã thành! Chủ nhân chính thức khai mở [Tuyệt Kỹ Chiêu 4] uy lực hủy thiên diệt địa cùng hệ thống [Linh Sủng Đồng Hành] trợ chiến. [☠ Thiên Ma Huyết Đài] ngay trung tâm Đại Đảo Hạ Giới đang chờ chủ nhân chinh phạt!",
+		"text_en": "Your Nascent Soul is born! [Ultimate Skill 4] and [Spirit Companion Pets] are now unlocked. The [☠ Heavenly Demon Blood Altar] at the center of the Lower Great Island awaits your conquest!",
+		"text_zh_tw": "元嬰已成！主人正式解鎖毀天滅地的【第四絕技】與【靈寵助戰】系統，下界大島中央的【☠ 天魔血台】正待您前去征伐！"
 	},
 	{
 		"id": "kl_unlock_hoa_than",
@@ -89,9 +89,9 @@ const MILESTONES: Array[Dictionary] = [
 		"min_realm": 5,
 		"title": "Luyện Hư Phi Thăng — Thượng Giới & 12 Mảnh Thiên Đạo!",
 		"target_btn": "",
-		"text": "Chủ nhân đã đạt LUYỆN HƯ KỲ! Hãy tới [Đại Truyền Tống Trận] mở cổng sang THƯỢNG GIỚI, hợp luyện trang bị Tiên Phẩm và săn đủ 12 Yêu Vương Tam Giới để quy tụ 12 Mảnh Thiên Đạo!",
-		"text_en": "You have ascended to VOID REFINEMENT! Step into the [Grand Teleport Array] to enter the UPPER REALM, forge Immortal-Grade gear, and hunt the 12 Beast Kings to unite all 12 Heavenly Dao Shards!",
-		"text_zh_tw": "主人已踏入【煉虛期】！請前往【大傳送陣】開啟通往上界之門，合煉仙品裝備並集齊十二塊天道碎片！"
+		"text": "Chủ nhân đã đạt LUYỆN HƯ KỲ! Hãy tới [🌀 Đại Truyền Tống Trận] mở cổng sang [Đại Đảo Thượng Giới], hợp luyện trang bị Tiên Phẩm cùng Yêu Đan và săn đủ 12 Yêu Vương Tam Giới để quy tụ 12 Mảnh Thiên Đạo!",
+		"text_en": "You have ascended to VOID REFINEMENT! Step into the [🌀 Grand Teleport Array] to enter the [Upper Realm Great Island], forge Immortal-Grade gear with Beast Cores, and hunt the 12 Beast Kings to unite all 12 Heavenly Dao Shards!",
+		"text_zh_tw": "主人已踏入【煉虛期】！請前往【🌀 大傳送陣】傳送至【上界大島】，以妖丹合煉仙品裝備並討伐三界十二妖王，集齊十二塊天道碎片！"
 	}
 ]
 

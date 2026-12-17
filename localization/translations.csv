@@ -420,7 +420,7 @@ TOPIC_KINH_TE,💎 Hỏi cách kiếm Linh Thạch & Đấu Giá,💎 Ask about 
 TOPIC_TAM_GIOI,🌌 Hỏi về Hạ Giới – Thượng Giới – Tiên Giới,🌌 Ask about Lower, Upper & Immortal Realms
 TOPIC_KHI_LINH,🗡 Hỏi về Khí Linh & Ngự Khí Phi Hành,🗡 Ask about Weapon Spirit & Artifact Flight,🗡 詢問本命器靈與御器飛行
 TOPIC_XUYEN_KHONG,🌀 Chuyện Xuyên Không & Cuộc Sống Tiên Thành,🌀 Talk about Transmigration & City Life,🌀 閒聊穿越奇遇與仙城日常
-TOPIC_BI_CANH,🗺 Hỏi đường đi các Đại Đảo & Bí Cảnh,🗺 Ask about the Great Islands & Secret Realms,🗺 詢問五大島嶼與秘境路線
+TOPIC_BI_CANH,🗺 Hỏi đường đi Đại Đảo 5 Vùng & Truyền Tống,🗺 Ask about the 5-Region Great Island & Portal,🗺 詢問五區大島與傳送陣路線
 AUTH_GAME_TITLE,✦ VẠN GIỚI TIÊN ĐỒ ✦,✦ PATH OF MYRIAD REALMS ✦,✦ 萬界仙途 ✦
 AUTH_ACC_LABEL,Đạo Hữu Tài Khoản:,Cultivator Account:,道友帳號：
 AUTH_PASS_LABEL,Khẩu Quyết (Mật khẩu):,Secret Mantra (Password):,口訣（密碼）：
@@ -663,49 +663,49 @@ GUIDE_SEC_ROADMAP,"[color=#ffd54f][b]🎯 VÀO GAME NÊN LÀM GÌ NGAY? (4 BƯ�
 • Mở Ngăn Kéo góc trên-phải → chạm [b]🎁 Quà[/b] để Điểm Danh 7 Ngày & nhận Quà Online.
 • Nhìn khung [b]📜 Nhiệm Vụ Chính[/b] ở góc trên-trái: chạm thẳng nút [b]🧭 Đi[/b] để nhân vật [b]tự chạy tới mục tiêu[/b] (hoặc mở [b]📜 NV[/b] xem toàn bộ cốt truyện 18 Hồi).
 
-[color=#66ffcc][b]Bước 2 — Sang Bí Cảnh Đánh Quái & Lên Cấp:[/b][/color]
-• Qua cầu phía Nam tới [b]Đồng Bằng Hạ Giới[/b] hoặc tới [b]Đại Truyền Tống Trận[/b] chọn Bí Cảnh ([i]Đồng Bằng → Rừng Rậm → Đầm Lầy → Sa Mạc → Đảo Boss[/i]).
+[color=#66ffcc][b]Bước 2 — Qua Đại Truyền Tống Trận Ra Đại Đảo 5 Vùng:[/b][/color]
+• Tới [b]🌀 Đại Truyền Tống Trận[/b] ở phía Nam Quảng Trường Tiên Thành để dịch chuyển thẳng ra [b]Đại Đảo 5 Vùng[/b] ([i]Đồng Bằng · Rừng Rậm · Đầm Lầy · Sa Mạc · Thiên Ma Huyết Đài Tâm Đảo[/i]).
 • Bật nút [b]⚡ Auto[/b] để tự tìm quái, tự xuất chiêu & tự uống đan, hoặc chạm [b]🎯 M.Tiêu[/b] + nút Đánh & 4 Chiêu Thức.
 
 [color=#66ffcc][b]Bước 3 — Khai Thác Nguyên Liệu & Nâng Cấp Trang Bị:[/b][/color]
 • Đứng cạnh mỏ [i]Thảo Dược / Khoáng Thạch / Linh Thạch[/i] chạm [b]Dùng[/b] để thu thập nguyên liệu chế tạo.
-• Mở [b]🎒 Túi[/b] → chạm vào trang bị/đan dược để [b]Mặc / Dùng[/b], luyện [b]Công Pháp[/b] (+12%/tầng) hoặc sang tab [b]Ngoại Trang[/b] đổi sắc màu.
+• Mở [b]🎒 Túi[/b] → chạm vào trang bị/đan dược để [b]Mặc / Dùng[/b] (đủ 3 món cùng bộ hóa thân Giáp Thần), luyện [b]Công Pháp[/b] (+12%/tầng) hoặc sang tab [b]Ngoại Trang[/b] đổi sắc màu.
 
 [color=#66ffcc][b]Bước 4 — Tọa Thiền, Độ Kiếp & Ngự Khí Phi Hành:[/b][/color]
-• Chạm [b]🧘 Thiền[/b] để ngồi thiền tăng Tu Vi (tại Quảng Trường Tiên Thành nhận [b]x2 tốc độ[/b]).
-• Khi đạt [b]Tầng 9 đầy 100% Tu Vi[/b], tới [b]Lôi Kiếp Đài[/b] vượt Thiên Kiếp lên Đại Cảnh Giới! Đạt [b]Trúc Cơ Kỳ[/b] mở khóa [b]Ngự Khí Bay[/b] & gia nhập [b]Tông Môn[/b].","[color=#ffd54f][b]🎯 WHAT TO DO FIRST? (4 ESSENTIAL STEPS)[/b][/color]
+• Chạm [b]🧘 Thiền[/b] để ngồi thiền tăng Tu Vi (tại Tụ Linh Đài Quảng Trường Tiên Thành nhận [b]x2 tốc độ[/b]).
+• Khi đạt [b]Tầng 9 đầy 100% Tu Vi[/b], tới [b]⚡ Lôi Kiếp Đài[/b] (góc Đông-Nam Tiên Thành) vượt Thiên Kiếp lên Đại Cảnh Giới! Đạt [b]Trúc Cơ Kỳ[/b] mở khóa [b]Ngự Khí Bay[/b] & gia nhập [b]Tông Môn[/b].","[color=#ffd54f][b]🎯 WHAT TO DO FIRST? (4 ESSENTIAL STEPS)[/b][/color]
 
 [color=#66ffcc][b]Step 1 — Claim Daily Gifts & Follow Main Quests:[/b][/color]
 • Open the top-right Drawer → tap [b]🎁 Gifts[/b] for 7-Day Check-In & Online Rewards.
 • Look at [b]📜 Main Quest[/b] at top-left: tap [b]🧭 Go[/b] to [b]auto-path directly to the objective[/b] (or open [b]📜 Quests[/b] for all 18 Story Chapters).
 
-[color=#66ffcc][b]Step 2 — Hunt Spirit Beasts & Level Up:[/b][/color]
-• Cross the South Bridge to the [b]Lower Plains[/b] or visit the [b]Grand Teleport Array[/b] to enter Secret Realms ([i]Plains → Ancient Forest → Mystic Swamp → Crimson Desert → Boss Island[/i]).
+[color=#66ffcc][b]Step 2 — Use the Grand Teleport Array to Enter the 5-Region Great Island:[/b][/color]
+• Visit the [b]🌀 Grand Teleport Array[/b] south of Immortal City's Grand Plaza to teleport straight to the [b]5-Region Great Island[/b] ([i]Plains · Ancient Forest · Mystic Swamp · Crimson Desert · Central Blood Altar Boss Arena[/i]).
 • Toggle [b]⚡ Auto[/b] for auto-hunting & auto-elixirs, or tap [b]🎯 Target[/b] + Basic Attack & 4 Skills.
 
 [color=#66ffcc][b]Step 3 — Gather Resources & Upgrade Gear:[/b][/color]
 • Stand near [i]Spirit Herbs / Spirit Ores / Spirit Stone Veins[/i] and tap [b]Use[/b] to gather crafting materials.
-• Open [b]🎒 Bag[/b] → tap items to [b]Equip / Use[/b], cultivate your [b]Technique[/b] (+12%/tier), or customize colors in the [b]Outfits[/b] tab.
+• Open [b]🎒 Bag[/b] → tap items to [b]Equip / Use[/b] (3 matching armor pieces unlock full Armor Transformation!), cultivate your [b]Technique[/b] (+12%/tier), or customize colors in the [b]Outfits[/b] tab.
 
 [color=#66ffcc][b]Step 4 — Meditate, Face Tribulation & Artifact Flight:[/b][/color]
 • Tap [b]🧘 Meditate[/b] to absorb Spiritual Qi (at Immortal City Grand Plaza gain [b]2x speed[/b]).
-• At [b]Layer 9 (100% EXP)[/b], visit the [b]Tribulation Altar[/b] to break through! Reaching [b]Foundation Establishment[/b] unlocks [b]Artifact Flight[/b] & [b]Sects[/b].","[color=#ffd54f][b]🎯 初入仙界必做事項（四大核心步驟）[/b][/color]
+• At [b]Layer 9 (100% EXP)[/b], visit the [b]⚡ Tribulation Altar[/b] (southeast Immortal City) to break through! Reaching [b]Foundation Establishment[/b] unlocks [b]Artifact Flight[/b] & [b]Sects[/b].","[color=#ffd54f][b]🎯 初入仙界必做事項（四大核心步驟）[/b][/color]
 
 [color=#66ffcc][b]第一步 — 領取福利並追蹤主線任務：[/b][/color]
 • 開啟右上角功能選單 → 點擊 [b]🎁 福利[/b] 領取七日簽到與在線獎勵。
 • 點擊左上角 [b]📜 主線任務[/b] 旁的 [b]🧭 前往[/b]，角色即可 [b]自動尋路至目標[/b]（亦可開啟 [b]📜 任務[/b] 查閱十八回主線劇情）。
 
-[color=#66ffcc][b]第二步 — 前往秘境斬妖提升修為：[/b][/color]
-• 過南橋進入 [b]下界平原[/b]，或透過 [b]大傳送陣[/b] 前往各大秘境（[i]平原 → 古林 → 幽澤 → 赤沙 → 妖王島[/i]）。
+[color=#66ffcc][b]第二步 — 透過大傳送陣前往五區大島斬妖：[/b][/color]
+• 前往仙城廣場南側的 [b]🌀 大傳送陣[/b]，直達遼闊的 [b]五區大島[/b]（[i]平原・古林・幽澤・赤沙・中央天魔血台首領戰場[/i]）。
 • 開啟 [b]⚡ 掛機[/b] 即可自動打怪吃丹，或手動點擊 [b]🎯 鎖定[/b] 搭配普攻與四大技能。
 
 [color=#66ffcc][b]第三步 — 採集靈材與強化法寶裝備：[/b][/color]
 • 靠近 [i]靈草／靈礦／靈石脈[/i] 點擊 [b]互動[/b] 採集煉製材料。
-• 開啟 [b]🎒 背包[/b] 點擊裝備／丹藥即可 [b]穿戴／服用[/b]，修煉 [b]功法[/b]（每層 +12% 屬性）或前往 [b]外觀[/b] 分頁自由染色。
+• 開啟 [b]🎒 背包[/b] 點擊裝備／丹藥即可 [b]穿戴／服用[/b]（穿齊三件套裝觸發戰甲化身），修煉 [b]功法[/b]（每層 +12% 屬性）或前往 [b]外觀[/b] 分頁自由染色。
 
 [color=#66ffcc][b]第四步 — 打坐渡劫與御器飛行：[/b][/color]
-• 點擊 [b]🧘 打坐[/b] 吐納修為（於仙城廣場可享 [b]雙倍修煉速度[/b]）。
-• 修至 [b]第九層圓滿[/b] 後，前往 [b]雷劫台[/b] 渡劫突破大境界！達 [b]築基期[/b] 即解鎖 [b]御器飛行[/b] 與六大 [b]宗門[/b]。"
+• 點擊 [b]🧘 打坐[/b] 吐納修為（於仙城中央聚靈廣場可享 [b]雙倍修煉速度[/b]）。
+• 修至 [b]第九層圓滿[/b] 後，前往仙城東南方 [b]⚡ 雷劫台[/b] 渡劫突破大境界！達 [b]築基期[/b] 即解鎖 [b]御器飛行[/b] 與六大 [b]宗門[/b]。"
 GUIDE_SEC_CONTROLS,"[color=#ffd54f][b]🎮 HƯỚNG DẪN TOÀN BỘ NÚT BẤM TRÊN MÀN HÌNH[/b][/color]
 
 [color=#66ffcc][b]1. Di Chuyển & Giao Tiếp (Bên Trái):[/b][/color]
@@ -774,42 +774,42 @@ GUIDE_SEC_FEATURES,"[color=#ffd54f][b]🏯 CẨM NANG TOÀN BỘ TÍNH NĂNG TRO
 • [b]🧪 Đan / 🔨 Khí / 🌀 Trận:[/b] Luyện Đan (Chủ Dược + Phụ Dược), Rèn/Cường Hóa (+15)/Sửa Chữa/Phân Giải trang bị, Khắc Trận Bàn.
 • [b]⚙ Cài Đặt:[/b] Đổi Ngôn Ngữ (Việt / EN / 繁體中文), chỉnh âm thanh, đồ họa, giới hạn hiển thị & đổi nhân vật.
 
-[color=#66ffcc][b]2. NPC & Hoạt Động Lớn Tại Tiên Thành & Bí Cảnh:[/b][/color]
+[color=#66ffcc][b]2. NPC & Hoạt Động Lớn Tại Tiên Thành & Đại Đảo:[/b][/color]
 • [b]Thiên Cơ Phường Thị:[/b] Mua Công Pháp/Đan Dược, bán đồ thừa, Đổi Tiên Ngọc, nhận Bảng Treo Thưởng.
 • [b]Đấu Giá Hành:[/b] Giao dịch & đấu giá liên máy chủ bằng [b]Linh Thạch Không Khóa[/b].
 • [b]Lôi Đài Luận Kiếm (Kim Đan+):[/b] Leo [b]Tháp 42 Tầng (PvE)[/b] & đấu [b]Top 100 PvP[/b] nhận lộc Linh Thạch mỗi ngày.
 • [b]Tông Môn (Trúc Cơ+):[/b] Gia nhập 1 trong 6 Đại Tông Môn học nội tại & Tuyệt Kỹ.
-• [b]Đại Truyền Tống Trận:[/b] Chuyển [b]Hạ / Thượng / Tiên Giới[/b] và dịch chuyển nhanh giữa 12 Bí Cảnh & Đảo Boss Thế Giới.","[color=#ffd54f][b]🏯 COMPLETE GAME FEATURES HANDBOOK[/b][/color]
+• [b]Đại Truyền Tống Trận (phía Nam Quảng Trường):[/b] Chuyển [b]Hạ / Thượng / Tiên Giới[/b] và dịch chuyển nhanh giữa Tiên Thành với 5 vùng Đại Đảo & Thiên Ma Huyết Đài Tâm Đảo.","[color=#ffd54f][b]🏯 COMPLETE GAME FEATURES HANDBOOK[/b][/color]
 
 [color=#66ffcc][b]1. Features Drawer (Top-Right):[/b][/color]
 • [b]🎒 Bag:[/b] Inspect stats, equip 7 gear slots (3-piece set transforms full armor appearance!), [b]Cultivate Techniques[/b] (+12%/tier) & [b]Chroma Outfits[/b].
-• [b]📜 Quests:[/b] Track all 18 Main Story Chapters, 12 Heavenly Dao Shards & Sect Missions.
-• [b]🐉 Mounts:[/b] Ride, deploy, upgrade & break through all 12 Spirit Beasts of the Three Realms.
-• [b]👥 Friends / 🏯 Guild / ✉ Mail / 🏆 Ranks / 🎁 Gifts / 👑 Titles:[/b] Social bonds, Guild Wars, Mail, Leaderboards, Check-In/Giftcodes & Glowing Titles.
-• [b]🧪 Pills / 🔨 Forge / 🌀 Array:[/b] Alchemy (Main + Aux Herbs), Artifact Forging/Enhance (+15)/Repair/Dismantle, and Formation Disk Engraving.
-• [b]⚙ Config:[/b] Switch Language (VN / EN / 繁體中文), audio, graphics, player crowd limit & account settings.
+• [b]📜 Quests:[/b] Track the 18-Chapter Storyline, 12 Heavenly Dao Shards & Sect Missions.
+• [b]🐉 Mounts:[/b] Manage, upgrade & break through 12 Three-Realms Spirit Mounts.
+• [b]👥 Friends / 🏯 Guild / ✉ Mail / 🏆 Rank / 🎁 Gifts / 👑 Titles:[/b] Add Fellow Daoists, join Factions, claim Mail, climb Leaderboards, Check-In/Giftcodes & glowing Titles.
+• [b]🧪 Alchemy / 🔨 Forge / 🌀 Array:[/b] Refine Elixirs (Main + Aux Herbs), Forge/Enhance (+15)/Repair/Dismantle gear, Inscribe Formation Disks.
+• [b]⚙ Settings:[/b] Switch Language (Việt / EN / 繁體中文), adjust audio, graphics, crowd cap & switch characters.
 
-[color=#66ffcc][b]2. Immortal City NPCs & Major Activities:[/b][/color]
-• [b]Heavenly Secret Market:[/b] Buy Techniques/Elixirs, sell excess loot, exchange Immortal Jade & accept Bounties.
-• [b]Auction House:[/b] Server-authoritative player trading & bidding with [b]Unbound Spirit Stones[/b].
-• [b]Sword Arena (Golden Core+):[/b] Climb the [b]42-Floor Tower (PvE)[/b] & compete in [b]Top 100 PvP[/b] for daily Spirit Stone stipends.
-• [b]Sects (Foundation+):[/b] Join 1 of 6 Great Sects to learn passives & Sect Ultimates.
-• [b]Grand Teleport Array:[/b] Travel across [b]Lower / Upper / Immortal Realms[/b], 12 Secret Realms & World Boss Islands.","[color=#ffd54f][b]🏯 遊戲全系統功能總覽[/b][/color]
+[color=#66ffcc][b]2. Major NPCs & Activities in Immortal City & Great Islands:[/b][/color]
+• [b]Celestial Pavilion Market:[/b] Buy Techniques/Elixirs, sell surplus loot, exchange Immortal Jade & accept Bounties.
+• [b]Auction House:[/b] Server-verified cross-player trading with [b]Unbound Spirit Stones[/b].
+• [b]Sword Arena (Core Formation+):[/b] Climb the [b]42-Floor Tower (PvE)[/b] & battle [b]Top 100 PvP[/b] for daily Spirit Stone stipends.
+• [b]Six Great Sects (Foundation+):[/b] Join a Sect to unlock passives & Sect Secret Arts.
+• [b]Grand Teleport Array (South Plaza):[/b] Switch [b]Lower / Upper / Immortal Realms[/b] and fast-travel between Immortal City, all 4 Great Island zones & the Central Blood Altar World Boss.","[color=#ffd54f][b]🏯 遊戲全系統功能總覽[/b][/color]
 
-[color=#66ffcc][b]一、右上角功能選單：[/b][/color]
-• [b]🎒 背包：[/b]查看屬性、穿戴七大裝備（穿齊同套裝三件幻化戰甲外觀）、[b]功法修煉[/b]（每層 +12%）與 [b]多色外觀染色[/b]。
-• [b]📜 任務：[/b]追蹤十八回主線劇情、十二塊天道碎片與宗門委託。
-• [b]🐉 坐騎：[/b]騎乘、助戰、強化並突破三界十二大靈獸坐騎。
-• [b]👥 道友／🏯 勢力／✉ 郵件／🏆 排行／🎁 福利／👑 稱號：[/b]結交道友、勢力戰、收信領獎、衝榜、簽到禮包與頭頂流光稱號。
-• [b]🧪 煉丹／🔨 煉器／🌀 煉陣：[/b]主輔靈草煉丹、鍛造／強化 (+15)／修理／分解裝備與刻畫陣盤。
-• [b]⚙ 設定：[/b]即時切換語言（越／英／繁體中文）、音效畫質、同屏人數限制與切換帳號。
+[color=#66ffcc][b]一、功能選單（右上角）：[/b][/color]
+• [b]🎒 背包：[/b]查看屬性、穿戴七大裝備欄位（集齊三件同系戰甲觸發 3D 化身！）、[b]修煉功法[/b]（每層 +12%）與 [b]多色外觀染色[/b]。
+• [b]📜 任務：[/b]追蹤十八回主線劇情、十二天道碎片與宗門任務。
+• [b]🐉 坐騎：[/b]管理、強化與突破三界十二大靈獸坐騎。
+• [b]👥 好友／🏯 勢力／✉ 信箱／🏆 排行／🎁 福利／👑 稱號：[/b]結交道友、加入勢力、領取信件、衝刺排行榜、簽到禮包碼與發光稱號。
+• [b]🧪 煉丹／🔨 煉器／🌀 煉陣：[/b]煉丹（主藥配輔藥）、鍛造／強化 (+15)／修復／分解裝備、刻劃陣盤。
+• [b]⚙ 設定：[/b]即時切換語言（越南語／EN／繁體中文）、調整音效、畫質、同屏人數與切換角色。
 
-[color=#66ffcc][b]二、仙城 NPC 與核心玩法：[/b][/color]
-• [b]天機坊市：[/b]購買各境界功法丹藥、出售多餘裝備、仙玉兌換與懸賞任務。
-• [b]拍賣行：[/b]全服玩家使用 [b]非綁定靈石[/b] 自由競標交易。
-• [b]論劍擂台（金丹期開放）：[/b]挑戰 [b]四十二層登天塔 (PvE)[/b] 與 [b]百強榜 (PvP)[/b]，每日領取靈石俸祿。
-• [b]六大宗門（築基期開放）：[/b]拜入宗門習得專屬心法與宗門絕學。
-• [b]大傳送陣：[/b]穿梭 [b]下界／上界／仙界[/b]，直達十二大秘境與世界首領妖王島。"
+[color=#66ffcc][b]二、仙城與大島核心玩法：[/b][/color]
+• [b]天機坊市：[/b]購買功法丹藥、出售雜物、兌換仙玉並承接懸賞。
+• [b]萬寶拍賣行：[/b]全伺服器驗證、以 [b]非綁定靈石[/b] 自由競標交易。
+• [b]論劍擂台（金丹期解鎖）：[/b]挑戰 [b]四十二層試煉塔 (PvE)[/b] 與 [b]百強榜 (PvP)[/b] 領取每日靈石俸祿。
+• [b]六大宗門（築基期解鎖）：[/b]拜入宗門習得專屬心法與鎮派絕技。
+• [b]大傳送陣（廣場南側）：[/b]自由切換 [b]下界／上界／仙界[/b]，快速往返仙城與五區大島及中央天魔血台首領戰場。"
 HUD_VFX_HIGH,✨ VFX: Cao,✨ VFX: High,✨ 特效：極致
 HUD_SKILL_WORD,Kỹ Năng,Skill,技能
 HUD_SKILL_TITLE_DEF,✦ Kỹ Năng,✦ Skill,✦ 技能
@@ -2135,10 +2135,10 @@ ITEM_TRUC_CO_DAN,Trúc Cơ Đan,Foundation Establishment Elixir,築基丹
 ITEM_TU_KHI_DAN,Tụ Khí Đan,Qi-Gathering Elixir,聚氣丹
 QM_ST_1_N,[Hồi 1] Xuyên Không Giáng Thế — Khí Linh Thức Tỉnh,[Ch. 1] Transmigration — Awakening of the Weapon Spirit,[第一回] 穿越降世 — 器靈覺醒
 QM_ST_1_I,"Hồn phách xuyên không rơi xuống Tiên Thành Tam Giới. Khí Linh bản mệnh thức tỉnh, dẫn lối trảm yêu nhập đạo!",Your soul transmigrates to the Three Realms Immortal City. Your natal Weapon Spirit awakens to guide you onto the Dao!,魂穿降臨三界仙城，本命器靈甦醒，引領道友斬妖入道！
-QM_ST_1_D,"Qua cầu đá phía Nam tới Đồng Bằng Hạ Giới, trảm diệt 5 Thanh Nguyên Yêu Lang (có thể bật Auto). Xong mở Túi Đồ chạm vào đan thưởng để dùng.",Cross the southern bridge to Lower Realm Plains and slay 5 Azure Plains Wolves (Auto-battle available). Open your Bag to consume the reward elixir.,跨越城南石橋前往下界靈野平原，斬殺 5 隻青原妖狼（可開啟自動戰鬥），隨後打開背包服用獎勵靈丹。
+QM_ST_1_D,"Tới Đại Truyền Tống Trận (phía Nam Quảng Trường) dịch chuyển ra Đại Đảo Hạ Giới — Đồng Bằng, trảm diệt 5 Thanh Phong Yêu Lang (có thể bật Auto). Xong mở Túi Đồ chạm vào đan thưởng để dùng.",Visit the Grand Teleport Array (south of the Plaza) to teleport to Lower Realm Great Island — Plains and slay 5 Azure Wind Demon Wolves (Auto-battle available). Open your Bag to consume the reward elixir.,前往廣場南側的大傳送陣傳送至下界大島・平原區，斬殺 5 隻青風妖狼（可開啟自動戰鬥），隨後打開背包服用獎勵靈丹。
 QM_ST_2_N,[Hồi 2] Tầm Linh Thu Thảo — Khai Thác Tứ Phương,[Ch. 2] Spirit Foraging — Gathering Across the Wilds,[第二回] 尋靈採藥 — 四方開採
 QM_ST_2_I,Thiên Đạo Đỉnh vỡ tan từ vạn cổ khiến linh mạch tản mát. Hãy thu thập linh thảo & khoáng thạch để tự luyện bảo vật.,"The Heavenly Dao Cauldron shattered eons ago, scattering spirit veins. Gather herbs and ores to craft your own treasures.",天道鼎自萬古碎裂，靈脈散落四方。採集靈草與仙礦，為日後煉丹煉器打下根基。
-QM_ST_2_D,"Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên các Đại Đảo để tích lũy nguyên liệu Luyện Đan / Luyện Khí.","Harvest 4 Spirit Herb, Ore, or Spirit Stone nodes across the Great Islands to gather Alchemy & Forging materials.",在大島上採集 4 處靈草、礦石或靈石礦脈，累積煉丹與煉器材料。
+QM_ST_2_D,"Thu thập 4 mỏ Thảo Dược, Khoáng Thạch hoặc Linh Thạch trên Đại Đảo Hạ Giới để tích lũy nguyên liệu Luyện Đan / Luyện Khí.","Harvest 4 Spirit Herb, Ore, or Spirit Stone nodes on the Lower Realm Great Island to gather Alchemy & Forging materials.",在下界大島上採集 4 處靈草、礦石或靈石礦脈，累積煉丹與煉器材料。
 QM_ST_3_N,[Hồi 3] Cửu Thiên Dẫn Lôi — Trúc Cơ Nhập Đạo,[Ch. 3] Nine Heavens Lightning — Foundation Establishment,[第三回] 九天引雷 — 築基入道
 QM_ST_3_I,"Tích tụ linh khí đạt Luyện Khí Tầng 9, bước lên Lôi Kiếp Đài đón thiên lôi tẩy tủy, chính thức bước vào tiên lộ!",Reach Qi Condensation Layer 9 and ascend the Tribulation Altar to temper your marrow with heavenly lightning!,積蓄靈氣至煉氣九層，登臨雷劫台引天雷洗髓，正式踏上長生仙途！
 QM_ST_3_D,"Tọa thiền tại Tiên Thành đạt Tầng 9 rồi tới Lôi Kiếp Đài đột phá Trúc Cơ Kỳ (Mở khóa Chiêu 2, Ngự Khí Phi Hành, Tông Môn & Tổ Đội!).","Meditate in Immortal City to Layer 9, then visit the Tribulation Altar to reach Foundation Establishment (Unlocks Skill 2, Artifact Flight, Sects & Party!).",在仙城打坐修煉至九層後前往雷劫台突破築基期（解鎖二技能、御器飛行、宗門與組隊！）。
@@ -2150,19 +2150,19 @@ QM_ST_5_I,"Ngưng tụ Kim Đan giữa đan điền! Từ đây Lôi Đài 42 T�
 QM_ST_5_D,"Tu luyện đạt Trúc Cơ Tầng 9 rồi độ kiếp đột phá Kim Đan Kỳ (Mở khóa Chiêu 3, Lôi Đài 42 Tầng & Top 100, Công Pháp và săn Vương Thú thu phục Thú Cưỡi!).","Cultivate to Foundation Layer 9 and undergo Tribulation to reach Golden Core (Unlocks Skill 3, Sword Arena, Techniques & Mount Taming!).",修煉至築基九層並渡劫突破金丹期（解鎖三技能、四十二層與百強擂台、功法及收服坐騎！）。
 QM_ST_6_N,[Hồi 6] Liệp Sát Yêu Vương — Thu Phục Linh Thú,[Ch. 6] Hunt the Beast Kings — Tame Spirit Mounts,[第六回] 獵殺妖王 — 收服靈獸
 QM_ST_6_I,"Đạt Kim Đan Kỳ mới đủ thực lực đơn đấu Yêu Vương Trấn Góc, đoạt Mảnh Thiên Đạo Hạ Giới và thu phục Thú Cưỡi!",Only at Golden Core can you duel the Corner Beast Kings solo to seize Lower Realm Heavenly Dao Shards and tame Spirit Mounts!,唯有金丹實力方能單挑鎮角妖王，奪取下界天道碎片並收服靈獸坐騎！
-QM_ST_6_D,"Thử sức Lôi Đài nhận Công Pháp, rồi trảm sát 2 Yêu Vương Trấn Góc tại Đồng Bằng, Rừng Rậm, Sa Mạc để lấy Yêu Đan, Mảnh Thiên Đạo & cơ hội bắt Thú Cưỡi!","Challenge the Arena for Techniques, then slay 2 Corner Beast Kings in Plains, Forest, or Desert for Beast Cores, Dao Shards & Mount drops!",先赴擂台領取功法，再斬殺平原、古林或荒漠的 2 位鎮角妖王，獲取妖丹、天道碎片與收服坐騎機會！
+QM_ST_6_D,"Thử sức Lôi Đài nhận Công Pháp, rồi trảm sát 2 Yêu Vương Trấn Góc tại 4 vùng Đại Đảo Hạ Giới (Đồng Bằng, Rừng Rậm, Đầm Lầy, Sa Mạc) để lấy Yêu Đan, Mảnh Thiên Đạo & cơ hội thu phục Thú Cưỡi!","Test your strength in the Sword Arena for Techniques, then slay 2 Corner Beast Kings across the 4 zones of the Lower Great Island (Plains, Forest, Swamp, Desert) for Beast Cores, Dao Shards & Spirit Mounts!",前往論劍擂台獲取功法，再於下界大島四大區域（平原、古林、幽澤、赤沙）斬殺 2 尊鎮角妖王，奪取妖丹、天道碎片並爭取收服坐騎！
 QM_ST_7_N,[Hồi 7] Đầm Lầy Trừ Tà — Quét Sạch Độc Yêu,[Ch. 7] Purge the Mystic Swamp — Cleanse Venomous Fiends,[第七回] 沼澤除邪 — 掃蕩毒妖
-QM_ST_7_I,Ma khí từ Đầm Lầy phía Bắc đang tràn xuống Tiên Thành. Hãy quét sạch yêu vật mở đường tiến lên Đảo Boss Cực Bắc!,Demonic miasma from the Northern Swamp creeps toward Immortal City. Purge the beasts to clear the path to the Northern Boss Isle!,北方沼澤魔氣湧向仙城，速清毒妖以打通前往極北首領島之路！
-QM_ST_7_D,"Băng qua cầu đá phía Bắc tiến vào Đại Đảo Đầm Lầy, tiêu diệt 20 yêu thú để mở đường lên Đảo Boss Cực Bắc.",Cross the northern bridge into Mystic Swamp and slay 20 Spirit Beasts to open the road to the Northern Boss Isle.,跨越城北石橋深入幽冥沼澤，擊殺 20 隻妖獸以開啟前往極北首領島的道路。
+QM_ST_7_I,Ma khí từ vùng Đầm Lầy Đông-Bắc trên Đại Đảo Hạ Giới đang hội tụ về Thiên Ma Huyết Đài. Hãy quét sạch yêu vật mở đường tiến vào Tâm Đảo!,Demonic miasma from the northeastern Mystic Swamp on the Lower Great Island is converging on the Blood Altar. Purge the fiends to clear the path to the island's heart!,下界大島東北幽冥沼澤的魔氣正朝中央天魔血台匯聚，速去清剿毒妖，打通前往島心的道路！
+QM_ST_7_D,"Tới vùng Đầm Lầy (Đông-Bắc Đại Đảo Hạ Giới, hoặc dịch chuyển qua Đại Truyền Tống Trận), tiêu diệt 20 yêu thú để mở đường tiến vào Thiên Ma Huyết Đài.","Head to the Mystic Swamp (northeast of Lower Great Island, or via Grand Teleport Array) and slay 20 Spirit Beasts to open the road to the Heavenly Demon Blood Altar.",前往下界大島東北方幽冥沼澤（亦可透過大傳送陣直達），斬殺 20 隻妖獸以打通前往天魔血台的道路。
 QM_ST_8_N,[Hồi 8] Nguyên Anh Xuất Khiếu — Quyết Chiến Thiên Ma Đảo,[Ch. 8] Nascent Soul — Battle of the Demon Isle,[第八回] 元嬰出竅 — 決戰天魔島
-QM_ST_8_I,Phá Đan thành Anh mở khóa Tuyệt Chiêu 4 & Linh Sủng đồng hành! Tiến công Đảo Boss Cực Bắc trấn áp Ma Quân Hạ Giới!,"Shatter the Core to form your Nascent Soul, unlocking Skill 4 & Spirit Pet! Assault the Boss Isle to crush the Lower Realm Demon Lords!",破丹成嬰，解鎖四號大招與靈寵相伴！進軍極北首領島鎮壓下界魔君！
-QM_ST_8_D,Đột phá Nguyên Anh Kỳ (Mở khóa Đại Chiêu 4 & Linh Sủng) và chinh phạt 4 Yêu Vương / Ma Quân trên các Đại Đảo Hạ Giới.,Break through to Nascent Soul (Unlocks Ultimate Skill 4 & Spirit Pet) and defeat 4 Beast Kings / Demon Lords across the Lower Realm.,突破元嬰期（解鎖大招與靈寵），並征討下界大島上的 4 位妖王或魔君。
+QM_ST_8_I,Phá Đan thành Anh mở khóa Tuyệt Chiêu 4 & Linh Sủng đồng hành! Tiến công Thiên Ma Huyết Đài giữa tâm Đại Đảo Hạ Giới trấn áp Ma Quân!,Shatter Core into Nascent Soul to unlock Ultimate Skill 4 & Spirit Companions! Storm the Heavenly Demon Blood Altar at the heart of the Lower Great Island!,破丹成嬰解鎖第四絕技與靈寵助戰！揮師進攻下界大島正中央的天魔血台，鎮壓下界魔君！
+QM_ST_8_D,Đột phá Nguyên Anh Kỳ (Mở khóa Đại Chiêu 4 & Linh Sủng) và chinh phạt 4 Yêu Vương / Ma Quân trên Đại Đảo Hạ Giới.,Break through to Nascent Soul (unlocks Ultimate Skill 4 & Spirit Companion) and defeat 4 Beast Kings / Demon Lords on the Lower Realm Great Island.,突破元嬰期（解鎖第四絕技與靈寵），並討伐下界大島上的 4 尊妖王或魔君。
 QM_ST_9_N,[Hồi 9] Hóa Thần Pháp Tướng — Phi Thăng Thượng Giới,[Ch. 9] Soul Transformation Avatar — Ascend to Upper Realm,[第九回] 化神法相 — 飛升上界
 QM_ST_9_I,"Đạt Hóa Thần ngưng tụ Pháp Tướng uy chấn thiên địa, rồi vượt 9 đạo Cửu Tiêu Thần Lôi phá toái hư không lên Thượng Giới!","Manifest your Dharma Avatar at Soul Transformation, then endure 9 Nine-Heavens Lightning bolts to ascend to the Upper Realm!",化神凝聚法相威震天地，再渡九道九霄神雷破碎虛空飛升上界！
 QM_ST_9_D,"Đột phá Hóa Thần Kỳ (Mở khóa Pháp Tướng Cảnh Giới!), sau đó độ kiếp đạt Luyện Hư Kỳ và mở Đại Truyền Tống Trận chuyển sang Thượng Giới!","Reach Soul Transformation (Unlocks Dharma Avatar!), then break through to Void Refinement and use the Teleport Portal to enter the Upper Realm!",突破化神期（解鎖境界法相！），隨後渡劫達成煉虛期，經由大傳送陣飛升上界！
 QM_ST_10_N,[Hồi 10] Uy Áp Thượng Giới — Trảm Yêu Luyện Hư,[Ch. 10] Upper Realm Might — Slay Void-Tier Fiends,[第十回] 威壓上界 — 煉虛斬妖
-QM_ST_10_I,"Thượng Giới linh khí đậm đặc gấp bội, Tà Tu ngự không hoành hành. Hãy lập uy giữa quần đảo Thượng Giới!","Upper Realm Qi is vastly denser, yet Rogue Demon Cultivators run rampant. Establish your might across the Upper Realm Isles!",上界靈氣濃郁數倍，邪修御空橫行，且在上界群島立威揚名！
-QM_ST_10_D,Chuyển Đại Truyền Tống Trận sang Thượng Giới và tiêu diệt 35 yêu thú / Tà Tu Thượng Giới trên các Đại Đảo.,Teleport to the Upper Realm and slay 35 Upper Realm Beasts or Rogue Cultivators across the Great Islands.,透過大傳送陣前往上界，在大島上斬殺 35 名上界妖獸或邪修。
+QM_ST_10_I,"Thượng Giới linh khí đậm đặc gấp bội, Tà Tu ngự không hoành hành. Hãy lập uy trên Đại Đảo Thượng Giới!","Upper Realm Spiritual Qi runs twice as dense, while flying Rogue Cultivators prowl the skies. Establish your might across the Upper Realm Great Island!",上界靈氣濃郁數倍，御空邪修橫行無忌，快在上界大島立下威名！
+QM_ST_10_D,Mở Đại Truyền Tống Trận chuyển sang Đại Đảo Thượng Giới và tiêu diệt 35 yêu thú / Tà Tu Thượng Giới.,Use the Grand Teleport Array to enter the Upper Realm Great Island and slay 35 Upper Realm Spirit Beasts / Rogue Cultivators.,透過大傳送陣傳送至上界大島，斬殺 35 隻上界妖獸或邪修。
 QM_ST_11_N,[Hồi 11] Tầm Bảo Thượng Giới — Khai Thác Tiên Mạch,[Ch. 11] Upper Realm Treasures — Harvest Immortal Veins,[第十一回] 上界尋寶 — 開採仙脈
 QM_ST_11_I,"Muốn rèn Tiên Phẩm đối kháng Thập Nhị Yêu Vương, cần gom đủ Tiên Thảo & Tinh Thiết từ những linh mạch cổ xưa.","To forge Immortal-Grade gear against the Twelve Beast Kings, gather Immortal Herbs & Star Iron from ancient veins.",欲煉製仙品法寶抗衡十二妖王，須從上古靈脈採集仙草與星鐵。
 QM_ST_11_D,"Khai thác 10 mỏ Linh Thạch, Tiên Thảo hoặc Tinh Thiết tại Thượng Giới.","Harvest 10 Spirit Stone, Immortal Herb, or Star Iron nodes in the Upper Realm.",於上界開採 10 處靈石、仙草或星鐵礦脈。
@@ -2177,7 +2177,7 @@ QM_ST_14_I,"Đạo vận hội tụ! Tu luyện đạt Độ Kiếp Tầng 9, v�
 QM_ST_14_D,"Tu luyện đạt Độ Kiếp Tầng 9, vượt 9 đạo Hỗn Độn Tiên Kiếp tại Lôi Kiếp Đài để tấn thăng Tán Tiên Kỳ và mở khóa Tiên Giới!",Reach Tribulation Layer 9 and pass the 9-bolt Chaos Tribulation at the Altar to ascend to Loose Immortal and unlock the Immortal Realm!,修煉至渡劫九層，於雷劫台渡過九道混沌仙劫晉升散仙期並解鎖仙界！
 QM_ST_15_N,[Hồi 15] Chinh Phạt Cửu Trùng — Trảm Thần Thú Tiên Giới,[Ch. 15] Nine Heavens Campaign — Slay Immortal Realm Beasts,[第十五回] 征伐九重 — 斬仙界神獸
 QM_ST_15_I,"Đặt chân tới Tiên Giới Cửu Trùng Thiên, nơi tàn dư Thái Cổ Ma Long giấu 4 Mảnh Thiên Đạo tối thượng!","Step into the Nine Heavens Immortal Realm, where remnants of the Primordial Demon Dragon guard the final 4 Dao Shards!",踏足九重天仙界，太古魔龍餘黨於此藏匿最後四枚至高天道碎片！
-QM_ST_15_D,"Chuyển Đại Truyền Tống Trận sang Tiên Giới, tiêu diệt 60 hung thú Tiên Giới trên các Đại Đảo.",Use the Teleport Portal to reach the Immortal Realm and slay 60 Immortal Realm Fierce Beasts across the Great Islands.,透過大傳送陣前往仙界，於大島上斬殺 60 隻仙界兇獸。
+QM_ST_15_D,"Mở Đại Truyền Tống Trận chuyển sang Đại Đảo Tiên Giới, tiêu diệt 60 hung thú Tiên Giới.",Use the Grand Teleport Array to enter the Immortal Realm Great Island and slay 60 Immortal Realm Fierce Beasts.,透過大傳送陣前往仙界大島，斬殺 60 隻仙界兇獸。
 QM_ST_16_N,[Hồi 16] Thái Cổ Tiên Mạch — Thu Thập Thần Tài,[Ch. 16] Primordial Immortal Veins — Gather Divine Materials,[第十六回] 太古仙脈 — 採集神材
 QM_ST_16_I,Khai thác Hỗn Độn Thần Thiết & Bất Tử Thần Dược để đúc thành Tiên Thiên Linh Bảo và Thánh Khí chấn thế!,Harvest Chaos Divine Iron & Undying Spirit Herbs to forge Innate Spirit Treasures and world-shaking Saint Relics!,開採混沌神鐵與不死神藥，鑄就先天靈寶與震世聖器！
 QM_ST_16_D,"Khai thác 18 mỏ Hỗn Độn Thần Thiết, Bất Tử Thần Dược và Tiên Tinh Thạch tại Tiên Giới.","Harvest 18 Chaos Iron, Undying Herb, or Immortal Crystal nodes in the Immortal Realm.",在仙界開採 18 處混沌神鐵、不死神藥或仙晶石礦脈。
@@ -2186,7 +2186,7 @@ QM_ST_17_I,"Trảm diệt chư Yêu Vương & Ma Vương Tiên Giới, hợp nh�
 QM_ST_17_D,Trảm sát 15 Yêu Vương / Thái Cổ Ma Vương tại Tiên Giới (sưu tầm trọn bộ 12 Mảnh Thiên Đạo!).,Slay 15 Beast Kings / Primordial Demon Lords in the Immortal Realm (complete all 12 Heavenly Dao Shards!).,在仙界斬殺 15 位妖王或太古魔王（集齊完整十二枚天道碎片！）。
 QM_ST_18_N,[Hồi 18] Chứng Đạo Thánh Nhân — Vạn Kiếp Bất Diệt,[Ch. 18] Ascend to Saint — Undying Through Ten Thousand Kalpas,[第十八回] 證道聖人 — 萬劫不滅
 QM_ST_18_I,"Từ kẻ xuyên không vô danh nay đã đứng trên đỉnh Tam Giới! Vượt kiếp cuối cùng, Chứng Đạo Thánh Nhân vạn cổ trường tồn!",From a nameless transmigrator to the apex of the Three Realms! Pass the final tribulation to become an Eternal Saint!,自無名穿越者登臨三界之巔！渡過最終大劫，證道聖人萬古長存！
-QM_ST_18_D,"Đột phá cảnh giới tối cao Thánh Nhân Kỳ, độc bá Thiên Đạo Quần Đảo!",Break through to the supreme Saint Realm and reign supreme over the Heavenly Dao Archipelago!,突破至高無上的聖人境界，獨霸天道群島！
+QM_ST_18_D,"Đột phá cảnh giới tối cao Thánh Nhân Kỳ, độc bá Tam Giới Tu Tiên!",Break through to the supreme Dao Saint Realm and reign supreme over the Three Realms!,突破至高無上的聖人境界，獨霸三界修仙天地！
 QM_WIN_TITLE,✦ TIÊN LỘ THIÊN THƯ - NHIỆM VỤ ✦,✦ HEAVENLY DAO SCROLL — QUESTS ✦,✦ 仙路天書 — 任務系統 ✦
 QM_TAB_STORY,📜 Cốt Truyện Cảnh Giới,📜 Cultivation Story,📜 境界主線劇情
 QM_TAB_SECT,⛩ Nhiệm Vụ Tông Môn,⛩ Sect Bounties,⛩ 宗門懸賞任務

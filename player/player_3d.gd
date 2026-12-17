@@ -4518,7 +4518,7 @@ func start_quest_auto_path(quest_dict: Dictionary) -> bool:
 					var r_t := str(g.get("resource_type"))
 					target_label = _lt("PLR_NAV_NODE_PREFIX", [_ltx(r_t)]) if not r_t.is_empty() else _lt("PLR_NAV_NODE_GENERIC")
 
-	if target_node == null and (q_type in ["kill", "kill_monster", "kill_boss", "combat"] or not Global.is_in_safe_zone):
+	if target_node == null and (q_type in ["kill", "kill_monster", "kill_boss", "thien_dao_shards", "combat"] or not Global.is_in_safe_zone):
 		var m := find_nearest_monster(95.0)
 		if is_instance_valid(m):
 			target_node = m

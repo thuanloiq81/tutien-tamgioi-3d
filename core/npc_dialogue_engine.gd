@@ -49,7 +49,7 @@ const PERSONAS: Dictionary = {
 		"topics": ["thien_dao", "tu_luyen", "luyen_che", "tam_gioi", "xuyen_khong", "khi_linh"],
 		"specialty": [
 			"Trận Bàn tuy nhỏ bằng bàn tay nhưng chứa cả càn khôn: Sát Thần tăng công, Bát Quái tăng thủ, Cửu Cung gia tốc xuất chiêu — khắc đúng bậc sẽ lật ngược chiến cục!",
-			"Vòm Thất Sắc Kết Giới bao quanh Tiên Thành này là đại trận hộ thành ngàn năm, ngăn yêu thú và tà tu từ các Đại Đảo xâm phạm.",
+			"Vòm Thất Sắc Kết Giới bao quanh Tiên Thành này là đại trận hộ thành ngàn năm, ngăn yêu thú và tà tu từ Đại Đảo xâm phạm.",
 			"Ta bấm quẻ thấy khí số của đạo hữu không thuộc bản giới — người từ dị giới giáng lâm mang theo biến số có thể hàn gắn 12 Mảnh Thiên Đạo!",
 			"Trước khi bước vào Lôi Kiếp Đài hay khiêu chiến Đảo Boss, nhớ trang bị Trận Bàn tương khắc với điểm yếu của bản thân.",
 			"Trận pháp cao thâm nhất không nằm ở đường nét vẽ trên đất, mà ở sự hòa nhịp giữa linh lực bản thân và địa mạch Tam Giới.",
@@ -168,8 +168,8 @@ const PERSONAS: Dictionary = {
 		"topics": ["bi_canh", "vuong_thu", "loi_dai", "tong_mon", "tam_gioi", "phap_bao"],
 		"specialty": [
 			"Báo cáo đạo hữu! Tường thành bốn hướng hôm nay yên ổn, kết giới bảo hộ vận hành 100% công suất!",
-			"Cầu đá phía Nam dẫn thẳng ra Đồng Bằng Hạ Giới — quái ở đó hiền nhất, rất thích hợp cho tân thủ Luyện Khí thử kiếm.",
-			"Còn phía Bắc là Đầm Lầy độc chướng và Đảo Boss — chưa đủ Kim Đan hoặc Nguyên Anh thì chớ nên mạo hiểm một mình!",
+			"Đại Truyền Tống Trận ở phía Nam Quảng Trường dẫn thẳng ra vùng Đồng Bằng trên Đại Đảo Hạ Giới — quái ở đó hiền nhất, rất thích hợp cho tân thủ Luyện Khí thử kiếm.",
+			"Còn vùng Đầm Lầy Đông-Bắc và Thiên Ma Huyết Đài ở giữa tâm Đại Đảo cực kỳ hung hiểm — chưa đủ Kim Đan hoặc Nguyên Anh thì chớ nên mạo hiểm một mình!",
 			"Chúng ta tuần tra ngày đêm không nghỉ, bất kể ban ngày nắng ấm hay đêm trăng thanh đều giữ bình yên cho đạo hữu an tâm tu luyện.",
 			"Thấy đạo hữu cưỡi linh thú hay ngự vũ khí bay lượn trên bầu trời thành, anh em vệ binh chúng tôi ai nấy đều lấy làm tự hào!",
 			"Nhớ kiểm tra độ bền trang bị trước khi ra thành nhé — đánh nhau hăng quá vỡ giáp giữa rừng thì nguy to đấy!"
@@ -223,7 +223,7 @@ const PERSONAS: Dictionary = {
 		"specialty": [
 			"Suỵt, nói nhỏ thôi đạo hữu! Quanh mấy bụi cỏ bên hồ sen hay mọc Linh Thảo và Linh Chi quý lắm, đừng làm kinh động bầy yêu thú phía xa!",
 			"Ta cắm trại ở rìa đảo an toàn này nên yêu thú không dám bén mảng tới — đạo hữu đánh mệt cứ chạy lại đây nghỉ hồi máu!",
-			"Nhớ ghé gần mỏ thảo dược nhấn [E] hái ngay nhé, thảo dược hái ở Thượng Giới với Tiên Giới luyện ra đan cực phẩm thơm nức cả vùng!",
+			"Nhớ ghé gần mỏ thảo dược chạm nút Dùng để hái ngay nhé, thảo dược hái ở Thượng Giới với Tiên Giới luyện ra đan cực phẩm thơm nức cả vùng!",
 			"Muốn luyện đan đạt tỷ lệ 100%, cứ gom nhiều thảo dược cùng phẩm làm Chủ Dược và Phụ Dược rồi mang về gặp Dược Lão!",
 			"Đỉnh đồi phía kia gió mát lắm, đạo hữu lên Trúc Cơ rồi thử bay lên đỉnh đồi ngắm toàn cảnh Đại Đảo xem, đẹp mê hồn!",
 			"Chúc đạo hữu thu hoạch đầy giỏ thảo dược, nhớ chừa chỗ trong túi kẻo nhặt không xuể nhé!"
@@ -247,11 +247,11 @@ const PERSONAS: Dictionary = {
 		"style": "cẩn mật, giàu kinh nghiệm chiến trường & săn Boss",
 		"topics": ["vuong_thu", "bi_canh", "thien_dao", "tam_gioi", "loi_dai", "tong_mon"],
 		"specialty": [
-			"Chào đạo hữu! Ta phụ trách giám sát dị động của Thập Nhị Yêu Vương và Boss Thế Giới trên quần đảo này!",
+			"Chào đạo hữu! Ta phụ trách giám sát dị động của Thập Nhị Yêu Vương và Boss Thế Giới trên Đại Đảo này!",
 			"Mẹo sống sót khi săn Yêu Vương: giữ khoảng cách khi nó vung đòn diện rộng, để Kim Đan trở lên hãy đơn đấu, còn không thì gọi thêm Tổ Đội!",
 			"Hạ gục Yêu Vương trấn góc không chỉ rơi Yêu Đan, trang bị quý và Mảnh Thiên Đạo mà còn có cơ hội thu phục chính nó làm Thú Cưỡi [M]!",
 			"Tỷ lệ thu phục Thú Cưỡi ở Hạ Giới là 10%, Thượng Giới 5%, Tiên Giới 1% — mỗi con Thần Thú Bay như Kỳ Lân hay Ứng Long đều cực kỳ quý hiếm!",
-			"Nếu gặp Tà Tu tuần tra trên không ở Thượng Giới, hãy chủ động bật Ngự Khí Phi Hành [V] không chiến hoặc dụ chúng xuống thấp!",
+			"Nếu gặp Tà Tu tuần tra trên không ở Thượng Giới, hãy chủ động bật Ngự Khí Phi Hành không chiến hoặc dụ chúng xuống thấp!",
 			"Tiên Minh ghi nhận công lao của mọi đạo hữu bảo vệ Đại Đảo — tiến lên đi, Tam Giới trông cậy vào ngươi!"
 		]
 	},
@@ -286,7 +286,7 @@ const TOPIC_LABELS: Dictionary = {
 	"tam_gioi":    "🌌 Hỏi về Hạ Giới – Thượng Giới – Tiên Giới",
 	"khi_linh":    "🗡 Hỏi về Khí Linh & Ngự Khí Phi Hành",
 	"xuyen_khong": "🌀 Chuyện Xuyên Không & Cuộc Sống Tiên Thành",
-	"bi_canh":     "🗺 Hỏi đường đi các Đại Đảo & Bí Cảnh"
+	"bi_canh":     "🗺 Hỏi đường đi Đại Đảo 5 Vùng & Truyền Tống"
 }
 
 const OPENERS_LOW_REALM: Array[String] = [
@@ -340,7 +340,7 @@ const TOPIC_BODIES: Dictionary = {
 	"vuong_thu": [
 		"Bốn góc mỗi Đại Đảo (Đồng Bằng, Rừng Rậm, Sa Mạc, Đầm Lầy) đều có một Yêu Vương trấn giữ, bảo vệ kho báu, Yêu Đan và Mảnh Thiên Đạo.",
 		"Theo kinh nghiệm thực chiến, nên đạt từ Kim Đan Kỳ trở lên (có đủ 3 chiêu + giáp cơ bản) mới nên đơn đấu Yêu Vương Hạ Giới cho an toàn.",
-		"Hạ gục Yêu Vương Trấn Góc có cơ hội thu phục nó làm Thú Cưỡi [M]: 10% ở Hạ Giới, 5% Thượng Giới và 1% Tiên Giới — 4 Thần Thú còn bay lượn được!",
+		"Hạ gục Yêu Vương Trấn Góc có cơ hội thu phục nó làm Thú Cưỡi: 10% ở Hạ Giới, 5% Thượng Giới và 1% Tiên Giới — 4 Thần Thú Tiên Giới còn bay lượn 0 tốn MP!",
 		"Khi Yêu Vương gồng vòng đỏ cảnh báo dưới đất, hãy nhấn Lướt Né [Shift] thoát khỏi tâm chiêu rồi lập tức phản công dồn sát thương.",
 		"Nếu đánh Yêu Vương Thượng Giới hoặc Boss Thế Giới hơi đuối sức, hãy gọi thêm Tổ Đội — cả đội cùng đánh vừa nhanh vừa được cộng thêm EXP!",
 		"Nâng cấp Thú Cưỡi cần Yêu Đan đúng bậc: cấp 1-4 dùng Yêu Đan Hạ, 5-8 dùng Trung, 9-12 dùng Thượng... săn Yêu Vương thường xuyên sẽ không bao giờ thiếu!"
@@ -410,12 +410,12 @@ const TOPIC_BODIES: Dictionary = {
 		"Dù ở thế giới cũ hay Tam Giới này, điều đáng quý nhất vẫn là gặp được những đạo hữu hợp ý để cùng đồng hành!"
 	],
 	"bi_canh": [
-		"Năm Đại Đảo nối liền nhau: Đồng Bằng (phía Nam, dễ nhất), Rừng Rậm, Sa Mạc, Đầm Lầy và Đảo Boss Cực Bắc (hiểm nguy bậc nhất).",
-		"Đồi núi trên các Đại Đảo được nâng cao rất hùng vĩ — đạo hữu đạt Trúc Cơ cứ ngự vũ khí bay lên đỉnh núi ngắm toàn cảnh nhé!",
-		"Đại Truyền Tống Trận ở Tiên Thành cho phép dịch chuyển thẳng tới từng khu vực và chuyển đổi giữa Hạ Giới, Thượng Giới, Tiên Giới.",
-		"Trên các Đại Đảo cũng có những người hái thuốc, thợ mỏ và tuần sát sứ cắm trại ở vùng an toàn — gặp họ nhớ dừng lại hỏi thăm tin tức!",
+		"Mỗi Giới Vực là một Đại Đảo khổng lồ gồm 5 vùng liền mạch: Đồng Bằng (Tây-Nam, dễ nhất), Rừng Rậm (Tây-Bắc), Đầm Lầy (Đông-Bắc), Sa Mạc (Đông-Nam) và Thiên Ma Huyết Đài Boss Thế Giới ngay Tâm Đảo!",
+		"Đồi núi trên Đại Đảo được nâng cao rất hùng vĩ — đạo hữu đạt Trúc Cơ cứ ngự khí bay lên đỉnh núi ngắm toàn cảnh nhé!",
+		"Đại Truyền Tống Trận phía Nam Quảng Trường Tiên Thành cho phép dịch chuyển thẳng tới từng vùng trên Đại Đảo và chuyển đổi giữa Hạ Giới, Thượng Giới, Tiên Giới.",
+		"Trên Đại Đảo cũng có những người hái thuốc, thợ mỏ và tuần sát sứ cắm trại ở vùng an toàn — gặp họ nhớ dừng lại hỏi thăm tin tức!",
 		"Bật nút [Auto] khi đi farm nguyên liệu rất nhàn, nhưng khi gặp Yêu Vương hoặc Tà Tu nhớ tự điều khiển né chiêu để tối ưu sát thương.",
-		"Khi đứng trên cầu đá hoặc cổng vào mỗi vùng đều có biển chỉ dẫn — chịu khó quan sát Bản Đồ Lớn sẽ không bao giờ bị lạc!"
+		"Chạm vào Bản Đồ Lớn hoặc nút [🧭 Đi] trên bảng Nhiệm Vụ sẽ hiện mũi tên dẫn đường trực tiếp — không bao giờ sợ đi lạc!"
 	]
 }
 
@@ -523,7 +523,7 @@ const TOPIC_BODIES_EN: Dictionary = {
 	],
 	"tam_gioi": [
 		"The Three Realms ascend from Lower Realm (Qi Condensation to Soul Formation), to Upper Realm (Void Refinement to Tribulation), and finally Immortal Realm (Loose Immortal to Dao Saint).",
-		"Use the Grand Teleport Array in Immortal City to shift realms and travel directly across all 5 Great Islands.",
+		"Use the Grand Teleport Array south of Immortal City's Grand Plaza to shift realms and teleport straight to any zone on the 5-Region Great Island.",
 		"Lower Realm gear caps at Supreme-Grade; ascend to Upper Realm for Immortal-Grade & Acquired Spirit Treasures, and Immortal Realm for Saint Artifacts!",
 		"Beware aerial Rogue Cultivators patrolling the Upper & Immortal skies — engage them with Artifact Flight!"
 	],
@@ -540,7 +540,7 @@ const TOPIC_BODIES_EN: Dictionary = {
 		"True immortality isn't only about raw combat power, but savoring the clouds, comrades, and mysteries of the Three Realms."
 	],
 	"bi_canh": [
-		"Five interconnected Great Islands await: Plains (South, beginner-friendly), Ancient Forest, Crimson Desert, Mystic Swamp, and the Northern Boss Island.",
+		"Each Realm features one massive interconnected 5-Region Great Island: Plains (SW, beginner-friendly), Ancient Forest (NW), Mystic Swamp (NE), Crimson Desert (SE), and the World Boss Blood Altar at the center!",
 		"Tall mountain ridges across the islands are perfect for Artifact Flight sightseeing and spotting distant Spirit Ore veins.",
 		"Friendly herb gatherers, miners, and Immortal Alliance scouts camp safely near island borders — stop by to chat anytime!",
 		"Enable Auto-Battle for relaxed farming, or take manual control to Dash past Beast King AoE rings."
@@ -561,7 +561,7 @@ const TOPIC_BODIES_ZHTW: Dictionary = {
 		"在主線第二、三章集齊天道碎片，便是重鑄天道鼎、破開魔龍封印證道成聖的關鍵！"
 	],
 	"vuong_thu": [
-		"五大島嶼四角皆有強大妖王鎮守，守護妖丹、極品裝備與天道碎片——建議達金丹期後再單挑下界妖王。",
+		"大島四角生態區皆有強大妖王鎮守，守護妖丹、極品裝備與天道碎片——建議達金丹期後再單挑下界妖王。",
 		"斬殺妖王有機率將其收服為永久坐騎（下界10%、上界5%、仙界1%），其中仙界四大神獸更可免消耗靈力御空飛行！",
 		"留意妖王腳下的紅色預警法陣，善用閃避脫離攻擊範圍後再連貫施展四招反擊。",
 		"與道友組隊討伐上界妖王或世界首領，不僅效率大增，全隊更能享有額外修為加成！"
@@ -598,7 +598,7 @@ const TOPIC_BODIES_ZHTW: Dictionary = {
 	],
 	"tam_gioi": [
 		"修仙三界分為下界（煉氣至化神）、上界（煉虛至渡劫）與仙界（散仙至聖人）三重天域。",
-		"透過仙城大傳送陣可切換界域並直達五大島嶼，體驗截然不同的生態與挑戰。",
+		"透過仙城廣場南側的大傳送陣可切換三界界域，並直達大島五大生態區與中央首領戰場。",
 		"下界裝備上限為極品；飛升上界後方可鍛造仙品與後天靈寶；踏足仙界更能鑄就至高聖器！",
 		"上界與仙界高空常有邪修御空巡邏，記得施展御器飛行正面迎擊！"
 	],
@@ -615,7 +615,7 @@ const TOPIC_BODIES_ZHTW: Dictionary = {
 		"修仙不只追求戰力巔峰，更在於體驗御風穿雲、結交道友的自在逍遙！"
 	],
 	"bi_canh": [
-		"五大秘境島嶼相連：南方平原最適合初入道途，另有古林、赤沙、幽澤與北方險峻的妖王島。",
+		"每一重界域皆為一座遼闊的五區大島：西南平原最適合初入道途，西北古林、東北幽澤、東南赤沙，以及大島正中央的世界首領天魔血台！",
 		"各島群山巍峨高聳，築基後御器飛上山頂俯瞰全境風景極為壯麗！",
 		"島嶼安全區駐有採藥老者、礦工與仙盟巡察使，路過不妨停步寒暄打探情報。",
 		"刷材料時開啟掛機相當輕鬆，遇上妖王或邪修則建議手動閃避紅圈技能以打出最高傷害。"
