@@ -49,6 +49,89 @@ var selected_inv_slot_index: int = -1
 var selected_item_data: Dictionary = {}
 var ticker_timer: float = 0.0
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _apply_static_localized_labels() -> void:
+	var title_lbl := main_window.get_node_or_null("VBox/HeaderBar/TitleLabel") as Label
+	if title_lbl:
+		title_lbl.text = _lt("AUC_TITLE", "✦ NHÀ ĐẤU GIÁ VẠN GIỚI — THIÊN CƠ PHƯỜNG THỊ ✦")
+	if is_instance_valid(btn_tab_market):
+		btn_tab_market.text = _lt("AUC_TAB_MARKET", "✦ Thị Trường Đấu Giá")
+	if is_instance_valid(btn_tab_sell):
+		btn_tab_sell.text = _lt("AUC_TAB_SELL", "✦ Treo Bán Vật Phẩm")
+	if is_instance_valid(btn_tab_my_listings):
+		btn_tab_my_listings.text = _lt("AUC_TAB_MINE", "✦ Gian Hàng Của Tôi")
+	if is_instance_valid(search_input):
+		search_input.placeholder_text = _lt("AUC_SEARCH_PH", "🔍 Tìm vật phẩm...")
+	if is_instance_valid(btn_refresh_market):
+		btn_refresh_market.text = _lt("AUC_BTN_REFRESH", "Làm Mới")
+	var inv_title := main_window.get_node_or_null("VBox/ContentStack/SellPanel/InventorySide/LblInvTitle") as Label
+	if inv_title:
+		inv_title.text = _lt("AUC_PICK_BAG_HDR", "Chọn vật phẩm trong túi đồ để treo bán:")
+	var cfg_title := main_window.get_node_or_null("VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/LblConfigTitle") as Label
+	if cfg_title:
+		cfg_title.text = _lt("AUC_SETUP_HDR", "✦ THIẾT LẬP TREO BÁN ✦")
+	var qty_lbl := main_window.get_node_or_null("VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxQty/LblQty") as Label
+	if qty_lbl:
+		qty_lbl.text = _lt("AUC_QTY_LBL", "Số lượng bán:")
+	var price_lbl := main_window.get_node_or_null("VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxPrice/LblPrice") as Label
+	if price_lbl:
+		price_lbl.text = _lt("AUC_START_LBL", "Khởi điểm (LT):")
+	var dur_lbl := main_window.get_node_or_null("VBox/ContentStack/SellPanel/ConfigSide/VBoxConfig/HBoxDuration/LblDuration") as Label
+	if dur_lbl:
+		dur_lbl.text = _lt("AUC_DUR_LBL", "Thời gian:")
+	if is_instance_valid(btn_confirm_list):
+		btn_confirm_list.text = _lt("AUC_BTN_CONFIRM_LIST", "✦ Đăng Bán Lên Sàn Đấu Giá ✦")
+	if is_instance_valid(btn_claim_revenue):
+		btn_claim_revenue.text = _lt("AUC_BTN_CLAIM_LT", "✦ Nhận Linh Thạch ✦")
+	var rule_lbl := main_window.get_node_or_null("VBox/FooterBar/LblRuleNote") as Label
+	if rule_lbl:
+		rule_lbl.text = _lt("AUC_RULES_FOOTER", "✦ Quy chế Vạn Giới: Mọi giao dịch giữa các tu sĩ đều qua Nhà Đấu Giá. Phí sàn 8%.")
+	if is_instance_valid(lbl_status) and lbl_status.text == "Sẵn sàng":
+		lbl_status.text = _lt("AUC_READY", "Sẵn sàng")
+
+func _setup_duration_options() -> void:
+	if not is_instance_valid(option_duration):
+		return
+	var prev_sel: int = option_duration.selected if option_duration.selected >= 0 else 1
+	option_duration.clear()
+	for d in DURATION_VALUES:
+		option_duration.add_item(_lt("AUC_MIN_FMT", "{0} Phút", [d]))
+	option_duration.selected = clampi(prev_sel, 0, DURATION_VALUES.size() - 1)
+
+func _on_language_changed(_lang: String) -> void:
+	_apply_static_localized_labels()
+	_setup_filters()
+	_setup_duration_options()
+	if is_instance_valid(main_window) and main_window.visible:
+		_update_player_lt_counter()
+		match current_tab:
+			"market":
+				_refresh_market_list()
+			"sell":
+				_refresh_sell_inventory()
+				if selected_inv_slot_index >= 0 and not selected_item_data.is_empty():
+					_select_inv_item_for_sell(selected_inv_slot_index)
+				else:
+					_reset_sell_form()
+			"my_listings":
+				_refresh_my_listings()
+
 const TYPE_FILTERS: Array[String] = [
 	"Tất cả loại", "equipment", "potion", "ore", "herb", "cong_phap", "tran_ban", "Linh Thạch"
 ]
@@ -129,10 +212,11 @@ func _ready() -> void:
 	)
 
 	# Duration options setup
-	option_duration.clear()
-	for d in DURATION_VALUES:
-		option_duration.add_item("%d Phút" % d)
-	option_duration.selected = 1 # Mặc định 60 phút
+	_setup_duration_options()
+	_apply_static_localized_labels()
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.language_changed.is_connected(_on_language_changed):
+		loc.language_changed.connect(_on_language_changed)
 
 	# Sell bindings
 	spin_qty.value_changed.connect(func(_v): _update_tax_estimate())
@@ -197,28 +281,32 @@ func _update_player_lt_counter() -> void:
 	var breakdown = Global.get_linh_thach_breakdown()
 	var unbound_val: int = breakdown.get("unbound", 0)
 	var bound_val: int = breakdown.get("bound", 0)
-	player_lt_counter.text = "Linh Thạch: %s LT (Khóa: %s LT)" % [
+	player_lt_counter.text = _lt("AUC_LT_COUNTER", "Linh Thạch: {0} LT (Khóa: {1} LT)", [
 		_format_number(unbound_val), _format_number(bound_val)
-	]
+	])
 
 func _setup_filters() -> void:
+	var prev_type: int = type_filter_option.selected if type_filter_option.selected >= 0 else 0
+	var prev_qual: int = quality_filter_option.selected if quality_filter_option.selected >= 0 else 0
 	type_filter_option.clear()
 	for t in TYPE_FILTERS:
-		var display_name = t
+		var display_name: String = t
 		match t:
-			"Tất cả loại": display_name = "Tất cả loại"
-			"equipment": display_name = "Trang Bị"
-			"potion": display_name = "Đan Dược"
-			"ore": display_name = "Khoáng Thạch"
-			"herb": display_name = "Dược Liệu"
-			"cong_phap": display_name = "Công Pháp"
-			"tran_ban": display_name = "Trận Bàn"
-			"Linh Thạch": display_name = "Linh Thạch"
+			"Tất cả loại": display_name = _lt("AUC_CAT_ALL", "Tất cả loại")
+			"equipment": display_name = _ltx("Trang Bị")
+			"potion": display_name = _ltx("Đan Dược")
+			"ore": display_name = _ltx("Khoáng Thạch")
+			"herb": display_name = _lt("AUC_CAT_HERB", "Dược Liệu")
+			"cong_phap": display_name = _ltx("Công Pháp")
+			"tran_ban": display_name = _ltx("Trận Bàn")
+			"Linh Thạch": display_name = _ltx("Linh Thạch")
 		type_filter_option.add_item(display_name)
+	type_filter_option.selected = clampi(prev_type, 0, TYPE_FILTERS.size() - 1)
 
 	quality_filter_option.clear()
 	for q in QUALITY_FILTERS:
-		quality_filter_option.add_item(q)
+		quality_filter_option.add_item(_lt("AUC_QUAL_ALL", "Tất cả phẩm") if q == "Tất cả phẩm" else _ltx(q))
+	quality_filter_option.selected = clampi(prev_qual, 0, QUALITY_FILTERS.size() - 1)
 
 func _switch_tab(tab_name: String) -> void:
 	current_tab = tab_name
@@ -277,7 +365,7 @@ func _update_active_time_labels() -> void:
 			var end_t = int(card.get_meta("end_time"))
 			var lbl_time = card.find_child("LblTimeLeft", true, false) as Label
 			if lbl_time:
-				lbl_time.text = "⏱ Còn lại: %s" % _format_time_remaining(end_t - now)
+				lbl_time.text = _lt("AUC_TIME_LEFT", "⏱ Còn lại: {0}", [_format_time_remaining(end_t - now)])
 				if end_t - now <= 120:
 					lbl_time.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
 
@@ -311,9 +399,11 @@ func _refresh_market_list() -> void:
 		var item_qual: String = item.get("quality", "Hạ phẩm")
 		var seller: String = l.get("seller", "Tu sĩ giang hồ")
 
-		# Áp dụng bộ lọc
+		# Áp dụng bộ lọc (hỗ trợ tìm cả tên gốc và tên theo ngôn ngữ đang chọn)
 		if not kw.is_empty():
-			if not (item_name.to_lower().contains(kw) or seller.to_lower().contains(kw)):
+			var item_name_loc: String = _ltx(item_name).to_lower()
+			var seller_loc: String = _ltx(seller).to_lower()
+			if not (item_name.to_lower().contains(kw) or item_name_loc.contains(kw) or seller.to_lower().contains(kw) or seller_loc.contains(kw)):
 				continue
 
 		if filter_type != "Tất cả loại":
@@ -329,7 +419,7 @@ func _refresh_market_list() -> void:
 
 	if count_rendered == 0:
 		var empty_lbl = Label.new()
-		empty_lbl.text = "Không tìm thấy vật phẩm nào phù hợp trên sàn đấu giá."
+		empty_lbl.text = _lt("AUC_NO_RESULTS", "Không tìm thấy vật phẩm nào phù hợp trên sàn đấu giá.")
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_lbl.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7))
 		market_list_vbox.add_child(empty_lbl)
@@ -379,7 +469,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	hbox.add_child(vbox_info)
 
 	var lbl_name = Label.new()
-	lbl_name.text = "【%s】 %s (x%d)" % [item_qual, item_name, count]
+	lbl_name.text = "【%s】 %s (x%d)" % [_ltx(item_qual), _ltx(item_name), count]
 	lbl_name.clip_text = true
 	lbl_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -387,7 +477,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	lbl_name.add_theme_font_size_override("font_size", 13)
 	vbox_info.add_child(lbl_name)
 
-	var req_txt: String = VatPham.format_class_requirement_text(item, Global.selected_class)
+	var req_txt: String = _ltx(VatPham.format_class_requirement_text(item, Global.selected_class))
 	if not req_txt.is_empty():
 		var lbl_req = Label.new()
 		lbl_req.text = req_txt
@@ -399,7 +489,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 		vbox_info.add_child(lbl_req)
 
 	var lbl_seller = Label.new()
-	lbl_seller.text = "Người bán: %s %s" % [seller, "(Bản thân)" if is_mine else ""]
+	lbl_seller.text = _lt("AUC_SELLER_LINE", "Người bán: {0} {1}", [_ltx(seller), _lt("AUC_SELF_TAG", "(Bản thân)") if is_mine else ""])
 	lbl_seller.clip_text = true
 	lbl_seller.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl_seller.add_theme_color_override("font_color", Color(0.55, 0.75, 0.95))
@@ -409,7 +499,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	var lbl_time = Label.new()
 	lbl_time.name = "LblTimeLeft"
 	var remain_sec = maxi(0, end_time - now)
-	lbl_time.text = "⏱ Còn lại: %s" % _format_time_remaining(remain_sec)
+	lbl_time.text = _lt("AUC_TIME_LEFT", "⏱ Còn lại: {0}", [_format_time_remaining(remain_sec)])
 	lbl_time.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4) if remain_sec < 120 else Color(0.4, 0.95, 0.7))
 	lbl_time.add_theme_font_size_override("font_size", 11)
 	vbox_info.add_child(lbl_time)
@@ -421,24 +511,24 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 	hbox.add_child(vbox_bid)
 
 	var lbl_cur_bid = Label.new()
-	lbl_cur_bid.text = "Giá cao nhất: %s LT" % _format_number(current_bid)
+	lbl_cur_bid.text = _lt("AUC_HIGHEST_BID", "Giá cao nhất: {0} LT", [_format_number(current_bid)])
 	lbl_cur_bid.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	lbl_cur_bid.add_theme_font_size_override("font_size", 13)
 	vbox_bid.add_child(lbl_cur_bid)
 
 	var lbl_leader = Label.new()
 	if current_bidder.is_empty():
-		lbl_leader.text = "Chưa có ai trả giá"
+		lbl_leader.text = _lt("AUC_NO_BIDS", "Chưa có ai trả giá")
 		lbl_leader.add_theme_color_override("font_color", Color(0.65, 0.7, 0.75))
 	else:
 		var is_my_bid = (current_bidder == my_name)
-		lbl_leader.text = "Dẫn đầu: %s %s" % [current_bidder, "(Bạn)" if is_my_bid else ""]
+		lbl_leader.text = _lt("AUC_LEADING_LINE", "Dẫn đầu: {0} {1}", [current_bidder, _lt("AUC_YOU_TAG", "(Bạn)") if is_my_bid else ""])
 		lbl_leader.add_theme_color_override("font_color", Color(0.4, 1.0, 0.5) if is_my_bid else Color(1.0, 0.7, 0.4))
 	lbl_leader.add_theme_font_size_override("font_size", 11)
 	vbox_bid.add_child(lbl_leader)
 
 	var lbl_buyout = Label.new()
-	lbl_buyout.text = "Mua ngay: %s LT" % _format_number(buyout_price)
+	lbl_buyout.text = _lt("AUC_BUYOUT_LINE", "Mua ngay: {0} LT", [_format_number(buyout_price)])
 	lbl_buyout.add_theme_color_override("font_color", Color(0.85, 0.85, 0.85))
 	lbl_buyout.add_theme_font_size_override("font_size", 11)
 	vbox_bid.add_child(lbl_buyout)
@@ -454,7 +544,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 		var btn_cancel = Button.new()
 		btn_cancel.custom_minimum_size = Vector2(110, 28)
 		btn_cancel.focus_mode = Control.FOCUS_NONE
-		btn_cancel.text = "Hủy Rao Bán"
+		btn_cancel.text = _lt("AUC_BTN_CANCEL", "Hủy Rao Bán")
 		_style_small_btn(btn_cancel, Color(0.9, 0.4, 0.4))
 		btn_cancel.pressed.connect(func(): _cancel_listing_action(listing_id))
 		vbox_actions.add_child(btn_cancel)
@@ -465,7 +555,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 		btn_bid.focus_mode = Control.FOCUS_NONE
 		var step = maxi(5, int(ceil(current_bid * 0.05)))
 		var next_bid = current_bid if current_bidder.is_empty() else current_bid + step
-		btn_bid.text = "Đấu Giá (%s)" % _format_number(next_bid)
+		btn_bid.text = _lt("AUC_BTN_BID", "Đấu Giá ({0})", [_format_number(next_bid)])
 		_style_small_btn(btn_bid, Color(0.4, 0.85, 1.0))
 		btn_bid.pressed.connect(func(): _bid_listing_action(listing_id, next_bid))
 		vbox_actions.add_child(btn_bid)
@@ -474,7 +564,7 @@ func _render_market_card(listing: Dictionary, my_name: String, now: int) -> void
 		var btn_buyout = Button.new()
 		btn_buyout.custom_minimum_size = Vector2(110, 26)
 		btn_buyout.focus_mode = Control.FOCUS_NONE
-		btn_buyout.text = "Mua Ngay"
+		btn_buyout.text = _ltx("Mua Ngay")
 		_style_small_btn(btn_buyout, Color(1.0, 0.85, 0.35))
 		btn_buyout.pressed.connect(func(): _buy_listing_action(listing_id))
 		vbox_actions.add_child(btn_buyout)
@@ -491,13 +581,13 @@ func _on_server_auction_result(action: String, success: bool, message: String, _
 			GameSFX.play("equip", -5.0)
 		else:
 			GameSFX.play("rune", -3.0)
-		lbl_status.text = message
+		lbl_status.text = _ltx(message)
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 		if action == "create":
 			_reset_sell_form()
 	else:
 		GameSFX.play("slam", -6.0)
-		lbl_status.text = message
+		lbl_status.text = _ltx(message)
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 	_update_player_lt_counter()
 	_refresh_market_list()
@@ -510,16 +600,16 @@ func _bid_listing_action(listing_id: String, bid_amount: int) -> void:
 	if not get_node_or_null("/root/AuctionManager"): return
 	var res = AuctionManager.place_bid(listing_id, Global.player_name, bid_amount)
 	if bool(res.get("pending_server", false)):
-		lbl_status.text = str(res.get("message", "⏳ Đang gửi lên Server..."))
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_SENDING_SRV", "⏳ Đang gửi lên Server..."))))
 		lbl_status.add_theme_color_override("font_color", Color(0.55, 0.90, 1.0))
 		return
 	if res.get("success", false):
 		GameSFX.play("rune", -3.0)
-		lbl_status.text = res.get("message", "Trả giá thành công!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_BID_OK", "Trả giá thành công!"))))
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 	else:
 		GameSFX.play("slam", -6.0)
-		lbl_status.text = res.get("message", "Trả giá thất bại!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_BID_FAIL", "Trả giá thất bại!"))))
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 	_update_player_lt_counter()
 	_refresh_market_list()
@@ -528,16 +618,16 @@ func _buy_listing_action(listing_id: String) -> void:
 	if not get_node_or_null("/root/AuctionManager"): return
 	var res = AuctionManager.buy_item(listing_id, Global.player_name)
 	if bool(res.get("pending_server", false)):
-		lbl_status.text = str(res.get("message", "⏳ Đang gửi lên Server..."))
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_SENDING_SRV", "⏳ Đang gửi lên Server..."))))
 		lbl_status.add_theme_color_override("font_color", Color(0.55, 0.90, 1.0))
 		return
 	if res.get("success", false):
 		GameSFX.play("craft", -3.0)
-		lbl_status.text = res.get("message", "Mua thành công!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_BUY_OK", "Mua thành công!"))))
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 	else:
 		GameSFX.play("slam", -6.0)
-		lbl_status.text = res.get("message", "Mua thất bại!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_BUY_FAIL", "Mua thất bại!"))))
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 	_update_player_lt_counter()
 	_refresh_market_list()
@@ -546,16 +636,16 @@ func _cancel_listing_action(listing_id: String) -> void:
 	if not get_node_or_null("/root/AuctionManager"): return
 	var res = AuctionManager.cancel_listing(listing_id, Global.player_name)
 	if bool(res.get("pending_server", false)):
-		lbl_status.text = str(res.get("message", "⏳ Đang gửi lên Server..."))
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_SENDING_SRV", "⏳ Đang gửi lên Server..."))))
 		lbl_status.add_theme_color_override("font_color", Color(0.55, 0.90, 1.0))
 		return
 	if res.get("success", false):
 		GameSFX.play("equip", -5.0)
-		lbl_status.text = res.get("message", "Đã hủy đơn!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_CANCEL_OK", "Đã hủy đơn!"))))
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 	else:
 		GameSFX.play("slam", -6.0)
-		lbl_status.text = res.get("message", "Hủy thất bại!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_CANCEL_FAIL", "Hủy thất bại!"))))
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 	_refresh_market_list()
 	if current_tab == "my_listings":
@@ -593,12 +683,12 @@ func _refresh_sell_inventory() -> void:
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.focus_mode = Control.FOCUS_NONE
 		var eq_chk := VatPham.can_class_equip(it, Global.selected_class)
-		var mismatch_tag := " [Lệch hệ]" if (it_type == "Pháp Bảo" and not bool(eq_chk.get("ok", true))) else ""
-		btn.text = "【%s】 %s%s  (SL: %d)" % [it_qual, it_name, mismatch_tag, it_count]
+		var mismatch_tag := _lt("AUC_MISMATCH_TAG", " [Lệch hệ]") if (it_type == "Pháp Bảo" and not bool(eq_chk.get("ok", true))) else ""
+		btn.text = _lt("AUC_BAG_BTN_ROW", "【{0}】 {1}{2}  (SL: {3})", [_ltx(it_qual), _ltx(it_name), mismatch_tag, it_count])
 		btn.icon = VatPham.get_item_texture(it)
 		btn.expand_icon = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var req_tt := VatPham.format_class_requirement_text(it, Global.selected_class)
+		var req_tt := _ltx(VatPham.format_class_requirement_text(it, Global.selected_class))
 		if not req_tt.is_empty():
 			btn.tooltip_text = req_tt
 
@@ -612,7 +702,7 @@ func _refresh_sell_inventory() -> void:
 
 	if items_found == 0:
 		var empty_lbl = Label.new()
-		empty_lbl.text = "Túi đồ không có vật phẩm nào có thể treo bán."
+		empty_lbl.text = _lt("AUC_BAG_NO_SELLABLE", "Túi đồ không có vật phẩm nào có thể treo bán.")
 		empty_lbl.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7))
 		inv_list_vbox.add_child(empty_lbl)
 
@@ -632,7 +722,7 @@ func _select_inv_item_for_sell(slot_idx: int) -> void:
 	var it_qual = it.get("quality", "Hạ phẩm")
 	var it_count = max(1, int(it.get("count", 1)))
 
-	lbl_selected_item.text = "Đang chọn: 【%s】 %s (Có: %d)" % [it_qual, it_name, it_count]
+	lbl_selected_item.text = _lt("AUC_SELECTED_ITEM", "Đang chọn: 【{0}】 {1} (Có: {2})", [_ltx(it_qual), _ltx(it_name), it_count])
 	lbl_selected_item.add_theme_color_override("font_color", Global.get_quality_color(it_qual))
 
 	spin_qty.max_value = it_count
@@ -648,7 +738,7 @@ func _select_inv_item_for_sell(slot_idx: int) -> void:
 		spin_price.max_value = max_p
 		spin_price.value = base_p
 		if lbl_price_range:
-			lbl_price_range.text = "Khung giá sàn quy định: %s ~ %s LT/món" % [_format_number(min_p), _format_number(max_p)]
+			lbl_price_range.text = _lt("AUC_PRICE_BOUNDS", "Khung giá sàn quy định: {0} ~ {1} LT/món", [_format_number(min_p), _format_number(max_p)])
 			lbl_price_range.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 
 	_update_tax_estimate()
@@ -657,7 +747,7 @@ func _select_inv_item_for_sell(slot_idx: int) -> void:
 func _reset_sell_form() -> void:
 	selected_inv_slot_index = -1
 	selected_item_data = {}
-	lbl_selected_item.text = "Chưa chọn vật phẩm"
+	lbl_selected_item.text = _lt("AUC_NO_ITEM_SEL", "Chưa chọn vật phẩm")
 	lbl_selected_item.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0))
 	spin_qty.value = 1
 	spin_qty.max_value = 1
@@ -665,7 +755,7 @@ func _reset_sell_form() -> void:
 	spin_price.max_value = 9999999
 	spin_price.value = 50
 	if lbl_price_range:
-		lbl_price_range.text = "Khoảng giá sàn quy định: Chưa chọn vật phẩm"
+		lbl_price_range.text = _lt("AUC_BOUNDS_NONE", "Khoảng giá sàn quy định: Chưa chọn vật phẩm")
 		lbl_price_range.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
 	option_duration.selected = 1 # 60 phút
 	_update_tax_estimate()
@@ -680,19 +770,19 @@ func _update_tax_estimate() -> void:
 	var payout: int = total - tax
 	var dur_idx: int = option_duration.selected
 	var dur_min: int = DURATION_VALUES[dur_idx] if dur_idx >= 0 and dur_idx < DURATION_VALUES.size() else 60
-	lbl_tax_estimate.text = "Giá khởi điểm: %s LT | Thời gian: %d phút\nPhí niêm yết (2%%): %s LT | Phí sàn (%d%%): %s LT\nThực nhận dự tính: %s LT (khi bán thành công)" % [
+	lbl_tax_estimate.text = _lt("AUC_FEE_PREVIEW", "Giá khởi điểm: {0} LT | Thời gian: {1} phút\nPhí niêm yết (2%): {2} LT | Phí sàn ({3}%): {4} LT\nThực nhận dự tính: {5} LT (khi bán thành công)", [
 		_format_number(total), dur_min, _format_number(list_fee), int(round(tax_rate * 100.0)), _format_number(tax), _format_number(payout)
-	]
+	])
 
 func _on_confirm_list_pressed() -> void:
 	if selected_inv_slot_index < 0 or selected_item_data.is_empty():
-		lbl_status.text = "Vui lòng chọn vật phẩm cần bán trong túi đồ trước!"
+		lbl_status.text = _lt("AUC_ERR_PICK_FIRST", "Vui lòng chọn vật phẩm cần bán trong túi đồ trước!")
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 		return
 
 	var cur_item = Global.inventory_slots[selected_inv_slot_index]
 	if cur_item == null or cur_item.get("name", "") != selected_item_data.get("name", ""):
-		lbl_status.text = "Vật phẩm đã thay đổi, vui lòng chọn lại!"
+		lbl_status.text = _lt("AUC_ERR_ITEM_CHANGED", "Vật phẩm đã thay đổi, vui lòng chọn lại!")
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 		_reset_sell_form()
 		return
@@ -705,7 +795,7 @@ func _on_confirm_list_pressed() -> void:
 	var duration_min: int = DURATION_VALUES[dur_idx] if dur_idx >= 0 and dur_idx < DURATION_VALUES.size() else 60
 
 	if sell_qty <= 0 or sell_qty > cur_cnt:
-		lbl_status.text = "Số lượng bán không hợp lệ!"
+		lbl_status.text = _lt("AUC_ERR_BAD_QTY", "Số lượng bán không hợp lệ!")
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 		return
 
@@ -713,7 +803,7 @@ func _on_confirm_list_pressed() -> void:
 	var item_name_lbl: String = str(cur_item.get("name", ""))
 	var res = AuctionManager.request_list_item_from_slot(selected_inv_slot_index, sell_qty, start_price, duration_min)
 	if bool(res.get("pending_server", false)):
-		lbl_status.text = str(res.get("message", "⏳ Đang gửi lên Server..."))
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_SENDING_SRV", "⏳ Đang gửi lên Server..."))))
 		lbl_status.add_theme_color_override("font_color", Color(0.55, 0.90, 1.0))
 		return
 	if res.get("success", false):
@@ -721,14 +811,14 @@ func _on_confirm_list_pressed() -> void:
 		if not players_a.is_empty() and players_a[0].has_method("save_data_to_global"):
 			players_a[0].call("save_data_to_global")
 		GameSFX.play("craft", -3.0)
-		lbl_status.text = "Đã mở đấu giá %d %s (Tổng khởi điểm %d LT, thời gian %d phút)!" % [
-			sell_qty, item_name_lbl, start_price, duration_min
-		]
+		lbl_status.text = _lt("AUC_LIST_OK", "Đã mở đấu giá {0} {1} (Tổng khởi điểm {2} LT, thời gian {3} phút)!", [
+			sell_qty, _ltx(item_name_lbl), start_price, duration_min
+		])
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 		_reset_sell_form()
 		_refresh_sell_inventory()
 	else:
-		lbl_status.text = res.get("message", "Treo bán thất bại!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_LIST_FAIL", "Treo bán thất bại!"))))
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 
 # ================= TAB 3: GIAN HÀNG CỦA TÔI =================
@@ -741,14 +831,14 @@ func _refresh_my_listings() -> void:
 	var my_name: String = Global.player_name
 	var pending_lt: int = AuctionManager.get_pending_revenue(my_name)
 	var pending_it_cnt: int = AuctionManager.get_pending_items(my_name).size()
-	var item_note: String = ("  |  Vật phẩm chờ nhận: %d" % pending_it_cnt) if pending_it_cnt > 0 else ""
-	lbl_pending_revenue.text = "Lợi nhuận bán hàng chờ nhận: %s Linh Thạch (Đã trừ 8%% thuế)%s" % [_format_number(pending_lt), item_note]
+	var item_note: String = _lt("AUC_PENDING_ITEMS_PART", "  |  Vật phẩm chờ nhận: {0}", [pending_it_cnt]) if pending_it_cnt > 0 else ""
+	lbl_pending_revenue.text = _lt("AUC_PENDING_REV_LINE", "Lợi nhuận bán hàng chờ nhận: {0} Linh Thạch (Đã trừ 8% thuế){1}", [_format_number(pending_lt), item_note])
 	btn_claim_revenue.disabled = (pending_lt <= 0 and pending_it_cnt <= 0)
 
 	var my_listings: Array[Dictionary] = AuctionManager.get_my_listings(my_name)
 	if my_listings.is_empty():
 		var empty_lbl = Label.new()
-		empty_lbl.text = "Ngươi hiện không có đơn hàng nào đang treo trên sàn."
+		empty_lbl.text = _lt("AUC_NO_MY_LISTINGS", "Bạn hiện không có đơn hàng nào đang treo trên sàn.")
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty_lbl.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7))
 		my_listings_vbox.add_child(empty_lbl)
@@ -784,17 +874,17 @@ func _refresh_my_listings() -> void:
 		var lbl = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var leader_str = "Chưa có ai" if current_bidder.is_empty() else current_bidder
-		lbl.text = "【%s】 %s (x%d) — Giá cao nhất: %s LT (%s) — Còn lại: %s" % [
-			item_qual, item_name, count, _format_number(current_bid), leader_str, _format_time_remaining(maxi(0, end_time - now))
-		]
+		var leader_str = _lt("AUC_NOBODY", "Chưa có ai") if current_bidder.is_empty() else current_bidder
+		lbl.text = _lt("AUC_MY_ROW", "【{0}】 {1} (x{2}) — Giá cao nhất: {3} LT ({4}) — Còn lại: {5}", [
+			_ltx(item_qual), _ltx(item_name), count, _format_number(current_bid), leader_str, _format_time_remaining(maxi(0, end_time - now))
+		])
 		lbl.add_theme_color_override("font_color", Global.get_quality_color(item_qual))
 		lbl.add_theme_font_size_override("font_size", 12)
 		hbox.add_child(lbl)
 
 		var btn_cancel = Button.new()
 		btn_cancel.custom_minimum_size = Vector2(110, 30)
-		btn_cancel.text = "Hủy Rao Bán"
+		btn_cancel.text = _lt("AUC_BTN_CANCEL", "Hủy Rao Bán")
 		_style_small_btn(btn_cancel, Color(0.9, 0.4, 0.4))
 		btn_cancel.disabled = not current_bidder.is_empty() # Đã có người trả giá thì cấm hủy
 		btn_cancel.pressed.connect(func(): _cancel_listing_action(listing_id))
@@ -806,16 +896,16 @@ func _on_claim_revenue_pressed() -> void:
 	if not get_node_or_null("/root/AuctionManager"): return
 	var res = AuctionManager.claim_pending_revenue(Global.player_name)
 	if bool(res.get("pending_server", false)):
-		lbl_status.text = str(res.get("message", "⏳ Đang nhận từ kho Server..."))
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_CLAIMING_SRV", "⏳ Đang nhận từ kho Server..."))))
 		lbl_status.add_theme_color_override("font_color", Color(0.55, 0.90, 1.0))
 		return
 	if res.get("success", false):
 		GameSFX.play("rune", -3.0)
-		lbl_status.text = res.get("message", "Đã nhận tiền thành công!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_CLAIM_OK", "Đã nhận tiền thành công!"))))
 		lbl_status.add_theme_color_override("font_color", Color(0.4, 1.0, 0.6))
 	else:
 		GameSFX.play("slam", -6.0)
-		lbl_status.text = res.get("message", "Nhận thất bại!")
+		lbl_status.text = _ltx(str(res.get("message", _lt("AUC_CLAIM_FAIL", "Nhận thất bại!"))))
 		lbl_status.add_theme_color_override("font_color", Color(1.0, 0.4, 0.4))
 	_update_player_lt_counter()
 	_refresh_my_listings()
@@ -855,7 +945,7 @@ func _style_inv_item_btn(btn: Button, selected: bool, qual_col: Color) -> void:
 
 func _format_time_remaining(total_seconds: int) -> String:
 	if total_seconds <= 0:
-		return "Đã kết thúc"
+		return _lt("AUC_ENDED", "Đã kết thúc")
 	var m: int = int(floori(total_seconds / 60.0))
 	var s: int = total_seconds % 60
 	if m >= 60:

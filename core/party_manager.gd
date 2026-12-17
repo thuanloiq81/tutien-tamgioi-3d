@@ -14,6 +14,23 @@ var _applying_network_party: bool = false
 # { "id": int, "name": String, "class": String, "realm_index": int, "sub_layer": int, "hp": int, "max_hp": int, "is_bot": bool }
 var members: Array[Dictionary] = []
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	pass
 
@@ -130,7 +147,7 @@ func _build_self_member_data() -> Dictionary:
 
 	return {
 		"id": my_id,
-		"name": "Đạo Hữu (Bạn)",
+		"name": _lt("PM_SELF_NAME", "Đạo Hữu (Bạn)"),
 		"class": Global.selected_class,
 		"realm_index": Global.realm_index,
 		"sub_layer": Global.sub_layer,
@@ -152,7 +169,7 @@ func create_party() -> void:
 	members = [me]
 	_notify_local_player_party_changed()
 	party_updated.emit(members)
-	party_message.emit("Đã thành lập Tổ Đội Tu Luyện!", Color(0.45, 1.0, 0.55))
+	party_message.emit(_lt("PM_CREATED", "Đã thành lập Tổ Đội Tu Luyện!"), Color(0.45, 1.0, 0.55))
 
 func leave_party() -> void:
 	if not is_in_party():
@@ -165,7 +182,7 @@ func leave_party() -> void:
 	members.clear()
 	_notify_local_player_party_changed()
 	party_updated.emit(members)
-	party_message.emit("Đã rời khỏi Tổ Đội.", Color(1.0, 0.75, 0.35))
+	party_message.emit(_lt("PM_LEFT", "Đã rời khỏi Tổ Đội."), Color(1.0, 0.75, 0.35))
 
 func kick_member(target_id: int) -> void:
 	if not is_leader() or target_id == leader_id:
@@ -176,7 +193,7 @@ func kick_member(target_id: int) -> void:
 			members.remove_at(i)
 			_notify_local_player_party_changed()
 			party_updated.emit(members)
-			party_message.emit("Đã mời %s rời khỏi đội." % kicked_name, Color(1.0, 0.65, 0.35))
+			party_message.emit(_lt("PM_KICKED", "Đã mời {0} rời khỏi đội.", [kicked_name]), Color(1.0, 0.65, 0.35))
 			return
 
 # Mời người chơi khác (qua peer_id) hoặc chiêu mộ Đạo Hữu đồng hành để test tổ đội
@@ -184,7 +201,7 @@ func invite_or_recruit_companion(custom_name: String = "", peer_id: int = -1) ->
 	if not is_in_party():
 		create_party()
 	if members.size() >= MAX_PARTY_SIZE:
-		party_message.emit("Tổ đội đã đủ %d/%d thành viên!" % [MAX_PARTY_SIZE, MAX_PARTY_SIZE], Color(1.0, 0.35, 0.35))
+		party_message.emit(_lt("PM_FULL", "Tổ đội đã đủ {0}/{1} thành viên!", [MAX_PARTY_SIZE, MAX_PARTY_SIZE]), Color(1.0, 0.35, 0.35))
 		return
 
 	var bot_names: Array[String] = ["Lý Trường Sinh", "Tô Mộng Dao", "Mặc Vô Song", "Lâm Thanh Tuyền", "Diệp Phàm", "Hàn Lập"]
@@ -212,7 +229,7 @@ func invite_or_recruit_companion(custom_name: String = "", peer_id: int = -1) ->
 	members.append(member_dict)
 	_notify_local_player_party_changed()
 	party_updated.emit(members)
-	party_message.emit("%s (%s) đã gia nhập Tổ Đội!" % [chosen_name, chosen_cls], Color(0.4, 0.9, 1.0))
+	party_message.emit(_lt("PM_JOINED", "{0} ({1}) đã gia nhập Tổ Đội!", [chosen_name, _ltx(chosen_cls)]), Color(0.4, 0.9, 1.0))
 
 # Tính hệ số thưởng khi đánh quái chung bản đồ (+10% EXP và +5% ATK mỗi đồng đội)
 func get_party_exp_multiplier() -> float:
@@ -262,9 +279,9 @@ func apply_network_party_update(p_id: String, new_leader_id: int, net_members: A
 	_applying_network_party = false
 	if p_id != prev_pid or members.size() != prev_cnt:
 		if p_id.is_empty():
-			party_message.emit("Đã rời khỏi Tổ Đội.", Color(1.0, 0.75, 0.35))
+			party_message.emit(_lt("PM_LEFT", "Đã rời khỏi Tổ Đội."), Color(1.0, 0.75, 0.35))
 		else:
-			party_message.emit("Đồng bộ Tổ Đội Online (%d thành viên)." % members.size(), Color(0.45, 1.0, 0.55))
+			party_message.emit(_lt("PM_SYNCED", "Đồng bộ Tổ Đội Online ({0} thành viên).", [members.size()]), Color(0.45, 1.0, 0.55))
 
 func apply_network_party_exp(amount: int, from_name: String) -> void:
 	if amount <= 0:
@@ -276,4 +293,4 @@ func apply_network_party_exp(amount: int, from_name: String) -> void:
 	else:
 		Global.player_exp += amount
 	_receiving_network_exp = false
-	party_message.emit("+%d EXP chia sẻ Tổ Đội từ %s" % [amount, from_name], Color(0.55, 0.95, 1.0))
+	party_message.emit(_lt("PM_SHARED_EXP", "+{0} EXP chia sẻ Tổ Đội từ {1}", [amount, from_name]), Color(0.55, 0.95, 1.0))

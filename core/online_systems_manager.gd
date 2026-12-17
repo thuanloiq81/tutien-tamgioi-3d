@@ -153,6 +153,23 @@ var _ach_check_timer: float = 2.0
 var _online_autosave_timer: float = 20.0
 var _last_applied_scene_id: int = 0
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func is_mobile_device() -> bool:
 	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 
@@ -258,7 +275,7 @@ func unlock_title(title_id: String) -> void:
 	save_data()
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("announce_world_event"):
-		cs.announce_world_event("👑 Chúc mừng %s mở khóa Danh Hiệu [%s]!" % [Global.player_name, str(info["name"])])
+		cs.announce_world_event(_lt("OSM_UNLOCK_TTL_MSG", "👑 Chúc mừng {0} mở khóa Danh Hiệu [{1}]!", [Global.player_name, _ltx(str(info["name"]))]))
 	title_changed.emit(equipped_title_id)
 
 func check_all_achievements() -> void:
@@ -289,7 +306,7 @@ func cycle_pk_mode() -> void:
 	pk_mode_changed.emit(pk_mode)
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("add_system_message"):
-		cs.add_system_message("Đã chuyển chế độ PK sang: [b]%s[/b]" % get_pk_mode_name())
+		cs.add_system_message(_lt("OSM_PK_SWITCH", "Đã chuyển chế độ PK sang: [b]{0}[/b]", [_ltx(get_pk_mode_name())]))
 
 func get_pk_mode_name() -> String:
 	match pk_mode:
@@ -321,22 +338,22 @@ func is_dueling_node(node: Node) -> bool:
 
 func request_duel(opponent_name: String, target_peer_id: int = -1) -> String:
 	if duel_active:
-		return "Bạn đang trong trận Tỷ Thí với %s!" % duel_opponent_name
+		return _lt("OSM_DUEL_BUSY", "Bạn đang trong trận Tỷ Thí với {0}!", [duel_opponent_name])
 	var clean_name := opponent_name.strip_edges()
 	if clean_name.is_empty() and target_peer_id <= 0:
-		return "Không tìm thấy đối thủ để gửi lời mời Tỷ Thí."
+		return _lt("OSM_DUEL_NOTARGET", "Không tìm thấy đối thủ để gửi lời mời Tỷ Thí.")
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")):
 		var resolved_pid: int = target_peer_id
 		if resolved_pid <= 0 and nm.has_method("find_online_peer_by_name"):
 			resolved_pid = int(nm.call("find_online_peer_by_name", clean_name))
 		nm.call("request_duel_invite", resolved_pid, clean_name)
-		var msg := "⚔ Đã gửi lời mời Tỷ Thí tới %s! Đang chờ đối phương đồng ý..." % (clean_name if not clean_name.is_empty() else "Đạo Hữu")
+		var msg := _lt("OSM_DUEL_SENT", "⚔ Đã gửi lời mời Tỷ Thí tới {0}! Đang chờ đối phương đồng ý...", [clean_name if not clean_name.is_empty() else _ltx("Đạo Hữu")])
 		var cs := get_node_or_null("/root/ChatSystem")
 		if cs and cs.has_method("add_system_message"):
 			cs.add_system_message(msg)
 		return msg
-	return "⚠ Cần kết nối Online và chờ đối phương đồng ý lời mời mới được Tỷ Thí!"
+	return _lt("OSM_DUEL_ONLINE_REQ", "⚠ Cần kết nối Online và chờ đối phương đồng ý lời mời mới được Tỷ Thí!")
 
 func _on_duel_invite_result(_accepted: bool, _peer_name: String, message: String) -> void:
 	if message.is_empty():
@@ -353,15 +370,15 @@ func begin_pvp_duel(opp_peer_id: int, opp_name: String) -> void:
 	duel_opponent_peer_id = opp_peer_id
 	duel_opponent_name = opp_name
 	duel_npc = null
-	duel_state_changed.emit(true, "⚔ Đang Tỷ Thí với %s — Dừng tại 10%% HP (Không tử vong)!" % opp_name)
+	duel_state_changed.emit(true, _lt("OSM_DUEL_BANNER", "⚔ Đang Tỷ Thí với {0} — Dừng tại 10% HP (Không tử vong)!", [opp_name]))
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("announce_world_event"):
-		cs.announce_world_event("⚔ Trận Tỷ Thí 1-1 giữa %s và %s đã bắt đầu! (Dừng khi còn 10%% HP)" % [Global.player_name, opp_name])
+		cs.announce_world_event(_lt("OSM_DUEL_START_W", "⚔ Trận Tỷ Thí 1-1 giữa {0} và {1} đã bắt đầu! (Dừng khi còn 10% HP)", [Global.player_name, opp_name]))
 	var players := get_tree().get_nodes_in_group("player")
 	if players.size() > 0 and is_instance_valid(players[0]):
 		var p := players[0]
 		if p.has_method("show_floating_text"):
-			p.call("show_floating_text", p.global_position, "⚔ Tỷ Thí với %s BẮT ĐẦU! (Dừng tại 10%% HP)" % opp_name, Color(1.0, 0.84, 0.30))
+			p.call("show_floating_text", p.global_position, _lt("OSM_DUEL_START_F", "⚔ Tỷ Thí với {0} BẮT ĐẦU! (Dừng tại 10% HP)", [opp_name]), Color(1.0, 0.84, 0.30))
 		var sc := get_tree().current_scene
 		var opp_node: Node = sc.find_child("remote_player_%d" % opp_peer_id, true, false) if sc else null
 		if is_instance_valid(opp_node) and opp_node is Node3D and p.has_method("set_manual_target"):
@@ -373,19 +390,20 @@ func trigger_duel_10_percent_stop(loser_is_self: bool = true) -> void:
 	var opp_id: int = duel_opponent_peer_id
 	var opp_name: String = duel_opponent_name
 	var nm := get_node_or_null("/root/NetworkManager")
+	var stop_rsn: String = _lt("OSM_DUEL_STOP_REASON", "Dừng trận tại ngưỡng 10% HP (không tử vong)")
 	if opp_id > 0 and nm and nm.has_method("is_online_connected") and bool(nm.call("is_online_connected")):
 		nm.call("send_duel_finish", opp_id, loser_is_self)
 		# Ngắt ngay trạng thái cục bộ để chặn đòn đánh nối tiếp trong cùng khung hình
 		var w_name: String = opp_name if loser_is_self else str(Global.player_name)
 		var l_name: String = str(Global.player_name) if loser_is_self else opp_name
-		end_pvp_duel(w_name, l_name, "Dừng trận tại ngưỡng 10% HP (không tử vong)")
+		end_pvp_duel(w_name, l_name, stop_rsn)
 	else:
 		var w_name: String = opp_name if loser_is_self else str(Global.player_name)
 		var l_name: String = str(Global.player_name) if loser_is_self else opp_name
 		if is_instance_valid(duel_npc):
 			duel_npc.queue_free()
 			duel_npc = null
-		end_pvp_duel(w_name, l_name, "Dừng trận tại ngưỡng 10% HP (không tử vong)")
+		end_pvp_duel(w_name, l_name, stop_rsn)
 
 func end_pvp_duel(winner_name: String, loser_name: String, reason: String = "") -> void:
 	if not duel_active and duel_opponent_peer_id <= 0:
@@ -405,7 +423,7 @@ func end_pvp_duel(winner_name: String, loser_name: String, reason: String = "") 
 				p.call("clear_target")
 		if p.has_method("show_floating_text"):
 			var won: bool = (winner_name == Global.player_name)
-			var txt := ("🏆 Tỷ Thí kết thúc! Bạn thắng %s!" % loser_name) if won else ("⚔ Tỷ Thí kết thúc tại 10%% HP! %s chiến thắng!" % winner_name)
+			var txt := _lt("OSM_DUEL_WIN_F", "🏆 Tỷ Thí kết thúc! Bạn thắng {0}!", [loser_name]) if won else _lt("OSM_DUEL_LOSE_F", "⚔ Tỷ Thí kết thúc tại 10% HP! {0} chiến thắng!", [winner_name])
 			p.call("show_floating_text", p.global_position, txt, Color(1.0, 0.88, 0.35) if won else Color(0.55, 0.90, 1.0))
 	if winner_name == Global.player_name:
 		duel_wins += 1
@@ -413,8 +431,8 @@ func end_pvp_duel(winner_name: String, loser_name: String, reason: String = "") 
 		check_all_achievements()
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("announce_world_event"):
-		var suffix := (" — " + reason) if not reason.is_empty() else ""
-		cs.announce_world_event("🏆 Tỷ Thí 1-1 kết thúc: %s chiến thắng %s%s!" % [winner_name, loser_name, suffix])
+		var suffix := (" — " + _ltx(reason)) if not reason.is_empty() else ""
+		cs.announce_world_event(_lt("OSM_DUEL_END_W", "🏆 Tỷ Thí 1-1 kết thúc: {0} chiến thắng {1}{2}!", [winner_name, loser_name, suffix]))
 
 func start_duel(opponent_name: String) -> String:
 	return request_duel(opponent_name, -1)
@@ -435,7 +453,7 @@ func _on_duel_opponent_defeated() -> void:
 	save_data()
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("announce_world_event"):
-		cs.announce_world_event("🏆 %s đã chiến thắng áp đảo %s trong trận Tỷ Thí 1-1!" % [Global.player_name, opp_name])
+		cs.announce_world_event(_lt("OSM_DUEL_CRUSH_W", "🏆 {0} đã chiến thắng áp đảo {1} trong trận Tỷ Thí 1-1!", [Global.player_name, opp_name]))
 	check_all_achievements()
 
 # ==============================================================================
@@ -500,13 +518,13 @@ func get_display_checkin_days() -> int:
 func claim_daily_checkin() -> String:
 	var today := Time.get_date_string_from_system()
 	if not last_checkin_date.is_empty() and today <= last_checkin_date:
-		return "Hôm nay bạn đã điểm danh rồi!"
+		return _lt("OSM_CI_DUP", "Hôm nay bạn đã điểm danh rồi!")
 	var next_idx: int = 0 if checkin_days_claimed >= 7 else clampi(checkin_days_claimed, 0, 6)
 	var r: Dictionary = CHECKIN_7_REWARDS[next_idx]
 	var lt: int = int(r.get("lt", 0))
 	var it: Dictionary = r.get("item", {})
 	if not _can_fit_welfare_reward(lt, it):
-		return "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi điểm danh nhận quà."
+		return _lt("OSM_CI_BAG_FULL", "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi điểm danh nhận quà.")
 	checkin_days_claimed = next_idx + 1
 	last_checkin_date = today
 	if lt > 0:
@@ -517,7 +535,7 @@ func claim_daily_checkin() -> String:
 		Global.add_item_to_inventory(it_gift)
 	save_data()
 	welfare_updated.emit()
-	return "Điểm danh thành công! Nhận %s" % str(r["label"])
+	return _lt("OSM_CI_OK", "Điểm danh thành công! Nhận {0}", [_ltx(str(r["label"]))])
 
 func can_claim_online_milestone(mins: int) -> bool:
 	_ensure_online_date_fresh()
@@ -526,46 +544,46 @@ func can_claim_online_milestone(mins: int) -> bool:
 func claim_online_milestone(mins: int) -> String:
 	_ensure_online_date_fresh()
 	if online_milestones_claimed.has(mins):
-		return "Đã nhận mốc này rồi!"
+		return _lt("OSM_ONL_DUP", "Đã nhận mốc này rồi!")
 	if online_seconds_today < float(mins * 60):
-		return "Chưa đủ thời gian online (%d phút)!" % mins
+		return _lt("OSM_ONL_SHORT", "Chưa đủ thời gian online ({0} phút)!", [mins])
 	for m in ONLINE_MILESTONES:
 		if int(m["mins"]) == mins:
 			var lt: int = int(m["lt"])
 			if not _can_fit_welfare_reward(lt):
-				return "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận quà Online."
+				return _lt("OSM_ONL_BAG_FULL", "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận quà Online.")
 			online_milestones_claimed.append(mins)
 			Global.add_linh_thach_value(lt, true)
 			save_data()
 			welfare_updated.emit()
-			return "Nhận quà Online %d phút: +%d Linh Thạch!" % [mins, lt]
-	return "Mốc không hợp lệ."
+			return _lt("OSM_ONL_OK", "Nhận quà Online {0} phút: +{1} Linh Thạch!", [mins, lt])
+	return _lt("OSM_ONL_INVALID", "Mốc không hợp lệ.")
 
 func get_newbie_goals() -> Array[Dictionary]:
 	var sm := get_node_or_null("/root/SocialManager")
 	var has_f: bool = sm != null and (sm.get("friends") as Array).size() >= 1
 	var has_g: bool = sm != null and sm.has_method("has_guild") and sm.has_guild()
 	return [
-		{"id": "goal_friend", "title": "Kết giao 1 Đạo Hữu", "done": has_f, "claimed": newbie_goals_claimed.has("goal_friend"), "lt": 200},
-		{"id": "goal_guild", "title": "Gia nhập / Lập Thế Lực", "done": has_g, "claimed": newbie_goals_claimed.has("goal_guild"), "lt": 500},
-		{"id": "goal_truc_co", "title": "Đột phá Trúc Cơ", "done": Global.realm_index >= 1, "claimed": newbie_goals_claimed.has("goal_truc_co"), "lt": 800},
-		{"id": "goal_duel", "title": "Thắng 1 trận Lôi Đài / Tỷ Thí", "done": (Global.pvp_wins >= 1 or duel_wins >= 1), "claimed": newbie_goals_claimed.has("goal_duel"), "lt": 600},
+		{"id": "goal_friend", "title": _lt("OSM_GOAL_1", "Kết giao 1 Đạo Hữu"), "done": has_f, "claimed": newbie_goals_claimed.has("goal_friend"), "lt": 200},
+		{"id": "goal_guild", "title": _lt("OSM_GOAL_2", "Gia nhập / Lập Thế Lực"), "done": has_g, "claimed": newbie_goals_claimed.has("goal_guild"), "lt": 500},
+		{"id": "goal_truc_co", "title": _lt("OSM_GOAL_3", "Đột phá Trúc Cơ"), "done": Global.realm_index >= 1, "claimed": newbie_goals_claimed.has("goal_truc_co"), "lt": 800},
+		{"id": "goal_duel", "title": _lt("OSM_GOAL_4", "Thắng 1 trận Lôi Đài / Tỷ Thí"), "done": (Global.pvp_wins >= 1 or duel_wins >= 1), "claimed": newbie_goals_claimed.has("goal_duel"), "lt": 600},
 	]
 
 func claim_newbie_goal(goal_id: String) -> String:
 	for g in get_newbie_goals():
 		if str(g["id"]) == goal_id:
-			if bool(g["claimed"]): return "Đã nhận thưởng mục tiêu này!"
-			if not bool(g["done"]): return "Chưa hoàn thành mục tiêu!"
+			if bool(g["claimed"]): return _lt("OSM_GOAL_DUP", "Đã nhận thưởng mục tiêu này!")
+			if not bool(g["done"]): return _lt("OSM_GOAL_NOTDONE", "Chưa hoàn thành mục tiêu!")
 			var lt: int = int(g["lt"])
 			if not _can_fit_welfare_reward(lt):
-				return "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận thưởng."
+				return _lt("OSM_GOAL_BAG_FULL", "Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận thưởng.")
 			newbie_goals_claimed.append(goal_id)
 			Global.add_linh_thach_value(lt, true)
 			save_data()
 			welfare_updated.emit()
-			return "Hoàn thành [%s]! Nhận +%d Linh Thạch!" % [str(g["title"]), lt]
-	return "Không tìm thấy mục tiêu."
+			return _lt("OSM_GOAL_OK", "Hoàn thành [{0}]! Nhận +{1} Linh Thạch!", [str(g["title"]), lt])
+	return _lt("OSM_GOAL_404", "Không tìm thấy mục tiêu.")
 
 func get_claimable_welfare_count() -> int:
 	_ensure_online_date_fresh()
@@ -596,11 +614,11 @@ func get_leaderboard(tab_id: String) -> Array[Dictionary]:
 	if tab_id == "guild":
 		if sm:
 			for rg in sm.get("rival_guilds"):
-				rows.append({"name": rg["name"], "sub": "Bang Chủ: " + str(rg["leader"]), "val": int(rg["power"]), "val_str": "⚔ %d" % int(rg["power"]), "is_me": false})
+				rows.append({"name": _ltx(str(rg["name"])), "sub": _lt("OSM_LB_LEADER", "Bang Chủ: {0}", [_ltx(str(rg["leader"]))]), "val": int(rg["power"]), "val_str": "⚔ %d" % int(rg["power"]), "is_me": false})
 			if sm.has_method("has_guild") and sm.has_guild():
 				var gd: Dictionary = sm.get("guild_data")
 				var gpow: int = 15000 + int(gd.get("level", 1)) * 22000 + get_player_combat_power()
-				rows.append({"name": str(gd["name"]), "sub": "Cấp %d · %s" % [int(gd.get("level", 1)), str(gd.get("territory", ""))], "val": gpow, "val_str": "⚔ %d" % gpow, "is_me": true})
+				rows.append({"name": _ltx(str(gd["name"])), "sub": _lt("OSM_LB_LV_TERR", "Cấp {0} · {1}", [int(gd.get("level", 1)), _ltx(str(gd.get("territory", "")))]), "val": gpow, "val_str": "⚔ %d" % gpow, "is_me": true})
 	else:
 		var my_row := {
 			"name": Global.player_name,
@@ -635,10 +653,10 @@ func get_leaderboard(tab_id: String) -> Array[Dictionary]:
 					vs = "⚔ %d" % v
 				"pvp":
 					v = int(item["pvp"])
-					vs = "🏆 %d điểm" % v
+					vs = _lt("OSM_LB_PTS", "🏆 {0} điểm", [v])
 				"wealth":
 					v = int(item["lt"])
-					vs = "💎 %d LT" % v
+					vs = "💎 %d %s" % [v, _lt("UNIT_SS", "LT")]
 			rows.append({"name": item["name"], "sub": item["sub"], "val": v, "val_str": vs, "is_me": item["is_me"]})
 
 	rows.sort_custom(func(a, b): return int(a["val"]) > int(b["val"]))
@@ -723,19 +741,19 @@ func claim_ad_reward_tien_ngoc() -> String:
 	_refresh_ad_window()
 	var cd: int = get_ad_cooldown_remaining()
 	if cd > 0:
-		return "⏳ Vui lòng đợi %d giây nữa để xem tiếp!" % cd
+		return _lt("OSM_AD_CD", "⏳ Vui lòng đợi {0} giây nữa để xem tiếp!", [cd])
 	if ad_claims_used >= AD_MAX_CLAIMS_PER_WINDOW:
 		var rem: int = get_ad_window_remaining()
 		var hrs: int = int(float(rem) / 3600.0)
 		var mins: int = int(float(rem % 3600) / 60.0)
-		return "⏳ Đã hết 10/10 lượt! Làm mới sau %d giờ %d phút." % [hrs, mins]
+		return _lt("OSM_AD_LIMIT", "⏳ Đã hết 10/10 lượt! Làm mới sau {0} giờ {1} phút.", [hrs, mins])
 	var nm := get_node_or_null("/root/NetworkManager")
 	if not (nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and Global.get_meta("has_authenticated", false)):
-		return "❌ Cần kết nối Server Online để xác thực nhận Tiên Ngọc!"
+		return _lt("OSM_AD_ONLINE_REQ", "❌ Cần kết nối Server Online để xác thực nhận Tiên Ngọc!")
 	# Siết an toàn online: KHÔNG tự cộng Global.tien_ngoc ở client, chờ Server xác thực qua RPC
 	if nm.has_method("request_claim_ad_reward") and nm.call("request_claim_ad_reward", "") == true:
-		return "⏳ Đang gửi yêu cầu xác thực nhận +%d Tiên Ngọc lên Server..." % AD_REWARD_TIEN_NGOC
-	return "❌ Không thể gửi yêu cầu nhận thưởng lên Server!"
+		return _lt("OSM_AD_SENDING", "⏳ Đang gửi yêu cầu xác thực nhận +{0} Tiên Ngọc lên Server...", [AD_REWARD_TIEN_NGOC])
+	return _lt("OSM_AD_SEND_FAIL", "❌ Không thể gửi yêu cầu nhận thưởng lên Server!")
 
 func apply_server_ad_reward(success: bool, msg: String, _server_ngoc: int, server_claims_used: int) -> void:
 	if success:

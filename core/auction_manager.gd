@@ -75,6 +75,23 @@ var pending_items: Dictionary = {} # { "player_name": Array[Dictionary] } — b�
 var check_timer: float = 0.0
 var _is_restocking_npc: bool = false
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	load_auction_data()
 	settle_expired_auctions()
@@ -176,23 +193,23 @@ func is_local_offline_fallback_allowed() -> bool:
 ## Đăng bán từ ô túi đồ: Online -> gửi thẳng lên Server xác thực kho & trừ phí; Offline -> xử lý cục bộ.
 func request_list_item_from_slot(slot_idx: int, quantity: int, starting_price: int, duration_minutes: int) -> Dictionary:
 	if slot_idx < 0 or slot_idx >= Global.inventory_slots.size():
-		return {"success": false, "message": "Ô vật phẩm không hợp lệ!"}
+		return {"success": false, "message": _lt("AM_ERR_BAD_SLOT", "Ô vật phẩm không hợp lệ!")}
 	var cur_item = Global.inventory_slots[slot_idx]
 	if cur_item == null or not (cur_item is Dictionary) or (cur_item as Dictionary).is_empty():
-		return {"success": false, "message": "Vật phẩm không tồn tại trong túi đồ!"}
+		return {"success": false, "message": _lt("AM_ERR_NO_ITEM", "Vật phẩm không tồn tại trong túi đồ!")}
 	var cur_cnt: int = maxi(1, int(cur_item.get("count", 1)))
 	if quantity <= 0 or quantity > cur_cnt:
-		return {"success": false, "message": "Số lượng bán không hợp lệ!"}
+		return {"success": false, "message": _lt("AUC_ERR_BAD_QTY", "Số lượng bán không hợp lệ!")}
 	if bool(cur_item.get("is_bound", false)):
-		return {"success": false, "message": "Vật phẩm đã bị Khóa, không thể đăng bán!"}
+		return {"success": false, "message": _lt("AM_ERR_LOCKED", "Vật phẩm đã bị Khóa, không thể đăng bán!")}
 	var bounds: Dictionary = get_item_price_bounds(cur_item, quantity)
 	if starting_price < int(bounds["min_price"]):
-		return {"success": false, "message": "Giá khởi điểm tối thiểu là %d LT!" % int(bounds["min_price"])}
+		return {"success": false, "message": _lt("AM_ERR_MIN_PRICE", "Giá khởi điểm tối thiểu là {0} LT!", [int(bounds["min_price"])])}
 	if starting_price > int(bounds["max_price"]):
-		return {"success": false, "message": "Giá khởi điểm vượt trần tối đa %d LT!" % int(bounds["max_price"])}
+		return {"success": false, "message": _lt("AM_ERR_MAX_PRICE", "Giá khởi điểm vượt trần tối đa {0} LT!", [int(bounds["max_price"])])}
 	var list_fee: int = get_listing_fee(starting_price)
 	if Global.count_all_linh_thach(true) < list_fee:
-		return {"success": false, "message": "Không đủ phí niêm yết %d Linh Thạch!" % list_fee}
+		return {"success": false, "message": _lt("AM_ERR_LIST_FEE", "Không đủ phí niêm yết {0} Linh Thạch!", [list_fee])}
 
 	if is_online_authoritative_mode():
 		var nm := get_node_or_null("/root/NetworkManager")
@@ -203,9 +220,9 @@ func request_list_item_from_slot(slot_idx: int, quantity: int, starting_price: i
 				"start_price": starting_price,
 				"duration_min": duration_minutes
 			})
-			return {"success": true, "pending_server": true, "message": "⏳ Đang gửi đơn niêm yết lên Server xác thực..."}
+			return {"success": true, "pending_server": true, "message": _lt("AM_SRV_LISTING", "⏳ Đang gửi đơn niêm yết lên Server xác thực...")}
 	elif not is_local_offline_fallback_allowed():
-		return {"success": false, "message": "❌ Game yêu cầu kết nối Internet & Server Online 100% để niêm yết!"}
+		return {"success": false, "message": _lt("AM_ERR_ONLINE_LIST", "❌ Game yêu cầu kết nối Internet & Server Online 100% để niêm yết!")}
 
 	# Chế độ Offline / QA cục bộ
 	var orig_ref: Dictionary = cur_item
@@ -278,11 +295,11 @@ func apply_server_action_result(action: String, success: bool, message: String, 
 # ================= ĐĂNG BÁN ĐẤU GIÁ =================
 func list_item(item_data: Dictionary, quantity: int, starting_price: int, duration_minutes: int, seller_name: String, is_player: bool = true) -> Dictionary:
 	if quantity <= 0 or starting_price <= 0:
-		return {"success": false, "message": "Số lượng và giá khởi điểm phải lớn hơn 0!"}
+		return {"success": false, "message": _lt("AM_ERR_GT0", "Số lượng và giá khởi điểm phải lớn hơn 0!")}
 
 	# KHÔNG cho phép bán vật phẩm hoặc Linh Thạch đã bị Khóa
 	if bool(item_data.get("is_bound", false)):
-		return {"success": false, "message": "Vật phẩm này đã bị Khóa, không thể đăng bán trên Nhà Đấu Giá!"}
+		return {"success": false, "message": _lt("AM_ERR_LOCKED_LONG", "Vật phẩm này đã bị Khóa, không thể đăng bán trên Nhà Đấu Giá!")}
 
 	# Kiểm tra khung giá chống gian lận (theo tổng số lượng lô hàng)
 	var bounds: Dictionary = get_item_price_bounds(item_data, quantity)
@@ -293,18 +310,18 @@ func list_item(item_data: Dictionary, quantity: int, starting_price: int, durati
 		if starting_price < min_p:
 			return {
 				"success": false,
-				"message": "Giá khởi điểm quá thấp! Giá tối thiểu cho phép là %d Linh Thạch." % min_p
+				"message": _lt("AM_ERR_MIN_PRICE_LONG", "Giá khởi điểm quá thấp! Giá tối thiểu cho phép là {0} Linh Thạch.", [min_p])
 			}
 		if starting_price > max_p:
 			return {
 				"success": false,
-				"message": "Giá khởi điểm vượt quá mức tối đa (%d LT) quy định để chống thao túng thị trường!" % max_p
+				"message": _lt("AM_ERR_MAX_PRICE_LONG", "Giá khởi điểm vượt quá mức tối đa ({0} LT) quy định để chống thao túng thị trường!", [max_p])
 			}
 		var list_fee: int = get_listing_fee(starting_price)
 		if not Global.spend_linh_thach(list_fee, true):
 			return {
 				"success": false,
-				"message": "Không đủ phí niêm yết %d Linh Thạch (2%% giá khởi điểm)!" % list_fee
+				"message": _lt("AM_ERR_LIST_FEE_LONG", "Không đủ phí niêm yết {0} Linh Thạch (2% giá khởi điểm)!", [list_fee])
 			}
 
 	var valid_duration: int = duration_minutes if duration_minutes in DURATION_OPTIONS else 60
@@ -360,22 +377,22 @@ func place_bid(listing_id: String, bidder_name: String, bid_amount: int) -> Dict
 			break
 
 	if target_index == -1:
-		return {"success": false, "message": "Vật phẩm không còn tồn tại trên sàn đấu giá!"}
+		return {"success": false, "message": _lt("AM_ERR_GONE", "Vật phẩm không còn tồn tại trên sàn đấu giá!")}
 
 	var seller_name: String = target_listing.get("seller", "")
 	if seller_name == bidder_name:
-		return {"success": false, "message": "Không thể tự đấu giá vật phẩm của chính mình!"}
+		return {"success": false, "message": _lt("AM_ERR_SELF_BID", "Không thể tự đấu giá vật phẩm của chính mình!")}
 
 	var now: int = int(Time.get_unix_time_from_system())
 	var end_time: int = int(target_listing.get("end_time", 0))
 	if now >= end_time:
-		return {"success": false, "message": "Phiên đấu giá cho vật phẩm này đã kết thúc!"}
+		return {"success": false, "message": _lt("AM_ERR_ENDED", "Phiên đấu giá cho vật phẩm này đã kết thúc!")}
 
 	var current_bid: int = int(target_listing.get("current_bid", 0))
 	var prev_bidder_chk: String = str(target_listing.get("current_bidder", ""))
 	var has_bidder: bool = not prev_bidder_chk.is_empty()
 	if has_bidder and prev_bidder_chk == bidder_name:
-		return {"success": false, "message": "Ngươi đang là người trả giá cao nhất cho vật phẩm này!"}
+		return {"success": false, "message": _lt("AM_ERR_ALREADY_TOP", "Bạn đang là người trả giá cao nhất cho vật phẩm này!")}
 
 	# Giá đặt tối thiểu: nếu đã có người bid thì phải cao hơn ít nhất 5% hoặc +5 LT
 	var min_bid: int = current_bid
@@ -384,34 +401,34 @@ func place_bid(listing_id: String, bidder_name: String, bid_amount: int) -> Dict
 		min_bid = current_bid + step
 
 	if bid_amount < min_bid:
-		return {"success": false, "message": "Mức giá đấu tối thiểu phải là %d Linh Thạch!" % min_bid}
+		return {"success": false, "message": _lt("AM_ERR_MIN_BID", "Mức giá đấu tối thiểu phải là {0} Linh Thạch!", [min_bid])}
 
 	# Kiểm tra trần tối đa khi đấu giá (không vượt quá 2 lần max_price_bound để chống bơm tiền bằng bid)
 	var max_allowed_bid: int = int(target_listing.get("max_price_bound", 999999)) * 2
 	if bid_amount > max_allowed_bid:
 		return {
 			"success": false,
-			"message": "Mức giá đấu vượt trần quy định (%d LT) của hiệp hội đấu giá!" % max_allowed_bid
+			"message": _lt("AM_ERR_MAX_BID", "Mức giá đấu vượt trần quy định ({0} LT) của hiệp hội đấu giá!", [max_allowed_bid])
 		}
 
 	var player_lt: int = Global.count_all_linh_thach(false) # CHỈ tính Linh Thạch Không Khóa
 	if player_lt < bid_amount:
-		return {"success": false, "message": "Ngươi không đủ %d Linh Thạch Không Khóa để trả giá!" % bid_amount}
+		return {"success": false, "message": _lt("AM_ERR_BID_LT", "Bạn không đủ {0} Linh Thạch Không Khóa để trả giá!", [bid_amount])}
 
 	if is_online_authoritative_mode():
 		var nm_b := get_node_or_null("/root/NetworkManager")
 		if nm_b and nm_b.has_method("send_authoritative_auction_action"):
 			nm_b.call("send_authoritative_auction_action", "bid", {"id": listing_id, "amount": bid_amount})
-			return {"success": true, "pending_server": true, "message": "⏳ Đang gửi mức trả giá %d LT lên Server xác thực..." % bid_amount}
+			return {"success": true, "pending_server": true, "message": _lt("AM_SRV_BID", "⏳ Đang gửi mức trả giá {0} LT lên Server xác thực...", [bid_amount])}
 	elif not is_local_offline_fallback_allowed():
-		return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để đấu giá!"}
+		return {"success": false, "message": _lt("AM_ERR_ONLINE_BID", "❌ Cần kết nối Internet & Server Online để đấu giá!")}
 
 	var prev_bidder: String = str(target_listing.get("current_bidder", ""))
 	var prev_bid: int = current_bid
 
 	# Trừ Linh Thạch Không Khóa của người đấu giá mới
 	if not Global.spend_linh_thach(bid_amount, false):
-		return {"success": false, "message": "Trừ Linh Thạch thất bại!"}
+		return {"success": false, "message": _lt("PT_ERR_SPEND_FAIL", "Trừ Linh Thạch thất bại!")}
 
 	# Hoàn tiền cho người bị trả giá cao hơn
 	if has_bidder and not prev_bidder.is_empty():
@@ -434,7 +451,7 @@ func place_bid(listing_id: String, bidder_name: String, bid_amount: int) -> Dict
 
 	return {
 		"success": true,
-		"message": "Đã trả giá thành công: %d Linh Thạch!" % bid_amount,
+		"message": _lt("AM_BID_OK_MSG", "Đã trả giá thành công: {0} Linh Thạch!", [bid_amount]),
 		"current_bid": bid_amount,
 		"current_bidder": bidder_name
 	}
@@ -560,27 +577,27 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 			break
 
 	if target_index == -1:
-		return {"success": false, "message": "Vật phẩm này không còn tồn tại trên sàn đấu giá!"}
+		return {"success": false, "message": _lt("AM_ERR_GONE", "Vật phẩm không còn tồn tại trên sàn đấu giá!")}
 
 	var seller_name: String = target_listing.get("seller", "")
 	if seller_name == buyer_name:
-		return {"success": false, "message": "Không thể tự mua vật phẩm của chính mình!"}
+		return {"success": false, "message": _lt("AM_ERR_SELF_BUY", "Không thể tự mua vật phẩm của chính mình!")}
 
 	var now_buy: int = int(Time.get_unix_time_from_system())
 	var end_t_buy: int = int(target_listing.get("end_time", 0))
 	if end_t_buy > 0 and now_buy >= end_t_buy:
-		return {"success": false, "message": "Phiên đấu giá đã kết thúc, vui lòng tải lại sàn!"}
+		return {"success": false, "message": _lt("AM_ERR_ENDED_RELOAD", "Phiên đấu giá đã kết thúc, vui lòng tải lại sàn!")}
 
 	var total_price: int = maxi(1, int(target_listing.get("buyout_price", target_listing.get("current_bid", 0))))
 	var buyer_lt: int = Global.count_all_linh_thach(false) # CHỈ dùng Linh Thạch Không Khóa
 	if buyer_lt < total_price:
-		return {"success": false, "message": "Không đủ %d Linh Thạch Không Khóa để mua ngay vật phẩm này!" % total_price}
+		return {"success": false, "message": _lt("AM_ERR_BUY_LT", "Không đủ {0} Linh Thạch Không Khóa để mua ngay vật phẩm này!", [total_price])}
 
 	# Kiểm tra chỗ trống túi đồ TRƯỚC KHI trừ tiền hay hoàn tiền người bid cũ (chống nhân bản tiền tệ!)
 	var item_to_give: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
 	item_to_give["_skip_gather_quest"] = true
 	if not Global.can_add_item_to_inventory(item_to_give):
-		return {"success": false, "message": "Túi đồ đã đầy, không thể nhận thêm vật phẩm!"}
+		return {"success": false, "message": _lt("AM_ERR_BAG_BUY", "Túi đồ đã đầy, không thể nhận thêm vật phẩm!")}
 
 	if is_online_authoritative_mode():
 		var nm_buy := get_node_or_null("/root/NetworkManager")
@@ -589,13 +606,13 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 			if not bool(target_listing.get("seller_is_player", false)):
 				buy_pay["npc_listing"] = target_listing.duplicate(true)
 			nm_buy.call("send_authoritative_auction_action", "buyout", buy_pay)
-			return {"success": true, "pending_server": true, "message": "⏳ Đang xác thực giao dịch mua ngay với Server..."}
+			return {"success": true, "pending_server": true, "message": _lt("AM_SRV_BUY", "⏳ Đang xác thực giao dịch mua ngay với Server...")}
 	elif not is_local_offline_fallback_allowed():
-		return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để mua vật phẩm!"}
+		return {"success": false, "message": _lt("AM_ERR_ONLINE_BUY", "❌ Cần kết nối Internet & Server Online để mua vật phẩm!")}
 
 	# Trừ tiền người mua (CHỈ Linh Thạch Không Khóa)
 	if not Global.spend_linh_thach(total_price, false):
-		return {"success": false, "message": "Trừ Linh Thạch thất bại!"}
+		return {"success": false, "message": _lt("PT_ERR_SPEND_FAIL", "Trừ Linh Thạch thất bại!")}
 
 	# Chuyển vật phẩm cho người mua
 	var give_success: bool = Global.add_item_to_inventory(item_to_give)
@@ -603,7 +620,7 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 		# Hoàn lại tiền bằng mệnh giá chuẩn (chống tràn stack 9999)
 		if not Global.add_linh_thach_value(total_price, false):
 			pending_revenues[buyer_name] = int(pending_revenues.get(buyer_name, 0)) + total_price
-		return {"success": false, "message": "Túi đồ đã đầy, đã hoàn lại Linh Thạch!"}
+		return {"success": false, "message": _lt("AM_ERR_BAG_BUY_REFUND", "Túi đồ đã đầy, đã hoàn lại Linh Thạch!")}
 
 	# Chỉ hoàn tiền cho người đang giữ bid cao nhất SAU KHI giao dịch mua ngay chắc chắn thành công!
 	var prev_bidder: String = str(target_listing.get("current_bidder", ""))
@@ -631,7 +648,7 @@ func buy_item(listing_id: String, buyer_name: String) -> Dictionary:
 
 	return {
 		"success": true,
-		"message": "Giao dịch thành công! Đã mua %s với giá %d Linh Thạch." % [item_to_give.get("name", "Vật phẩm"), total_price],
+		"message": _lt("AM_BUY_OK_MSG", "Giao dịch thành công! Đã mua {0} với giá {1} Linh Thạch.", [_ltx(str(item_to_give.get("name", "Vật phẩm"))), total_price]),
 		"tax_deducted": tax_amount,
 		"seller_payout": seller_payout
 	}
@@ -710,28 +727,28 @@ func cancel_listing(listing_id: String, player_name: String) -> Dictionary:
 			break
 
 	if target_index == -1:
-		return {"success": false, "message": "Đơn hàng không tồn tại hoặc đã được mua!"}
+		return {"success": false, "message": _lt("AM_ERR_NO_ORDER", "Đơn hàng không tồn tại hoặc đã được mua!")}
 
 	if target_listing.get("seller", "") != player_name:
-		return {"success": false, "message": "Ngươi không phải chủ nhân của đơn hàng này!"}
+		return {"success": false, "message": _lt("AM_ERR_NOT_OWNER", "Bạn không phải chủ nhân của đơn hàng này!")}
 
 	# Nếu đã có người trả giá thì không cho hủy để bảo vệ quyền lợi người đấu giá
 	if not str(target_listing.get("current_bidder", "")).is_empty():
-		return {"success": false, "message": "Đã có tu sĩ trả giá cho vật phẩm này, không thể tự ý hủy đơn!"}
+		return {"success": false, "message": _lt("AM_ERR_HAS_BID", "Đã có tu sĩ trả giá cho vật phẩm này, không thể tự ý hủy đơn!")}
 
 	if is_online_authoritative_mode():
 		var nm_can := get_node_or_null("/root/NetworkManager")
 		if nm_can and nm_can.has_method("send_authoritative_auction_action"):
 			nm_can.call("send_authoritative_auction_action", "cancel", {"id": listing_id})
-			return {"success": true, "pending_server": true, "message": "⏳ Đang gửi yêu cầu hủy đơn lên Server xác thực..."}
+			return {"success": true, "pending_server": true, "message": _lt("AM_SRV_CANCEL", "⏳ Đang gửi yêu cầu hủy đơn lên Server xác thực...")}
 	elif not is_local_offline_fallback_allowed():
-		return {"success": false, "message": "❌ Cần kết nối Internet & Server Online để hủy đơn!"}
+		return {"success": false, "message": _lt("AM_ERR_ONLINE_CANCEL", "❌ Cần kết nối Internet & Server Online để hủy đơn!")}
 
 	var item_to_return: Dictionary = VatPham.normalize_equipment_item(target_listing.get("item", {}).duplicate(true))
 	item_to_return["_skip_gather_quest"] = true
 	var add_ok: bool = Global.add_item_to_inventory(item_to_return)
 	if not add_ok:
-		return {"success": false, "message": "Túi đồ đã đầy, không thể thu hồi vật phẩm!"}
+		return {"success": false, "message": _lt("AM_ERR_BAG_CANCEL", "Túi đồ đã đầy, không thể thu hồi vật phẩm!")}
 
 	listings.remove_at(target_index)
 	save_auction_data()
@@ -739,22 +756,22 @@ func cancel_listing(listing_id: String, player_name: String) -> Dictionary:
 	var nm_c := get_node_or_null("/root/NetworkManager")
 	if nm_c and nm_c.has_method("send_auction_event"):
 		nm_c.call("send_auction_event", "cancel", {"id": listing_id})
-	return {"success": true, "message": "Đã hủy đơn hàng và hoàn trả vật phẩm về túi đồ!"}
+	return {"success": true, "message": _lt("AM_CANCEL_OK_MSG", "Đã hủy đơn hàng và hoàn trả vật phẩm về túi đồ!")}
 
 # Người chơi rút Linh Thạch doanh thu bán hàng (đã trừ 5% thuế) + vật phẩm chờ nhận khi túi từng đầy
 func claim_pending_revenue(player_name: String) -> Dictionary:
 	var amount: int = int(pending_revenues.get(player_name, 0))
 	var p_items: Array = get_pending_items(player_name)
 	if amount <= 0 and p_items.is_empty():
-		return {"success": false, "amount": 0, "claimed_items": 0, "message": "Không có Linh Thạch hay vật phẩm nào chờ nhận!"}
+		return {"success": false, "amount": 0, "claimed_items": 0, "message": _lt("AM_ERR_NO_CLAIM", "Không có Linh Thạch hay vật phẩm nào chờ nhận!")}
 
 	if is_online_authoritative_mode():
 		var nm_cl_a := get_node_or_null("/root/NetworkManager")
 		if nm_cl_a and nm_cl_a.has_method("send_authoritative_auction_action"):
 			nm_cl_a.call("send_authoritative_auction_action", "claim", {})
-			return {"success": true, "pending_server": true, "amount": 0, "claimed_items": 0, "message": "⏳ Đang nhận tiền & vật phẩm từ kho Server..."}
+			return {"success": true, "pending_server": true, "amount": 0, "claimed_items": 0, "message": _lt("AM_SRV_CLAIM", "⏳ Đang nhận tiền & vật phẩm từ kho Server...")}
 	elif not is_local_offline_fallback_allowed():
-		return {"success": false, "amount": 0, "claimed_items": 0, "message": "❌ Cần kết nối Internet & Server Online để nhận tiền & vật phẩm!"}
+		return {"success": false, "amount": 0, "claimed_items": 0, "message": _lt("AM_ERR_ONLINE_CLAIM", "❌ Cần kết nối Internet & Server Online để nhận tiền & vật phẩm!")}
 
 	var claimed_lt: int = 0
 	var claimed_items: int = 0
@@ -763,7 +780,7 @@ func claim_pending_revenue(player_name: String) -> Dictionary:
 			pending_revenues[player_name] = 0
 			claimed_lt = amount
 		elif p_items.is_empty():
-			return {"success": false, "amount": 0, "claimed_items": 0, "message": "Túi đồ đầy, không thể nhận Linh Thạch!"}
+			return {"success": false, "amount": 0, "claimed_items": 0, "message": _lt("AM_ERR_BAG_CLAIM_LT", "Túi đồ đầy, không thể nhận Linh Thạch!")}
 
 	if not p_items.is_empty():
 		var remaining_items: Array = []
@@ -778,7 +795,7 @@ func claim_pending_revenue(player_name: String) -> Dictionary:
 		pending_items[player_name] = remaining_items
 
 	if claimed_lt <= 0 and claimed_items <= 0:
-		return {"success": false, "amount": 0, "claimed_items": 0, "message": "Túi đồ đã đầy (49/49 ô), hãy dọn trống ô trước khi nhận!"}
+		return {"success": false, "amount": 0, "claimed_items": 0, "message": _lt("AM_ERR_BAG_CLAIM_ALL", "Túi đồ đã đầy (49/49 ô), hãy dọn trống ô trước khi nhận!")}
 
 	save_auction_data()
 	var nm_cl := get_node_or_null("/root/NetworkManager")
@@ -787,10 +804,10 @@ func claim_pending_revenue(player_name: String) -> Dictionary:
 	revenue_claimed.emit(claimed_lt)
 	var parts: Array[String] = []
 	if claimed_lt > 0:
-		parts.append("%d Linh Thạch" % claimed_lt)
+		parts.append("%d %s" % [claimed_lt, _ltx("Linh Thạch")])
 	if claimed_items > 0:
-		parts.append("%d vật phẩm" % claimed_items)
-	return {"success": true, "amount": claimed_lt, "claimed_items": claimed_items, "message": "Đã nhận thành công %s!" % " & ".join(parts)}
+		parts.append(_lt("AM_CLAIM_ITEMS_PART", "{0} vật phẩm", [claimed_items]))
+	return {"success": true, "amount": claimed_lt, "claimed_items": claimed_items, "message": _lt("AM_CLAIM_OK_MSG", "Đã nhận thành công {0}!", [" & ".join(parts)])}
 
 # ================= LƯU VÀ TẢI DỮ LIỆU ĐẤU GIÁ =================
 func save_auction_data() -> void:

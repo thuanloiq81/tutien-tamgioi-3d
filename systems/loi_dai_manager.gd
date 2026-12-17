@@ -43,11 +43,39 @@ var arena_ring_mesh: MeshInstance3D = null
 var pre_match_hp: int = 100
 var pre_match_mp: int = 100
 
+static func _lt_s(key: String, fallback: String = "", args: Array = []) -> String:
+	var ml = Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc = (ml as SceneTree).root.get_node_or_null("Loc")
+		if loc and loc.has_method("t"):
+			var r: String = str(loc.call("t", key, args))
+			if not r.is_empty() and r != key:
+				return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+static func _ltx_s(text: String) -> String:
+	var ml = Engine.get_main_loop()
+	if ml is SceneTree:
+		var loc = (ml as SceneTree).root.get_node_or_null("Loc")
+		if loc and loc.has_method("tx"):
+			return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	add_to_group("loi_dai_manager")
 	_build_3d_arena_ring()
 	_generate_42_stages()
 	_generate_top100_leaderboard()
+	refresh_pvp_opponents()
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.language_changed.is_connected(_on_language_changed):
+		loc.language_changed.connect(_on_language_changed)
+
+func _on_language_changed(_lang: String) -> void:
+	_generate_42_stages()
 	refresh_pvp_opponents()
 
 func _exit_tree() -> void:
@@ -164,12 +192,12 @@ func _generate_42_stages() -> void:
 
 			stages.append({
 				"id": stage_id,
-				"floor_name": "Tầng %d - %s (%s)" % [stage_id, REALMS[r_idx], tier_names[t_idx]],
-				"name": "%s · %s" % [title_prefix, cls],
+				"floor_name": _lt_s("LDM_FLOOR_NAME", "Tầng {0} - {1} ({2})", [stage_id, _ltx_s(REALMS[r_idx]), _ltx_s(tier_names[t_idx])]),
+				"name": "%s · %s" % [_ltx_s(title_prefix), _ltx_s(cls)],
 				"class": cls,
 				"realm_index": r_idx,
 				"sub_layer": sub_l,
-				"realm_text": "%s Tầng %d" % [REALMS[r_idx], sub_l],
+				"realm_text": _lt_s("LDM_REALM_LAYER", "{0} Tầng {1}", [_ltx_s(REALMS[r_idx]), sub_l]),
 				"diff_mult": diff_mults[t_idx],
 				"reward_quality": realm_quality,
 				"stone_reward": stone_reward,
@@ -192,7 +220,7 @@ func _generate_top100_leaderboard() -> void:
 			hero_name = TOP100_HERO_NAMES[rank_num - 1]
 		else:
 			var t_idx: int = clampi(int(floor(float(r_idx) / 2.0)), 0, NPC_TITLES.size() - 1)
-			hero_name = "%s · Đạo Hiệu #%d" % [NPC_TITLES[t_idx], rank_num]
+			hero_name = _lt_s("LDM_DAO_TITLE", "{0} · Đạo Hiệu #{1}", [_ltx_s(NPC_TITLES[t_idx]), rank_num])
 
 		var reward_info: Dictionary = Global.get_top100_rank_reward(rank_num)
 		var opp_pts: int = 1000 + step * 25
@@ -203,13 +231,13 @@ func _generate_top100_leaderboard() -> void:
 			"is_pvp": true,
 			"top_rank": rank_num,
 			"is_player_snapshot": false,
-			"floor_name": "%s · %d Danh Vọng" % [reward_info["title"], opp_pts],
+			"floor_name": _lt_s("LDM_PRESTIGE_LINE", "{0} · {1} Danh Vọng", [_ltx_s(str(reward_info["title"])), opp_pts]),
 			"name": hero_name,
 			"class": cls,
 			"character_class": cls,
 			"realm_index": r_idx,
 			"sub_layer": sub_l,
-			"realm_text": "%s Tầng %d" % [REALMS[r_idx], sub_l],
+			"realm_text": _lt_s("LDM_REALM_LAYER", "{0} Tầng {1}", [_ltx_s(REALMS[r_idx]), sub_l]),
 			"diff_mult": diff,
 			"pvp_points": opp_pts,
 			"win_points": 20 + int(floor(float(step) / 4.0)),
@@ -238,7 +266,7 @@ func _generate_top100_leaderboard() -> void:
 			entry["snapshot_atk_speed"] = float(snap.get("snapshot_atk_speed", 1.0))
 			entry["pvp_points"] = int(snap.get("pvp_points", opp_pts))
 			entry["captured_time"] = str(snap.get("captured_time", ""))
-			entry["floor_name"] = "%s · Đài Chủ Trấn Giữ (%d Danh Vọng)" % [reward_info["title"], int(entry["pvp_points"])]
+			entry["floor_name"] = _lt_s("LDM_HOLDER_LINE", "{0} · Đài Chủ Trấn Giữ ({1} Danh Vọng)", [_ltx_s(str(reward_info["title"])), int(entry["pvp_points"])])
 
 		top100_leaderboard.append(entry)
 
@@ -279,17 +307,17 @@ func can_claim_daily_top100_reward() -> bool:
 
 func claim_daily_top100_reward() -> Dictionary:
 	if not can_claim_daily_top100_reward():
-		return {"ok": false, "msg": "Hôm nay bạn đã nhận Bổng Lộc Top 100 rồi! Hãy quay lại vào ngày mai."}
+		return {"ok": false, "msg": _lt_s("LDM_ERR_CLAIMED_DAILY", "Hôm nay bạn đã nhận Bổng Lộc Top 100 rồi! Hãy quay lại vào ngày mai.")}
 	var info: Dictionary = Global.get_top100_rank_reward(Global.pvp_top_rank)
 	var stones: int = int(info["daily_stones"])
 	if not Global.can_fit_linh_thach_value(stones, true):
-		return {"ok": false, "msg": "Túi đồ đã đầy! Hãy dọn túi trước khi nhận Bổng Lộc Top 100."}
+		return {"ok": false, "msg": _lt_s("LDM_ERR_BAG_DAILY", "Túi đồ đã đầy! Hãy dọn túi trước khi nhận Bổng Lộc Top 100.")}
 	Global.add_linh_thach_value(stones, true)
 	Global.pvp_daily_top100_claimed_date = Time.get_date_string_from_system()
 	GameSFX.play("heal", -1.0)
 	return {
 		"ok": true,
-		"msg": "✦ Đã nhận Bổng Lộc Top 100 (Hạng #%d): +%s (Khóa)! ✦" % [int(info["rank"]), VatPham.format_linh_thach_price(stones)]
+		"msg": _lt_s("LDM_DAILY_CLAIM_OK", "✦ Đã nhận Bổng Lộc Top 100 (Hạng #{0}): +{1} (Khóa)! ✦", [int(info["rank"]), _ltx_s(VatPham.format_linh_thach_price(stones))])
 	}
 
 func get_stage_reward_preview(stage_data: Dictionary) -> Dictionary:
@@ -299,13 +327,13 @@ func get_stage_reward_preview(stage_data: Dictionary) -> Dictionary:
 	var perm: Dictionary = stage_data.get("perm_item", {})
 	var cong_phap: Dictionary = stage_data.get("cong_phap_item", {})
 
-	var first_text: String = "Lần đầu: %s (Khóa) + %d Tu Vi" % [VatPham.format_linh_thach_price(stones), exp_val]
+	var first_text: String = _lt_s("LDM_FIRST_REWARD", "Lần đầu: {0} (Khóa) + {1} Tu Vi", [_ltx_s(VatPham.format_linh_thach_price(stones)), exp_val])
 	if not perm.is_empty():
-		first_text += "\n★ Đan Dược: %s (%s)" % [perm.get("name", ""), perm.get("stat_label", "")]
+		first_text += _lt_s("LDM_PILL_REWARD", "\n★ Đan Dược: {0} ({1})", [_ltx_s(str(perm.get("name", ""))), _ltx_s(str(perm.get("stat_label", "")))])
 	if not cong_phap.is_empty():
-		first_text += "\n📜 Công Pháp Tầng Lớn: %s (%s)" % [cong_phap.get("name", ""), cong_phap.get("stat_label", "")]
+		first_text += _lt_s("LDM_MAJOR_BOOK", "\n📜 Công Pháp Tầng Lớn: {0} ({1})", [_ltx_s(str(cong_phap.get("name", ""))), _ltx_s(str(cong_phap.get("stat_label", "")))])
 
-	var repeat_text: String = "Đánh lại: %s (Khóa) + %d Tu Vi" % [VatPham.format_linh_thach_price(int(stones * 0.35)), int(exp_val * 0.45)]
+	var repeat_text: String = _lt_s("LDM_REPEAT_REWARD", "Đánh lại: {0} (Khóa) + {1} Tu Vi", [_ltx_s(VatPham.format_linh_thach_price(int(stones * 0.35))), int(exp_val * 0.45)])
 	return {
 		"quality": q,
 		"first_clear_text": first_text,
@@ -330,7 +358,7 @@ static func can_enter_arena() -> Dictionary:
 	if Global.realm_index < MIN_ARENA_REALM_INDEX:
 		return {
 			"ok": false,
-			"reason": "⛔ Lôi Đài Luận Kiếm chỉ khai mở từ cảnh giới Kim Đan Kỳ trở lên! (Hiện tại: %s)" % Global.get_realm_display_name()
+			"reason": _lt_s("LDM_GATE_KIMDAN", "⛔ Lôi Đài Luận Kiếm chỉ khai mở từ cảnh giới Kim Đan Kỳ trở lên! (Hiện tại: {0})", [_ltx_s(Global.get_realm_display_name())])
 		}
 	return {"ok": true, "reason": ""}
 
@@ -386,7 +414,7 @@ func _give_reward_item(item_dict: Dictionary) -> bool:
 			am.call("_queue_pending_item", Global.player_name, norm_item)
 			am.call("save_auction_data")
 			if is_instance_valid(active_player_3d) and active_player_3d.has_method("show_floating_text"):
-				active_player_3d.call("show_floating_text", active_player_3d.global_position + Vector3(0, 2.2, 0), "📦 Túi đầy — Đã gửi thưởng [%s] vào Kho Chờ Đấu Giá!" % str(norm_item.get("name", "Vật phẩm")), Color(1.0, 0.85, 0.35))
+				active_player_3d.call("show_floating_text", active_player_3d.global_position + Vector3(0, 2.2, 0), _lt_s("LDM_SENT_VAULT", "📦 Túi đầy — Đã gửi thưởng [{0}] vào Kho Chờ Đấu Giá!", [_ltx_s(str(norm_item.get("name", "Vật phẩm")))]), Color(1.0, 0.85, 0.35))
 			return true
 	return ok
 
@@ -449,7 +477,7 @@ func _spawn_3d_arena_opponent_and_duel(player3d: Node3D, stage_dict: Dictionary)
 		player3d.call(
 			"show_floating_text",
 			player3d.global_position + Vector3(0, 2.5, 0),
-			"⚔ LÔI ĐÀI KHAI CHIẾN: Hãy xuất chiêu đánh bại %s! ⚔" % str(stage_dict.get("name", "Thủ Đài Tu Sĩ")),
+			_lt_s("LDM_BATTLE_START", "⚔ LÔI ĐÀI KHAI CHIẾN: Hãy xuất chiêu đánh bại {0}! ⚔", [_ltx_s(str(stage_dict.get("name", _lt_s("LDM_GUARDIAN_DEF", "Thủ Đài Tu Sĩ"))))]),
 			Color(1.0, 0.88, 0.35)
 		)
 
@@ -574,16 +602,16 @@ func _finish_3d_arena_match(won: bool) -> void:
 			if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
 				player3d.call("save_data_to_global", true)
 
-			var rank_up_str: String = " (Chiếm Đài Hạng #%d!)" % opp_rank if opp_rank <= old_rank else " (Hạng #%d)" % Global.pvp_top_rank
-			var msg := "👑 ĐẮC THẮNG PVP%s [Lưu Phân Thân HP:%d · ATK:%d · DEF:%d] | +%s (Khóa)" % [
+			var rank_up_str: String = _lt_s("LDM_RANK_CAPTURED", " (Chiếm Đài Hạng #{0}!)", [opp_rank]) if opp_rank <= old_rank else _lt_s("LDM_RANK_CUR", " (Hạng #{0})", [Global.pvp_top_rank])
+			var msg := _lt_s("LDM_PVP_WIN", "👑 ĐẮC THẮNG PVP{0} [Lưu Phân Thân HP:{1} · ATK:{2} · DEF:{3}] | +{4} (Khóa)", [
 				rank_up_str, int(snap_record["snapshot_max_hp"]), int(snap_record["snapshot_atk"]), int(snap_record["snapshot_def"]),
-				VatPham.format_linh_thach_price(stones)
-			]
+				_ltx_s(VatPham.format_linh_thach_price(stones))
+			])
 			if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 				player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), msg, Color(0.35, 1.0, 0.75))
 			CelebrationPopupUI.show_loi_dai_victory({
 				"mode": "pvp",
-				"opponent_name": str(stage_dict.get("name", "Cao Thủ Lôi Đài")),
+				"opponent_name": _ltx_s(str(stage_dict.get("name", _lt_s("LDM_MASTER_DEF", "Cao Thủ Lôi Đài")))),
 				"old_rank": old_rank,
 				"new_rank": Global.pvp_top_rank,
 				"pvp_points_gain": gain_pts,
@@ -604,7 +632,7 @@ func _finish_3d_arena_match(won: bool) -> void:
 			Global.pvp_losses += 1
 			if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
 				player3d.call("save_data_to_global")
-			var msg := "Thất bại PvP! -%d Danh Vọng (Hãy nâng cấp cảnh giới hoặc trang bị)" % loss_pts
+			var msg := _lt_s("LDM_PVP_LOSS", "Thất bại PvP! -{0} Danh Vọng (Hãy nâng cấp cảnh giới hoặc trang bị)", [loss_pts])
 			if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 				player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), msg, Color(1.0, 0.35, 0.35))
 			arena_ended.emit(false, stage_dict, msg)
@@ -648,16 +676,16 @@ func _finish_3d_arena_match(won: bool) -> void:
 		if is_instance_valid(player3d) and player3d.has_method("save_data_to_global"):
 			player3d.call("save_data_to_global", true)
 
-		var summary := "VƯỢT TẦNG %d! +%s (Khóa), +%d Tu Vi" % [stage_id, VatPham.format_linh_thach_price(stones), exp_gain]
+		var summary := _lt_s("LDM_TOWER_WIN", "VƯỢT TẦNG {0}! +{1} (Khóa), +{2} Tu Vi", [stage_id, _ltx_s(VatPham.format_linh_thach_price(stones)), exp_gain])
 		if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 			player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), summary, Color.GOLD)
 		CelebrationPopupUI.show_loi_dai_victory({
 			"mode": "pve",
 			"stage_id": stage_id,
 			"is_first_clear": is_first_clear,
-			"floor_name": str(stage_dict.get("floor_name", "Tầng %d" % stage_id)),
-			"opponent_name": str(stage_dict.get("name", "Thủ Đài")),
-			"realm_text": str(stage_dict.get("realm_text", "")),
+			"floor_name": _ltx_s(str(stage_dict.get("floor_name", _lt_s("LDM_FLOOR_SHORT", "Tầng {0}", [stage_id])))),
+			"opponent_name": _ltx_s(str(stage_dict.get("name", _lt_s("LDM_GUARDIAN_SHORT", "Thủ Đài")))),
+			"realm_text": _ltx_s(str(stage_dict.get("realm_text", ""))),
 			"stones": stones,
 			"stone_quality": "Hạ phẩm",
 			"exp_gain": exp_gain,
@@ -666,7 +694,7 @@ func _finish_3d_arena_match(won: bool) -> void:
 		arena_ended.emit(true, stage_dict, summary)
 	else:
 		GameSFX.play("slam", -3.0)
-		var summary := "Khiêu chiến Tầng %d thất bại! Hãy nâng cấp Tu Vi & Pháp Bảo." % int(stage_dict.get("id", 1))
+		var summary := _lt_s("LDM_TOWER_LOSS", "Khiêu chiến Tầng {0} thất bại! Hãy nâng cấp Tu Vi & Pháp Bảo.", [int(stage_dict.get("id", 1))])
 		if is_instance_valid(player3d) and player3d.has_method("show_floating_text"):
 			player3d.call("show_floating_text", player3d.global_position + Vector3(0, 2.6, 0), summary, Color(1.0, 0.35, 0.35))
 		arena_ended.emit(false, stage_dict, summary)

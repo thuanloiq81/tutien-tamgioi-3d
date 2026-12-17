@@ -4,6 +4,45 @@ var panel: PanelContainer
 var member_list_vbox: VBoxContainer
 var status_label: Label
 var toggle_btn: Button
+var title_label: Label
+var create_btn: Button
+var recruit_btn: Button
+var leave_btn: Button
+
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _apply_static_localized_labels() -> void:
+	if is_instance_valid(toggle_btn):
+		toggle_btn.text = _lt("PUI_TOGGLE_BTN", "✦ Tổ Đội")
+	if is_instance_valid(title_label):
+		title_label.text = _lt("PUI_TITLE", "✦ TỔ ĐỘI TU LUYỆN (Tối đa 4)")
+	if is_instance_valid(create_btn):
+		create_btn.text = _lt("PUI_BTN_CREATE", "Tạo Đội")
+	if is_instance_valid(recruit_btn):
+		recruit_btn.text = _lt("PUI_BTN_RECRUIT", "+ Đạo Hữu")
+	if is_instance_valid(leave_btn):
+		leave_btn.text = _lt("PUI_BTN_LEAVE", "Rời Đội")
+
+func _on_language_changed(_lang: String) -> void:
+	_apply_static_localized_labels()
+	var pm := get_node_or_null("/root/PartyManager")
+	if pm:
+		_refresh_party_list(pm.members)
 
 func _ready() -> void:
 	layer = 41
@@ -15,6 +54,9 @@ func _ready() -> void:
 		pm.party_updated.connect(_refresh_party_list)
 		pm.party_message.connect(_on_party_message)
 		_refresh_party_list(pm.members)
+	var loc := get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.language_changed.is_connected(_on_language_changed):
+		loc.language_changed.connect(_on_language_changed)
 
 func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
@@ -47,7 +89,7 @@ func _build_ui() -> void:
 		toggle_btn = Button.new()
 		toggle_btn.name = "ToggleBtn"
 		add_child(toggle_btn)
-	toggle_btn.text = "✦ Tổ Đội [F5]"
+	toggle_btn.text = _lt("PUI_TOGGLE_BTN", "✦ Tổ Đội")
 	toggle_btn.position = Vector2(12, 104)
 	toggle_btn.custom_minimum_size = Vector2(106, 32)
 	toggle_btn.focus_mode = Control.FOCUS_NONE
@@ -83,7 +125,8 @@ func _build_ui() -> void:
 		title = Label.new()
 		title.name = "Title"
 		header_hbox.add_child(title)
-	title.text = "✦ TỔ ĐỘI TU LUYỆN (Tối đa 4)"
+	title_label = title
+	title.text = _lt("PUI_TITLE", "✦ TỔ ĐỘI TU LUYỆN (Tối đa 4)")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 14)
 	title.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
@@ -120,7 +163,7 @@ func _build_ui() -> void:
 		status_label = Label.new()
 		status_label.name = "StatusLabel"
 		main_vbox.add_child(status_label)
-	status_label.text = "Chưa gia nhập tổ đội nào."
+	status_label.text = _lt("PUI_NO_PARTY", "Chưa gia nhập tổ đội nào.")
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_label.custom_minimum_size = Vector2(360, 0)
 	status_label.add_theme_font_size_override("font_size", 11)
@@ -133,12 +176,12 @@ func _build_ui() -> void:
 		main_vbox.add_child(btn_hbox)
 	btn_hbox.add_theme_constant_override("separation", 6)
 
-	var create_btn := btn_hbox.get_node_or_null("CreateBtn") as Button
+	create_btn = btn_hbox.get_node_or_null("CreateBtn") as Button
 	if not create_btn:
 		create_btn = Button.new()
 		create_btn.name = "CreateBtn"
 		btn_hbox.add_child(create_btn)
-	create_btn.text = "Tạo Đội"
+	create_btn.text = _lt("PUI_BTN_CREATE", "Tạo Đội")
 	create_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	create_btn.focus_mode = Control.FOCUS_NONE
 	create_btn.add_theme_font_size_override("font_size", 11)
@@ -148,12 +191,12 @@ func _build_ui() -> void:
 		if pm: pm.create_party()
 	)
 
-	var recruit_btn := btn_hbox.get_node_or_null("RecruitBtn") as Button
+	recruit_btn = btn_hbox.get_node_or_null("RecruitBtn") as Button
 	if not recruit_btn:
 		recruit_btn = Button.new()
 		recruit_btn.name = "RecruitBtn"
 		btn_hbox.add_child(recruit_btn)
-	recruit_btn.text = "+ Đạo Hữu"
+	recruit_btn.text = _lt("PUI_BTN_RECRUIT", "+ Đạo Hữu")
 	recruit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	recruit_btn.focus_mode = Control.FOCUS_NONE
 	recruit_btn.add_theme_font_size_override("font_size", 11)
@@ -163,12 +206,12 @@ func _build_ui() -> void:
 		if pm: pm.invite_or_recruit_companion()
 	)
 
-	var leave_btn := btn_hbox.get_node_or_null("LeaveBtn") as Button
+	leave_btn = btn_hbox.get_node_or_null("LeaveBtn") as Button
 	if not leave_btn:
 		leave_btn = Button.new()
 		leave_btn.name = "LeaveBtn"
 		btn_hbox.add_child(leave_btn)
-	leave_btn.text = "Rời Đội"
+	leave_btn.text = _lt("PUI_BTN_LEAVE", "Rời Đội")
 	leave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leave_btn.focus_mode = Control.FOCUS_NONE
 	leave_btn.add_theme_font_size_override("font_size", 11)
@@ -184,13 +227,13 @@ func _refresh_party_list(members: Array) -> void:
 
 	var pm := get_node_or_null("/root/PartyManager")
 	if members.is_empty():
-		status_label.text = "Chưa có tổ đội. Bấm 'Tạo Đội' hoặc '+ Đạo Hữu'."
+		status_label.text = _lt("PUI_EMPTY_HINT", "Chưa có tổ đội. Bấm 'Tạo Đội' hoặc '+ Đạo Hữu'.")
 		status_label.add_theme_color_override("font_color", Color(0.80, 0.86, 0.94))
 		return
 
 	var exp_bonus := int(round((pm.get_party_exp_multiplier() - 1.0) * 100)) if pm else 0
 	var atk_bonus := int(round((pm.get_party_atk_multiplier() - 1.0) * 100)) if pm else 0
-	status_label.text = "Hiệu ứng đội: +%d%% Tu Vi | +%d%% Công Kích" % [exp_bonus, atk_bonus]
+	status_label.text = _lt("PUI_BUFF_LINE", "Hiệu ứng đội: +{0}% Tu Vi | +{1}% Công Kích", [exp_bonus, atk_bonus])
 	status_label.add_theme_color_override("font_color", Color(0.45, 1.0, 0.55))
 
 	var is_lead: bool = pm.is_leader() if pm else false
@@ -227,7 +270,7 @@ func _refresh_party_list(members: Array) -> void:
 		var m_id := int(m.get("id", 0))
 		var crown := "★ " if m_id == lead_id else "• "
 		var name_lbl := Label.new()
-		name_lbl.text = "%s%s [%s]" % [crown, str(m.get("name", "Đạo Hữu")), str(m.get("class", ""))]
+		name_lbl.text = "%s%s [%s]" % [crown, _ltx(str(m.get("name", "Đạo Hữu"))), _ltx(str(m.get("class", "")))]
 		name_lbl.add_theme_font_size_override("font_size", 12)
 		if m_id == lead_id:
 			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
@@ -244,7 +287,7 @@ func _refresh_party_list(members: Array) -> void:
 
 		if is_lead and m_id != lead_id:
 			var kick_btn := Button.new()
-			kick_btn.text = "Đuổi"
+			kick_btn.text = _lt("PUI_BTN_KICK", "Đuổi")
 			kick_btn.focus_mode = Control.FOCUS_NONE
 			kick_btn.add_theme_font_size_override("font_size", 10)
 			_apply_gold_button_style(kick_btn, false)
@@ -254,5 +297,5 @@ func _refresh_party_list(members: Array) -> void:
 			row.add_child(kick_btn)
 
 func _on_party_message(msg: String, color: Color) -> void:
-	status_label.text = msg
+	status_label.text = _ltx(msg)
 	status_label.add_theme_color_override("font_color", color)

@@ -353,7 +353,7 @@ SHOP_TAB_TRADE,1. Thương Hội Giao Dịch,1. Pavilion Market,1. 商會交易
 SHOP_TAB_BOUNTY,2. Bảng Treo Thưởng,2. Bounty Board,2. 懸賞榜
 SHOP_TAB_SELL,Bán Đồ Dư Thừa,Sell Surplus Items,出售多餘物品
 SHOP_TAB_EXCHANGE,Đổi Tiên Ngọc,Exchange Immortal Jade,兌換仙玉
-AUC_TITLE,✦ NHÀ ĐẤU GIÁ VẠN GIỚI — THIÊN CƠ PHƯỜNG THỊ ✦,✦ MYRIAD REALMS AUCTION HOUSE ✦,✦ 萬界拍賣行——天機坊市 ✦
+AUC_TITLE,✦ NHÀ ĐẤU GIÁ VẠN GIỚI — THIÊN CƠ PHƯỜNG THỊ ✦,✦ THREE REALMS AUCTION HOUSE — HEAVENLY MARKET ✦,✦ 萬界拍賣行 — 天機坊市 ✦
 AUC_TAB_MARKET,✦ Thị Trường Đấu Giá,✦ Auction Market,✦ 拍賣市場
 AUC_TAB_LIST,✦ Đăng Bán Lên Sàn Đấu Giá ✦,✦ List Item for Auction ✦,✦ 上架拍賣 ✦
 AUC_TAB_CLAIM,✦ Kho Nhận Đồ & Doanh Thu ✦,✦ Claim Vault & Earnings ✦,✦ 領取物品與收益 ✦
@@ -1327,3 +1327,803 @@ LT_SCRAP_DESC,Mảnh vỡ trận thạch sinh ra do khắc trận văn thất b�
 LT_FAIL_MSG,"Luyện trận thất bại! Trận văn phản phệ, trận bàn vỡ nát thành Toái Phiến.",Array engraving failed! Rune backlash shattered it into Array Shards.,煉陣失敗！陣紋反噬，陣盤碎裂成陣紋碎片。
 LT_JUMP_PREFIX,Trận Đạo Thông Thần! ,Divine Array Mastery! Grade Jump: ,陣道通神！躍品成功：
 LT_OK_PREFIX,Luyện thành công: ,Engraved: ,煉陣成功：
+HERB_HOI_LINH,Hồi Linh Thảo,Spirit-Restoring Herb,回靈草
+HERB_NGAN_NAM_LC,Ngàn Năm Linh Chi,Millennium Spirit Lingzhi,千年靈芝
+ORE_THIEN_NGOAI_VT,Thiên Ngoại Vẫn Thiết,Celestial Meteoric Iron,天外隕鐵
+PT_BNT_1_T,Trừ Yêu Thanh Vân Sơn,Purge Azure Cloud Peak,青雲山除妖
+PT_BNT_1_D,Tiêu diệt 5 yêu thú bất kỳ.,Slay 5 Spirit Beasts anywhere.,擊殺任意 5 隻妖獸。
+PT_BNT_2_T,Thanh Trừng Sơn Lâm,Cleanse the Mountain Woods,清剿山林妖患
+PT_BNT_2_D,Tiêu diệt 15 yêu thú Hạ Giới.,Slay 15 Lower Realm Spirit Beasts.,擊殺 15 隻下界妖獸。
+PT_BNT_3_T,Săn Yêu Vạn Yêu Sâm Lâm,Hunt in Ten-Thousand Beasts Woods,萬妖森狩獵
+PT_BNT_3_D,Tiêu diệt 10 yêu thú Thượng Giới.,Slay 10 Upper Realm Spirit Beasts.,擊殺 10 隻上界妖獸。
+PT_BNT_4_T,Bình Định Yêu Triều,Quell the Beast Tide,平定妖潮
+PT_BNT_4_D,Tiêu diệt 25 yêu thú Thượng Giới.,Slay 25 Upper Realm Spirit Beasts.,擊殺 25 隻上界妖獸。
+PT_BNT_5_T,Chinh Phạt Cửu Trùng Thiên,Expedition to Nine Heavens,征伐九重天
+PT_BNT_5_D,Tiêu diệt 15 hung thú Tiên Giới.,Slay 15 Immortal Realm Fierce Beasts.,擊殺 15 隻仙界兇獸。
+PT_BNT_6_T,Trấn Áp Thái Cổ Ma Thần,Suppress Primordial Fiends,鎮壓太古魔神
+PT_BNT_6_D,Tiêu diệt 30 hung thú Tiên Giới.,Slay 30 Immortal Realm Fierce Beasts.,擊殺 30 隻仙界兇獸。
+PT_TAB_BOUNTY,Treo Thưởng,Bounties,懸賞任務
+PT_TAB_SELL,💰 Bán Đồ,💰 Sell Gear,💰 出售裝備
+PT_TAB_EXCHANGE,💎 Đổi Ngọc,💎 Exchange,💎 仙玉兌換
+PT_BTN_REFRESH,Làm Mới ({0} LT),Refresh ({0} SS),刷新攤位（{0} 靈石）
+PT_BTN_REFRESH_DEF,Làm Mới Sạp (50 LT),Refresh Stall (50 SS),刷新攤位（50 靈石）
+PT_BTN_SELL_LOW_DEF,Bán Đồ Hạ Phẩm (+LT),Sell Low-Grade (+SS),出售下品裝備（+靈石）
+PT_ERR_REFRESH_LT,Không đủ {0} Linh Thạch để làm mới sạp!,Need {0} Spirit Stones to refresh the stall!,靈石不足 {0}，無法刷新攤位！
+PT_OK_REFRESH,Đã tiêu {0} Linh Thạch để làm mới ngẫu nhiên sạp Công Pháp!,Spent {0} Spirit Stones to refresh Technique stock!,已消耗 {0} 靈石隨機刷新功法攤位！
+PT_TITLE_TRADE_SELL,✦ THƯƠNG HỘI GIAO DỊCH — QUẦY THU MUA ✦,✦ MERCHANT GUILD — BUYBACK COUNTER ✦,✦ 商會交易 — 收購櫃檯 ✦
+PT_TITLE_TRADE,✦ THƯƠNG HỘI GIAO DỊCH ✦,✦ MERCHANT GUILD ✦,✦ 商會交易 ✦
+PT_TITLE_MARKET_SELL,✦ THIÊN CƠ PHƯỜNG THỊ — QUẦY THU MUA ✦,✦ HEAVENLY SECRET MARKET — BUYBACK ✦,✦ 天機坊市 — 收購櫃檯 ✦
+PT_WELCOME_TRADE,Chào mừng đạo hữu đến với Thương Hội Giao Dịch!,"Welcome, Fellow Daoist, to the Merchant Guild!",歡迎道友蒞臨商會交易行！
+PT_WELCOME_BOUNTY,Nhận ủy thác trừ yêu để nhận Linh Thạch và Tu Vi!,Accept beast-slaying bounties for Spirit Stones & Cultivation EXP!,接取除妖懸賞，贏取豐厚靈石與修為！
+PT_INFO_BAR,Cảnh giới: {0} (Tầng {1})  |  💎 Tiên Ngọc: {2}  |  💠 Không Khóa: {3}  |  🔒 Khóa: {4},Realm: {0} (Layer {1})  |  💎 Jade: {2}  |  💠 Unbound: {3}  |  🔒 Bound: {4},境界：{0}（第 {1} 層）｜💎 仙玉：{2}｜💠 非綁定：{3}｜🔒 綁定：{4}
+PT_EXCH_HDR,💎 QUẦY ĐỔI TIÊN NGỌC → LINH THẠCH KHÔNG KHÓA (Đổi 1 chiều · Tỷ lệ: 1 Tiên Ngọc = 10 Hạ phẩm = 1 Trung phẩm LT),💎 IMMORTAL JADE EXCHANGE → UNBOUND SPIRIT STONES (1-Way · Rate: 1 Jade = 10 Low = 1 Mid SS),💎 仙玉兌換非綁定靈石（單向兌換 · 比例：1 仙玉 = 10 下品 = 1 中品靈石）
+PT_EXCH_MID,1 Trung phẩm Linh Thạch (Không Khóa),1 Mid-Grade Spirit Stone (Unbound),1 顆中品靈石（非綁定）
+PT_EXCH_HIGH,1 Thượng phẩm Linh Thạch (Không Khóa),1 High-Grade Spirit Stone (Unbound),1 顆上品靈石（非綁定）
+PT_EXCH_SUP,1 Cực phẩm Linh Thạch (Không Khóa),1 Supreme-Grade Spirit Stone (Unbound),1 顆極品靈石（非綁定）
+PT_EXCH_IMM,1 Tiên phẩm Linh Thạch (Không Khóa),1 Immortal-Grade Spirit Stone (Unbound),1 顆仙品靈石（非綁定）
+PT_BTN_EXCH_NOW,Đổi Ngay,Exchange,立即兌換
+PT_CP_PREFIX,Công pháp tu luyện: ,Cultivation Technique: ,修煉功法：
+PT_ITEM_ROW,[{0}] {1} — Giá: {2},[{0}] {1} — Price: {2},[{0}] {1} — 價格：{2}
+PT_ITEM_REQ,{0} (Yêu cầu: {1}),{0} (Requires: {1}),{0}（需求：{1}）
+PT_BTN_LOW_REALM,"Chưa Đủ
+Cảnh Giới","Realm Too
+Low","境界
+不足"
+PT_BNT_ROW,{0} | Thưởng: +{1} {2} Linh Thạch & +{3} Tu Vi,{0} | Reward: +{1} {2} Spirit Stones & +{3} EXP,{0}｜獎勵：+{1} {2}靈石與 +{3} 修為
+PT_BNT_LOCKED,Chưa Mở Khóa,Locked,未解鎖
+PT_BNT_ACCEPT,Nhận Nhiệm Vụ,Accept Bounty,接取懸賞
+PT_BNT_ACCEPTED_MSG,Đã nhận ủy thác: {0},Accepted bounty: {0},已接取懸賞：{0}
+PT_BNT_CLAIM,Nhận Thưởng!,Claim Reward!,領取獎勵！
+PT_BNT_IN_PROG,Đang Làm ({0}/{1}),Active ({0}/{1}),進行中（{0}/{1}）
+PT_ERR_BUY_REALM,Chưa đủ cảnh giới để mua vật phẩm này!,Your Realm is too low to purchase this item!,境界不足，無法購買此物！
+PT_ERR_NO_CURR,Không đủ {0}!,Insufficient {0}!,{0} 不足！
+PT_ERR_BAG_FULL,Túi đồ đã đầy (49/49 ô)!,Inventory is full (49/49 slots)!,背包已滿（49/49格）！
+PT_ERR_SPEND_FAIL,Trừ Linh Thạch thất bại!,Failed to deduct Spirit Stones!,扣除靈石失敗！
+PT_ERR_BAG_REFUND,"Túi đồ đã đầy (49/49 ô), đã hoàn trả Linh Thạch!",Inventory full (49/49) — Spirit Stones refunded!,背包已滿（49/49格），已退還靈石！
+PT_MISMATCH_NOTE, · (Lệch hệ — giữ túi/bán/đấu giá), · (Wrong path — keep/sell/auction), ·（非本流派 — 可保留／出售／拍賣）
+PT_BUY_OK,Đã mua: {0} (-{1}){2},Purchased: {0} (-{1}){2},已購買：{0}（-{1}）{2}
+PT_BNT_DAILY_CAP,Đã đạt giới hạn {0}/{1} nhiệm vụ Treo Thưởng hôm nay!,Daily bounty limit reached ({0}/{1})!,今日懸賞任務已達上限（{0}/{1}）！
+PT_BNT_BAG_FULL,"Túi đồ đầy (49/49 ô), không thể nhận thưởng!",Inventory full (49/49) — cannot claim reward!,背包已滿（49/49格），無法領獎！
+PT_BNT_DONE_MSG,Hoàn thành ({0}/{1} hôm nay)! Nhận +{2} (Khóa) & +{3} Tu Vi,Completed ({0}/{1} today)! Gained +{2} (Bound) & +{3} EXP,完成懸賞（今日 {0}/{1}）！獲得 +{2}（綁定）與 +{3} 修為
+PT_SELL_FULL,Quầy thu mua NPC đã đầy ({0}/{1} ô)! Hãy bấm Xác Nhận Bán trước.,Buyback counter full ({0}/{1})! Confirm Sale first.,收購櫃檯已滿（{0}/{1}格）！請先確認出售。
+PT_SELL_QUICK_OK,Đã đặt nhanh {0} món Hạ phẩm lên quầy NPC! Kiểm tra rồi bấm Xác Nhận Bán.,Placed {0} Low-Grade items on counter! Review & tap Confirm Sale.,已快速放入 {0} 件下品裝備！確認無誤後點擊確認出售。
+PT_SELL_QUICK_NONE,Không còn đồ Hạ phẩm nào để đặt thêm (hoặc quầy đã đầy).,No more Low-Grade gear to place (or counter full).,已無更多下品裝備可放（或櫃檯已滿）。
+PT_SELL_EMPTY_ERR,Hãy chọn trang bị từ túi bên trái đặt vào ô thu mua của NPC trước!,Select items from your bag on the left first!,請先從左側背包點選欲出售的物品！
+PT_SELL_OK,✦ Giao dịch thành công! Đã bán {0} món cho NPC Thương Hội (+{1} Linh Thạch)!,✦ Sold {0} items to the Merchant Guild (+{1} Spirit Stones)!,✦ 交易成功！已出售 {0} 件物品予商會（+{1} 靈石）！
+PT_SELL_BAG_HDR,🎒 Túi Đồ Của Bạn (Chạm chọn để đặt lên quầy bán),🎒 Your Inventory (Tap item to place on counter),🎒 您的背包（點擊物品放入收購欄）
+PT_SELL_ITEM_TIP,"[{0}] {1}{2}
+Giá thu mua: +{3} Linh Thạch
+(Chạm để đặt vào quầy NPC)","[{0}] {1}{2}
+Buyback Price: +{3} Spirit Stones
+(Tap to place on counter)","[{0}] {1}{2}
+收購價：+{3} 靈石
+（點擊放入收購欄）"
+PT_SELL_NO_ITEMS,Không có trang bị/vật phẩm nào có thể bán trong túi.,No sellable items in your bag.,背包內沒有可出售的裝備或物品。
+PT_SELL_CTR_HDR,🏪 Quầy Thu Mua Của NPC ({0}/{1} ô · Chạm ô để lấy lại),🏪 NPC Buyback Counter ({0}/{1} slots · Tap to remove),🏪 商會收購櫃檯（{0}/{1}格 · 點擊取回）
+PT_SELL_SLOT_TIP,"Đang đặt bán: {0} (+{1} LT)
+(Chạm để rút về túi)","Staged: {0} (+{1} SS)
+(Tap to return to bag)","待售：{0}（+{1} 靈石）
+（點擊退回背包）"
+PT_SELL_EMPTY_SLOT,Ô Trống,Empty,空位
+PT_SELL_TOTAL,💎 Tổng Linh Thạch NPC Trả: +{0} LT ({1} món),💎 Total Buyback Payout: +{0} SS ({1} items),💎 商會收購總額：+{0} 靈石（{1} 件）
+PT_SELL_BTN_LOW,⚡ Đặt Hạ Phẩm,⚡ Stage Low-Grade,⚡ 一鍵放低階
+PT_SELL_BTN_CLEAR,↩ Rút Hết,↩ Clear All,↩ 全部取回
+PT_SELL_BTN_CONFIRM,💰 Xác Nhận Bán (+{0} LT),💰 Confirm Sale (+{0} SS),💰 確認出售（+{0} 靈石）
+AUC_CAT_ALL,Tất cả loại,All Types,全部類型
+AUC_QUAL_ALL,Tất cả phẩm,All Grades,全部品階
+AUC_CAT_WEP,Vũ Khí,Weapon,武器
+AUC_CAT_ROBE,Pháp Y,Robe,法衣
+AUC_CAT_PILL,Linh Đan,Spirit Elixir,靈丹
+AUC_CAT_MIND,Tâm Pháp,Mind Art,心法
+AUC_CAT_HERB,Dược Liệu,Medicinal Herb,藥材
+AUC_MIN_FMT,{0} Phút,{0} Min,{0} 分鐘
+AUC_TIME_LEFT,⏱ Còn lại: {0},⏱ Left: {0},⏱ 剩餘：{0}
+AUC_SELLER_DEF,Tu sĩ giang hồ,Wandering Cultivator,散修道友
+AUC_SELLER_SHORT,Tu sĩ,Cultivator,修士
+AUC_NO_RESULTS,Không tìm thấy vật phẩm nào phù hợp trên sàn đấu giá.,No matching listings found on the Auction House.,拍賣行中找不到符合條件的物品。
+AUC_SELLER_LINE,Người bán: {0} {1},Seller: {0} {1},賣家：{0} {1}
+AUC_SELF_TAG,(Bản thân),(You),（自己）
+AUC_YOU_TAG,(Bạn),(You),（您）
+AUC_HIGHEST_BID,Giá cao nhất: {0} LT,Highest Bid: {0} SS,最高出價：{0} 靈石
+AUC_NO_BIDS,Chưa có ai trả giá,No bids yet,尚無人出價
+AUC_LEADING_LINE,Dẫn đầu: {0} {1},Leading: {0} {1},領先者：{0} {1}
+AUC_BTN_CANCEL,Hủy Rao Bán,Cancel Listing,撤回拍賣
+AUC_BTN_BID,Đấu Giá ({0}),Bid ({0}),競價（{0}）
+AUC_SENDING_SRV,⏳ Đang gửi lên Server...,⏳ Sending to Server...,⏳ 正在傳送至伺服器…
+AUC_BID_OK,Trả giá thành công!,Bid placed successfully!,出價成功！
+AUC_BID_FAIL,Trả giá thất bại!,Bid failed!,出價失敗！
+AUC_BUY_OK,Mua thành công!,Purchase successful!,購買成功！
+AUC_BUY_FAIL,Mua thất bại!,Purchase failed!,購買失敗！
+AUC_CANCEL_OK,Đã hủy đơn!,Listing cancelled!,已撤回拍賣單！
+AUC_CANCEL_FAIL,Hủy thất bại!,Cancellation failed!,撤回失敗！
+AUC_MISMATCH_TAG, [Lệch hệ], [Wrong Path], [非本流派]
+AUC_BAG_NO_SELLABLE,Túi đồ không có vật phẩm nào có thể treo bán.,No tradable items in your bag.,背包內無可上架的非綁定物品。
+AUC_SELECTED_ITEM,Đang chọn: 【{0}】 {1} (Có: {2}),Selected: [{0}] {1} (Owned: {2}),已選擇：【{0}】{1}（持有：{2}）
+AUC_PRICE_BOUNDS,Khung giá sàn quy định: {0} ~ {1} LT/món,Allowed Price Range: {0} ~ {1} SS/unit,拍賣行規定價格區間：{0} ~ {1} 靈石／件
+AUC_NO_ITEM_SEL,Chưa chọn vật phẩm,No item selected,尚未選擇物品
+AUC_BOUNDS_NONE,Khoảng giá sàn quy định: Chưa chọn vật phẩm,Allowed Price Range: No item selected,規定價格區間：尚未選擇物品
+AUC_FEE_PREVIEW,"Giá khởi điểm: {0} LT | Thời gian: {1} phút
+Phí niêm yết (2%): {2} LT | Phí sàn ({3}%): {4} LT
+Thực nhận dự tính: {5} LT (khi bán thành công)","Start Bid: {0} SS | Duration: {1} min
+Listing Fee (2%): {2} SS | House Tax ({3}%): {4} SS
+Est. Net Payout: {5} SS (upon sale)","起標價：{0} 靈石｜時長：{1} 分鐘
+上架費（2%）：{2} 靈石｜拍賣稅（{3}%）：{4} 靈石
+成交預估實收：{5} 靈石"
+AUC_ERR_PICK_FIRST,Vui lòng chọn vật phẩm cần bán trong túi đồ trước!,Please select an item from your bag first!,請先從背包選擇欲上架的物品！
+AUC_ERR_ITEM_CHANGED,"Vật phẩm đã thay đổi, vui lòng chọn lại!",Item changed — please re-select!,物品狀態已變更，請重新選擇！
+AUC_ERR_BAD_QTY,Số lượng bán không hợp lệ!,Invalid listing quantity!,上架數量無效！
+AUC_LIST_OK,"Đã mở đấu giá {0} {1} (Tổng khởi điểm {2} LT, thời gian {3} phút)!","Listed {0}x {1} (Start Bid {2} SS, {3} min)!",已成功上架 {0} 個 {1}（起標 {2} 靈石，時長 {3} 分鐘）！
+AUC_LIST_FAIL,Treo bán thất bại!,Listing failed!,上架失敗！
+AUC_PENDING_ITEMS_PART,  |  Vật phẩm chờ nhận: {0},  |  Pending Items: {0},  |  待領取物品：{0}
+AUC_PENDING_REV_LINE,Lợi nhuận bán hàng chờ nhận: {0} Linh Thạch (Đã trừ 8% thuế){1},Pending Auction Revenue: {0} Spirit Stones (after 8% tax){1},待領取拍賣收益：{0} 靈石（已扣 8% 稅）{1}
+AUC_NO_MY_LISTINGS,Bạn hiện không có đơn hàng nào đang treo trên sàn.,You have no active listings on the Auction House.,您目前沒有正在拍賣的單子。
+AUC_NOBODY,Chưa có ai,None,尚無
+AUC_MY_ROW,【{0}】 {1} (x{2}) — Giá cao nhất: {3} LT ({4}) — Còn lại: {5},[{0}] {1} (x{2}) — Top Bid: {3} SS ({4}) — Left: {5},【{0}】{1} (x{2}) — 最高價：{3} 靈石（{4}）— 剩餘：{5}
+AUC_CLAIMING_SRV,⏳ Đang nhận từ kho Server...,⏳ Claiming from Server Vault...,⏳ 正在從伺服器領取…
+AUC_CLAIM_OK,Đã nhận tiền thành công!,Revenue claimed successfully!,領取收益成功！
+AUC_CLAIM_FAIL,Nhận thất bại!,Claim failed!,領取失敗！
+AUC_ENDED,Đã kết thúc,Ended,已結束
+AUC_TAB_SELL,✦ Treo Bán Vật Phẩm,✦ List Item,✦ 上架拍賣
+AUC_TAB_MINE,✦ Gian Hàng Của Tôi,✦ My Listings,✦ 我的拍賣
+AUC_SEARCH_PH,🔍 Tìm vật phẩm...,🔍 Search items...,🔍 搜尋物品…
+AUC_BTN_REFRESH,Làm Mới,Refresh,刷新
+AUC_PICK_BAG_HDR,Chọn vật phẩm trong túi đồ để treo bán:,Select an item from your bag to list:,從背包選擇要拍賣的物品：
+AUC_SETUP_HDR,✦ THIẾT LẬP TREO BÁN ✦,✦ LISTING SETUP ✦,✦ 拍賣上架設定 ✦
+AUC_QTY_LBL,Số lượng bán:,Quantity:,拍賣數量：
+AUC_START_LBL,Khởi điểm (LT):,Start Bid (SS):,起標價（靈石）：
+AUC_BOUNDS_INIT,Khoảng giá sàn quy định: 1 ~ 999.999 LT,"Allowed Price Range: 1 ~ 999,999 SS","規定價格區間：1 ~ 999,999 靈石"
+AUC_DUR_LBL,Thời gian:,Duration:,拍賣時長：
+AUC_FEE_INIT,"Tổng thu dự tính: 50 LT
+Phí sàn (5%): 3 LT
+Thực nhận: 47 LT","Est. Total: 50 SS
+Tax (5%): 3 SS
+Net: 47 SS","預估總收：50 靈石
+稅費：3 靈石
+實收：47 靈石"
+AUC_REV_INIT,Lợi nhuận bán hàng chờ nhận: 0 Linh Thạch (Đã khấu trừ 8% thuế sàn),Pending Auction Revenue: 0 Spirit Stones (8% house tax applied),待領取拍賣收益：0 靈石（已扣 8% 拍賣稅）
+AUC_BTN_CLAIM_LT,✦ Nhận Linh Thạch ✦,✦ Claim Spirit Stones ✦,✦ 領取靈石收益 ✦
+AUC_READY,Sẵn sàng,Ready,就緒
+AUC_RULES_FOOTER,✦ Quy chế Vạn Giới: Mọi giao dịch giữa các tu sĩ đều qua Nhà Đấu Giá. Phí sàn 8%.,✦ Three Realms Decree: All player trades pass through the Auction House (8% house tax).,✦ 萬界規矩：修士間交易一律透過拍賣行進行，收取 8% 拍賣稅。
+AM_ERR_BAD_SLOT,Ô vật phẩm không hợp lệ!,Invalid inventory slot!,背包槽位無效！
+AM_ERR_NO_ITEM,Vật phẩm không tồn tại trong túi đồ!,Item not found in inventory!,背包中找不到該物品！
+AM_ERR_LOCKED,"Vật phẩm đã bị Khóa, không thể đăng bán!",Bound items cannot be listed on the Auction House!,已綁定物品無法上架拍賣！
+AM_ERR_LOCKED_LONG,"Vật phẩm này đã bị Khóa, không thể đăng bán trên Nhà Đấu Giá!",This item is Bound and cannot be traded on the Auction House!,此物品已綁定，不可於拍賣行交易！
+AM_ERR_MIN_PRICE,Giá khởi điểm tối thiểu là {0} LT!,Minimum starting bid is {0} SS!,最低起標價為 {0} 靈石！
+AM_ERR_MIN_PRICE_LONG,Giá khởi điểm quá thấp! Giá tối thiểu cho phép là {0} Linh Thạch.,Starting bid too low! Minimum allowed is {0} Spirit Stones.,起標價過低！最低允許價格為 {0} 靈石。
+AM_ERR_MAX_PRICE,Giá khởi điểm vượt trần tối đa {0} LT!,Starting bid exceeds max cap of {0} SS!,起標價超過上限 {0} 靈石！
+AM_ERR_MAX_PRICE_LONG,Giá khởi điểm vượt quá mức tối đa ({0} LT) quy định để chống thao túng thị trường!,Starting bid exceeds max cap ({0} SS) to prevent market manipulation!,起標價超過拍賣行防炒作上限（{0} 靈石）！
+AM_ERR_LIST_FEE,Không đủ phí niêm yết {0} Linh Thạch!,Need {0} Spirit Stones for the listing fee!,上架手續費不足（需 {0} 靈石）！
+AM_ERR_LIST_FEE_LONG,Không đủ phí niêm yết {0} Linh Thạch (2% giá khởi điểm)!,Need {0} Spirit Stones for listing fee (2% of starting bid)!,手續費不足（需 {0} 靈石，起標價 2%）！
+AM_SRV_LISTING,⏳ Đang gửi đơn niêm yết lên Server xác thực...,⏳ Submitting listing to Server...,⏳ 正在向伺服器提交上架申請…
+AM_ERR_ONLINE_LIST,❌ Game yêu cầu kết nối Internet & Server Online 100% để niêm yết!,❌ Online Server connection required to list items!,❌ 需全程連線伺服器方可上架拍賣！
+AM_ERR_GT0,Số lượng và giá khởi điểm phải lớn hơn 0!,Quantity and starting bid must be greater than 0!,數量與起標價必須大於 0！
+AM_ERR_GONE,Vật phẩm không còn tồn tại trên sàn đấu giá!,Listing no longer exists on the Auction House!,該物品已不在拍賣行上！
+AM_ERR_SELF_BID,Không thể tự đấu giá vật phẩm của chính mình!,You cannot bid on your own listing!,不可競標自己上架的物品！
+AM_ERR_ENDED,Phiên đấu giá cho vật phẩm này đã kết thúc!,This auction has already ended!,此拍賣場次已結束！
+AM_ERR_ALREADY_TOP,Bạn đang là người trả giá cao nhất cho vật phẩm này!,You are already the highest bidder!,您目前已經是最高出價者！
+AM_ERR_MIN_BID,Mức giá đấu tối thiểu phải là {0} Linh Thạch!,Minimum bid must be at least {0} Spirit Stones!,最低競標價為 {0} 靈石！
+AM_ERR_MAX_BID,Mức giá đấu vượt trần quy định ({0} LT) của hiệp hội đấu giá!,Bid exceeds Auction House ceiling ({0} SS)!,競標價超過拍賣行規定上限（{0} 靈石）！
+AM_ERR_BID_LT,Bạn không đủ {0} Linh Thạch Không Khóa để trả giá!,Need {0} Unbound Spirit Stones to place this bid!,非綁定靈石不足（需 {0} 靈石）！
+AM_SRV_BID,⏳ Đang gửi mức trả giá {0} LT lên Server xác thực...,⏳ Submitting {0} SS bid to Server...,⏳ 正在向伺服器驗證 {0} 靈石競價…
+AM_ERR_ONLINE_BID,❌ Cần kết nối Internet & Server Online để đấu giá!,❌ Online Server connection required to bid!,❌ 需連線伺服器方可競標！
+AM_BID_OK_MSG,Đã trả giá thành công: {0} Linh Thạch!,Bid placed: {0} Spirit Stones!,出價成功：{0} 靈石！
+AM_ERR_SELF_BUY,Không thể tự mua vật phẩm của chính mình!,You cannot buy your own listing!,不可購買自己上架的物品！
+AM_ERR_ENDED_RELOAD,"Phiên đấu giá đã kết thúc, vui lòng tải lại sàn!",Auction ended — please refresh the board!,拍賣已結束，請重新整理！
+AM_ERR_BUY_LT,Không đủ {0} Linh Thạch Không Khóa để mua ngay vật phẩm này!,Need {0} Unbound Spirit Stones for instant buyout!,非綁定靈石不足（一口價需 {0} 靈石）！
+AM_ERR_BAG_BUY,"Túi đồ đã đầy, không thể nhận thêm vật phẩm!",Inventory full — cannot receive purchased item!,背包已滿，無法接收拍賣物品！
+AM_SRV_BUY,⏳ Đang xác thực giao dịch mua ngay với Server...,⏳ Verifying buyout with Server...,⏳ 正在向伺服器驗證一口價交易…
+AM_ERR_ONLINE_BUY,❌ Cần kết nối Internet & Server Online để mua vật phẩm!,❌ Online Server connection required to buy!,❌ 需連線伺服器方可購買！
+AM_ERR_BAG_BUY_REFUND,"Túi đồ đã đầy, đã hoàn lại Linh Thạch!",Inventory full — Spirit Stones refunded!,背包已滿，已退還靈石！
+AM_BUY_OK_MSG,Giao dịch thành công! Đã mua {0} với giá {1} Linh Thạch.,Purchased {0} for {1} Spirit Stones!,交易成功！以 {1} 靈石購得 {0}。
+AM_ERR_NO_ORDER,Đơn hàng không tồn tại hoặc đã được mua!,Listing not found or already sold!,拍賣單不存在或已售出！
+AM_ERR_NOT_OWNER,Bạn không phải chủ nhân của đơn hàng này!,You are not the owner of this listing!,您並非此拍賣單的賣家！
+AM_ERR_HAS_BID,"Đã có tu sĩ trả giá cho vật phẩm này, không thể tự ý hủy đơn!",Cannot cancel — another cultivator has already placed a bid!,已有修士出價，不可擅自撤單！
+AM_SRV_CANCEL,⏳ Đang gửi yêu cầu hủy đơn lên Server xác thực...,⏳ Requesting listing cancellation from Server...,⏳ 正在向伺服器申請撤單…
+AM_ERR_ONLINE_CANCEL,❌ Cần kết nối Internet & Server Online để hủy đơn!,❌ Online Server connection required to cancel!,❌ 需連線伺服器方可撤單！
+AM_ERR_BAG_CANCEL,"Túi đồ đã đầy, không thể thu hồi vật phẩm!",Inventory full — cannot retrieve item!,背包已滿，無法取回物品！
+AM_CANCEL_OK_MSG,Đã hủy đơn hàng và hoàn trả vật phẩm về túi đồ!,Listing cancelled and item returned to bag!,已撤回拍賣單並將物品退回背包！
+AM_ERR_NO_CLAIM,Không có Linh Thạch hay vật phẩm nào chờ nhận!,No pending Spirit Stones or items to claim!,目前沒有待領取的靈石或物品！
+AM_SRV_CLAIM,⏳ Đang nhận tiền & vật phẩm từ kho Server...,⏳ Claiming proceeds & items from Server...,⏳ 正在從伺服器領取靈石與物品…
+AM_ERR_ONLINE_CLAIM,❌ Cần kết nối Internet & Server Online để nhận tiền & vật phẩm!,❌ Online Server connection required to claim!,❌ 需連線伺服器方可領取！
+AM_ERR_BAG_CLAIM_LT,"Túi đồ đầy, không thể nhận Linh Thạch!",Inventory full — cannot receive Spirit Stones!,背包已滿，無法領取靈石！
+AM_ERR_BAG_CLAIM_ALL,"Túi đồ đã đầy (49/49 ô), hãy dọn trống ô trước khi nhận!",Inventory full (49/49) — free space before claiming!,背包已滿（49/49格），請騰出空間後再領取！
+AM_CLAIM_ITEMS_PART,{0} vật phẩm,{0} items,{0} 件物品
+AM_CLAIM_OK_MSG,Đã nhận thành công {0}!,Successfully claimed {0}!,已成功領取 {0}！
+LDUI_FILTER_ALL,Lọc: Tất Cả (42),Filter: All (42),篩選：全部（42）
+LDUI_FILTER_PEAK,Lọc: Đỉnh Phong (14),Filter: Peak (14),篩選：巔峰層（14）
+LDUI_TAB_TOWER,Tháp Thí Luyện,Trial Tower,試煉登天塔
+LDUI_LOCK_KIMDAN,Cần đạt Kim Đan Kỳ để mở Lôi Đài!,Requires Golden Core Realm to enter the Arena!,需達金丹期方可開啟論劍擂台！
+LDUI_NO_ARENA,Chưa tìm thấy Lôi Đài trong khu vực này.,Arena not found in this area.,此區域找不到論劍擂台。
+LDUI_BTN_NEW_OPP,Tìm Đối Thủ Mới,Refresh Opponents,刷新對手
+LDUI_TOWER_BAR,Tháp Thí Luyện: Đã vượt {0} / 42 Tầng  |  Lượt đánh lại hôm nay: {1}/3  |  Vượt lần đầu không tốn lượt,Trial Tower: Cleared {0} / 42 Floors  |  Daily Re-clears: {1}/3  |  First-clear is free,試煉登天塔：已過 {0}／42 層｜今日重戰次數：{1}/3｜首通不扣次數
+LDUI_TAG_DONE, [ĐÃ VƯỢT], [CLEARED], [已通關]
+LDUI_TAG_TARGET, [MỤC TIÊU], [NEXT], [目標層]
+LDUI_TAG_LOCKED, [KHÓA], [LOCKED], [未解鎖]
+LDUI_FLOOR_ROW,{0} — Thủ đài: {1} ({2}){3},{0} — Guardian: {1} ({2}){3},{0} — 守擂者：{1}（{2}）{3}
+LDUI_BTN_FIGHTING,Đang Đấu...,In Combat...,對戰中…
+LDUI_BTN_LOCKED,Chưa Mở,Locked,未開啟
+LDUI_BTN_REFIGHT,"Đánh Lại
+({0} lượt)","Re-clear
+({0} left)","重戰
+（剩{0}次）"
+LDUI_BTN_CHALLENGE,Khiêu Chiến,Challenge,發起挑戰
+LDUI_PVP_BAR,Đấu Pháp Đài Top 100 — {0} ({1} Danh Vọng) | Thưởng thắng: +{2} {3} LT | Lộc ngày: +{4} LT | {5} Thắng - {6} Bại,Top 100 Arena — {0} ({1} Prestige) | Win: +{2} {3} SS | Daily Stipend: +{4} SS | {5}W - {6}L,百強論劍台 — {0}（{1} 聲望）｜勝場：+{2} {3}靈石｜日俸：+{4} 靈石｜{5}勝 {6}敗
+LDUI_BTN_6_OPP,⚔ Xem 6 Đối Thủ Leo Hạng,⚔ View 6 Climb Rivals,⚔ 查看 6 位衝榜對手
+LDUI_TAG_HOLDER,  👑 [ĐÀI CHỦ TRẤN ĐÀI],  👑 [ARENA CHAMPION],  👑 [鎮台擂主]
+LDUI_TAG_CUR_RANK,  ★ [HẠNG HIỆN TẠI],  ★ [YOUR RANK],  ★ [當前排名]
+LDUI_SNAP_STATS,⚡ Chỉ số lưu giữ lúc thắng đài: HP {0}  |  ATK {1}  |  DEF {2}  |  Tốc Đánh {3},⚡ Recorded Defender Stats: HP {0}  |  ATK {1}  |  DEF {2}  |  AtkSpd {3},⚡ 鎮台分身留影屬性：氣血 {0}｜攻擊 {1}｜防禦 {2}｜攻速 {3}
+LDUI_BTN_SPAR,Luận Kiếm,Duel,論劍
+LDM_RANK_1,Tán Tu Vô Danh,Nameless Rogue,無名散修
+LDM_RANK_2,Đệ Tử Ngoại Môn,Outer Disciple,外門弟子
+LDM_RANK_3,Chấp Sự Đường,Hall Deacon,執事堂主
+LDM_RANK_4,Nội Môn Tinh Anh,Inner Elite,內門菁英
+LDM_RANK_5,Chân Truyền Đệ Tử,Core Disciple,真傳弟子
+LDM_RANK_6,Hộ Pháp Trưởng Lão,Guardian Elder,護法長老
+LDM_RANK_7,Phong Chủ Nhất Mạch,Peak Sovereign,一脈峰主
+LDM_RANK_8,Thái Thượng Trưởng Lão,Grand Supreme Elder,太上長老
+LDM_STAGE_EARLY,Sơ Kỳ,Early,初期
+LDM_STAGE_MID,Trung Kỳ,Mid,中期
+LDM_STAGE_PEAK,Đỉnh Phong,Peak,巔峰
+LDM_PRESTIGE_LINE,{0} · {1} Danh Vọng,{0} · {1} Prestige,{0} · {1} 聲望
+LDM_HOLDER_LINE,{0} · Đài Chủ Trấn Giữ ({1} Danh Vọng),{0} · Defending Champion ({1} Prestige),{0} · 鎮台擂主（{1} 聲望）
+LDM_ERR_CLAIMED_DAILY,Hôm nay bạn đã nhận Bổng Lộc Top 100 rồi! Hãy quay lại vào ngày mai.,You already claimed today's Top 100 Stipend! Return tomorrow.,今日百強日俸已領取！請明日再來。
+LDM_ERR_BAG_DAILY,Túi đồ đã đầy! Hãy dọn túi trước khi nhận Bổng Lộc Top 100.,Inventory full! Free a slot before claiming Top 100 Stipend.,背包已滿！請清理空間後再領取百強日俸。
+LDM_FIRST_REWARD,Lần đầu: {0} (Khóa) + {1} Tu Vi,First Clear: {0} (Bound) + {1} EXP,首通獎勵：{0}（綁定）+ {1} 修為
+LDM_MAJOR_BOOK,"
+📜 Công Pháp Tầng Lớn: {0} ({1})","
+📜 Milestone Technique: {0} ({1})","
+📜 大關功法獎勵：{0}（{1}）"
+LDM_REPEAT_REWARD,Đánh lại: {0} (Khóa) + {1} Tu Vi,Re-clear: {0} (Bound) + {1} EXP,重戰獎勵：{0}（綁定）+ {1} 修為
+LDM_GATE_KIMDAN,⛔ Lôi Đài Luận Kiếm chỉ khai mở từ cảnh giới Kim Đan Kỳ trở lên! (Hiện tại: {0}),⛔ Sword Arena unlocks at Golden Core Realm or higher! (Current: {0}),⛔ 論劍擂台需達金丹期以上方可開啟！（當前：{0}）
+LDM_SENT_VAULT,📦 Túi đầy — Đã gửi thưởng [{0}] vào Kho Chờ Đấu Giá!,📦 Bag full — sent [{0}] to Auction Claim Vault!,📦 背包已滿 — 獎勵 [{0}] 已轉存至拍賣領獎庫！
+LDM_BATTLE_START,⚔ LÔI ĐÀI KHAI CHIẾN: Hãy xuất chiêu đánh bại {0}! ⚔,⚔ ARENA DUEL BEGINS: Defeat {0}! ⚔,⚔ 擂台開戰：施展絕學擊敗 {0}！ ⚔
+LDM_GUARDIAN_DEF,Thủ Đài Tu Sĩ,Arena Guardian,守擂修士
+LDM_PVP_WIN,👑 ĐẮC THẮNG PVP{0} [Lưu Phân Thân HP:{1} · ATK:{2} · DEF:{3}] | +{4} (Khóa),👑 PVP VICTORY{0} [Saved Clone HP:{1} · ATK:{2} · DEF:{3}] | +{4} (Bound),👑 論劍大勝{0} [留影分身 血:{1} · 攻:{2} · 防:{3}]｜+{4}（綁定）
+LDM_MASTER_DEF,Cao Thủ Lôi Đài,Arena Master,擂台高手
+LDM_PVP_LOSS,Thất bại PvP! -{0} Danh Vọng (Hãy nâng cấp cảnh giới hoặc trang bị),PvP Defeat! -{0} Prestige (Upgrade your Realm or Gear),論劍落敗！-{0} 聲望（請提升境界或強化裝備）
+LDM_TOWER_WIN,"VƯỢT TẦNG {0}! +{1} (Khóa), +{2} Tu Vi","FLOOR {0} CLEARED! +{1} (Bound), +{2} EXP",通關第 {0} 層！+{1}（綁定）、+{2} 修為
+LDM_GUARDIAN_SHORT,Thủ Đài,Guardian,守擂
+LDM_TOWER_LOSS,Khiêu chiến Tầng {0} thất bại! Hãy nâng cấp Tu Vi & Pháp Bảo.,Floor {0} challenge failed! Strengthen your Cultivation & Artifacts.,挑戰第 {0} 層失敗！請提升修為與法寶。
+UNIT_SS,LT,SS,靈石
+PT_EXCH_ROW,💎 {0} Tiên Ngọc  →  💠 {1},💎 {0} Immortal Jade  →  💠 {1},💎 {0} 仙玉  →  💠 {1}
+PT_BTN_BUY,Mua ({0} LT),Buy ({0} SS),購買（{0} 靈石）
+PT_BNT_PROG_ROW,{0} (Tiến độ: {1}/{2}),{0} (Progress: {1}/{2}),{0}（進度：{1}/{2}）
+PT_TITLE_BOUNTY,✦ BẢNG TREO THƯỞNG ✦,✦ BOUNTY BOARD ✦,✦ 懸賞榜 ✦
+PT_TITLE_MARKET,✦ THIÊN CƠ PHƯỜNG THỊ ✦,✦ HEAVENLY SECRET MARKET ✦,✦ 天機坊市 ✦
+PT_WELCOME_MARKET,Chào mừng đạo hữu đến với Thiên Cơ Phường Thị!,"Welcome, Fellow Daoist, to the Heavenly Secret Market!",歡迎道友蒞臨天機坊市！
+AUC_LT_COUNTER,Linh Thạch: {0} LT (Khóa: {1} LT),Spirit Stones: {0} SS (Bound: {1} SS),靈石：{0}（綁定：{1}）
+AUC_BUYOUT_LINE,Mua ngay: {0} LT,Buyout: {0} SS,一口價：{0} 靈石
+AUC_BAG_BTN_ROW,【{0}】 {1}{2}  (SL: {3}),[{0}] {1}{2}  (Qty: {3}),【{0}】{1}{2}（數量：{3}）
+AUC_BTN_CONFIRM_LIST,✦ Đăng Bán Lên Sàn Đấu Giá ✦,✦ List on Auction House ✦,✦ 上架拍賣行 ✦
+LDUI_TITLE,✦ LÔI ĐÀI LUẬN KIẾM ✦,✦ SWORD ARENA ✦,✦ 論劍擂台 ✦
+LDUI_TAB_PVE,Tháp 42 Tầng (PvE),42-Floor Tower (PvE),42層試煉塔（PvE）
+LDUI_TAB_PVP,Đấu Pháp Đài (PvP),Dharma Arena (PvP),百強論劍台（PvP）
+LDUI_TOP100_TIER_SUM,"📈 Thưởng Linh Thạch Tăng Dần Top 100 (Lộc ngày x1.5):
+#100: +{0} {1} -> #50: +{2} {3} -> #10: +{4} {5} -> #1: +{6} {7}","📈 Top 100 Scaling Spirit Stone Rewards (Daily x1.5):
+#100: +{0} {1} -> #50: +{2} {3} -> #10: +{4} {5} -> #1: +{6} {7}","📈 百強遞增靈石獎勵（日俸 ×1.5）：
+#100：+{0} {1} -> #50：+{2} {3} -> #10：+{4} {5} -> #1：+{6} {7}"
+LDUI_CLAIM_DAILY_BTN,"🎁 Nhận Lộc Hạng #{0}
+(+{1} {2} LT)","🎁 Claim Rank #{0}
+(+{1} {2} SS)","🎁 領取第 #{0} 名日俸
+（+{1} {2}靈石）"
+LDUI_CLAIMED_DAILY_BTN,✓ Đã Nhận Lộc Hôm Nay,✓ Daily Stipend Claimed,✓ 今日日俸已領取
+LDUI_BTN_FULL_100,🏆 BXH Top 100 (1->100),🏆 Top 100 Ranks (1-100),🏆 百強總榜（1~100）
+LDUI_PVP_CARD_TITLE,[Hạng #{0} / 100] {1} — Hệ: {2} | Cảnh giới: {3}{4},[Rank #{0} / 100] {1} — Path: {2} | Realm: {3}{4},[第 #{0} / 100 名] {1} — 流派：{2}｜境界：{3}{4}
+LDUI_PVP_CARD_REWARD,{0}  |  Thắng chiếm Hạng #{1}: +{2} Linh Thạch [{3}]  |  Lộc Hạng #{4}: +{5} LT/ngày,{0}  |  Win Rank #{1}: +{2} Spirit Stones [{3}]  |  Rank #{4} Stipend: +{5} SS/day,{0}｜奪得第 #{1} 名：+{2} 靈石 [{3}]｜第 #{4} 名日俸：+{5} 靈石／日
+LDUI_BTN_FIGHT_CLONE,"Đấu Phân Thân
+Hạng #{0}","Spar Clone
+Rank #{0}","切磋分身
+第 #{0} 名"
+LDUI_BTN_CLAIM_RANK,"Luận Kiếm
+Chiếm #{0}","Duel for
+Rank #{0}","論劍
+奪第 #{0} 名"
+LDM_FLOOR_NAME,Tầng {0} - {1} ({2}),Floor {0} - {1} ({2}),第 {0} 層 - {1}（{2}）
+LDM_REALM_LAYER,{0} Tầng {1},{0} Layer {1},{0} 第 {1} 層
+LDM_DAO_TITLE,{0} · Đạo Hiệu #{1},{0} · Daoist #{1},{0} · 道號 #{1}
+LDM_DAILY_CLAIM_OK,✦ Đã nhận Bổng Lộc Top 100 (Hạng #{0}): +{1} (Khóa)! ✦,✦ Claimed Top 100 Stipend (Rank #{0}): +{1} (Bound)! ✦,✦ 已領取百強日俸（第 #{0} 名）：+{1}（綁定）！ ✦
+LDM_PILL_REWARD,"
+★ Đan Dược: {0} ({1})","
+★ Elixir: {0} ({1})","
+★ 丹藥：{0}（{1}）"
+LDM_RANK_CAPTURED, (Chiếm Đài Hạng #{0}!), (Claimed Rank #{0}!),（奪得第 #{0} 名擂台！）
+LDM_RANK_CUR, (Hạng #{0}), (Rank #{0}),（第 #{0} 名）
+LDM_FLOOR_SHORT,Tầng {0},Floor {0},第 {0} 層
+OH_MAP_PLAINS,ĐỒNG BẰNG,PLAINS,靈野平原
+OH_MAP_FOREST,RỪNG RẬM,FOREST,萬妖古林
+OH_MAP_SWAMP,ĐẦM LẦY,SWAMP,幽冥沼澤
+OH_MAP_DESERT,SA MẠC,DESERT,赤焰荒漠
+OH_MAP_WB,BOSS THẾ GIỚI,WORLD BOSS,世界首領
+OH_MAP_HALL,ĐẠI ĐIỆN,GRAND HALL,仙城大殿
+OH_MAP_PLAZA,QUẢNG TRƯỜNG,PLAZA,中心廣場
+OH_MAP_CULT,TU LUYỆN,CULTIVATION,聚靈修煉
+OH_MAP_TRIB,ĐỘ KIẾP,TRIBULATION,渡劫仙台
+OH_MAP_ARENA,LÔI ĐÀI,ARENA,論劍擂台
+OH_DRAWER_COLLAPSE,✕ Thu Gọn,✕ Collapse,✕ 收合
+OH_DRAWER_EXPAND,☰ Tính Năng,☰ Menu,☰ 功能
+OH_DRAWER_TIP,"Mở rộng / Thu gọn Bảng Tính Năng, Bách Nghệ & Hướng Dẫn","Expand / Collapse Features, Crafts & Guide",展開／收合功能、百藝與指南選單
+OH_DOCK_BAG,"🎒
+Túi","🎒
+Bag","🎒
+背包"
+OH_DOCK_BAG_TIP,Túi Đồ & Nhân Vật,Inventory & Character,背包與角色
+OH_DOCK_QUEST,"📜
+NV","📜
+Quest","📜
+任務"
+OH_DOCK_QUEST_TIP,Sổ Nhiệm Vụ,Quest Log,任務日誌
+OH_DOCK_MOUNT,"🐉
+Thú","🐉
+Mount","🐉
+靈獸"
+OH_DOCK_MOUNT_TIP,Kho Linh Thú & Thú Cưỡi,Spirit Beasts & Mounts,靈獸與坐騎庫
+OH_DOCK_FRIENDS,"👥
+Bạn","👥
+Friends","👥
+道友"
+OH_DOCK_FRIENDS_TIP,Đạo Hữu & Chat Riêng,Fellow Daoists & Whisper,道友與密語
+OH_DOCK_GUILD,"🏯
+Bang","🏯
+Guild","🏯
+勢力"
+OH_DOCK_GUILD_TIP,Thế Lực / Bang Phái,Guild / Sect Faction,勢力／幫派
+OH_DOCK_MAIL,"✉
+Thư","✉
+Mail","✉
+信箱"
+OH_DOCK_MAIL_TIP,Hòm Thư,Mailbox,仙界信箱
+OH_DOCK_RANK,"🏆
+BXH","🏆
+Rank","🏆
+排行"
+OH_DOCK_RANK_TIP,Bảng Xếp Hạng,Leaderboard,仙界排行榜
+OH_DOCK_WELFARE,"🎁
+Quà","🎁
+Gifts","🎁
+福利"
+OH_DOCK_WELFARE_TIP,Phúc Lợi & Điểm Danh,Rewards & Check-In,福利與簽到
+OH_DOCK_TITLES,"👑
+Danh","👑
+Title","👑
+稱號"
+OH_DOCK_TITLES_TIP,Danh Hiệu & Thành Tựu,Titles & Achievements,稱號與成就
+OH_DOCK_DAN,"🧪
+Đan","🧪
+Pill","🧪
+煉丹"
+OH_DOCK_DAN_TIP,Lô Đỉnh Luyện Đan,Alchemy Cauldron,煉丹爐鼎
+OH_DOCK_KHI,"🔨
+Khí","🔨
+Forge","🔨
+煉器"
+OH_DOCK_KHI_TIP,Thần Binh Các — Luyện Khí,Divine Forge — Artifact Crafting,神兵閣 — 煉器
+OH_DOCK_TRAN,"🌀
+Trận","🌀
+Array","🌀
+陣法"
+OH_DOCK_TRAN_TIP,Đài Luyện Trận Pháp,Array Formation Altar,煉陣法台
+OH_DOCK_GUIDE,"❓
+HD","❓
+Guide","❓
+指南"
+OH_DOCK_GUIDE_TIP,Cẩm Nang Tân Thủ,Cultivation Guide,新手修仙指南
+OH_DOCK_SET,"⚙
+Cài","⚙
+Set","⚙
+設定"
+OH_DOCK_SET_TIP,Cài Đặt Hệ Thống,System Settings,系統設定
+OH_CLOSE_TIP,Đóng,Close,關閉
+OH_FR_TITLE,👥 ĐẠO HỮU & MẬT NGỮ,👥 FELLOW DAOISTS & WHISPER,👥 道友與密語
+OH_FR_TAB_LIST,Đạo Hữu ({0}),Friends ({0}),道友（{0}）
+OH_FR_TAB_REQ,Lời Mời ({0}),Requests ({0}),申請（{0}）
+OH_FR_TAB_BLK,Chặn ({0}),Blocked ({0}),黑名單（{0}）
+OH_FR_ADD_PH,Nhập tên Đạo Hữu để kết bạn (vd: Mộ Dung Tuyết)...,Enter cultivator name to add...,輸入道友名號結交好友…
+OH_FR_BTN_ADD,+ Kết Bạn,+ Add Friend,+ 結交道友
+OH_FR_EMPTY,Chưa có Đạo Hữu nào.,No Fellow Daoists added yet.,尚未結交任何道友。
+OH_FR_BTN_WHISPER,💬 Mật Ngữ,💬 Whisper,💬 密語
+OH_FR_BTN_INSPECT,👁 Xem,👁 Inspect,👁 查看
+OH_FR_TIP_REMOVE,Xóa bạn,Remove Friend,解除好友
+OH_FR_NO_REQ,Không có lời mời kết bạn nào.,No pending friend requests.,暫無好友申請。
+OH_FR_REQ_LINE,✨ {0} ({1} · {2}) muốn kết giao Đạo Hữu,✨ {0} ({1} · {2}) wants to be your Fellow Daoist,✨ {0}（{1} · {2}）請求結為道友
+OH_FR_ACCEPT,Đồng Ý,Accept,同意
+OH_FR_DECLINE,Từ Chối,Decline,拒絕
+OH_FR_NO_BLK,Danh sách chặn đang trống.,Block list is empty.,黑名單目前為空。
+OH_FR_UNBLOCK,Bỏ Chặn,Unblock,解除封鎖
+OH_GLD_TITLE,🏯 THẾ LỰC / BANG PHÁI,🏯 GUILD / FACTION,🏯 勢力／幫派
+OH_GLD_CREATE_HDR,✦ KHAI SƠN LẬP PHÁI (Phí: {0} Linh Thạch · Hiện có: {1} LT),✦ FOUND A GUILD (Cost: {0} Spirit Stones · Owned: {1} SS),✦ 開山立派（費用：{0} 靈石 · 持有：{1} 靈石）
+OH_GLD_NAME_PH,Tên Thế Lực (vd: Thanh Vân Minh)...,Guild Name (e.g. Azure Cloud Alliance)...,勢力名稱（例：青雲盟）…
+OH_GLD_TAG_PH,Ký hiệu,Tag,徽記
+OH_GLD_BTN_CREATE,Lập Thế Lực,Found Guild,創立勢力
+OH_GLD_JOIN_HDR,Hoặc gia nhập Thế Lực hiện có:,Or join an existing Guild:,或加入現有勢力：
+OH_GLD_RIVAL_ROW,🏯 [{0}] {1}  |  Cấp {2} · {3} TV · Lãnh địa: {4},🏯 [{0}] {1}  |  Lv.{2} · {3} Members · Territory: {4},🏯 [{0}] {1}｜{2} 級 · {3} 成員 · 領地：{4}
+OH_GLD_BTN_JOIN,Gia Nhập,Join,加入
+OH_GLD_TAB_OV,Tổng Quan,Overview,總覽
+OH_GLD_TAB_MEM,Thành Viên,Members,成員
+OH_GLD_TAB_VAULT,Kho Bang,Vault,幫派倉庫
+OH_GLD_TAB_WAR,Phúc Lợi & Bang Chiến,Perks & Guild War,福利與幫戰
+OH_GLD_OV_HDR,🏯 [{0}] {1}  —  Cấp {2}  |  Kinh nghiệm: {3}/{4}  |  Quỹ Bang: {5} LT,🏯 [{0}] {1}  —  Lv.{2}  |  EXP: {3}/{4}  |  Fund: {5} SS,🏯 [{0}] {1} — {2} 級｜經驗：{3}/{4}｜幫派資金：{5} 靈石
+OH_GLD_OV_SUB,Lãnh địa chiếm giữ: {0}  |  Cống hiến cá nhân: {1}  |  Buff Bang: {2},Territory Held: {0}  |  My Contribution: {1}  |  Guild Buff: {2},佔領領地：{0}｜個人貢獻：{1}｜幫派加成：{2}
+OH_GLD_NONE,Chưa có,None,尚無
+OH_GLD_BUFF_ON,Đang kích hoạt (+10% ATK),Active (+10% ATK),生效中（+10% 攻擊）
+OH_GLD_BUFF_OFF,Chưa nhận hôm nay,Not claimed today,今日未領取
+OH_GLD_SAVE_NOTICE,Lưu Thông Báo,Save Notice,儲存公告
+OH_GLD_NOTICE_OK,Đã cập nhật thông báo Thế Lực!,Guild notice updated!,已更新勢力公告！
+OH_GLD_OPEN_CHAT,💬 Mở Kênh Chat Bang (/bp),💬 Open Guild Chat (/bp),💬 開啟幫派頻道（/bp）
+OH_GLD_LEAVE,Rời Thế Lực,Leave Guild,退出勢力
+OH_GLD_MEM_ROW,{0} [{1}] {2}  |  {3}  |  Cống hiến: {4},{0} [{1}] {2}  |  {3}  |  Contrib: {4},{0} [{1}] {2}｜{3}｜貢獻：{4}
+OH_GLD_PROMOTE,Thăng Chức,Promote,晉升
+OH_GLD_KICK,Trục Xuất,Kick,逐出
+OH_GLD_VAULT_HDR,📦 KHO BANG (Rút vật phẩm dùng chung):,📦 GUILD VAULT (Withdraw shared items):,📦 幫派倉庫（領取共享物資）：
+OH_GLD_VAULT_EMPTY,Kho Bang đang trống.,Guild Vault is empty.,幫派倉庫目前為空。
+OH_GLD_WITHDRAW,Rút về Túi,Withdraw,取出至背包
+OH_GLD_DEPOSIT_HDR,🎒 CẤT ĐỒ TỪ TÚI VÀO KHO BANG (+25 Cống Hiến):,🎒 DEPOSIT FROM BAG TO VAULT (+25 Contribution):,🎒 存入背包物品至幫派倉庫（+25 貢獻）：
+OH_GLD_DEPOSIT,Gửi Kho Bang,Deposit,存入倉庫
+OH_GLD_BTN_PERK,🎁 Nhận Phúc Lợi & Buff Bang (+10% ATK),🎁 Claim Daily Perk & Buff (+10% ATK),🎁 領取幫派日俸與加成（+10% 攻擊）
+OH_GLD_BTN_DONATE,💎 Cống Hiến 200 LT,💎 Donate 200 SS,💎 捐獻 200 靈石
+OH_GLD_WAR_HDR,⚔ TRANH ĐOẠT TÀI NGUYÊN / BANG CHIẾN:,⚔ TERRITORY RESOURCE WAR / GUILD WAR:,⚔ 領地資源爭奪／幫派大戰：
+OH_GLD_WAR_ROW,⚔ {0} (Chiếm giữ: {1} · Lực chiến: {2}),⚔ {0} (Holds: {1} · Power: {2}),⚔ {0}（佔領：{1} · 戰力：{2}）
+OH_GLD_DECLARE_WAR,Tuyên Chiến,Declare War,宣戰
+OH_MAIL_TITLE,✉ HÒM THƯ TIÊN GIỚI,✉ IMMORTAL MAILBOX,✉ 仙界信箱
+OH_MAIL_TAB_IN,Hộp Thư Đến ({0}),Inbox ({0}),收件匣（{0}）
+OH_MAIL_TAB_NEW,Soạn Thư Mới,Compose,撰寫飛書
+OH_MAIL_CLAIM_ALL,🎁 Nhận Tất Cả,🎁 Claim All,🎁 一鍵領取
+OH_MAIL_CLAIMED_CNT,Đã nhận {0} thư đính kèm!,Claimed {0} mail attachments!,已領取 {0} 封附件信件！
+OH_MAIL_DEL_READ,🗑 Xóa Thư Đã Đọc,🗑 Delete Read,🗑 刪除已讀
+OH_MAIL_DEL_OK,Đã dọn sạch thư đã đọc.,Cleared all read mails.,已清除所有已讀信件。
+OH_MAIL_EMPTY,Hòm thư trống.,Mailbox is empty.,信箱為空。
+OH_MAIL_ROW_HDR,{0} {1}  —  Từ: {2} ({3}),{0} {1}  —  From: {2} ({3}),{0} {1} — 寄件人：{2}（{3}）
+OH_MAIL_ATTACH,"Đính kèm: {0} Linh Thạch, {1} Vật phẩm","Attached: {0} Spirit Stones, {1} Items",附件：{0} 靈石、{1} 件物品
+OH_MAIL_CLAIM_ONE,Nhận Đính Kèm,Claim,領取附件
+OH_MAIL_CLAIMED,✓ Đã nhận,✓ Claimed,✓ 已領取
+OH_MAIL_TO_PH,Tên người nhận (vd: Lâm Thanh Nhi)...,Recipient name...,收件道友名號…
+OH_MAIL_SUB_PH,Tiêu đề thư...,Subject...,信件標題…
+OH_MAIL_BODY_PH,Nội dung thư...,Message content...,書信內容…
+OH_MAIL_SEND,✉ Gửi Thư,✉ Send Mail,✉ 傳書寄出
+OH_INSP_TITLE,👁 THÔNG TIN TU SĨ: {0},👁 CULTIVATOR PROFILE: {0},👁 修士資訊：{0}
+OH_INSP_INFO,"Tên: {0}
+Cảnh Giới: {1}
+Hệ Phái: {2}
+Thế Lực: {3}
+Chiến Lực: ⚔ {4}","Name: {0}
+Realm: {1}
+Path: {2}
+Guild: {3}
+Combat Power: ⚔ {4}","名號：{0}
+境界：{1}
+流派：{2}
+勢力：{3}
+戰力：⚔ {4}"
+OH_INSP_ROGUE,Tán Tu,Rogue Cultivator,散修
+OH_INSP_UNEQUIPPED,Chưa trang bị,Unequipped,未裝備
+OH_INSP_GEAR,"Trang Bị (5 Slot + Trận Bàn):
+  • Pháp Bảo: {0}
+  • Nón Mão: {1}
+  • Y Phục: {2}
+  • Phụ Kiện: {3}
+  • Giày: {4}
+  • Trận Bàn: {5}","Equipped Gear (5 Slots + Formation):
+  • Dharma Artifact: {0}
+  • Crown/Helm: {1}
+  • Robe/Armor: {2}
+  • Accessory: {3}
+  • Boots: {4}
+  • Array Disk: {5}","裝備一覽（5 部位＋陣盤）：
+  • 法寶：{0}
+  • 冠帽：{1}
+  • 法衣：{2}
+  • 飾品：{3}
+  • 靈靴：{4}
+  • 陣盤：{5}"
+OH_INSP_ADD_FR,👥 Kết Bạn,👥 Add Friend,👥 結交
+OH_INSP_DUEL,⚔ Tỷ Thí 1-1,⚔ 1v1 Spar,⚔ 1v1 切磋
+OH_INSP_BLK,🚫 Chặn,🚫 Block,🚫 封鎖
+OH_INSP_BLK_OK,Đã chặn {0},Blocked {0},已封鎖 {0}
+OH_LB_TITLE,🏆 BẢNG XẾP HẠNG TIÊN GIỚI,🏆 IMMORTAL REALM LEADERBOARD,🏆 仙界天驕排行榜
+OH_LB_POWER,Chiến Lực,Power,戰力榜
+OH_LB_REALM,Cảnh Giới,Realm,境界榜
+OH_LB_PVP,Lôi Đài,Arena,擂台榜
+OH_LB_GUILD,Thế Lực,Guild,勢力榜
+OH_LB_WEALTH,Phú Hào,Wealth,富豪榜
+OH_LB_YOU, (Bạn), (You),（您）
+OH_WF_TITLE,🎁 PHÚC LỢI & ĐIỂM DANH HÀNG NGÀY,🎁 DAILY REWARDS & CHECK-IN,🎁 每日福利與簽到
+OH_WF_RESET_IN,Làm mới sau {0}h {1}p,Resets in {0}h {1}m,{0} 小時 {1} 分後重置
+OH_WF_RESET_12H,Làm mới mỗi 12 tiếng,Resets every 12 hours,每 12 小時重置
+OH_WF_AD_DESC,"🎬 Video Phúc Lợi: +5 Tiên Ngọc / lượt
+Lượt: {0}/10 · {1}","🎬 Bonus Video: +5 Immortal Jade / view
+Claims: {0}/10 · {1}","🎬 福利仙影：每次 +5 仙玉
+次數：{0}/10 · {1}"
+OH_WF_AD_CLAIM,🎬 Nhận +5 Ngọc,🎬 Claim +5 Jade,🎬 領取 +5 仙玉
+OH_WF_AD_WAIT,⏳ Chờ {0}s,⏳ Wait {0}s,⏳ 等待 {0}秒
+OH_WF_AD_EMPTY,Hết 10/10 lượt,10/10 Used,次數已用盡（10/10）
+OH_WF_TAB_CI,Điểm Danh 7 Ngày,7-Day Check-In,七日簽到
+OH_WF_TAB_ONL,Quà Online,Online Gifts,在線豪禮
+OH_WF_TAB_GOAL,Mục Tiêu Tân Thủ,Novice Goals,新手目標
+OH_WF_CI_BTN,✨ ĐIỂM DANH HÔM NAY (Đã điểm danh {0}/7 ngày),✨ CHECK IN TODAY ({0}/7 Days Claimed),✨ 今日簽到（已簽到 {0}/7 日）
+OH_WF_CAN_CLAIM,★ Có thể nhận,★ Claimable,★ 可領取
+OH_WF_LOCKED,Chưa mở,Locked,未解鎖
+OH_WF_ONL_TIME,⏱ Thời gian Online hôm nay: {0} phút {1} giây,⏱ Today's Online Time: {0}m {1}s,⏱ 今日在線時長：{0} 分 {1} 秒
+OH_WF_CLAIMED_BTN,✓ Đã Nhận,✓ Claimed,✓ 已領取
+OH_WF_CLAIM_GIFT,Nhận Quà,Claim Gift,領取禮包
+OH_WF_NOT_YET_M,Chưa đủ ({0}/{1}p),Need ({0}/{1}m),未滿（{0}/{1}分）
+OH_WF_GOAL_ROW,🎯 {0} — Thưởng: {1} Linh Thạch,🎯 {0} — Reward: {1} Spirit Stones,🎯 {0} — 獎勵：{1} 靈石
+OH_WF_CLAIM_RWD,Nhận Thưởng,Claim,領取獎勵
+OH_WF_INCOMPLETE,Chưa xong,Incomplete,未完成
+OH_TTL_TITLE,👑 DANH HIỆU & THÀNH TỰU (HIỂN THỊ PHÁT SÁNG TRÊN ĐẦU),👑 TITLES & ACHIEVEMENTS (GLOWING OVERHEAD),👑 稱號與成就（頭頂流光展示）
+OH_TTL_CURRENT,Đang đeo trên đầu: {0},Equipped Title: {0},目前佩戴稱號：{0}
+OH_TTL_NONE,Chưa đeo,None,未佩戴
+OH_TTL_DETAIL,"{0}  |  Điều kiện: {1}
+Thuộc tính: {2}","{0}  |  Condition: {1}
+Bonus Stats: {2}","{0}｜解鎖條件：{1}
+稱號屬性：{2}"
+OH_TTL_UNEQUIP,Gỡ Bỏ,Unequip,卸下
+OH_TTL_UNEQUIP_OK,Đã gỡ danh hiệu.,Title unequipped.,已卸下稱號。
+OH_TTL_EQUIP,✨ Đeo Danh Hiệu,✨ Equip Title,✨ 佩戴稱號
+OH_TTL_EQUIP_OK,Đã đeo danh hiệu [{0}] phát sáng trên đầu!,Equipped glowing title [{0}]!,已佩戴流光稱號 [{0}]！
+OH_TTL_LOCKED,🔒 Chưa Mở,🔒 Locked,🔒 未解鎖
+OH_FM_GREAT,Đại Đảo 1.000m · {0},"Great Island 1,000m · {0}",千里大島 · {0}
+OH_FM_SAFE,Khu Hòa Bình,Safe Zone,安全和平區
+OH_FM_TITLE,🗺 BẢN ĐỒ: {0} · {1},🗺 WORLD MAP: {0} · {1},🗺 世界地圖：{0} · {1}
+OH_FM_INFO,📍 Tọa độ: {0}  |  Đạo hữu: {1}  |  Quái/Boss: {2}  |  Mỏ: {3},📍 Coords: {0}  |  Players: {1}  |  Beasts/Boss: {2}  |  Nodes: {3},📍 座標：{0}｜道友：{1}｜妖獸／首領：{2}｜靈礦：{3}
+OH_FM_ZIN_TIP,Phóng to bản đồ,Zoom in,放大地圖
+OH_FM_ZOUT_TIP,Thu nhỏ bản đồ,Zoom out,縮小地圖
+OH_FM_FIT_BTN,⌖ Vừa Đảo,⌖ Fit Map,⌖ 全覽
+OH_FM_FIT_TIP,Căn vừa toàn bộ đảo,Fit entire island,縮放至全島視角
+OH_FM_LEGEND,Chú thích:  ▲ Vàng = Bạn   ◆ Xanh Ngọc = Cổng Truyền Tống   ● Tím = Lôi Kiếp Đài   ● Vàng = NPC   ● Lam = Đạo Hữu   ● Đỏ/Cam = Quái/Boss   ● Xanh Lá = Mỏ Tài Nguyên,Legend:  ▲ Gold = You   ◆ Jade = Teleport Portal   ● Purple = Tribulation Altar   ● Yellow = NPC   ● Blue = Players   ● Red/Orange = Beasts/Boss   ● Green = Resource Nodes,圖例：▲ 金箭 = 您   ◆ 碧菱 = 傳送法陣   ● 紫點 = 渡劫仙台   ● 黃點 = NPC   ● 藍點 = 道友   ● 紅／橙 = 妖獸／首領   ● 綠點 = 採集靈礦
+OH_SET_VIS5_TIP,Chỉ hiển thị tối đa 5 người chơi gần nhất (siêu mượt trên Mobile),Show up to 5 nearest cultivators (ultra-smooth on Mobile),僅顯示最近 5 名道友模型（手機極致流暢）
+OH_SET_VIS10_TIP,Chỉ hiển thị tối đa 10 người chơi gần nhất,Show up to 10 nearest cultivators,僅顯示最近 10 名道友模型
+OH_SET_VISALL_TIP,Hiển thị toàn bộ người chơi xung quanh trong tầm nhìn,Show all nearby cultivators in view range,顯示視野範圍內所有道友模型
+OH_SET_VIS_ALL_TXT,Toàn bộ người chơi,All cultivators,顯示全部道友
+OH_SET_VIS_CAP_TXT,tối đa {0} thân 3D gần nhất (các đạo hữu khác ẩn thân nhưng vẫn hiện tên),up to {0} nearest 3D bodies (others hidden with names visible),最多 {0} 個 3D 身影（其餘隱藏身形但保留名號）
+OH_SET_VIS_OK,👥 Đã chuyển chế độ hiển thị: {0}.,👥 Display mode set to: {0}.,👥 已切換同屏人數顯示：{0}。
+OH_SET_SAVING_QUIT,⏳ Đang lưu & đồng bộ dữ liệu lên Cloud trước khi thoát...,⏳ Saving & syncing data to Cloud before quitting...,⏳ 正在儲存並同步雲端存檔後離開…
+OH_SET_SAVE_QUIT,💾 Lưu & Thoát,💾 Save & Quit,💾 存檔離開
+OH_SET_STUDIO,✨ Phòng Thử 3D,✨ 3D Preview,✨ 3D 試衣閣
+OH_SET_SWITCH,🔄 Đổi Nhân Vật,🔄 Switch Char,🔄 切換角色
+OSM_CI_1,Ngày 1: 30 Linh Thạch (Khóa),Day 1: 30 Spirit Stones (Bound),第 1 日：30 靈石（綁定）
+OSM_CI_2,Ngày 2: 25 LT + 3 Hồi Linh Thảo,Day 2: 25 SS + 3 Spirit-Restoring Herbs,第 2 日：25 靈石 + 3 回靈草
+OSM_CI_3,Ngày 3: 60 Linh Thạch (Khóa),Day 3: 60 Spirit Stones (Bound),第 3 日：60 靈石（綁定）
+OSM_CI_4,Ngày 4: 45 LT + 2 Tụ Nguyên Đan (Trung),Day 4: 45 SS + 2 Origin-Gathering Elixirs (Mid),第 4 日：45 靈石 + 2 聚元丹（中品）
+OSM_CI_5,Ngày 5: 110 Linh Thạch (Khóa),Day 5: 110 Spirit Stones (Bound),第 5 日：110 靈石（綁定）
+OSM_CI_6,Ngày 6: 75 LT + 5 Huyền Thiết (Thượng),Day 6: 75 SS + 5 Black Iron (High),第 6 日：75 靈石 + 5 玄鐵（上品）
+OSM_CI_7,Ngày 7: 280 LT + Cuồng Lực Đan,Day 7: 280 SS + Fury Strength Elixir,第 7 日：280 靈石 + 狂力丹
+OSM_ONL_1,Online 1 phút: 15 LT,Online 1 min: 15 SS,在線 1 分鐘：15 靈石
+OSM_ONL_5,Online 5 phút: 35 LT,Online 5 min: 35 SS,在線 5 分鐘：35 靈石
+OSM_ONL_15,Online 15 phút: 65 LT,Online 15 min: 65 SS,在線 15 分鐘：65 靈石
+OSM_ONL_30,Online 30 phút: 130 LT,Online 30 min: 130 SS,在線 30 分鐘：130 靈石
+TTL_1_NAME,✦ Tiên Đạo Sơ Thành ✦,✦ Novice of the Dao ✦,✦ 仙道初成 ✦
+TTL_1_DESC,Bước chân vào con đường tu tiên trường sinh.,Set foot upon the path of immortal cultivation.,初踏長生修仙大道。
+TTL_1_COND,Mở khóa mặc định,Unlocked by default,預設解鎖
+TTL_2_NAME,⚡ Vượt Thiên Kiếp ⚡,⚡ Tribulation Breaker ⚡,⚡ 渡劫破天 ⚡
+TTL_2_DESC,"Nghịch thiên cải mệnh, vượt qua Lôi Kiếp tiến vào Trúc Cơ trở lên.","Defy the heavens, endure Lightning Tribulation and reach Foundation Establishment.",逆天改命，歷經雷劫踏入築基之境。
+TTL_2_COND,Đạt cảnh giới Trúc Cơ trở lên,Reach Foundation Establishment or higher,境界達到築基期以上
+TTL_3_NAME,⚔ Sát Thần Lôi Đài ⚔,⚔ Arena War God ⚔,⚔ 擂台戰神 ✦
+TTL_3_DESC,"Bất bại trên Lôi Đài & Tỷ Thí, uy danh chấn động tứ phương.","Undefeated in the Sword Arena & 1v1 Sparring, famed across the realms.",論劍擂台與切磋百戰百勝，威震四方。
+TTL_3_COND,Thắng ít nhất 1 trận Lôi Đài hoặc Tỷ Thí,Win at least 1 Arena match or 1v1 Spar,贏得至少 1 場擂台賽或 1v1 切磋
+TTL_4_NAME,🔥 Đệ Nhất Luyện Đan Sư 🔥,🔥 Supreme Grand Alchemist 🔥,🔥 第一煉丹師 🔥
+TTL_4_DESC,"Hỏa hầu lô hỏa thuần thanh, luyện đan chấn động đan giới.","Mastery of cauldron flames, refining elixirs that shake the Alchemy Dao.",爐火純青，煉出驚世靈丹。
+TTL_4_COND,Chọn phái Luyện Đan hoặc luyện thành công 1 viên Đan,Choose Alchemist path or refine 1 Elixir,選擇煉丹流派或成功煉製 1 枚丹藥
+TTL_5_NAME,👑 Thiên Hạ Đệ Nhất Bang 👑,👑 Sovereign of the Grand Guild 👑,👑 天下第一幫 👑
+TTL_5_DESC,"Khai sơn lập phái, thống lĩnh quần hùng Tiên Giới.",Found a sect faction and rally the heroes of the Immortal Realm.,開山立派，統領仙界群雄。
+TTL_5_COND,Thành lập hoặc gia nhập một Thế Lực (Bang Phái),Found or join a Guild (Faction),創立或加入任一勢力（幫派）
+TTL_6_NAME,💎 Phú Khả Địch Quốc 💎,💎 Sovereign of Spirit Wealth 💎,💎 富可敵國 💎
+TTL_6_DESC,"Tài phú ngập trời, Linh Thạch chất cao như núi.","Overflowing fortune, Spirit Stones piled higher than mountains.",富甲天下，靈石堆積如山。
+TTL_6_COND,"Sở hữu từ 3,000 Linh Thạch trở lên","Possess 3,000 or more Spirit Stones","持有 3,000 靈石以上"
+TTL_7_NAME,🌸 Đạo Hữu Khắp Thiên Hạ 🌸,🌸 Friend Across the Three Realms 🌸,🌸 道友遍天下 🌸
+TTL_7_DESC,"Kết giao rộng rãi, đi tới đâu cũng có bằng hữu tương trợ.","Widely befriended across the realms, aided wherever you roam.",廣結善緣，行遍三界皆有道友相助。
+TTL_7_COND,Có ít nhất 3 Đạo Hữu trong danh sách Kết Bạn,Have at least 3 Fellow Daoists in your Friend List,好友名單擁有至少 3 位道友
+TTL_8_NAME,🐉 Kim Đan Đại Đạo 🐉,🐉 Grand Golden Core Dao 🐉,🐉 金丹大道 🐉
+TTL_8_DESC,"Ngưng tụ Kim Đan, thoát thai hoán cốt bước lên hàng cường giả.","Condense the Golden Core, shedding mortality to stand among the mighty.",凝結金丹，脫胎換骨步入強者之列。
+TTL_8_COND,Đạt cảnh giới Kim Đan trở lên,Reach Golden Core Realm or higher,境界達到金丹期以上
+TTL_CULTIVATOR,✦ Tiên Đạo Tu Sĩ ✦,✦ Immortal Path Cultivator ✦,✦ 仙道修士 ✦
+OSM_UNLOCK_TTL_MSG,👑 Chúc mừng {0} mở khóa Danh Hiệu [{1}]!,👑 Congrats to {0} for unlocking Title [{1}]!,👑 恭喜 {0} 解鎖稱號 [{1}]！
+OSM_PK_SWITCH,Đã chuyển chế độ PK sang: [b]{0}[/b],Switched PK Mode to: [b]{0}[/b],已切換 PK 模式為：[b]{0}[/b]
+OSM_PK_GUILD,Bang Phái,Guild,幫派
+OSM_DUEL_BUSY,Bạn đang trong trận Tỷ Thí với {0}!,You are already sparring with {0}!,您正在與 {0} 切磋中！
+OSM_DUEL_NOTARGET,Không tìm thấy đối thủ để gửi lời mời Tỷ Thí.,No target found to send a Spar invite.,找不到可發送切磋邀請的對手。
+OSM_DUEL_SENT,⚔ Đã gửi lời mời Tỷ Thí tới {0}! Đang chờ đối phương đồng ý...,⚔ Sent a 1v1 Spar invite to {0}! Awaiting acceptance...,⚔ 已向 {0} 發出切磋邀請！等待對方回應…
+OSM_DUEL_ONLINE_REQ,⚠ Cần kết nối Online và chờ đối phương đồng ý lời mời mới được Tỷ Thí!,⚠ Must be Online and wait for opponent acceptance to Spar!,⚠ 需連線伺服器並待對方接受邀請方可切磋！
+OSM_DUEL_BANNER,⚔ Đang Tỷ Thí với {0} — Dừng tại 10% HP (Không tử vong)!,⚔ Sparring with {0} — Stops at 10% HP (Non-lethal)!,⚔ 正與 {0} 切磋 — 10% 氣血自動收手（點到為止）！
+OSM_DUEL_START_W,⚔ Trận Tỷ Thí 1-1 giữa {0} và {1} đã bắt đầu! (Dừng khi còn 10% HP),⚔ 1v1 Spar between {0} and {1} has begun! (Stops at 10% HP),⚔ {0} 與 {1} 的 1v1 切磋開始！（10% 氣血止戰）
+OSM_DUEL_START_F,⚔ Tỷ Thí với {0} BẮT ĐẦU! (Dừng tại 10% HP),⚔ Spar with {0} BEGINS! (Stops at 10% HP),⚔ 與 {0} 切磋開始！（10% 氣血止戰）
+OSM_DUEL_STOP_REASON,Dừng trận tại ngưỡng 10% HP (không tử vong),Stopped at 10% HP threshold (non-lethal),氣血降至 10% 自動收手（點到為止）
+OSM_DUEL_WIN_F,🏆 Tỷ Thí kết thúc! Bạn thắng {0}!,🏆 Spar ended! You defeated {0}!,🏆 切磋結束！您擊敗了 {0}！
+OSM_DUEL_LOSE_F,⚔ Tỷ Thí kết thúc tại 10% HP! {0} chiến thắng!,⚔ Spar ended at 10% HP! {0} is victorious!,⚔ 切磋於 10% 氣血收手！{0} 獲勝！
+OSM_DUEL_END_W,🏆 Tỷ Thí 1-1 kết thúc: {0} chiến thắng {1}{2}!,🏆 1v1 Spar ended: {0} defeated {1}{2}!,🏆 1v1 切磋結束：{0} 擊敗 {1}{2}！
+OSM_DUEL_CRUSH_W,🏆 {0} đã chiến thắng áp đảo {1} trong trận Tỷ Thí 1-1!,🏆 {0} decisively defeated {1} in a 1v1 Spar!,🏆 {0} 在 1v1 切磋中力克 {1}！
+OSM_CI_DUP,Hôm nay bạn đã điểm danh rồi!,You have already checked in today!,今日已簽到過了！
+OSM_CI_BAG_FULL,Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi điểm danh nhận quà.,Inventory full (49/49)! Free space before checking in.,背包已滿（49/49格）！請先清理空間再簽到領獎。
+OSM_CI_OK,Điểm danh thành công! Nhận {0},Check-in successful! Received {0},簽到成功！獲得 {0}
+OSM_ONL_DUP,Đã nhận mốc này rồi!,Milestone already claimed!,已領取過此在線獎勵！
+OSM_ONL_SHORT,Chưa đủ thời gian online ({0} phút)!,Not enough online time ({0} min required)!,在線時長不足（需 {0} 分鐘）！
+OSM_ONL_BAG_FULL,Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận quà Online.,Inventory full (49/49)! Free space before claiming Online gift.,背包已滿（49/49格）！請先清理空間再領取在線禮包。
+OSM_ONL_OK,Nhận quà Online {0} phút: +{1} Linh Thạch!,Claimed {0}-min Online Gift: +{1} Spirit Stones!,領取 {0} 分鐘在線禮包：+{1} 靈石！
+OSM_ONL_INVALID,Mốc không hợp lệ.,Invalid milestone.,無效的獎勵里程碑。
+OSM_GOAL_1,Kết giao 1 Đạo Hữu,Add 1 Fellow Daoist,結交 1 位道友
+OSM_GOAL_2,Gia nhập / Lập Thế Lực,Join or Found a Guild,加入／創立勢力
+OSM_GOAL_3,Đột phá Trúc Cơ,Break through to Foundation Establishment,突破至築基期
+OSM_GOAL_4,Thắng 1 trận Lôi Đài / Tỷ Thí,Win 1 Arena match or 1v1 Spar,贏得 1 場擂台／切磋
+OSM_GOAL_DUP,Đã nhận thưởng mục tiêu này!,Goal reward already claimed!,已領取過此目標獎勵！
+OSM_GOAL_NOTDONE,Chưa hoàn thành mục tiêu!,Goal not yet completed!,尚未達成目標條件！
+OSM_GOAL_BAG_FULL,Túi đồ đã đầy (49/49 ô)! Hãy dọn túi trước khi nhận thưởng.,Inventory full (49/49)! Free space before claiming reward.,背包已滿（49/49格）！請先清理空間再領獎。
+OSM_GOAL_OK,Hoàn thành [{0}]! Nhận +{1} Linh Thạch!,Completed [{0}]! Received +{1} Spirit Stones!,達成目標 [{0}]！獲得 +{1} 靈石！
+OSM_GOAL_404,Không tìm thấy mục tiêu.,Goal not found.,找不到該目標。
+OSM_LB_LEADER,Bang Chủ: {0},Guild Master: {0},幫主：{0}
+OSM_LB_LV_TERR,Cấp {0} · {1},Lv.{0} · {1},{0} 級 · {1}
+OSM_LB_PTS,🏆 {0} điểm,🏆 {0} pts,🏆 {0} 分
+OSM_AD_CD,⏳ Vui lòng đợi {0} giây nữa để xem tiếp!,⏳ Please wait {0}s before viewing again!,⏳ 請等待 {0} 秒後再觀看！
+OSM_AD_LIMIT,⏳ Đã hết 10/10 lượt! Làm mới sau {0} giờ {1} phút.,⏳ 10/10 views used! Resets in {0}h {1}m.,⏳ 10/10 次數已滿！將於 {0} 小時 {1} 分後重置。
+OSM_AD_ONLINE_REQ,❌ Cần kết nối Server Online để xác thực nhận Tiên Ngọc!,❌ Online Server connection required to claim Immortal Jade!,❌ 需連線伺服器驗證方可領取仙玉！
+OSM_AD_SENDING,⏳ Đang gửi yêu cầu xác thực nhận +{0} Tiên Ngọc lên Server...,⏳ Requesting +{0} Immortal Jade verification from Server...,⏳ 正在向伺服器驗證領取 +{0} 仙玉…
+OSM_AD_SEND_FAIL,❌ Không thể gửi yêu cầu nhận thưởng lên Server!,❌ Failed to send reward request to Server!,❌ 無法傳送領獎請求至伺服器！
+SM_ROLE_MASTER,Bang Chủ,Guild Master,幫主
+SM_ROLE_VICE,Phó Bang,Vice Master,副幫主
+SM_ROLE_ELDER,Trưởng Lão,Elder,長老
+SM_ROLE_DISC,Đệ Tử,Disciple,弟子
+SM_RIVAL_1,Cửu Tiêu Kiếm Minh,Nine Heavens Sword Alliance,九霄劍盟
+SM_RIVAL_1_T,Cửu Tiêu,Nine Heavens,九霄
+SM_RIVAL_2,Vạn Dược Tiên Các,Myriad Elixirs Pavilion,萬藥仙閣
+SM_RIVAL_2_T,Vạn Dược,Myriad Elixirs,萬藥
+SM_RIVAL_3,Huyết Ma Ma Giáo,Blood Fiend Demon Cult,血魔魔教
+SM_RIVAL_3_T,Huyết Ma,Blood Fiend,血魔
+SM_RIVAL_4,Hoàng Sa Thương Hội,Golden Sands Guild,黃沙商會
+SM_RIVAL_4_T,Hoàng Sa,Golden Sands,黃沙
+SM_TERR_FOREST,Đảo Rừng Rậm,Ancient Forest Isle,古林靈島
+SM_TERR_PLAINS,Đảo Đồng Bằng,Spirit Plains Isle,平原靈島
+SM_TERR_DESERT,Đảo Sa Mạc,Crimson Desert Isle,荒漠靈島
+SM_TERR_NONE,Chưa chiếm lĩnh,Unclaimed,尚未佔領
+SM_MAIL_NEWBIE_FROM,Tiên Minh Tổng Quản,Immortal Alliance Steward,仙盟總管
+SM_MAIL_NEWBIE_SUB,Quà Tân Thủ Nhập Môn,Novice Initiation Gift,新手入門賀禮
+SM_MAIL_NEWBIE_BODY,Chào mừng đạo hữu đặt chân tới Tiên Thành! Xin gửi tặng 300 Linh Thạch và 2 Hồi Linh Thảo làm lộ phí tu hành.,"Welcome to Immortal City, Fellow Daoist! Please accept 300 Spirit Stones and 2 Spirit-Restoring Herbs for your journey.",歡迎道友踏入仙城！謹贈 300 靈石與 2 株回靈草作為修道盤纏。
+SM_MAIL_AUC_FROM,Sứ Giả Đấu Giá,Auction House Envoy,拍賣行特使
+SM_MAIL_AUC_SUB,Thông Báo Hệ Thống Hòm Thư,Mailbox System Notice,仙界信箱系統公告
+SM_MAIL_AUC_BODY,"Mọi tiền bán Đấu Giá, phần thưởng Boss Thế Giới và quà Bang Chiến sẽ được gửi tự động về Hòm Thư này.","All Auction proceeds, World Boss drops, and Guild War rewards are delivered automatically to this Mailbox.",所有拍賣收益、世界首領戰利品與幫戰獎勵皆會自動寄送至此信箱。
+SM_FR_INVALID,Tên đạo hữu không hợp lệ.,Invalid cultivator name.,道友名號無效。
+SM_FR_BLOCKED,Đạo hữu này đang trong danh sách chặn.,This cultivator is in your block list.,該道友已在黑名單中。
+SM_FR_ALREADY,Đã là đạo hữu với {0} rồi!,Already Fellow Daoists with {0}!,早已與 {0} 結為道友！
+SM_FR_SENT_C,Đã gửi lời mời kết bạn tới [b]{0}[/b]!,Friend request sent to [b]{0}[/b]!,已向 [b]{0}[/b] 發出好友申請！
+SM_FR_SENT_R,Đã gửi lời mời kết bạn tới {0}!,Friend request sent to {0}!,已向 {0} 發出好友申請！
+SM_FR_ADD_C,Đã kết giao Đạo Hữu thành công với [b]{0}[/b]!,Became Fellow Daoists with [b]{0}[/b]!,成功與 [b]{0}[/b] 結為道友！
+SM_FR_ADD_R,Đã kết bạn với {0}!,Added {0} as a Fellow Daoist!,已與 {0} 結為好友！
+SM_FR_RECV_C,Đạo hữu [b]{0}[/b] gửi lời mời kết bạn!,Fellow Daoist [b]{0}[/b] sent you a friend request!,道友 [b]{0}[/b] 向您發來好友申請！
+SM_FR_ACC_C,Bạn và [b]{0}[/b] đã trở thành Đạo Hữu!,You and [b]{0}[/b] are now Fellow Daoists!,您與 [b]{0}[/b] 已結為道友！
+SM_GLD_ALREADY,Bạn đã thuộc về Thế Lực [{0}] rồi!,You already belong to Guild [{0}]!,您已隸屬勢力 [{0}]！
+SM_GLD_NAME_LEN,Tên Thế Lực phải từ 3 đến 22 ký tự.,Guild name must be 3 to 22 characters.,勢力名稱須為 3 至 22 個字元。
+SM_GLD_NEED_LT,Cần {0} Linh Thạch để khai sơn lập phái!,Need {0} Spirit Stones to found a Guild!,開山立派需消耗 {0} 靈石！
+SM_GLD_NO_LT,Không đủ Linh Thạch để lập Thế Lực!,Insufficient Spirit Stones to found a Guild!,靈石不足，無法創立勢力！
+SM_GLD_DEF_NOTICE,Khai sơn lập phái! Chào mừng chư vị đạo hữu đồng tâm hiệp lực tranh bá Tiên Giới!,Guild founded! Welcome all Fellow Daoists to unite and conquer the Immortal Realm!,開山立派！歡迎諸位道友齊心協力，共爭仙界霸業！
+SM_GLD_WORLD_NEW,"🏯 Đạo hữu {0} đã khai sơn lập phái, thành lập Thế Lực [{1}]!",🏯 Fellow Daoist {0} founded the Guild [{1}]!,🏯 道友 {0} 開山立派，創立勢力 [{1}]！
+SM_GLD_CREATE_OK,Thành lập Thế Lực [{0}] thành công!,Successfully founded Guild [{0}]!,成功創立勢力 [{0}]！
+SM_GLD_LEAVE_FIRST,Hãy rời Thế Lực hiện tại trước!,Please leave your current Guild first!,請先退出當前勢力！
+SM_GLD_404,Thế Lực không tồn tại.,Guild does not exist.,該勢力不存在。
+SM_GLD_JOIN_NOTICE,Chào mừng tân đệ tử gia nhập {0}! Hãy cống hiến để nhận phúc lợi hàng ngày.,Welcome to {0}! Contribute daily to claim Guild Perks.,歡迎新弟子加入 {0}！每日捐獻即可領取豐厚福利。
+SM_GLD_JOIN_C,Bạn đã gia nhập Thế Lực [b]{0}[/b]!,You have joined Guild [b]{0}[/b]!,您已加入勢力 [b]{0}[/b]！
+SM_GLD_JOIN_R,Gia nhập {0} thành công!,Successfully joined {0}!,成功加入 {0}！
+SM_GLD_LEAVE_C,Bạn đã rời khỏi Thế Lực [{0}].,You left Guild [{0}].,您已退出勢力 [{0}]。
+SM_GLD_NO_GUILD,Chưa có Thế Lực.,You are not in a Guild.,尚未加入勢力。
+SM_GLD_SELF_ROLE,Không thể tự đổi chức vụ của chính mình.,Cannot change your own rank.,無法更改自身職位。
+SM_GLD_SET_ROLE,Đã bổ nhiệm {0} làm {1}!,Appointed {0} as {1}!,已任命 {0} 為 {1}！
+SM_GLD_MEM_404,Không tìm thấy thành viên.,Member not found.,找不到該成員。
+SM_GLD_SELF_KICK,Không thể tự trục xuất mình.,Cannot kick yourself.,無法逐出自己。
+SM_GLD_KICK_OK,Đã trục xuất {0} khỏi Thế Lực.,Kicked {0} from the Guild.,已將 {0} 逐出勢力。
+SM_GLD_DON_NO_LT,Không đủ Linh Thạch để cống hiến!,Insufficient Spirit Stones to donate!,靈石不足，無法捐獻！
+SM_GLD_NO_LT_S,Không đủ Linh Thạch!,Insufficient Spirit Stones!,靈石不足！
+SM_GLD_LVUP,🎉 Thế Lực [{0}] đã thăng lên Cấp {1}!,🎉 Guild [{0}] reached Lv.{1}!,🎉 勢力 [{0}] 已晉升至 {1} 級！
+SM_GLD_DON_OK,Cống hiến {0} Linh Thạch (+{1} Điểm Cống Hiến Bang)!,Donated {0} Spirit Stones (+{1} Guild Contribution)!,捐獻 {0} 靈石（+{1} 幫派貢獻）！
+SM_GLD_PERK_DUP,Hôm nay bạn đã nhận Phúc Lợi Bang rồi!,Already claimed today's Guild Perk!,今日幫派日俸已領取！
+SM_GLD_PERK_FULL,"Túi đồ đã đầy, hãy dọn bớt trước khi nhận Phúc Lợi Bang!",Inventory full — free space before claiming Guild Perk!,背包已滿，請清理空間後再領取幫派日俸！
+SM_GLD_PERK_OK,Nhận Phúc Lợi Bang thành công: +{0} Linh Thạch (Khóa) & Buff Thế Lực (+10% ATK)!,Claimed Guild Perk: +{0} Spirit Stones (Bound) & Guild Buff (+10% ATK)!,領取幫派福利成功：+{0} 靈石（綁定）與勢力加成（+10% 攻擊）！
+SM_VLT_BAD_SLOT,Ô túi đồ không hợp lệ.,Invalid bag slot.,背包槽位無效。
+SM_VLT_EMPTY_SLOT,Ô túi đồ trống.,Bag slot is empty.,該背包槽位為空。
+SM_VLT_BOUND,Vật phẩm khóa không thể gửi vào Kho Bang.,Bound items cannot be stored in the Guild Vault.,綁定物品無法存入幫派倉庫。
+SM_VLT_CONTRIB_TAG," (+25 Cống Hiến, {0}/{1} hôm nay)"," (+25 Contribution, {0}/{1} today)",（+25 貢獻，今日 {0}/{1}）
+SM_VLT_DEP_OK,Đã cất {0} vào Kho Bang{1}!,Stored {0} in Guild Vault{1}!,已將 {0} 存入幫派倉庫{1}！
+SM_VLT_GONE,Vật phẩm không còn trong Kho Bang.,Item no longer in Guild Vault.,幫派倉庫中已無此物。
+SM_VLT_BAG_FULL,Túi đồ đã đầy!,Inventory is full!,背包已滿！
+SM_VLT_WD_OK,Đã rút {0} từ Kho Bang (-25 Cống Hiến)!,Withdrew {0} from Guild Vault (-25 Contribution)!,已從幫派倉庫取出 {0}（-25 貢獻）！
+SM_WAR_NO_GLD,Bạn phải có Thế Lực trước khi Tranh Đoạt!,You must belong to a Guild to wage Territory War!,須先加入勢力方可參與領地爭奪戰！
+SM_WAR_DUP,Hôm nay Thế Lực đã tham gia Bang Chiến rồi! Hãy quay lại vào ngày mai.,Your Guild already fought a Territory War today! Return tomorrow.,今日勢力已參與幫戰！請明日再戰。
+SM_WAR_BAD_TGT,Mục tiêu không hợp lệ.,Invalid target.,目標無效。
+SM_WAR_MAIL_FROM,Tiên Minh Chiến Báo,Immortal Alliance War Dispatch,仙盟戰報
+SM_WAR_MAIL_SUB,Chiến Thắng Tranh Đoạt {0},Territory Conquest Victory: {0},領地爭奪大捷：{0}
+SM_WAR_MAIL_BODY,Thế Lực [{0}] đã đánh bại [{1}] và chiếm lĩnh tài nguyên {2}! Thưởng {3} Linh Thạch (Khóa).,Guild [{0}] defeated [{1}] and claimed {2}! Reward: {3} Spirit Stones (Bound).,勢力 [{0}] 擊敗 [{1}] 並佔領 {2} 資源！獎勵 {3} 靈石（綁定）。
+SM_WAR_WIN_W,"⚔ Thế Lực [{0}] đại thắng Bang Chiến, chiếm lĩnh {1}!","⚔ Guild [{0}] triumphed in Guild War, conquering {1}!",⚔ 勢力 [{0}] 幫戰大捷，佔領 {1}！
+SM_WAR_WIN_R,Đại thắng! Thế Lực đã chiếm lĩnh {0} (Thưởng {1} LT Khóa đã gửi về Hòm Thư)!,Victory! Conquered {0} ({1} Bound SS sent to your Mailbox)!,大獲全勝！已佔領 {0}（獎勵 {1} 綁定靈石已寄至信箱）！
+SM_WAR_LOSE_R,Bang Chiến thất bại trước [{0}]! Hãy nâng cấp Thế Lực và chiêu mộ thêm cường giả.,Guild War defeated by [{0}]! Upgrade your Guild and recruit stronger cultivators.,幫戰不敵 [{0}]！請升級勢力並廣納強者。
+SM_MAIL_DUP,Thư này đã nhận đính kèm rồi.,Mail attachment already claimed.,此信件附件已領取。
+SM_MAIL_FULL_1,Túi đồ đã đầy! Hãy dọn bớt ô trống rồi mới nhận thư (vật phẩm vẫn được giữ nguyên).,Inventory full! Free slots before claiming (items stay safe in mail).,背包已滿！請騰出空間後再領取（物品將安全保留於信中）。
+SM_MAIL_FULL_LT,Túi đồ đã đầy! Không đủ ô chứa Linh Thạch từ thư.,Inventory full! Not enough space for Spirit Stones.,背包已滿！空間不足以容納信中靈石。
+SM_MAIL_FULL_ALL,Túi đồ không đủ ô trống để nhận toàn bộ đính kèm thư!,Not enough bag slots to claim all mail attachments!,背包空位不足，無法一次領取全部附件！
+SM_MAIL_CLAIM_OK,Đã nhận toàn bộ vật phẩm & {0} Linh Thạch từ thư!,Claimed all items & {0} Spirit Stones from mail!,已領取信中全部物品與 {0} 靈石！
+SM_MAIL_404,Không tìm thấy thư.,Mail not found.,找不到該信件。
+SM_MAIL_NO_TO,Vui lòng nhập tên người nhận!,Please enter a recipient name!,請輸入收件人名號！
+SM_MAIL_NO_LT,Thư tay chỉ gửi văn bản — mọi giao dịch Linh Thạch thực hiện tại Sàn Đấu Giá!,Player mail is text-only — trade Spirit Stones via the Auction House!,飛書僅限傳遞文字 — 靈石交易請一律前往拍賣行！
+SM_MAIL_DEF_SUB,Thư từ {0},Mail from {0},來自 {0} 的飛書
+SM_MAIL_SENT_ONL,✉ [Online] Đã truyền thư tới [b]{0}[/b] qua Server.,✉ [Online] Mail delivered to [b]{0}[/b] via Server.,✉ [在線] 已透過伺服器飛書傳至 [b]{0}[/b]。
+SM_MAIL_SENT_LOC,✉ Đã gửi thư tới [b]{0}[/b].,✉ Mail sent to [b]{0}[/b].,✉ 已寄出飛書予 [b]{0}[/b]。
+SM_MAIL_SENT_OK,Đã gửi thư tới {0} thành công!,Mail sent to {0}!,成功傳書予 {0}！
+SM_TRADE_LOCK_C,🔒 Giao dịch trực tiếp 1-1 đã bị khóa! Mọi giao dịch giữa người chơi chỉ thực hiện tại [b]Sàn Đấu Giá[/b].,🔒 Direct 1-on-1 trade is locked! All player trades go through the [b]Auction House[/b].,🔒 1對1直接交易已鎖定！修士間交易請一律透過 [b]拍賣行[/b] 進行。
+SM_TRADE_LOCK_R,🔒 Giao dịch trực tiếp 1-1 đã khóa! Vui lòng dùng Sàn Đấu Giá.,🔒 Direct 1-on-1 trade is locked! Please use the Auction House.,🔒 1對1直接交易已鎖定！請使用拍賣行。
+PM_SELF_NAME,Đạo Hữu (Bạn),Fellow Daoist (You),道友（您）
+PM_CREATED,Đã thành lập Tổ Đội Tu Luyện!,Cultivation Party created!,已創立修煉隊伍！
+PM_LEFT,Đã rời khỏi Tổ Đội.,Left the Party.,已離開隊伍。
+PM_KICKED,Đã mời {0} rời khỏi đội.,Removed {0} from the Party.,已將 {0} 請離隊伍。
+PM_FULL,Tổ đội đã đủ {0}/{1} thành viên!,Party is full ({0}/{1} members)!,隊伍人數已滿（{0}/{1}）！
+PM_JOINED,{0} ({1}) đã gia nhập Tổ Đội!,{0} ({1}) joined the Party!,{0}（{1}）已加入隊伍！
+PM_SYNCED,Đồng bộ Tổ Đội Online ({0} thành viên).,Online Party synced ({0} members).,已同步在線隊伍（{0} 位成員）。
+PM_SHARED_EXP,+{0} EXP chia sẻ Tổ Đội từ {1},+{0} Shared Party EXP from {1},獲得來自 {1} 的隊伍共享修為 +{0}
+PUI_TOGGLE_BTN,✦ Tổ Đội,✦ Party,✦ 組隊
+PUI_TITLE,✦ TỔ ĐỘI TU LUYỆN (Tối đa 4),✦ CULTIVATION PARTY (Max 4),✦ 修煉組隊（最多 4 人）
+PUI_NO_PARTY,Chưa gia nhập tổ đội nào.,Not in a Party yet.,尚未加入任何隊伍。
+PUI_BTN_CREATE,Tạo Đội,Create Party,創立隊伍
+PUI_BTN_RECRUIT,+ Đạo Hữu,+ Recruit,+ 招募道友
+PUI_BTN_LEAVE,Rời Đội,Leave,離開隊伍
+PUI_EMPTY_HINT,Chưa có tổ đội. Bấm 'Tạo Đội' hoặc '+ Đạo Hữu'.,No Party yet. Tap 'Create Party' or '+ Recruit'.,尚未組隊，請點擊「創立隊伍」或「+ 招募道友」。
+PUI_BUFF_LINE,Hiệu ứng đội: +{0}% Tu Vi | +{1}% Công Kích,Party Buff: +{0}% EXP | +{1}% ATK,組隊加成：+{0}% 修為｜+{1}% 攻擊
+PUI_BTN_KICK,Đuổi,Kick,請離
+EQ_LINH_TRUONG,Linh Trượng,Spirit Staff,靈杖
+EQ_LINH_MAO,Linh Mão,Spirit Crown,靈冠
+EQ_VUONG_Y,Vương Y,Sovereign Robe,王衣
+EQ_CUONG_MAO,Cuồng Mão,Fury Helm,狂冠
+EQ_LOI_GIAP,Lôi Giáp,Thunder Armor,雷甲
+EQ_NHAN_LUC,Nhẫn Lực,Power Ring,力戒
+EQ_PHA_CUC_NGOA,Phá Cực Ngoa,Limit-Breaker Boots,破極靴
+EQ_TAT_PHONG_MAO,Tật Phong Mão,Gale Crown,疾風冠
+EQ_THAN_HANH_NGOA,Thần Hành Ngoa,Godspeed Boots,神行靴
+EQ_LINH_KHIEN,Linh Khiên,Spirit Shield,靈盾
+EQ_CO_MAO,Cổ Mão,Ancient Helm,古冠
+EQ_CHIEN_GIAP,Chiến Giáp,Battle Armor,戰甲
+EQ_VONG_HO_THE,Vòng Hộ Thể,Aegis Bracelet,護體環
+EQ_TRONG_NGOA,Trọng Ngoa,Heavy Boots,重靴
+EQ_PHA_QUAN_KIEM,Phá Quân Kiếm,Army-Breaker Sword,破軍劍
+EQ_PHAP_MAO,Pháp Mão,Mystic Crown,法冠
+EQ_THUY_THAN_Y,Thủy Thần Y,Water God Robe,水神衣
+EQ_VONG_THAN_HANH,Vòng Thần Hành,Godspeed Bangle,神行環
+EQ_LOI_NGOA,Lôi Ngoa,Thunder Boots,雷靴
+EQ_DAO_Y,Đạo Y,Daoist Robe,道衣
+EQ_PHONG_Y,Phong Y,Wind Robe,風衣
+EQ_LINH_NGOA,Linh Ngoa,Spirit Boots,靈靴
+EQ_NGOC_BOI,Ngọc Bội,Jade Pendant,玉佩
+NPC_AUC_1,Tiêu Diệp Lão Nhân,Elder Xiao Ye,蕭葉老人
+NPC_AUC_2,Vân Du Đạo Sĩ,Cloud-Wandering Daoist,雲遊道士
+NPC_AUC_3,Thiên Cơ Chưởng Quỹ,Heavenly Secret Shopkeeper,天機掌櫃
+NPC_AUC_4,Bách Thảo Tiên Tử,Hundred-Herbs Fairy,百草仙子
+NPC_AUC_5,Mộ Dung Huyền,Murong Xuan,慕容玄
+NPC_AUC_6,Bắc Đẩu Tán Nhân,Northern Dipper Hermit,北斗散人
+NPC_AUC_7,Linh Kiếm Tiên Đồng,Spirit Sword Attendant,靈劍仙童
+NPC_AUC_8,Luyện Khí Tông Sư,Grand Forgemaster,煉器宗師
+HERO_TOP_1,Độc Cô Cầu Bại,Dugu Qiubai · Sword Sovereign,獨孤求敗
+HERO_TOP_2,Hoang Thiên Đế · Thạch Hạo,Shi Hao · Desolate Emperor,荒天帝 · 石昊
+HERO_TOP_3,Diệp Thiên Đế · Diệp Phàm,Ye Fan · Heavenly Emperor,葉天帝 · 葉凡
+HERO_TOP_4,Viêm Đế · Tiêu Viêm,Xiao Yan · Flame Emperor,炎帝 · 蕭炎
+HERO_TOP_5,Hàn Thiên Tôn · Hàn Lập,Han Li · Heavenly Venerable,韓天尊 · 韓立
+HERO_TOP_6,Vương Lâm · Đạp Thiên,Wang Lin · Heaven-Treader,王林 · 踏天
+HERO_TOP_7,Mạnh Hạo · Chí Tôn,Meng Hao · Supreme,孟浩 · 至尊
+HERO_TOP_8,Bạch Tiểu Thuần · Vĩnh Hằng,Bai Xiaochun · Eternal,白小純 · 永恆
+HERO_TOP_9,Tần Vũ · Hồng Mông,Qin Yu · Grandmist,秦羽 · 鴻蒙
+HERO_TOP_10,Lâm Động · Vũ Tổ,Lin Dong · Martial Ancestor,林動 · 武祖
+HERO_TOP_11,Tô Minh · Mặc Thổ,Su Ming · Dark Dawn,蘇銘 · 墨土
+HERO_TOP_12,Lý Thất Dạ · Đế Bá,Li Qiye · Emperor's Domination,李七夜 · 帝霸
+HERO_TOP_13,Trần Bắc Huyền,Chen Beixuan,陳北玄
+HERO_TOP_14,Phương Hàn · Vĩnh Sinh,Fang Han · Eternal Life,方寒 · 永生
+HERO_TOP_15,La Phong · Thôn Phệ,Luo Feng · Star Devourer,羅峰 · 吞噬
+HERO_TOP_16,Cổ Nguyệt Phương Nguyên,Gu Yue Fang Yuan,古月方源
+HERO_TOP_17,Từ Khuyết · Tạc Thiên,Xu Que · Heaven-Shaker,徐缺 · 炸天
+HERO_TOP_18,Ninh Khuyết · Thư Viện,Ning Que · Academy Blade,寧缺 · 書院
+HERO_TOP_19,Kỷ Ninh · Mãng Hoang,Ji Ning · Desolate Era,紀寧 · 莽荒
+HERO_TOP_20,Tần Mục · Mục Thần,Qin Mu · Shepherd of Gods,秦牧 · 牧神
+NPC_GLD_L1,Lăng Tiêu Kiếm Tôn,Lingxiao Sword Venerable,凌霄劍尊
+NPC_GLD_L2,Dược Trần Đạo Nhân,Daoist Yao Chen,藥塵道人
+NPC_GLD_L3,Vô Cực Ma Đế,Limitless Demon Emperor,無極魔帝
+NPC_GLD_L4,Kim Tiền Lão Tổ,Golden Coin Patriarch,金錢老祖
+NPC_CULT_1,Lâm Thanh Nhi,Lin Qing'er,林青兒
+NPC_CULT_2,Tiêu Phong Kiếm,Xiao Fengjian,蕭風劍
+NPC_CULT_3,Hàn Lập Đạo Hữu,Daoist Han Li,韓立道友
+NPC_CULT_4,Bạch Tiểu Thuần,Bai Xiaochun,白小純
+NPC_CULT_5,Mộ Dung Tuyết,Murong Xue,慕容雪
+NPC_CULT_6,Lục Tuyết Kỳ,Lu Xueqi,陸雪琪
+NPC_BOT_1,Lý Trường Sinh,Li Changsheng,李長生
+NPC_BOT_2,Tô Mộng Dao,Su Mengyao,蘇夢瑤
+NPC_BOT_3,Mặc Vô Song,Mo Wushuang,墨無雙
+NPC_BOT_4,Lâm Thanh Tuyền,Lin Qingquan,林清泉
+NPC_BOT_5,Diệp Phàm,Ye Fan,葉凡
+NPC_BOT_6,Hàn Lập,Han Li,韓立

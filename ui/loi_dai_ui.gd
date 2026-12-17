@@ -11,13 +11,47 @@ var show_full_top100: bool = false
 var btn_tab_pve: Button = null
 var btn_tab_pvp: Button = null
 var btn_action_aux: Button = null
+var title_label: Label = null
 var is_open: bool = false
+
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
+func _apply_static_localized_labels() -> void:
+	if is_instance_valid(title_label):
+		title_label.text = _lt("LDUI_TITLE", "✦ LÔI ĐÀI LUẬN KIẾM ✦")
+	if is_instance_valid(btn_tab_pve):
+		btn_tab_pve.text = _lt("LDUI_TAB_PVE", "Tháp 42 Tầng (PvE)")
+	if is_instance_valid(btn_tab_pvp):
+		btn_tab_pvp.text = _lt("LDUI_TAB_PVP", "Đấu Pháp Đài (PvP)")
+
+func _on_language_changed(_lang: String) -> void:
+	_apply_static_localized_labels()
+	if is_open:
+		refresh_list()
 
 func _ready() -> void:
 	layer = 56
 	_build_ui()
 	panel.visible = false
 	Global.register_focusable_ui(self, panel)
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_signal("language_changed") and not loc.language_changed.is_connected(_on_language_changed):
+		loc.language_changed.connect(_on_language_changed)
 
 func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 	UITheme.apply_gold_button(btn, is_primary)
@@ -51,7 +85,8 @@ func _build_ui() -> void:
 		title = Label.new()
 		title.name = "Title"
 		top_bar.add_child(title)
-	title.text = "✦ LÔI ĐÀI LUẬN KIẾM ✦"
+	title_label = title
+	title.text = _lt("LDUI_TITLE", "✦ LÔI ĐÀI LUẬN KIẾM ✦")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.clip_text = true
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -64,7 +99,7 @@ func _build_ui() -> void:
 		btn_tab_pve.name = "BtnTabPvE"
 		top_bar.add_child(btn_tab_pve)
 	var th: float = 40.0 if UITheme.is_mobile() else 34.0
-	btn_tab_pve.text = "Tháp 42 Tầng (PvE)"
+	btn_tab_pve.text = _lt("LDUI_TAB_PVE", "Tháp 42 Tầng (PvE)")
 	btn_tab_pve.custom_minimum_size = Vector2(130, th)
 	btn_tab_pve.focus_mode = Control.FOCUS_NONE
 	btn_tab_pve.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
@@ -76,7 +111,7 @@ func _build_ui() -> void:
 		btn_tab_pvp = Button.new()
 		btn_tab_pvp.name = "BtnTabPvP"
 		top_bar.add_child(btn_tab_pvp)
-	btn_tab_pvp.text = "Đấu Pháp Đài (PvP)"
+	btn_tab_pvp.text = _lt("LDUI_TAB_PVP", "Đấu Pháp Đài (PvP)")
 	btn_tab_pvp.custom_minimum_size = Vector2(130, th)
 	btn_tab_pvp.focus_mode = Control.FOCUS_NONE
 	btn_tab_pvp.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
@@ -88,7 +123,7 @@ func _build_ui() -> void:
 		btn_action_aux = Button.new()
 		btn_action_aux.name = "BtnActionAux"
 		top_bar.add_child(btn_action_aux)
-	btn_action_aux.text = "Lọc: Tất Cả (42)"
+	btn_action_aux.text = _lt("LDUI_FILTER_ALL", "Lọc: Tất Cả (42)")
 	btn_action_aux.custom_minimum_size = Vector2(124, th)
 	btn_action_aux.focus_mode = Control.FOCUS_NONE
 	btn_action_aux.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
@@ -144,12 +179,13 @@ func open_ui() -> void:
 		GameSFX.play("cancel", -5.0)
 		var pls := get_tree().get_nodes_in_group("player")
 		if not pls.is_empty() and pls[0].has_method("show_floating_text"):
-			pls[0].call("show_floating_text", (pls[0] as Node3D).global_position + Vector3(0, 2.2, 0), str(gate.get("reason", "Cần đạt Kim Đan Kỳ để mở Lôi Đài!")), Color(1.0, 0.58, 0.32))
+			pls[0].call("show_floating_text", (pls[0] as Node3D).global_position + Vector3(0, 2.2, 0), _ltx(str(gate.get("reason", _lt("LDUI_LOCK_KIMDAN", "Cần đạt Kim Đan Kỳ để mở Lôi Đài!")))), Color(1.0, 0.58, 0.32))
 		return
 	is_open = true
 	panel.visible = true
 	Global.bring_ui_to_front(self)
 	GameSFX.play("equip", -6.0)
+	_apply_static_localized_labels()
 	refresh_list()
 
 func close_ui() -> void:
@@ -184,20 +220,20 @@ func refresh_list() -> void:
 
 	var mgr := _get_manager()
 	if not mgr:
-		header_info_label.text = "Chưa tìm thấy Lôi Đài trong khu vực này."
+		header_info_label.text = _lt("LDUI_NO_ARENA", "Chưa tìm thấy Lôi Đài trong khu vực này.")
 		return
 
 	if current_tab == "pve":
-		btn_action_aux.text = "Lọc: Đỉnh Phong (14)" if filter_boss_only else "Lọc: Tất Cả (42)"
+		btn_action_aux.text = _lt("LDUI_FILTER_PEAK", "Lọc: Đỉnh Phong (14)") if filter_boss_only else _lt("LDUI_FILTER_ALL", "Lọc: Tất Cả (42)")
 		_render_pve_list(mgr)
 	else:
-		btn_action_aux.text = "Tìm Đối Thủ Mới"
+		btn_action_aux.text = _lt("LDUI_BTN_NEW_OPP", "Tìm Đối Thủ Mới")
 		_render_pvp_list(mgr)
 
 func _render_pve_list(mgr: LoiDaiManager) -> void:
 	var cleared: int = mgr.get_highest_cleared()
 	var attempts: int = mgr.get_daily_attempts()
-	header_info_label.text = "Tháp Thí Luyện: Đã vượt %d / 42 Tầng  |  Lượt đánh lại hôm nay: %d/3  |  Vượt lần đầu không tốn lượt" % [cleared, attempts]
+	header_info_label.text = _lt("LDUI_TOWER_BAR", "Tháp Thí Luyện: Đã vượt {0} / 42 Tầng  |  Lượt đánh lại hôm nay: {1}/3  |  Vượt lần đầu không tốn lượt", [cleared, attempts])
 
 	for st in mgr.stages:
 		var sid: int = int(st["id"])
@@ -230,20 +266,20 @@ func _render_pve_list(mgr: LoiDaiManager) -> void:
 		hbox.add_child(info_vbox)
 
 		var lbl_title := Label.new()
-		var status_tag: String = " [ĐÃ VƯỢT]" if is_cleared else (" [MỤC TIÊU]" if is_unlocked else " [KHÓA]")
-		lbl_title.text = "%s — Thủ đài: %s (%s)%s" % [st["floor_name"], st["name"], st["realm_text"], status_tag]
+		var status_tag: String = _lt("LDUI_TAG_DONE", " [ĐÃ VƯỢT]") if is_cleared else (_lt("LDUI_TAG_TARGET", " [MỤC TIÊU]") if is_unlocked else _lt("LDUI_TAG_LOCKED", " [KHÓA]"))
+		lbl_title.text = _lt("LDUI_FLOOR_ROW", "{0} — Thủ đài: {1} ({2}){3}", [_ltx(str(st["floor_name"])), _ltx(str(st["name"])), _ltx(str(st["realm_text"])), status_tag])
 		lbl_title.add_theme_font_size_override("font_size", 13)
 		lbl_title.modulate = Color(1.0, 0.88, 0.38) if not perm.is_empty() else Color.WHITE
 		info_vbox.add_child(lbl_title)
 
 		var lbl_first := Label.new()
-		lbl_first.text = preview["first_clear_text"]
+		lbl_first.text = _ltx(str(preview["first_clear_text"]))
 		lbl_first.add_theme_font_size_override("font_size", 11)
 		lbl_first.modulate = q_color
 		info_vbox.add_child(lbl_first)
 
 		var lbl_repeat := Label.new()
-		lbl_repeat.text = preview["repeat_clear_text"]
+		lbl_repeat.text = _ltx(str(preview["repeat_clear_text"]))
 		lbl_repeat.add_theme_font_size_override("font_size", 11)
 		lbl_repeat.modulate = Color(0.80, 0.86, 0.94)
 		info_vbox.add_child(lbl_repeat)
@@ -253,16 +289,16 @@ func _render_pve_list(mgr: LoiDaiManager) -> void:
 		btn_fight.add_theme_font_size_override("font_size", 11)
 		_apply_gold_button_style(btn_fight, is_unlocked and not is_cleared)
 		if mgr.is_match_running:
-			btn_fight.text = "Đang Đấu..."
+			btn_fight.text = _lt("LDUI_BTN_FIGHTING", "Đang Đấu...")
 			btn_fight.disabled = true
 		elif not is_unlocked:
-			btn_fight.text = "Chưa Mở"
+			btn_fight.text = _lt("LDUI_BTN_LOCKED", "Chưa Mở")
 			btn_fight.disabled = true
 		elif is_cleared:
-			btn_fight.text = "Đánh Lại\n(%d lượt)" % attempts
+			btn_fight.text = _lt("LDUI_BTN_REFIGHT", "Đánh Lại\n({0} lượt)", [attempts])
 			btn_fight.disabled = (attempts <= 0)
 		else:
-			btn_fight.text = "Khiêu Chiến"
+			btn_fight.text = _lt("LDUI_BTN_CHALLENGE", "Khiêu Chiến")
 			btn_fight.modulate = Color(0.45, 1.0, 0.55)
 
 		btn_fight.pressed.connect(func():
@@ -274,10 +310,10 @@ func _render_pve_list(mgr: LoiDaiManager) -> void:
 func _render_pvp_list(mgr: LoiDaiManager) -> void:
 	var my_rank: int = clampi(Global.pvp_top_rank, 1, 100)
 	var my_reward: Dictionary = Global.get_top100_rank_reward(my_rank)
-	header_info_label.text = "Đấu Pháp Đài Top 100 — %s (%d Danh Vọng) | Thưởng thắng: +%d %s LT | Lộc ngày: +%d LT | %d Thắng - %d Bại" % [
-		str(my_reward["title"]), Global.pvp_points, int(my_reward["match_stones"]), str(my_reward["quality"]),
+	header_info_label.text = _lt("LDUI_PVP_BAR", "Đấu Pháp Đài Top 100 — {0} ({1} Danh Vọng) | Thưởng thắng: +{2} {3} LT | Lộc ngày: +{4} LT | {5} Thắng - {6} Bại", [
+		_ltx(str(my_reward["title"])), Global.pvp_points, int(my_reward["match_stones"]), _ltx(str(my_reward["quality"])),
 		int(my_reward["daily_stones"]), Global.pvp_wins, Global.pvp_losses
-	]
+	])
 
 	# Thanh công cụ Top 100: Nhận Bổng Lộc Hạng Hiện Tại & Chuyển đổi Xem Toàn Bộ BXH Top 100 (Thưởng tăng dần 100 -> 1)
 	var top100_bar := PanelContainer.new()
@@ -300,12 +336,12 @@ func _render_pvp_list(mgr: LoiDaiManager) -> void:
 	var r1: Dictionary = Global.get_top100_rank_reward(1)
 	var tier_summary := Label.new()
 	tier_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tier_summary.text = "📈 Thưởng Linh Thạch Tăng Dần Top 100 (Lộc ngày x1.5):\n#100: +%d %s -> #50: +%d %s -> #10: +%d %s -> #1: +%d %s" % [
-		int(r100["match_stones"]), str(r100["quality"]),
-		int(r50["match_stones"]), str(r50["quality"]),
-		int(r10["match_stones"]), str(r10["quality"]),
-		int(r1["match_stones"]), str(r1["quality"])
-	]
+	tier_summary.text = _lt("LDUI_TOP100_TIER_SUM", "📈 Thưởng Linh Thạch Tăng Dần Top 100 (Lộc ngày x1.5):\n#100: +{0} {1} -> #50: +{2} {3} -> #10: +{4} {5} -> #1: +{6} {7}", [
+		int(r100["match_stones"]), _ltx(str(r100["quality"])),
+		int(r50["match_stones"]), _ltx(str(r50["quality"])),
+		int(r10["match_stones"]), _ltx(str(r10["quality"])),
+		int(r1["match_stones"]), _ltx(str(r1["quality"]))
+	])
 	tier_summary.add_theme_font_size_override("font_size", 11)
 	tier_summary.modulate = Color(1.0, 0.90, 0.45)
 	bar_hbox.add_child(tier_summary)
@@ -314,12 +350,12 @@ func _render_pvp_list(mgr: LoiDaiManager) -> void:
 	btn_claim_daily.custom_minimum_size = Vector2(165, 36)
 	btn_claim_daily.add_theme_font_size_override("font_size", 11)
 	var can_claim: bool = mgr.can_claim_daily_top100_reward()
-	btn_claim_daily.text = ("🎁 Nhận Lộc Hạng #%d\n(+%d %s LT)" % [my_rank, int(my_reward["daily_stones"]), str(my_reward["quality"])]) if can_claim else "✓ Đã Nhận Lộc Hôm Nay"
+	btn_claim_daily.text = _lt("LDUI_CLAIM_DAILY_BTN", "🎁 Nhận Lộc Hạng #{0}\n(+{1} {2} LT)", [my_rank, int(my_reward["daily_stones"]), _ltx(str(my_reward["quality"]))]) if can_claim else _lt("LDUI_CLAIMED_DAILY_BTN", "✓ Đã Nhận Lộc Hôm Nay")
 	btn_claim_daily.disabled = not can_claim
 	_apply_gold_button_style(btn_claim_daily, can_claim)
 	btn_claim_daily.pressed.connect(func():
 		var res: Dictionary = mgr.claim_daily_top100_reward()
-		header_info_label.text = str(res.get("msg", ""))
+		header_info_label.text = _ltx(str(res.get("msg", "")))
 		refresh_list()
 	)
 	bar_hbox.add_child(btn_claim_daily)
@@ -327,7 +363,7 @@ func _render_pvp_list(mgr: LoiDaiManager) -> void:
 	var btn_toggle_100 := Button.new()
 	btn_toggle_100.custom_minimum_size = Vector2(145, 36)
 	btn_toggle_100.add_theme_font_size_override("font_size", 11)
-	btn_toggle_100.text = "⚔ Xem 6 Đối Thủ Leo Hạng" if show_full_top100 else "🏆 BXH Top 100 (1->100)"
+	btn_toggle_100.text = _lt("LDUI_BTN_6_OPP", "⚔ Xem 6 Đối Thủ Leo Hạng") if show_full_top100 else _lt("LDUI_BTN_FULL_100", "🏆 BXH Top 100 (1->100)")
 	_apply_gold_button_style(btn_toggle_100, false)
 	btn_toggle_100.pressed.connect(func():
 		show_full_top100 = not show_full_top100
@@ -363,41 +399,41 @@ func _render_pvp_list(mgr: LoiDaiManager) -> void:
 
 		var lbl_title := Label.new()
 		var is_snap: bool = bool(opp.get("is_player_snapshot", false))
-		var my_tag: String = "  👑 [ĐÀI CHỦ TRẤN ĐÀI]" if is_snap else ("  ★ [HẠNG HIỆN TẠI]" if is_my_rank else "")
+		var my_tag: String = _lt("LDUI_TAG_HOLDER", "  👑 [ĐÀI CHỦ TRẤN ĐÀI]") if is_snap else (_lt("LDUI_TAG_CUR_RANK", "  ★ [HẠNG HIỆN TẠI]") if is_my_rank else "")
 		var display_cls: String = str(opp.get("character_class", opp.get("class", "Kiếm Tu")))
-		lbl_title.text = "[Hạng #%d / 100] %s — Hệ: %s | Cảnh giới: %s%s" % [opp_rank, opp["name"], display_cls, opp["realm_text"], my_tag]
+		lbl_title.text = _lt("LDUI_PVP_CARD_TITLE", "[Hạng #{0} / 100] {1} — Hệ: {2} | Cảnh giới: {3}{4}", [opp_rank, _ltx(str(opp["name"])), _ltx(display_cls), _ltx(str(opp["realm_text"])), my_tag])
 		lbl_title.add_theme_font_size_override("font_size", 13)
 		lbl_title.modulate = Color(0.35, 1.0, 0.75) if is_snap else (Color(1.0, 0.88, 0.35) if opp_rank <= 3 else Color(0.55, 0.95, 1.0))
 		info_vbox.add_child(lbl_title)
 
 		if is_snap and int(opp.get("snapshot_max_hp", 0)) > 0:
 			var lbl_snap := Label.new()
-			lbl_snap.text = "⚡ Chỉ số lưu giữ lúc thắng đài: HP %d  |  ATK %d  |  DEF %d  |  Tốc Đánh %.2f" % [
+			lbl_snap.text = _lt("LDUI_SNAP_STATS", "⚡ Chỉ số lưu giữ lúc thắng đài: HP {0}  |  ATK {1}  |  DEF {2}  |  Tốc Đánh {3}", [
 				int(opp.get("snapshot_max_hp", 0)), int(opp.get("snapshot_atk", 0)),
-				int(opp.get("snapshot_def", 0)), float(opp.get("snapshot_atk_speed", 1.0))
-			]
+				int(opp.get("snapshot_def", 0)), "%.2f" % float(opp.get("snapshot_atk_speed", 1.0))
+			])
 			lbl_snap.add_theme_font_size_override("font_size", 11)
 			lbl_snap.modulate = Color(1.0, 0.86, 0.38)
 			info_vbox.add_child(lbl_snap)
 
 		var lbl_rank := Label.new()
 		var daily_st: int = int(opp.get("daily_stone_reward", int(opp["stone_reward"]) * 2))
-		lbl_rank.text = "%s  |  Thắng chiếm Hạng #%d: +%d Linh Thạch [%s]  |  Lộc Hạng #%d: +%d LT/ngày" % [
-			opp["floor_name"], opp_rank, int(opp["stone_reward"]), opp["reward_quality"], opp_rank, daily_st
-		]
+		lbl_rank.text = _lt("LDUI_PVP_CARD_REWARD", "{0}  |  Thắng chiếm Hạng #{1}: +{2} Linh Thạch [{3}]  |  Lộc Hạng #{4}: +{5} LT/ngày", [
+			_ltx(str(opp["floor_name"])), opp_rank, int(opp["stone_reward"]), _ltx(str(opp["reward_quality"])), opp_rank, daily_st
+		])
 		lbl_rank.add_theme_font_size_override("font_size", 11)
 		lbl_rank.modulate = q_color
 		info_vbox.add_child(lbl_rank)
 
 		var btn_duel := Button.new()
 		btn_duel.custom_minimum_size = Vector2(115, 40)
-		var btn_label: String = "Luận Kiếm"
+		var btn_label: String = _lt("LDUI_BTN_SPAR", "Luận Kiếm")
 		if mgr.is_match_running:
-			btn_label = "Đang Đấu..."
+			btn_label = _lt("LDUI_BTN_FIGHTING", "Đang Đấu...")
 		elif is_snap and is_my_rank:
-			btn_label = "Đấu Phân Thân\nHạng #%d" % opp_rank
+			btn_label = _lt("LDUI_BTN_FIGHT_CLONE", "Đấu Phân Thân\nHạng #{0}", [opp_rank])
 		elif opp_rank < my_rank:
-			btn_label = "Luận Kiếm\nChiếm #%d" % opp_rank
+			btn_label = _lt("LDUI_BTN_CLAIM_RANK", "Luận Kiếm\nChiếm #{0}", [opp_rank])
 		btn_duel.text = btn_label
 		btn_duel.add_theme_font_size_override("font_size", 11)
 		_apply_gold_button_style(btn_duel, opp_rank < my_rank)

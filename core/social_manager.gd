@@ -110,6 +110,23 @@ const SAMPLE_CULTIVATORS: Array[Dictionary] = [
 	}
 ]
 
+func _lt(key: String, fallback: String = "", args: Array = []) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("t"):
+		var r: String = str(loc.call("t", key, args))
+		if not r.is_empty() and r != key:
+			return r
+	var out: String = fallback if not fallback.is_empty() else key
+	for i in range(args.size()):
+		out = out.replace("{%d}" % i, str(args[i]))
+	return out
+
+func _ltx(text: String) -> String:
+	var loc = get_node_or_null("/root/Loc")
+	if loc and loc.has_method("tx"):
+		return str(loc.call("tx", text))
+	return text
+
 func _ready() -> void:
 	load_data()
 	if friends.is_empty() and friend_requests.is_empty():
@@ -141,11 +158,11 @@ func is_blocked(target_name: String) -> bool:
 func send_friend_request(target_name: String, target_peer_id: int = -1) -> String:
 	target_name = target_name.strip_edges()
 	if target_name.is_empty() or target_name == Global.player_name:
-		return "Tên đạo hữu không hợp lệ."
+		return _lt("SM_FR_INVALID", "Tên đạo hữu không hợp lệ.")
 	if is_blocked(target_name):
-		return "Đạo hữu này đang trong danh sách chặn."
+		return _lt("SM_FR_BLOCKED", "Đạo hữu này đang trong danh sách chặn.")
 	if is_friend(target_name):
-		return "Đã là đạo hữu với %s rồi!" % target_name
+		return _lt("SM_FR_ALREADY", "Đã là đạo hữu với {0} rồi!", [target_name])
 
 	var nm := get_node_or_null("/root/NetworkManager")
 	if nm and nm.has_method("is_online_connected") and nm.call("is_online_connected") == true and not bool(nm.get("is_server")):
@@ -154,8 +171,8 @@ func send_friend_request(target_name: String, target_peer_id: int = -1) -> Strin
 			pid = int(nm.call("find_online_peer_by_name", target_name))
 		if pid > 0 and nm.has_method("request_send_friend"):
 			nm.call("request_send_friend", pid, target_name)
-			_notify_chat("Đã gửi lời mời kết bạn tới [b]%s[/b]!" % target_name)
-			return "Đã gửi lời mời kết bạn tới %s!" % target_name
+			_notify_chat(_lt("SM_FR_SENT_C", "Đã gửi lời mời kết bạn tới [b]{0}[/b]!", [target_name]))
+			return _lt("SM_FR_SENT_R", "Đã gửi lời mời kết bạn tới {0}!", [target_name])
 
 	var profile := get_cultivator_profile(target_name)
 	friends.append(profile)
@@ -165,11 +182,11 @@ func send_friend_request(target_name: String, target_peer_id: int = -1) -> Strin
 			friend_requests.remove_at(i)
 	save_data()
 	social_updated.emit()
-	_notify_chat("Đã kết giao Đạo Hữu thành công với [b]%s[/b]!" % target_name)
+	_notify_chat(_lt("SM_FR_ADD_C", "Đã kết giao Đạo Hữu thành công với [b]{0}[/b]!", [target_name]))
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm and osm.has_method("check_all_achievements"):
 		osm.check_all_achievements()
-	return "Đã kết bạn với %s!" % target_name
+	return _lt("SM_FR_ADD_R", "Đã kết bạn với {0}!", [target_name])
 
 func receive_network_friend_request(from_peer_id: int, from_name: String) -> void:
 	from_name = from_name.strip_edges()
@@ -185,7 +202,7 @@ func receive_network_friend_request(from_peer_id: int, from_name: String) -> voi
 	friend_requests.append(prof)
 	save_data()
 	social_updated.emit()
-	_notify_chat("Đạo hữu [b]%s[/b] gửi lời mời kết bạn!" % from_name)
+	_notify_chat(_lt("SM_FR_RECV_C", "Đạo hữu [b]{0}[/b] gửi lời mời kết bạn!", [from_name]))
 
 func on_network_friend_accepted(peer_id: int, peer_name: String) -> void:
 	peer_name = peer_name.strip_edges()
@@ -200,7 +217,7 @@ func on_network_friend_accepted(peer_id: int, peer_name: String) -> void:
 		friends.append(prof)
 	save_data()
 	social_updated.emit()
-	_notify_chat("Bạn và [b]%s[/b] đã trở thành Đạo Hữu!" % peer_name)
+	_notify_chat(_lt("SM_FR_ACC_C", "Bạn và [b]{0}[/b] đã trở thành Đạo Hữu!", [peer_name]))
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm and osm.has_method("check_all_achievements"):
 		osm.check_all_achievements()
@@ -220,7 +237,7 @@ func accept_friend_request(target_name: String) -> void:
 		nm.call("request_respond_friend", req_peer_id, true)
 	save_data()
 	social_updated.emit()
-	_notify_chat("Bạn và [b]%s[/b] đã trở thành Đạo Hữu!" % target_name)
+	_notify_chat(_lt("SM_FR_ACC_C", "Bạn và [b]{0}[/b] đã trở thành Đạo Hữu!", [target_name]))
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm and osm.has_method("check_all_achievements"):
 		osm.check_all_achievements()
@@ -275,20 +292,20 @@ func create_guild(g_name: String, g_tag: String) -> String:
 	g_name = g_name.strip_edges()
 	g_tag = g_tag.strip_edges()
 	if has_guild():
-		return "Bạn đã thuộc về Thế Lực [%s] rồi!" % get_guild_name()
+		return _lt("SM_GLD_ALREADY", "Bạn đã thuộc về Thế Lực [{0}] rồi!", [get_guild_name()])
 	if g_name.length() < 3 or g_name.length() > 22:
-		return "Tên Thế Lực phải từ 3 đến 22 ký tự."
+		return _lt("SM_GLD_NAME_LEN", "Tên Thế Lực phải từ 3 đến 22 ký tự.")
 	if g_tag.is_empty():
 		g_tag = g_name.substr(0, mini(6, g_name.length()))
 	if Global.count_all_linh_thach() < GUILD_CREATE_COST:
-		return "Cần %d Linh Thạch để khai sơn lập phái!" % GUILD_CREATE_COST
+		return _lt("SM_GLD_NEED_LT", "Cần {0} Linh Thạch để khai sơn lập phái!", [GUILD_CREATE_COST])
 	if not Global.spend_linh_thach(GUILD_CREATE_COST):
-		return "Không đủ Linh Thạch để lập Thế Lực!"
+		return _lt("SM_GLD_NO_LT", "Không đủ Linh Thạch để lập Thế Lực!")
 
 	guild_data = {
 		"name": g_name,
 		"tag": g_tag,
-		"notice": "Khai sơn lập phái! Chào mừng chư vị đạo hữu đồng tâm hiệp lực tranh bá Tiên Giới!",
+		"notice": _lt("SM_GLD_DEF_NOTICE", "Khai sơn lập phái! Chào mừng chư vị đạo hữu đồng tâm hiệp lực tranh bá Tiên Giới!"),
 		"level": 1,
 		"exp": 0,
 		"max_exp": 1000,
@@ -309,22 +326,22 @@ func create_guild(g_name: String, g_tag: String) -> String:
 	guild_updated.emit()
 	var cs := get_node_or_null("/root/ChatSystem")
 	if cs and cs.has_method("announce_world_event"):
-		cs.announce_world_event("🏯 Đạo hữu %s đã khai sơn lập phái, thành lập Thế Lực [%s]!" % [Global.player_name, g_name])
+		cs.announce_world_event(_lt("SM_GLD_WORLD_NEW", "🏯 Đạo hữu {0} đã khai sơn lập phái, thành lập Thế Lực [{1}]!", [Global.player_name, g_name]))
 	var osm := get_node_or_null("/root/OnlineSystemsManager")
 	if osm and osm.has_method("check_all_achievements"):
 		osm.check_all_achievements()
-	return "Thành lập Thế Lực [%s] thành công!" % g_name
+	return _lt("SM_GLD_CREATE_OK", "Thành lập Thế Lực [{0}] thành công!", [g_name])
 
 func join_rival_guild(guild_idx: int) -> String:
 	if has_guild():
-		return "Hãy rời Thế Lực hiện tại trước!"
+		return _lt("SM_GLD_LEAVE_FIRST", "Hãy rời Thế Lực hiện tại trước!")
 	if guild_idx < 0 or guild_idx >= rival_guilds.size():
-		return "Thế Lực không tồn tại."
+		return _lt("SM_GLD_404", "Thế Lực không tồn tại.")
 	var rg: Dictionary = rival_guilds[guild_idx]
 	guild_data = {
 		"name": rg["name"],
 		"tag": rg["tag"],
-		"notice": "Chào mừng tân đệ tử gia nhập %s! Hãy cống hiến để nhận phúc lợi hàng ngày." % rg["name"],
+		"notice": _lt("SM_GLD_JOIN_NOTICE", "Chào mừng tân đệ tử gia nhập {0}! Hãy cống hiến để nhận phúc lợi hàng ngày.", [_ltx(str(rg["name"]))]),
 		"level": rg["level"],
 		"exp": 350,
 		"max_exp": int(rg["level"]) * 1000,
@@ -342,8 +359,8 @@ func join_rival_guild(guild_idx: int) -> String:
 	}
 	save_data()
 	guild_updated.emit()
-	_notify_chat("Bạn đã gia nhập Thế Lực [b]%s[/b]!" % rg["name"])
-	return "Gia nhập %s thành công!" % rg["name"]
+	_notify_chat(_lt("SM_GLD_JOIN_C", "Bạn đã gia nhập Thế Lực [b]{0}[/b]!", [_ltx(str(rg["name"]))]))
+	return _lt("SM_GLD_JOIN_R", "Gia nhập {0} thành công!", [_ltx(str(rg["name"]))])
 
 func leave_guild() -> void:
 	if not has_guild():
@@ -352,7 +369,7 @@ func leave_guild() -> void:
 	guild_data.clear()
 	save_data()
 	guild_updated.emit()
-	_notify_chat("Bạn đã rời khỏi Thế Lực [%s]." % old_name)
+	_notify_chat(_lt("SM_GLD_LEAVE_C", "Bạn đã rời khỏi Thế Lực [{0}].", [_ltx(old_name)]))
 
 func update_guild_notice(new_notice: String) -> void:
 	if not has_guild(): return
@@ -361,37 +378,37 @@ func update_guild_notice(new_notice: String) -> void:
 	guild_updated.emit()
 
 func set_member_role(member_name: String, new_role: String) -> String:
-	if not has_guild(): return "Chưa có Thế Lực."
+	if not has_guild(): return _lt("SM_GLD_NO_GUILD", "Chưa có Thế Lực.")
 	if member_name == Global.player_name:
-		return "Không thể tự đổi chức vụ của chính mình."
+		return _lt("SM_GLD_SELF_ROLE", "Không thể tự đổi chức vụ của chính mình.")
 	var members: Array = guild_data.get("members", [])
 	for m in members:
 		if str(m.get("name", "")) == member_name:
 			m["role"] = new_role
 			save_data()
 			guild_updated.emit()
-			return "Đã bổ nhiệm %s làm %s!" % [member_name, new_role]
-	return "Không tìm thấy thành viên."
+			return _lt("SM_GLD_SET_ROLE", "Đã bổ nhiệm {0} làm {1}!", [member_name, _ltx(new_role)])
+	return _lt("SM_GLD_MEM_404", "Không tìm thấy thành viên.")
 
 func kick_guild_member(member_name: String) -> String:
-	if not has_guild(): return "Chưa có Thế Lực."
+	if not has_guild(): return _lt("SM_GLD_NO_GUILD", "Chưa có Thế Lực.")
 	if member_name == Global.player_name:
-		return "Không thể tự trục xuất mình."
+		return _lt("SM_GLD_SELF_KICK", "Không thể tự trục xuất mình.")
 	var members: Array = guild_data.get("members", [])
 	for i in range(members.size() - 1, -1, -1):
 		if str(members[i].get("name", "")) == member_name:
 			members.remove_at(i)
 			save_data()
 			guild_updated.emit()
-			return "Đã trục xuất %s khỏi Thế Lực." % member_name
-	return "Không tìm thấy thành viên."
+			return _lt("SM_GLD_KICK_OK", "Đã trục xuất {0} khỏi Thế Lực.", [member_name])
+	return _lt("SM_GLD_MEM_404", "Không tìm thấy thành viên.")
 
 func donate_guild(amount: int) -> String:
-	if not has_guild(): return "Chưa có Thế Lực."
+	if not has_guild(): return _lt("SM_GLD_NO_GUILD", "Chưa có Thế Lực.")
 	if amount <= 0 or Global.count_all_linh_thach() < amount:
-		return "Không đủ Linh Thạch để cống hiến!"
+		return _lt("SM_GLD_DON_NO_LT", "Không đủ Linh Thạch để cống hiến!")
 	if not Global.spend_linh_thach(amount):
-		return "Không đủ Linh Thạch!"
+		return _lt("SM_GLD_NO_LT_S", "Không đủ Linh Thạch!")
 	guild_data["fund"] = int(guild_data.get("fund", 0)) + amount
 	guild_data["exp"] = int(guild_data.get("exp", 0)) + amount
 	guild_data["my_contribution"] = int(guild_data.get("my_contribution", 0)) + amount
@@ -399,10 +416,10 @@ func donate_guild(amount: int) -> String:
 		guild_data["exp"] = int(guild_data["exp"]) - int(guild_data.get("max_exp", 1000))
 		guild_data["level"] = int(guild_data.get("level", 1)) + 1
 		guild_data["max_exp"] = int(guild_data["level"]) * 1000
-		_notify_chat("🎉 Thế Lực [%s] đã thăng lên Cấp %d!" % [get_guild_name(), int(guild_data["level"])])
+		_notify_chat(_lt("SM_GLD_LVUP", "🎉 Thế Lực [{0}] đã thăng lên Cấp {1}!", [_ltx(get_guild_name()), int(guild_data["level"])]))
 	save_data()
 	guild_updated.emit()
-	return "Cống hiến %d Linh Thạch (+%d Điểm Cống Hiến Bang)!" % [amount, amount]
+	return _lt("SM_GLD_DON_OK", "Cống hiến {0} Linh Thạch (+{1} Điểm Cống Hiến Bang)!", [amount, amount])
 
 static func _is_new_day(prev_date: String, today: String) -> bool:
 	return prev_date.is_empty() or today > prev_date
@@ -427,31 +444,31 @@ func _sync_daily_guild_buff() -> void:
 			guild_data["buff_active"] = false
 
 func claim_guild_daily_perk() -> String:
-	if not has_guild(): return "Chưa có Thế Lực."
+	if not has_guild(): return _lt("SM_GLD_NO_GUILD", "Chưa có Thế Lực.")
 	var today := Time.get_date_string_from_system()
 	var g_date := str(guild_data.get("daily_checkin_date", ""))
 	if (not last_guild_perk_date.is_empty() and today <= last_guild_perk_date) or (not g_date.is_empty() and today <= g_date):
-		return "Hôm nay bạn đã nhận Phúc Lợi Bang rồi!"
+		return _lt("SM_GLD_PERK_DUP", "Hôm nay bạn đã nhận Phúc Lợi Bang rồi!")
 	var bonus_lt: int = mini(260, 60 + int(guild_data.get("level", 1)) * 20)
 	if not Global.can_fit_linh_thach_value(bonus_lt, true):
-		return "Túi đồ đã đầy, hãy dọn bớt trước khi nhận Phúc Lợi Bang!"
+		return _lt("SM_GLD_PERK_FULL", "Túi đồ đã đầy, hãy dọn bớt trước khi nhận Phúc Lợi Bang!")
 	last_guild_perk_date = today
 	guild_data["daily_checkin_date"] = today
 	guild_data["buff_active"] = true
 	Global.add_linh_thach_value(bonus_lt, true)
 	save_data()
 	guild_updated.emit()
-	return "Nhận Phúc Lợi Bang thành công: +%d Linh Thạch (Khóa) & Buff Thế Lực (+10%% ATK)!" % bonus_lt
+	return _lt("SM_GLD_PERK_OK", "Nhận Phúc Lợi Bang thành công: +{0} Linh Thạch (Khóa) & Buff Thế Lực (+10% ATK)!", [bonus_lt])
 
 func deposit_to_vault(inv_slot_idx: int) -> String:
-	if not has_guild(): return "Chưa có Thế Lực."
+	if not has_guild(): return _lt("SM_GLD_NO_GUILD", "Chưa có Thế Lực.")
 	if inv_slot_idx < 0 or inv_slot_idx >= Global.inventory_slots.size():
-		return "Ô túi đồ không hợp lệ."
+		return _lt("SM_VLT_BAD_SLOT", "Ô túi đồ không hợp lệ.")
 	var it = Global.inventory_slots[inv_slot_idx]
 	if it == null or not (it is Dictionary):
-		return "Ô túi đồ trống."
+		return _lt("SM_VLT_EMPTY_SLOT", "Ô túi đồ trống.")
 	if bool(it.get("is_bound", false)):
-		return "Vật phẩm khóa không thể gửi vào Kho Bang."
+		return _lt("SM_VLT_BOUND", "Vật phẩm khóa không thể gửi vào Kho Bang.")
 	var vault: Array = guild_data.get("vault", [])
 	vault.append((it as Dictionary).duplicate(true))
 	guild_data["vault"] = vault
@@ -465,36 +482,36 @@ func deposit_to_vault(inv_slot_idx: int) -> String:
 	if vault_deposit_contrib_count < MAX_DAILY_VAULT_CONTRIB_AWARDS:
 		vault_deposit_contrib_count += 1
 		guild_data["my_contribution"] = int(guild_data.get("my_contribution", 0)) + 25
-		contrib_msg = " (+25 Cống Hiến, %d/%d hôm nay)" % [vault_deposit_contrib_count, MAX_DAILY_VAULT_CONTRIB_AWARDS]
+		contrib_msg = _lt("SM_VLT_CONTRIB_TAG", " (+25 Cống Hiến, {0}/{1} hôm nay)", [vault_deposit_contrib_count, MAX_DAILY_VAULT_CONTRIB_AWARDS])
 	save_data()
 	guild_updated.emit()
-	return "Đã cất %s vào Kho Bang%s!" % [str(it.get("name", "Vật phẩm")), contrib_msg]
+	return _lt("SM_VLT_DEP_OK", "Đã cất {0} vào Kho Bang{1}!", [_ltx(str(it.get("name", "Vật phẩm"))), contrib_msg])
 
 func withdraw_from_vault(vault_idx: int) -> String:
-	if not has_guild(): return "Chưa có Thế Lực."
+	if not has_guild(): return _lt("SM_GLD_NO_GUILD", "Chưa có Thế Lực.")
 	var vault: Array = guild_data.get("vault", [])
 	if vault_idx < 0 or vault_idx >= vault.size():
-		return "Vật phẩm không còn trong Kho Bang."
+		return _lt("SM_VLT_GONE", "Vật phẩm không còn trong Kho Bang.")
 	var it: Dictionary = vault[vault_idx]
 	var it_withdraw: Dictionary = it.duplicate(true)
 	it_withdraw["_skip_gather_quest"] = true
 	if not Global.add_item_to_inventory(it_withdraw):
-		return "Túi đồ đã đầy!"
+		return _lt("SM_VLT_BAG_FULL", "Túi đồ đã đầy!")
 	vault.remove_at(vault_idx)
 	guild_data["vault"] = vault
 	guild_data["my_contribution"] = maxi(0, int(guild_data.get("my_contribution", 0)) - 25)
 	save_data()
 	guild_updated.emit()
-	return "Đã rút %s từ Kho Bang (-25 Cống Hiến)!" % str(it.get("name", "Vật phẩm"))
+	return _lt("SM_VLT_WD_OK", "Đã rút {0} từ Kho Bang (-25 Cống Hiến)!", [_ltx(str(it.get("name", "Vật phẩm")))])
 
 func challenge_territory(rival_idx: int) -> String:
-	if not has_guild(): return "Bạn phải có Thế Lực trước khi Tranh Đoạt!"
+	if not has_guild(): return _lt("SM_WAR_NO_GLD", "Bạn phải có Thế Lực trước khi Tranh Đoạt!")
 	var today := Time.get_date_string_from_system()
 	var tw_date := str(guild_data.get("territory_war_date", ""))
 	if (not last_territory_war_date.is_empty() and today <= last_territory_war_date) or (not tw_date.is_empty() and today <= tw_date):
-		return "Hôm nay Thế Lực đã tham gia Bang Chiến rồi! Hãy quay lại vào ngày mai."
+		return _lt("SM_WAR_DUP", "Hôm nay Thế Lực đã tham gia Bang Chiến rồi! Hãy quay lại vào ngày mai.")
 	if rival_idx < 0 or rival_idx >= rival_guilds.size():
-		return "Mục tiêu không hợp lệ."
+		return _lt("SM_WAR_BAD_TGT", "Mục tiêu không hợp lệ.")
 	last_territory_war_date = today
 	guild_data["territory_war_date"] = today
 	var rg: Dictionary = rival_guilds[rival_idx]
@@ -503,19 +520,23 @@ func challenge_territory(rival_idx: int) -> String:
 	if win:
 		guild_data["territory"] = rg["territory"]
 		guild_data["fund"] = int(guild_data.get("fund", 0)) + TERRITORY_WAR_REWARD_FUND
-		add_mail("Tiên Minh Chiến Báo", "Chiến Thắng Tranh Đoạt " + str(rg["territory"]),
-			"Thế Lực [%s] đã đánh bại [%s] và chiếm lĩnh tài nguyên %s! Thưởng %d Linh Thạch (Khóa)." % [get_guild_name(), rg["name"], rg["territory"], TERRITORY_WAR_REWARD_LT],
-			TERRITORY_WAR_REWARD_LT, [], true)
+		var terr_loc: String = _ltx(str(rg["territory"]))
+		add_mail(
+			_lt("SM_WAR_MAIL_FROM", "Tiên Minh Chiến Báo"),
+			_lt("SM_WAR_MAIL_SUB", "Chiến Thắng Tranh Đoạt {0}", [terr_loc]),
+			_lt("SM_WAR_MAIL_BODY", "Thế Lực [{0}] đã đánh bại [{1}] và chiếm lĩnh tài nguyên {2}! Thưởng {3} Linh Thạch (Khóa).", [_ltx(get_guild_name()), _ltx(str(rg["name"])), terr_loc, TERRITORY_WAR_REWARD_LT]),
+			TERRITORY_WAR_REWARD_LT, [], true
+		)
 		save_data()
 		guild_updated.emit()
 		var cs := get_node_or_null("/root/ChatSystem")
 		if cs and cs.has_method("announce_world_event"):
-			cs.announce_world_event("⚔ Thế Lực [%s] đại thắng Bang Chiến, chiếm lĩnh %s!" % [get_guild_name(), rg["territory"]])
-		return "Đại thắng! Thế Lực đã chiếm lĩnh %s (Thưởng %d LT Khóa đã gửi về Hòm Thư)!" % [str(rg["territory"]), TERRITORY_WAR_REWARD_LT]
+			cs.announce_world_event(_lt("SM_WAR_WIN_W", "⚔ Thế Lực [{0}] đại thắng Bang Chiến, chiếm lĩnh {1}!", [_ltx(get_guild_name()), terr_loc]))
+		return _lt("SM_WAR_WIN_R", "Đại thắng! Thế Lực đã chiếm lĩnh {0} (Thưởng {1} LT Khóa đã gửi về Hòm Thư)!", [terr_loc, TERRITORY_WAR_REWARD_LT])
 	else:
 		save_data()
 		guild_updated.emit()
-		return "Bang Chiến thất bại trước [%s]! Hãy nâng cấp Thế Lực và chiêu mộ thêm cường giả." % str(rg["name"])
+		return _lt("SM_WAR_LOSE_R", "Bang Chiến thất bại trước [{0}]! Hãy nâng cấp Thế Lực và chiêu mộ thêm cường giả.", [_ltx(str(rg["name"]))])
 
 # ==============================================================================
 # 3. HÒM THƯ (MAIL SYSTEM)
@@ -559,7 +580,7 @@ func claim_mail(mail_id: int) -> String:
 		if int(m.get("id", -1)) == mail_id:
 			m["read"] = true
 			if bool(m.get("claimed", false)):
-				return "Thư này đã nhận đính kèm rồi."
+				return _lt("SM_MAIL_DUP", "Thư này đã nhận đính kèm rồi.")
 			var lt: int = int(m.get("linh_thach", 0))
 			var is_b: bool = bool(m.get("lt_is_bound", true))
 			var attached_items: Array = m.get("items", [])
@@ -572,11 +593,11 @@ func claim_mail(mail_id: int) -> String:
 				if it is Dictionary:
 					var it_d: Dictionary = it as Dictionary
 					if not Global.can_add_item_to_inventory(it_d):
-						return "Túi đồ đã đầy! Hãy dọn bớt ô trống rồi mới nhận thư (vật phẩm vẫn được giữ nguyên)."
+						return _lt("SM_MAIL_FULL_1", "Túi đồ đã đầy! Hãy dọn bớt ô trống rồi mới nhận thư (vật phẩm vẫn được giữ nguyên).")
 					needed_item_slots += 1
 			var lt_extra_slots: int = 1 if (lt > 0 and not Global.can_fit_linh_thach_value(lt, is_b)) else 0
 			if lt > 0 and not Global.can_fit_linh_thach_value(lt, is_b):
-				return "Túi đồ đã đầy! Không đủ ô chứa Linh Thạch từ thư."
+				return _lt("SM_MAIL_FULL_LT", "Túi đồ đã đầy! Không đủ ô chứa Linh Thạch từ thư.")
 			if needed_item_slots > 0 and empty_slots < needed_item_slots + lt_extra_slots:
 				# Kiểm tra xem có thể ghép chồng vào ô sẵn có hay không bằng bản sao giả lập
 				var sim_slots := Global.inventory_slots.duplicate(true)
@@ -593,7 +614,7 @@ func claim_mail(mail_id: int) -> String:
 					Global.inventory_slots[r_i] = sim_slots[r_i]
 				Global._notify_character_ui_refresh()
 				if not all_fit:
-					return "Túi đồ không đủ ô trống để nhận toàn bộ đính kèm thư!"
+					return _lt("SM_MAIL_FULL_ALL", "Túi đồ không đủ ô trống để nhận toàn bộ đính kèm thư!")
 			if lt > 0:
 				Global.add_linh_thach_value(lt, is_b)
 			for it in attached_items:
@@ -604,8 +625,8 @@ func claim_mail(mail_id: int) -> String:
 			m["claimed"] = true
 			save_data()
 			mail_updated.emit()
-			return "Đã nhận toàn bộ vật phẩm & %d Linh Thạch từ thư!" % lt
-	return "Không tìm thấy thư."
+			return _lt("SM_MAIL_CLAIM_OK", "Đã nhận toàn bộ vật phẩm & {0} Linh Thạch từ thư!", [lt])
+	return _lt("SM_MAIL_404", "Không tìm thấy thư.")
 
 func claim_all_mails() -> int:
 	var count := 0
@@ -627,20 +648,20 @@ func delete_read_mails() -> void:
 func send_player_mail(recipient: String, subject: String, body: String, attach_lt: int = 0) -> String:
 	recipient = recipient.strip_edges()
 	if recipient.is_empty():
-		return "Vui lòng nhập tên người nhận!"
+		return _lt("SM_MAIL_NO_TO", "Vui lòng nhập tên người nhận!")
 	if attach_lt > 0:
-		return "Thư tay chỉ gửi văn bản — mọi giao dịch Linh Thạch thực hiện tại Sàn Đấu Giá!"
+		return _lt("SM_MAIL_NO_LT", "Thư tay chỉ gửi văn bản — mọi giao dịch Linh Thạch thực hiện tại Sàn Đấu Giá!")
 	if subject.strip_edges().is_empty():
-		subject = "Thư từ " + Global.player_name
+		subject = _lt("SM_MAIL_DEF_SUB", "Thư từ {0}", [Global.player_name])
 	if recipient == Global.player_name:
 		add_mail(Global.player_name, subject, body, 0, [])
 	else:
 		var nm := get_node_or_null("/root/NetworkManager")
 		if nm and nm.has_method("send_online_mail") and nm.call("send_online_mail", recipient, subject, body, 0) == true:
-			_notify_chat("✉ [Online] Đã truyền thư tới [b]%s[/b] qua Server." % recipient)
+			_notify_chat(_lt("SM_MAIL_SENT_ONL", "✉ [Online] Đã truyền thư tới [b]{0}[/b] qua Server.", [recipient]))
 		else:
-			_notify_chat("✉ Đã gửi thư tới [b]%s[/b]." % recipient)
-	return "Đã gửi thư tới %s thành công!" % recipient
+			_notify_chat(_lt("SM_MAIL_SENT_LOC", "✉ Đã gửi thư tới [b]{0}[/b].", [recipient]))
+	return _lt("SM_MAIL_SENT_OK", "Đã gửi thư tới {0} thành công!", [recipient])
 
 # ==============================================================================
 # 4. GIAO DỊCH TRỰC TIẾP 1-1 (ĐÃ KHÓA — CHỈ GIAO DỊCH QUA SÀN ĐẤU GIÁ)
@@ -649,11 +670,11 @@ const DIRECT_TRADE_ENABLED: bool = false
 
 func start_trade(_partner_name: String) -> void:
 	active_trade.clear()
-	_notify_chat("🔒 Giao dịch trực tiếp 1-1 đã bị khóa! Mọi giao dịch giữa người chơi chỉ thực hiện tại [b]Sàn Đấu Giá[/b].")
+	_notify_chat(_lt("SM_TRADE_LOCK_C", "🔒 Giao dịch trực tiếp 1-1 đã bị khóa! Mọi giao dịch giữa người chơi chỉ thực hiện tại [b]Sàn Đấu Giá[/b]."))
 	trade_updated.emit()
 
 func trade_add_item(_inv_idx: int) -> String:
-	return "🔒 Giao dịch trực tiếp 1-1 đã khóa! Vui lòng dùng Sàn Đấu Giá."
+	return _lt("SM_TRADE_LOCK_R", "🔒 Giao dịch trực tiếp 1-1 đã khóa! Vui lòng dùng Sàn Đấu Giá.")
 
 func trade_set_lt(_amount: int) -> void:
 	pass
@@ -664,7 +685,7 @@ func trade_lock() -> void:
 func trade_confirm() -> String:
 	active_trade.clear()
 	trade_updated.emit()
-	return "🔒 Giao dịch trực tiếp 1-1 đã khóa! Vui lòng dùng Sàn Đấu Giá."
+	return _lt("SM_TRADE_LOCK_R", "🔒 Giao dịch trực tiếp 1-1 đã khóa! Vui lòng dùng Sàn Đấu Giá.")
 
 func trade_cancel() -> void:
 	active_trade.clear()
