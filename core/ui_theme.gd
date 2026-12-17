@@ -39,6 +39,7 @@ const TEX_BG_CHAR_SANCTUARY := "res://Assets/ui_v4/bg_character_sanctuary.jpg"
 const TEX_BG_ALCHEMY_HALL := "res://Assets/ui_v4/bg_alchemy_cauldron_hall.jpg"
 const TEX_BG_FORGE_HALL := "res://Assets/ui_v4/bg_forge_hall.jpg"
 const TEX_BG_WORLD_MAP := "res://Assets/ui_v4/bg_world_map_xianxia.jpg"
+const TEX_BG_LOGIN_SPLASH := "res://Assets/ui_v4/bg_login_splash.jpg"
 
 static var _panel_style_cache: Dictionary = {}
 static var _button_style_cache: Dictionary = {}
@@ -859,7 +860,7 @@ static func build_unified_bottom_nav(active_tab: String, on_select: Callable) ->
 		["forge", "LUYỆN KHÍ"],
 		["map", "BẢN ĐỒ"],
 		["sect", "TÔNG MÔN"],
-		["hub", "TIÊN GIA"]
+		["hub", "XÃ GIAO"]
 	]
 	var loc_n: Node = null
 	var ml := Engine.get_main_loop()
@@ -943,7 +944,7 @@ static func navigate_unified_hub(caller: Node, target_tab: String) -> void:
 				(lk_ui.get("panel") as Control).visible = true
 		"map":
 			if is_instance_valid(oh) and oh.has_method("open_modal"):
-				oh.call("open_modal", "map")
+				oh.call("open_modal", "fullmap")
 		"sect":
 			if is_instance_valid(sm) and sm.has_method("toggle_ui"):
 				var sp2 := sm.get("ui_panel") as Control

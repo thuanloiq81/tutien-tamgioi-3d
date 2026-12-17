@@ -944,8 +944,46 @@ func _add_subtabs(tabs: Array) -> void:
 		)
 		hb.add_child(b)
 
+func _add_social_quick_hub_bar() -> void:
+	var social_tabs := [
+		["friends", "👥 " + _ltx("Bạn")],
+		["guild", "🏯 " + _ltx("Bang")],
+		["mail", "✉ " + _ltx("Thư")],
+		["leaderboard", "🏆 " + _ltx("BXH")],
+		["welfare", "🎁 " + _ltx("Quà")],
+		["titles", "👑 " + _ltx("Danh")],
+		["settings", "⚙ " + _ltx("Cài Đặt")]
+	]
+	var sc_bar := ScrollContainer.new()
+	sc_bar.custom_minimum_size = Vector2(0, 40 if UITheme.is_mobile() else 34)
+	sc_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc_bar.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	modal_body.add_child(sc_bar)
+	var hb := HBoxContainer.new()
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_theme_constant_override("separation", 5)
+	sc_bar.add_child(hb)
+	for st in social_tabs:
+		var mid: String = st[0]
+		var btn := Button.new()
+		btn.text = st[1]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(78, 34 if UITheme.is_mobile() else 28)
+		btn.add_theme_font_size_override("font_size", UITheme.fs(11, 12))
+		var is_cur: bool = (mid == active_modal)
+		UITheme.apply_gold_button(btn, is_cur, UITheme.JADE_ACCENT if is_cur else UITheme.GOLD_DIM)
+		btn.pressed.connect(func():
+			if mid != active_modal:
+				open_modal(mid)
+		)
+		hb.add_child(btn)
+
 func _render_modal() -> void:
 	_clear_body()
+	var is_social_tab: bool = active_modal in ["friends", "guild", "mail", "leaderboard", "welfare", "titles", "settings"]
+	if is_social_tab:
+		_add_social_quick_hub_bar()
 	match active_modal:
 		"friends": _render_friends()
 		"guild": _render_guild()
@@ -954,8 +992,14 @@ func _render_modal() -> void:
 		"leaderboard": _render_leaderboard()
 		"welfare": _render_welfare()
 		"titles": _render_titles()
-		"fullmap": _render_fullmap()
+		"fullmap", "map": _render_fullmap()
 		"settings": _render_settings()
+	if is_social_tab:
+		var bnav_s := UITheme.build_unified_bottom_nav("hub", func(tid: String):
+			if tid != "hub":
+				UITheme.navigate_unified_hub(self, tid)
+		)
+		modal_body.add_child(bnav_s)
 
 # --- 1. ĐẠO HỮU & CHAT RIÊNG ---
 func _render_friends() -> void:
@@ -1529,7 +1573,12 @@ func _teleport_from_world_map(tier: String, zone_id: String) -> void:
 		if zone_id != "tien_thanh":
 			Global.set_meta("pending_great_island_spawn", target_pos)
 		if ResourceLoader.exists(target_scene):
-			get_tree().change_scene_to_file(target_scene)
+			var sl := get_node_or_null("/root/SceneLoader")
+			var d_lbl: String = "Tiên Thành" if zone_id == "tien_thanh" else ("Đại Đảo " + tier)
+			if sl and sl.has_method("change_scene_async"):
+				sl.call("change_scene_async", target_scene, d_lbl)
+			else:
+				get_tree().change_scene_to_file(target_scene)
 
 func _render_fullmap() -> void:
 	var sc := get_tree().current_scene

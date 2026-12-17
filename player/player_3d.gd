@@ -3149,7 +3149,11 @@ func _complete_death_sequence(token: int, in_arena_match: bool) -> void:
 	_sync_network_vitals(true)
 	save_data_to_global()
 	if cur_sc and cur_sc.scene_file_path != main_map and ResourceLoader.exists(main_map):
-		tree.change_scene_to_file(main_map)
+		var sl := get_node_or_null("/root/SceneLoader")
+		if sl and sl.has_method("change_scene_async"):
+			sl.call("change_scene_async", main_map, "Tiên Thành")
+		else:
+			tree.change_scene_to_file(main_map)
 
 func show_floating_text(_pos: Variant, text_msg: String, color: Color = Color.WHITE) -> void:
 	if not is_inside_tree():

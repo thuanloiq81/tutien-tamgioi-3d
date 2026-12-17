@@ -191,13 +191,24 @@ func _apply_xianxia_auth_styling() -> void:
 	var sub_btn_h: float = 42.0 if is_mob else 38.0
 
 	if is_instance_valid(backdrop):
-		backdrop.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.025, 0.042, 0.078, 0.94), Color(0.0, 0.0, 0.0, 0.0), 0, 0, 0, 0))
+		backdrop.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.025, 0.042, 0.072, 0.96), Color(0.0, 0.0, 0.0, 0.0), 0, 0, 0, 0))
+		var splash_tex := UITheme.load_ui_tex(UITheme.TEX_BG_LOGIN_SPLASH)
+		if splash_tex != null and not backdrop.get_node_or_null("LoginKeyArtBackdrop"):
+			var art := TextureRect.new()
+			art.name = "LoginKeyArtBackdrop"
+			art.texture = splash_tex
+			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			art.set_anchors_preset(Control.PRESET_FULL_RECT)
+			art.modulate = Color(0.84, 0.87, 0.92, 1.0)
+			art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			backdrop.add_child(art)
+			backdrop.move_child(art, 0)
 
-	# 1. Cửa sổ Đăng Nhập
+	# 1. Cửa sổ Đăng Nhập (Khung 9-slice Cổ Phong Lưu Kim UITheme v4)
 	if is_instance_valid(login_panel):
 		login_panel.clip_contents = true
-		login_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 12, 20))
-		UITheme.decorate_xianxia_panel(login_panel, UITheme.GOLD_BRIGHT, 16.0, true)
+		login_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(22, 18, Color(1.0, 1.0, 1.0, 0.93)))
 
 	var login_vbox := find_child("LoginVBox", true, false) as VBoxContainer
 	if login_vbox:

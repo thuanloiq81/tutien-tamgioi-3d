@@ -588,7 +588,11 @@ func _teleport_player_to_island(dest_pos: Vector3, island_title: String, scene_p
 		if not cur_sc or cur_sc.scene_file_path != scene_path:
 			if BiCanhConfig.scene_path_to_island_id(scene_path) == "great_island":
 				Global.set_meta("pending_great_island_spawn", dest_pos)
-			get_tree().change_scene_to_file(scene_path)
+			var sl := get_node_or_null("/root/SceneLoader")
+			if sl and sl.has_method("change_scene_async"):
+				sl.call("change_scene_async", scene_path, island_title)
+			else:
+				get_tree().change_scene_to_file(scene_path)
 			return
 		# Đang ở sẵn đúng scene Đại Đảo -> dịch chuyển trực tiếp tới vùng sinh thái mục tiêu trên Đại Đảo!
 		if is_bi_canh:

@@ -10,10 +10,15 @@ config_version=5
 
 [application]
 
-config/name="game3D"
+config/name="Tu Tiên Tam Giới 3D"
 run/main_scene="res://world/maps/map_tien_thanh.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 run/max_fps=60
+boot_splash/bg_color=Color(0.035, 0.055, 0.085, 1)
+boot_splash/image="res://Assets/ui_v4/boot_splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
+boot_splash/stretch_mode=4
 config/icon="res://icon.svg"
 
 [autoload]
@@ -34,6 +39,7 @@ OnlineSystemsManager="*res://core/online_systems_manager.gd"
 OnlineHubUI="*res://ui/online_hub_ui.gd"
 WorldAtmosphere="*res://core/world_atmosphere_manager.gd"
 ScreenLockUI="*res://ui/screen_lock_overlay.gd"
+SceneLoader="*res://core/scene_loading_screen.gd"
 
 [display]
 

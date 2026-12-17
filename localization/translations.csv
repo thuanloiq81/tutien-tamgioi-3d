@@ -3048,3 +3048,11 @@ UIV4_BAG_TITLE,✦ TÚI ĐỒ · TRANG BỊ ✦,✦ STORAGE BAG · GEAR ✦,✦ 
 UIV4_BTN_BREAKTHROUGH,⚡ ĐỘT PHÁ · TỚI LÔI KIẾP ĐÀI,⚡ BREAKTHROUGH · TRIBULATION ALTAR,⚡ 突破・前往雷劫台
 UIV4_WORLD_MAP_TAB,Bản Đồ Thế Giới,World Map,世界地圖
 UIV4_RADAR_3D_TAB,Radar 3D,3D Radar,3D 雷達
+UIV4_TAB_SOCIAL,XÃ GIAO,SOCIAL,社交
+LOAD_TRAVELING_TO,✦ Đang truyền tống tới: {0},✦ Teleporting to: {0},✦ 正在傳送前往：{0}
+LOAD_TIP_1,Mẹo: Tọa thiền tại Tụ Linh Đài giữa Quảng Trường Tiên Thành nhận x2 tốc độ Tu Vi!,Tip: Meditating at the Immortal City Grand Plaza grants 2x Cultivation EXP speed!,提示：於仙城中央聚靈廣場打坐修煉，可享雙倍修為獲取速度！
+LOAD_TIP_2,Mẹo: Đạt Trúc Cơ Kỳ mở Ngự Khí Phi Hành — nhớ giữ MP để tránh rơi từ trên cao!,Tip: Foundation Establishment unlocks Artifact Flight — watch your MP to avoid lethal falls!,提示：突破築基期即解鎖御器飛行——請留意靈力，切勿於高空耗盡墜落！
+LOAD_TIP_3,Mẹo: Mặc đủ 3 món cùng bộ (Nón + Y Phục + Giày) sẽ hóa thân toàn bộ Giáp Thần 3D!,Tip: Equipping 3 matching armor pieces (Helm + Armor + Boots) unlocks full 3D Armor Transformation!,提示：穿齊三件同套防具（頭冠＋戰甲＋靴子）即可觸發完整 3D 戰甲化身！
+LOAD_TIP_4,Mẹo: Dùng 1 Chủ Dược + 2 Phụ Dược cùng phẩm khi Luyện Đan đạt tỷ lệ thành đan 100%!,Tip: Combine 1 Primary Herb + 2 matching Auxiliary Herbs in Alchemy for a guaranteed 100% success rate!,提示：煉丹時以 1 份主藥搭配 2 份同品輔藥，成丹率可達十成必成！
+LOAD_TIP_5,Mẹo: Săn đủ 12 Yêu Vương Trấn Góc trên 3 Đại Đảo để quy tụ 12 Mảnh Thiên Đạo vĩnh viễn!,Tip: Hunt all 12 Corner Beast Kings across the Three Realms to collect permanent Heavenly Dao Shards!,提示：討伐三界大島十二尊鎮角妖王，即可集齊十二枚永久增幅的天道碎片！
+LOAD_TIP_6,"Mẹo: Thần Thú Bay Tiên Giới (Kỳ Lân, Ứng Long, Cùng Kỳ, Chu Tước) bay hoàn toàn 0 tốn MP!","Tip: Immortal Realm Flying Divine Beasts (Qilin, Yinglong, Qiongqi, Vermilion Bird) fly for 0 MP!",提示：仙界四大飛行神獸（麒麟、應龍、窮奇、朱雀）御空飛行完全不消耗靈力！
