@@ -123,27 +123,28 @@ func set_weapon_spirit_for_class(player_class: String, realm_color: Color = Colo
 			var w_inst := packed.instantiate() as Node3D
 			if w_inst:
 				_strip_weapon_shadows_and_colliders(w_inst)
-				# Xoay vũ khí nằm ngang hướng mũi về phía trước (-Z) và phóng đại vừa đẹp để nhân vật đứng vững trên thân vũ khí!
+				# Xoay vũ khí nằm ngang hướng mũi (+Y của GLB) thẳng về phía trước mặt nhân vật (+Z) và căn thân giữa dưới bàn chân!
 				match wb:
 					"Thanh Vân Kiếm":
-						w_inst.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+						w_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 						w_inst.scale = Vector3(1.55, 1.85, 1.55)
-						w_inst.position = Vector3(0.0, 0.02, 0.25)
+						w_inst.position = Vector3(0.0, 0.02, -0.55)
 					"Phất Trần":
-						w_inst.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+						w_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 						w_inst.scale = Vector3(1.50, 1.75, 1.50)
-						w_inst.position = Vector3(0.0, 0.02, 0.18)
+						w_inst.position = Vector3(0.0, 0.02, -0.50)
 					"Thần Côn":
-						w_inst.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+						w_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 						w_inst.scale = Vector3(1.45, 1.70, 1.45)
-						w_inst.position = Vector3(0.0, 0.02, 0.0)
+						w_inst.position = Vector3(0.0, 0.02, -0.45)
 					"Thần Búa":
-						w_inst.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+						w_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 						w_inst.scale = Vector3(1.38, 1.58, 1.38)
-						w_inst.position = Vector3(0.0, 0.02, 0.22)
+						w_inst.position = Vector3(0.0, 0.02, -0.52)
 					_:
-						w_inst.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+						w_inst.rotation_degrees = Vector3(90.0, 0.0, 0.0)
 						w_inst.scale = Vector3(1.50, 1.75, 1.50)
+						w_inst.position = Vector3(0.0, 0.02, -0.50)
 				holder.add_child(w_inst)
 		else:
 			# Fallback thanh phi kiếm linh quang (nếu chạy headless không tải scene)

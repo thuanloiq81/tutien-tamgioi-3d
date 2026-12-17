@@ -749,15 +749,26 @@ func spawn_overhead_bubble(target_node: Node, text: String) -> void:
 		lbl3d.name = "ChatBubble3D"
 		lbl3d.text = text
 		lbl3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		lbl3d.position = Vector3(0, 2.85, 0)
-		lbl3d.font_size = 20
-		lbl3d.outline_size = 6
+		lbl3d.no_depth_test = true
+		lbl3d.shaded = false
+		lbl3d.render_priority = 20
+		lbl3d.outline_render_priority = 19
+		lbl3d.position = Vector3(0, 2.95, 0)
+		lbl3d.font_size = 38
+		lbl3d.pixel_size = 0.0056
+		lbl3d.outline_size = 10
+		lbl3d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lbl3d.width = 460.0
 		lbl3d.modulate = Color(1.0, 0.96, 0.85)
-		lbl3d.outline_modulate = Color.BLACK
+		lbl3d.outline_modulate = Color(0.04, 0.04, 0.08, 0.98)
+		var loc_b := get_node_or_null("/root/Loc")
+		if loc_b and loc_b.has_method("get_language") and str(loc_b.call("get_language")) == "zh_TW" and loc_b.has_method("get_multilingual_font"):
+			lbl3d.font = loc_b.call("get_multilingual_font") as Font
 		target_node.add_child(lbl3d)
+		var hold_sec: float = clampf(4.2 + float(text.length()) * 0.045, 5.0, 8.0)
 		var tw3 := lbl3d.create_tween()
-		tw3.tween_interval(3.0)
-		tw3.tween_property(lbl3d, "modulate:a", 0.0, 0.6)
+		tw3.tween_interval(hold_sec)
+		tw3.tween_property(lbl3d, "modulate:a", 0.0, 0.85)
 		tw3.tween_callback(lbl3d.queue_free)
 		return
 	var old_bubble := target_node.get_node_or_null("ChatBubble")

@@ -362,7 +362,8 @@ func _emit_chunked_multimesh(tag: String, glb_path: String, xforms: Array[Transf
 	if mesh == null or xforms.is_empty():
 		return
 	var is_mob: bool = _is_mobile_client()
-	if wind_sway > 0.001 and mat_override == null and not is_mob:
+	if wind_sway > 0.001 and mat_override == null:
+		# PC: áp shader gió cắt lá; Mobile: tự động chuyển tán lá BLEND -> ALPHA_SCISSOR (Early-Z) chống tụt FPS khi đi qua tán cây!
 		mesh = WorldAtmosphere.apply_tree_wind_to_mesh(mesh, wind_sway, 0.28, wind_sway * 0.22, wind_hang)
 	var render_xforms: Array[Transform3D] = xforms
 	if is_mob and is_fine and xforms.size() > 12:

@@ -2165,15 +2165,16 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 
 	var col: Color = custom_color
 	var out_col: Color = Color(0.03, 0.03, 0.06, 0.98)
-	var f_sz: int = 58
-	var p_sz: float = 0.0055
-	var out_sz: int = 15
-	var peak_sc: float = 1.24
-	var rise_h: float = 1.02
+	var extra_read: float = clampf(float(final_msg.length()) * 0.038, 0.0, 1.35)
+	var f_sz: int = 64
+	var p_sz: float = 0.0058
+	var out_sz: int = 16
+	var peak_sc: float = 1.22
+	var rise_h: float = 1.15
 	var drift_x: float = 0.0
-	var dur: float = 1.05
-	var fade_delay: float = 0.42
-	var extra_y: float = 1.42
+	var dur: float = 2.15 + extra_read
+	var fade_delay: float = 1.45 + extra_read
+	var extra_y: float = 1.55
 
 	match kind:
 		"miss":
@@ -2185,7 +2186,8 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 			peak_sc = 1.36
 			drift_x = 0.75 if (randi() % 2 == 0) else -0.75
 			rise_h = 1.10
-			dur = 1.05
+			dur = 1.35
+			fade_delay = 0.72
 			extra_y = 1.48
 		"dodge":
 			col = Color(0.28, 1.0, 0.88)
@@ -2196,18 +2198,23 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 			peak_sc = 1.42
 			drift_x = 0.85 if (randi() % 2 == 0) else -0.85
 			rise_h = 1.18
-			dur = 1.05
+			dur = 1.35
+			fade_delay = 0.72
 			extra_y = 1.52
 		"shield":
 			col = Color(0.38, 0.88, 1.0)
 			out_col = Color(0.02, 0.10, 0.22, 0.98)
 			f_sz = 62
 			out_sz = 15
+			dur = 1.70
+			fade_delay = 1.00
 			extra_y = 1.45
 		"cc":
-			f_sz = 62
-			out_sz = 15
+			f_sz = 64
+			out_sz = 16
 			peak_sc = 1.30
+			dur = 1.75
+			fade_delay = 1.05
 			extra_y = 1.48
 		"boss":
 			col = Color(1.0, 0.36, 0.16) if custom_color == Color.WHITE else custom_color
@@ -2215,16 +2222,18 @@ static func spawn_combat_callout(tree_root: Node, pos: Vector3, text_msg: String
 			f_sz = 78
 			p_sz = 0.0062
 			out_sz = 19
-			peak_sc = 1.45
-			rise_h = 1.28
-			dur = 1.45
-			fade_delay = 0.72
+			peak_sc = 1.42
+			rise_h = 1.35
+			dur = 2.65
+			fade_delay = 1.85
 			extra_y = 1.68
 		"heal":
 			col = Color(0.34, 1.0, 0.58)
 			out_col = Color(0.02, 0.16, 0.06, 0.98)
-			f_sz = 56
-			out_sz = 14
+			f_sz = 58
+			out_sz = 15
+			dur = 1.65
+			fade_delay = 0.98
 			extra_y = 1.38
 
 	label.font_size = f_sz
