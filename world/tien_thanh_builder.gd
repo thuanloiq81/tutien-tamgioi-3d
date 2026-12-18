@@ -96,6 +96,7 @@ func _ready() -> void:
 	_build_layer1_terrain()
 	_build_fortress_wall_and_stairs()
 	_build_sect_buildings()
+	_build_city_occluders()
 	_build_meditation_and_tribulation_zones()
 	_build_layer3_water()
 	_build_scenic_props_and_flora()
@@ -402,6 +403,57 @@ func _build_fortress_wall_and_stairs() -> void:
 
 	var stairs_col_mesh := _extract_first_mesh(GRAND_STAIRS_COL_GLB)
 	_add_trimesh_collision(group, stairs_col_mesh, "GrandSummitStairsCollision")
+
+
+func _build_city_occluders() -> void:
+	# Occlusion Culling (Godot 4.7 Mobile): đặt các BoxOccluder3D gọn nhẹ nằm hoàn toàn BÊN TRONG
+	# lõi công trình kín, đồi Đại Điện và tường thành 16 cạnh để GPU tự động lược bỏ vẽ vật thể khuất sau tường!
+	var occ_root := Node3D.new()
+	occ_root.name = "CityOccluders"
+	add_child(occ_root)
+
+	# 1. Lõi đặc của 8 công trình kín (trừ Lôi Đài lộ thiên col_r == 0)
+	for cfg in SECT_BUILDINGS:
+		var col_r: float = float(cfg.get("col_r", 0.0))
+		var col_h: float = float(cfg.get("col_h", 0.0))
+		if col_r < 2.0 or col_h < 3.0:
+			continue
+		var sc: float = float(cfg.get("scale", 1.0))
+		var pos: Vector3 = cfg["pos"]
+		var occ := OccluderInstance3D.new()
+		occ.name = "Occ_" + String(cfg["name"])
+		var box := BoxOccluder3D.new()
+		box.size = Vector3(col_r * 1.15 * sc, col_h * 0.52 * sc, col_r * 1.15 * sc)
+		occ.occluder = box
+		occ.position = pos + Vector3(0.0, col_h * 0.34 * sc, 0.0)
+		occ.rotation.y = float(cfg.get("rot_y", 0.0))
+		occ_root.add_child(occ)
+
+	# 2. Khối đất đặc nâng đỡ Đỉnh Đại Điện Chưởng Môn (Y = 0 -> +6.50m)
+	var summit_occ := OccluderInstance3D.new()
+	summit_occ.name = "Occ_SummitMound"
+	var summit_box := BoxOccluder3D.new()
+	summit_box.size = Vector3(24.0, 4.8, 18.0)
+	summit_occ.occluder = summit_box
+	summit_occ.position = Vector3(0.0, 2.8, -50.0)
+	occ_root.add_child(summit_occ)
+
+	# 3. 16 đoạn tường thành bao quanh (R=74m, H=5.20m) — thu nhỏ gọn bên trong lõi đá để không bao giờ che nhầm
+	var wall_box := BoxOccluder3D.new()
+	wall_box.size = Vector3(23.0, 3.4, 2.0)
+	var seg_count: int = 16
+	var wall_r: float = 74.0
+	for i in range(seg_count):
+		var mid_a: float = (float(i) + 0.5) * TAU / float(seg_count)
+		var wx: float = cos(mid_a) * wall_r
+		var wz: float = sin(mid_a) * wall_r
+		var base_y: float = minf(sample_height(wx, wz), 0.2)
+		var wocc := OccluderInstance3D.new()
+		wocc.name = "Occ_Wall_%02d" % i
+		wocc.occluder = wall_box
+		wocc.position = Vector3(wx, base_y + 1.8, wz)
+		wocc.rotation.y = -mid_a + PI * 0.5
+		occ_root.add_child(wocc)
 
 
 func _apply_wall_anti_shimmer(node: Node) -> void:

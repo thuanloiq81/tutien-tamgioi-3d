@@ -91,6 +91,7 @@ func _ready() -> void:
 	add_child(_stream_mgr)
 
 	_build_layer1_terrain()
+	_build_terrain_occluders()
 	_build_layer3_water()
 	_build_layer2_ecosystems()
 	_build_zone_signposts()
@@ -245,6 +246,51 @@ func sample_height(gx: float, gz: float) -> float:
 	var h01: float = float(_hf_grid[(z0 + 1) * _hf_size + x0])
 	var h11: float = float(_hf_grid[(z0 + 1) * _hf_size + (x0 + 1)])
 	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
+
+
+func _build_terrain_occluders() -> void:
+	# Occlusion Culling (Godot 4.7 Mobile): chôn các BoxOccluder3D gọn nhẹ SÂU BÊN DƯỚI mặt địa hình đồi cao
+	# & đài Boss trung tâm (top luôn thấp hơn mặt đất >= 1.0m) để cắt draw-call cây/đá/quái khuất sau đồi mà không bao giờ che nhầm!
+	var occ_root := Node3D.new()
+	occ_root.name = "TerrainOccluders"
+	add_child(occ_root)
+
+	# 1. Đài Boss Thế Giới trung tâm (0, +3.60, 0, R=32m)
+	var boss_occ := OccluderInstance3D.new()
+	boss_occ.name = "Occ_BossPlateau"
+	var boss_box := BoxOccluder3D.new()
+	boss_box.size = Vector3(38.0, 4.4, 38.0)
+	boss_occ.occluder = boss_box
+	boss_occ.position = Vector3(0.0, 0.2, 0.0) # Đỉnh hộp tại Y=+2.4m (thấp hơn mặt đài +3.6m 1.2m)
+	occ_root.add_child(boss_occ)
+
+	# 2. Quét địa hình các đồi/đụn cát/gò cao trên Đại Đảo (tối đa 28 occluder để Embree CPU < 0.15ms)
+	if _hf_size < 2 or _hf_grid.is_empty():
+		return
+	var placed: int = 0
+	var half_fp: float = 14.0
+	var gx: float = -360.0
+	while gx <= 360.0 and placed < 28:
+		var gz: float = -360.0
+		while gz <= 360.0 and placed < 28:
+			if Vector2(gx, gz).length() > 54.0 and Vector2(gx, gz).length() < 410.0:
+				var min_h: float = sample_height(gx, gz)
+				for ox in [-half_fp, 0.0, half_fp]:
+					for oz in [-half_fp, 0.0, half_fp]:
+						min_h = minf(min_h, sample_height(gx + ox, gz + oz))
+				if min_h >= 2.2:
+					var top_y: float = min_h - 1.05
+					var h_box: float = clampf(top_y + 3.0, 2.0, 12.0)
+					var occ := OccluderInstance3D.new()
+					occ.name = "Occ_Hill_%02d" % placed
+					var b := BoxOccluder3D.new()
+					b.size = Vector3(half_fp * 1.9, h_box, half_fp * 1.9)
+					occ.occluder = b
+					occ.position = Vector3(gx, top_y - h_box * 0.5, gz)
+					occ_root.add_child(occ)
+					placed += 1
+			gz += 72.0
+		gx += 72.0
 
 
 func _get_mesh(path: String) -> Mesh:

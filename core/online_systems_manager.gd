@@ -27,6 +27,7 @@ var sfx_volume: float = 0.85
 var shadows_enabled: bool = true
 var show_overhead_names: bool = true
 var max_visible_players: int = 0 # 0 = Toàn bộ, 5 = 5 người, 10 = 10 người
+var resolution_scale_pct: int = 100 # 75 | 85 | 100 (mặc định 85% trên Mobile, 100% trên PC)
 
 # --- 3. PHÚC LỢI & ĐIỂM DANH HÀNG NGÀY ---
 var checkin_days_claimed: int = 0 # 0..7
@@ -177,10 +178,12 @@ func _ready() -> void:
 	if is_mobile_device():
 		shadows_enabled = false
 		max_visible_players = 5
+		resolution_scale_pct = 85
 	load_data()
 	if is_mobile_device() and not FileAccess.file_exists(SAVE_FILE):
 		shadows_enabled = false
 		max_visible_players = 5
+		resolution_scale_pct = 85
 	_ensure_online_date_fresh()
 	apply_settings()
 	if get_tree() and not get_tree().node_added.is_connected(_on_tree_node_added):
@@ -673,19 +676,27 @@ func set_max_visible_players(limit_val: int) -> void:
 	apply_settings()
 	save_data()
 
+func set_resolution_scale_pct(pct: int) -> void:
+	if pct in [75, 85, 100]:
+		resolution_scale_pct = pct
+	else:
+		resolution_scale_pct = 85 if is_mobile_device() else 100
+	apply_settings()
+	save_data()
+
 func apply_settings() -> void:
 	GameSFX.set_bgm_volume(bgm_volume)
 	GameSFX.set_sfx_volume(sfx_volume)
 	var mobile := is_mobile_device()
 	var vp := get_viewport()
+	if vp:
+		vp.scaling_3d_scale = clampf(float(resolution_scale_pct) / 100.0, 0.70, 1.0)
 	if mobile:
 		Engine.physics_ticks_per_second = 30
 		if get_tree() and get_tree().root:
 			# Giữ content_scale_factor = 1.0 để khớp đúng thiết kế Mobile-First 1600x720 (nút 1.5x & UITheme.fs đã chuẩn mobile, không bị bóp khung tràn mép!)
 			get_tree().root.content_scale_factor = 1.0
 		if vp:
-			# Giữ độ nét nhân vật Mobile (0.88) thay vì bị kéo mờ về 0.60, đồng thời tắt MSAA/SSAA để giữ mượt FPS
-			vp.scaling_3d_scale = 0.88
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 		SkillVFX3D.vfx_quality_level = 0
@@ -887,6 +898,7 @@ func save_data(trigger_cloud_sync: bool = true) -> void:
 		"shadows_enabled": shadows_enabled,
 		"show_overhead_names": show_overhead_names,
 		"max_visible_players": max_visible_players,
+		"resolution_scale_pct": resolution_scale_pct,
 		"checkin_days_claimed": checkin_days_claimed,
 		"last_checkin_date": last_checkin_date,
 		"online_seconds_today": online_seconds_today,
@@ -930,6 +942,9 @@ func load_data() -> void:
 	var default_vis_limit: int = 5 if is_mobile_device() else 0
 	var loaded_vis_limit: int = int(parsed.get("max_visible_players", default_vis_limit))
 	max_visible_players = loaded_vis_limit if loaded_vis_limit in [0, 5, 10] else default_vis_limit
+	var default_res_scale: int = 85 if is_mobile_device() else 100
+	var loaded_res_scale: int = int(parsed.get("resolution_scale_pct", default_res_scale))
+	resolution_scale_pct = loaded_res_scale if loaded_res_scale in [75, 85, 100] else default_res_scale
 	checkin_days_claimed = int(parsed.get("checkin_days_claimed", 0))
 	last_checkin_date = str(parsed.get("last_checkin_date", ""))
 	online_seconds_today = float(parsed.get("online_seconds_today", 0.0))

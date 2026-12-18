@@ -297,12 +297,16 @@ func _make_round_style(diameter: int, bg_color: Color, border_color: Color, bord
 func _make_bar_style(bg_col: Color, border_col: Color, corner: int = 7, border_w: int = 2) -> StyleBoxFlat:
 	return UITheme.make_bar_style(bg_col, border_col, corner, border_w)
 
+var _combat_bar_root: Control = null
+var _safe_insets: Vector4 = Vector4.ZERO
+
 func _create_hud_elements() -> void:
 	var root := Control.new()
 	root.name = "CombatBarRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_combat_bar_root = root
 
 	var vp_size: Vector2 = get_viewport().get_visible_rect().size
 
@@ -847,6 +851,29 @@ func _place_btn_at_center(btn: Button, c_pos: Vector2) -> void:
 	if is_instance_valid(btn):
 		btn.position = c_pos - btn.size * 0.5
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_SIZE_CHANGED or what == NOTIFICATION_APPLICATION_RESUMED:
+		call_deferred("_relayout_responsive_hud")
+
+func _compute_safe_area_insets(vp_size: Vector2) -> Vector4:
+	if DisplayServer.get_name() == "headless":
+		return Vector4.ZERO
+	if not (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")):
+		return Vector4.ZERO
+	var safe_px: Rect2i = DisplayServer.get_display_safe_area()
+	var win_px: Vector2i = DisplayServer.window_get_size()
+	if win_px.x <= 0 or win_px.y <= 0 or safe_px.size.x <= 0 or safe_px.size.y <= 0:
+		return Vector4.ZERO
+	var scale_x: float = vp_size.x / float(win_px.x)
+	var scale_y: float = vp_size.y / float(win_px.y)
+	var left_in: float = clampf(float(maxi(0, safe_px.position.x)) * scale_x, 0.0, 72.0)
+	var top_in: float = clampf(float(maxi(0, safe_px.position.y)) * scale_y, 0.0, 40.0)
+	var right_px: int = maxi(0, win_px.x - (safe_px.position.x + safe_px.size.x))
+	var bot_px: int = maxi(0, win_px.y - (safe_px.position.y + safe_px.size.y))
+	var right_in: float = clampf(float(right_px) * scale_x, 0.0, 72.0)
+	var bot_in: float = clampf(float(bot_px) * scale_y, 0.0, 32.0)
+	return Vector4(left_in, top_in, right_in, bot_in)
+
 func _relayout_responsive_hud() -> void:
 	var vp := get_viewport()
 	if not vp:
@@ -855,16 +882,30 @@ func _relayout_responsive_hud() -> void:
 	if vp_size.x < 320.0 or vp_size.y < 240.0:
 		return
 
+	# Vùng an toàn (Safe Area) cho màn hình tai thỏ / camera đục lỗ / thanh cử chỉ Mobile
+	_safe_insets = _compute_safe_area_insets(vp_size)
+	Global.set_meta("hud_safe_insets", _safe_insets)
+	if is_instance_valid(_combat_bar_root):
+		_combat_bar_root.offset_left = _safe_insets.x
+		_combat_bar_root.offset_top = _safe_insets.y
+		_combat_bar_root.offset_right = -_safe_insets.z
+		_combat_bar_root.offset_bottom = -_safe_insets.w
+	var safe_size := Vector2(
+		maxf(320.0, vp_size.x - _safe_insets.x - _safe_insets.z),
+		maxf(240.0, vp_size.y - _safe_insets.y - _safe_insets.w)
+	)
+
 	# Tự động cân chỉnh biên an toàn đồng nhất Mobile-First cho mọi tỷ lệ màn hình
-	var extra_x: float = clampf((vp_size.x - 1440.0) * 0.08, 0.0, 22.0)
+	var extra_x: float = clampf((safe_size.x - 1440.0) * 0.08, 0.0, 22.0)
 	var bottom_pad: float = 156.0
 
-	joy_center = Vector2(118.0 + extra_x, vp_size.y - 122.0)
+	var local_joy_center := Vector2(118.0 + extra_x, safe_size.y - 122.0)
+	joy_center = Vector2(_safe_insets.x, _safe_insets.y) + local_joy_center
 	if is_instance_valid(joy_base):
-		joy_base.position = joy_center - Vector2(joy_radius, joy_radius)
+		joy_base.position = local_joy_center - Vector2(joy_radius, joy_radius)
 
 	# Cụm chiến đấu 1.5x đồng trục chuẩn Mobile-First (0 chồng lấn · thẳng hàng dọc/ngang · Auto ở vị trí 1 · Lướt Né ở vị trí 2!)
-	var atk_pos := Vector2(vp_size.x - (162.0 + extra_x), vp_size.y - bottom_pad)
+	var atk_pos := Vector2(safe_size.x - (162.0 + extra_x), safe_size.y - bottom_pad)
 	_place_btn_at_center(btn_attack, atk_pos)
 
 	# Vòng cung 4 Kỹ Năng đều đặn quanh [J] (R ~ 198px, bước cung đồng nhất ~104px)

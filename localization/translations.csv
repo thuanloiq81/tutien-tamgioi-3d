@@ -3056,3 +3056,11 @@ LOAD_TIP_3,Mẹo: Mặc đủ 3 món cùng bộ (Nón + Y Phục + Giày) sẽ h
 LOAD_TIP_4,Mẹo: Dùng 1 Chủ Dược + 2 Phụ Dược cùng phẩm khi Luyện Đan đạt tỷ lệ thành đan 100%!,Tip: Combine 1 Primary Herb + 2 matching Auxiliary Herbs in Alchemy for a guaranteed 100% success rate!,提示：煉丹時以 1 份主藥搭配 2 份同品輔藥，成丹率可達十成必成！
 LOAD_TIP_5,Mẹo: Săn đủ 12 Yêu Vương Trấn Góc trên 3 Đại Đảo để quy tụ 12 Mảnh Thiên Đạo vĩnh viễn!,Tip: Hunt all 12 Corner Beast Kings across the Three Realms to collect permanent Heavenly Dao Shards!,提示：討伐三界大島十二尊鎮角妖王，即可集齊十二枚永久增幅的天道碎片！
 LOAD_TIP_6,"Mẹo: Thần Thú Bay Tiên Giới (Kỳ Lân, Ứng Long, Cùng Kỳ, Chu Tước) bay hoàn toàn 0 tốn MP!","Tip: Immortal Realm Flying Divine Beasts (Qilin, Yinglong, Qiongqi, Vermilion Bird) fly for 0 MP!",提示：仙界四大飛行神獸（麒麟、應龍、窮奇、朱雀）御空飛行完全不消耗靈力！
+SET_RES_SCALE,📐 Độ Phân Giải 3D:,📐 3D Resolution:,📐 3D 解析度：
+SET_RES_75,75% Mượt,75% Smooth,75% 流暢
+SET_RES_85,85% Chuẩn,85% Balanced,85% 均衡
+SET_RES_100,100% Nét,100% Sharp,100% 極清
+SET_RES_75_TIP,Ưu tiên FPS tối đa & mát máy khi chơi lâu trên Mobile,Maximize FPS and lower heat during long mobile sessions,優先極致幀率並降低手機長時間遊玩發熱
+SET_RES_85_TIP,Cân bằng giữa độ nét nhân vật và 60 FPS ổn định (Khuyên dùng),Balanced character crispness and steady 60 FPS (Recommended),兼顧角色清晰度與穩定 60 幀（推薦）
+SET_RES_100_TIP,Độ phân giải gốc sắc nét tối đa cho máy cấu hình cao,Full native sharpness for high-end devices,原畫質最高清晰度，適合高階裝置
+MSG_RES_SCALE_SET,📐 Đã chỉnh độ phân giải 3D: {0}%.,📐 3D resolution scale set to {0}%.,📐 已將 3D 解析度調整為 {0}%。

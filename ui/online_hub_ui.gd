@@ -1954,6 +1954,44 @@ func _render_settings() -> void:
 		)
 		vis_hb.add_child(b_vis)
 
+	# Độ Phân Giải 3D (75% / 85% / 100%) — tối ưu nhiệt độ & FPS ổn định trên Mobile
+	var res_hb := HBoxContainer.new()
+	res_hb.add_theme_constant_override("separation", 6)
+	vb.add_child(res_hb)
+	var res_lbl := Label.new()
+	res_lbl.text = _lt("SET_RES_SCALE", "📐 Độ Phân Giải 3D:")
+	res_lbl.custom_minimum_size = Vector2(215, 0)
+	res_lbl.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
+	res_hb.add_child(res_lbl)
+
+	var res_btns: Dictionary = {}
+	var res_options := [
+		[75, _lt("SET_RES_75", "75% Mượt"), _lt("SET_RES_75_TIP", "Ưu tiên FPS tối đa & mát máy khi chơi lâu trên Mobile")],
+		[85, _lt("SET_RES_85", "85% Chuẩn"), _lt("SET_RES_85_TIP", "Cân bằng giữa độ nét nhân vật và 60 FPS ổn định (Khuyên dùng)")],
+		[100, _lt("SET_RES_100", "100% Nét"), _lt("SET_RES_100_TIP", "Độ phân giải gốc sắc nét tối đa cho máy cấu hình cao")]
+	]
+	for ropt in res_options:
+		var pct: int = int(ropt[0])
+		var b_res := Button.new()
+		b_res.name = "BtnResScale_%d" % pct
+		b_res.text = str(ropt[1])
+		b_res.tooltip_text = str(ropt[2])
+		b_res.custom_minimum_size = Vector2(88, 34)
+		b_res.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_res.clip_text = true
+		b_res.focus_mode = Control.FOCUS_NONE
+		UITheme.apply_gold_button(b_res, int(osm.resolution_scale_pct) == pct)
+		res_btns[pct] = b_res
+		b_res.pressed.connect(func():
+			osm.set_resolution_scale_pct(pct)
+			for rk in res_btns.keys():
+				var rb := res_btns[rk] as Button
+				if is_instance_valid(rb):
+					UITheme.apply_gold_button(rb, int(rk) == pct)
+			_set_feedback(_lt("MSG_RES_SCALE_SET", "📐 Đã chỉnh độ phân giải 3D: {0}%.", [pct]))
+		)
+		res_hb.add_child(b_res)
+
 	var ahb := HBoxContainer.new(); ahb.add_theme_constant_override("separation", 8); modal_body.add_child(ahb)
 	var b_save := Button.new(); b_save.text = _lt("OH_SET_SAVE_QUIT", "💾 Lưu & Thoát"); b_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b_save.clip_text = true; b_save.custom_minimum_size = Vector2(0, 38); UITheme.apply_gold_button(b_save, true)
 	b_save.pressed.connect(func():
