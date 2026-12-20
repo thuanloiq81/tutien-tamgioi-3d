@@ -38,6 +38,7 @@ const TEX_HUD_DRAGON_SWORD := "res://Assets/ui_v4/hud_dragon_sword.png"
 const TEX_BG_CHAR_SANCTUARY := "res://Assets/ui_v4/bg_character_sanctuary.jpg"
 const TEX_BG_ALCHEMY_HALL := "res://Assets/ui_v4/bg_alchemy_cauldron_hall.jpg"
 const TEX_BG_FORGE_HALL := "res://Assets/ui_v4/bg_forge_hall.jpg"
+const TEX_BG_FORMATION_ALTAR := "res://Assets/ui_v4/bg_formation_altar.jpg"
 const TEX_BG_WORLD_MAP := "res://Assets/ui_v4/bg_world_map_xianxia.jpg"
 const TEX_BG_LOGIN_SPLASH := "res://Assets/ui_v4/bg_login_splash.jpg"
 
@@ -834,6 +835,115 @@ class CultivationMeridianDiagram extends Control:
 			draw_string_outline(fnt, Vector2(cx - tw * 0.5, size.y - 6.0), footer_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 2, Color(0.02, 0.03, 0.05, 0.95))
 			draw_string(fnt, Vector2(cx - tw * 0.5, size.y - 6.0), footer_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.88, 0.52, 0.98))
 
+# Lớp vẽ đường chỉ Lưu Kim nối 4 ô nguyên liệu tròn vào giữa Lò/Đỉnh/Đài + vòng linh khí xoay khi luyện chế
+class CraftStageOverlay extends Control:
+	var accent_color: Color = Color(0.98, 0.84, 0.44, 0.92)
+	var is_active_craft: bool = false
+	var craft_progress: float = 0.0
+	var _pulse_t: float = 0.0
+
+	func _init(p_accent: Color = Color(0.98, 0.84, 0.44, 0.92)) -> void:
+		name = "CraftStageOverlay"
+		accent_color = p_accent
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _process(delta: float) -> void:
+		if is_active_craft:
+			_pulse_t += delta * 4.2
+			queue_redraw()
+
+	func _draw() -> void:
+		var w: float = size.x
+		var h: float = size.y
+		if w < 120.0 or h < 120.0:
+			return
+		var cx: float = w * 0.5
+		var cy: float = h * 0.45
+		var line_col := Color(accent_color.r, accent_color.g, accent_color.b, 0.62 if not is_active_craft else 0.95)
+		# 4 nhánh nối từ 4 ô nguyên liệu tròn (trên-trái, trên-phải, dưới-trái, dưới-phải) vào tâm Lò/Đỉnh/Trận
+		var slots := [
+			[Vector2(w * 0.21, h * 0.25), Vector2(w * 0.34, h * 0.25), Vector2(cx - w * 0.12, cy - h * 0.08)],
+			[Vector2(w * 0.79, h * 0.25), Vector2(w * 0.66, h * 0.25), Vector2(cx + w * 0.12, cy - h * 0.08)],
+			[Vector2(w * 0.21, h * 0.56), Vector2(w * 0.34, h * 0.56), Vector2(cx - w * 0.13, cy + h * 0.06)],
+			[Vector2(w * 0.79, h * 0.56), Vector2(w * 0.66, h * 0.56), Vector2(cx + w * 0.13, cy + h * 0.06)],
+		]
+		for pts in slots:
+			draw_polyline(PackedVector2Array(pts), line_col, 1.8 if not is_active_craft else 2.6, true)
+			draw_circle(pts[2], 3.2, Color(1.0, 0.95, 0.74, 0.92))
+		# Vòng hào quang tụ khí khi đang khai lò / rèn / khắc trận (thay thế hoàn toàn spritesheet cũ nặng nề!)
+		if is_active_craft:
+			var r_base: float = minf(w, h) * 0.21
+			var pulse: float = 0.5 + 0.5 * sin(_pulse_t)
+			draw_circle(Vector2(cx, cy), r_base * (0.95 + pulse * 0.14), Color(accent_color.r, accent_color.g, accent_color.b, 0.18 + pulse * 0.12))
+			draw_arc(Vector2(cx, cy), r_base, _pulse_t, _pulse_t + TAU * clampf(craft_progress, 0.12, 1.0), 40, Color(1.0, 0.94, 0.62, 0.95), 4.0, true)
+			draw_arc(Vector2(cx, cy), r_base * 0.76, -_pulse_t * 1.4, -_pulse_t * 1.4 + PI * 1.35, 32, accent_color, 2.5, true)
+
+static func create_craft_medallion_slot(parent: Control, slot_name: String, anchor_pos: Vector2, on_click: Callable = Callable()) -> Dictionary:
+	var wrap := VBoxContainer.new()
+	wrap.name = slot_name
+	wrap.anchor_left = anchor_pos.x
+	wrap.anchor_top = anchor_pos.y
+	wrap.anchor_right = anchor_pos.x
+	wrap.anchor_bottom = anchor_pos.y
+	wrap.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	wrap.grow_vertical = Control.GROW_DIRECTION_BOTH
+	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	wrap.add_theme_constant_override("separation", 2)
+	parent.add_child(wrap)
+
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(62, 62)
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_stylebox_override("normal", make_round_style(62, Color(0.055, 0.095, 0.135, 0.92), GOLD_BRIGHT, 2))
+	btn.add_theme_stylebox_override("hover", make_round_style(62, Color(0.10, 0.16, 0.22, 0.96), JADE_ACCENT, 2))
+	btn.add_theme_stylebox_override("pressed", make_round_style(62, Color(0.04, 0.07, 0.11, 0.96), GOLD_BRIGHT, 2))
+	btn.add_theme_stylebox_override("focus", _get_empty_focus())
+	if on_click.is_valid():
+		btn.pressed.connect(on_click)
+	wrap.add_child(btn)
+
+	var ico := TextureRect.new()
+	ico.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ico.offset_left = 7; ico.offset_top = 7; ico.offset_right = -7; ico.offset_bottom = -7
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(ico)
+
+	var badge := Label.new()
+	badge.anchor_left = 1.0; badge.anchor_top = 1.0; badge.anchor_right = 1.0; badge.anchor_bottom = 1.0
+	badge.offset_left = -22; badge.offset_top = -22; badge.offset_right = 2; badge.offset_bottom = 2
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_font_size_override("font_size", 11)
+	badge.add_theme_color_override("font_color", Color.WHITE)
+	badge.add_theme_stylebox_override("normal", make_round_style(22, Color(0.14, 0.48, 0.30, 0.96), GOLD_BRIGHT, 1))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(badge)
+
+	var lbl_name := Label.new()
+	lbl_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_name.custom_minimum_size = Vector2(108, 0)
+	lbl_name.clip_text = true
+	lbl_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lbl_name.add_theme_font_size_override("font_size", 10)
+	lbl_name.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
+	lbl_name.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.96))
+	lbl_name.add_theme_constant_override("outline_size", 3)
+	wrap.add_child(lbl_name)
+
+	var lbl_qty := Label.new()
+	lbl_qty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_qty.add_theme_font_size_override("font_size", 10)
+	lbl_qty.add_theme_color_override("font_color", Color(0.45, 0.96, 0.62))
+	lbl_qty.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.96))
+	lbl_qty.add_theme_constant_override("outline_size", 3)
+	wrap.add_child(lbl_qty)
+
+	return {"wrap": wrap, "btn": btn, "icon": ico, "badge": badge, "name": lbl_name, "qty": lbl_qty}
+
 static func build_unified_bottom_nav(active_tab: String, on_select: Callable) -> PanelContainer:
 	var bar := PanelContainer.new()
 	bar.name = "UnifiedBottomNav"
@@ -850,7 +960,7 @@ static func build_unified_bottom_nav(active_tab: String, on_select: Callable) ->
 
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 6)
+	hb.add_theme_constant_override("separation", 5)
 	bar.add_child(hb)
 
 	var tabs := [
@@ -858,6 +968,7 @@ static func build_unified_bottom_nav(active_tab: String, on_select: Callable) ->
 		["bag", "TÚI ĐỒ"],
 		["alchemy", "LUYỆN ĐAN"],
 		["forge", "LUYỆN KHÍ"],
+		["formation", "LUYỆN TRẬN"],
 		["map", "BẢN ĐỒ"],
 		["sect", "TÔNG MÔN"],
 		["hub", "XÃ GIAO"]
@@ -873,8 +984,10 @@ static func build_unified_bottom_nav(active_tab: String, on_select: Callable) ->
 		btn.text = str(loc_n.call("tx", lbl_raw)) if (loc_n and loc_n.has_method("tx")) else lbl_raw
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(72, 34 if is_mobile() else 30)
-		btn.add_theme_font_size_override("font_size", fs(11, 12))
+		btn.custom_minimum_size = Vector2(64, 34 if is_mobile() else 30)
+		btn.clip_text = true
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		btn.add_theme_font_size_override("font_size", fs(10, 11))
 		var is_act: bool = (tid == active_tab)
 		apply_gold_button(btn, is_act, GOLD_BRIGHT if is_act else GOLD_DIM)
 		btn.add_theme_color_override("font_color", Color(1.0, 0.93, 0.56) if is_act else Color(0.82, 0.84, 0.86))
@@ -908,7 +1021,7 @@ static func navigate_unified_hub(caller: Node, target_tab: String) -> void:
 	if is_instance_valid(lk_ui) and target_tab != "forge":
 		var kp := lk_ui.get("panel") as Control
 		if is_instance_valid(kp): kp.visible = false
-	if is_instance_valid(lt_ui):
+	if is_instance_valid(lt_ui) and target_tab != "formation":
 		var tp := lt_ui.get("panel") as Control
 		if is_instance_valid(tp): tp.visible = false
 	if is_instance_valid(sm) and target_tab != "sect":
@@ -937,11 +1050,25 @@ static func navigate_unified_hub(caller: Node, target_tab: String) -> void:
 				ld_ui.call("open_ui")
 			elif is_instance_valid(ld_ui) and ld_ui.get("panel") is Control:
 				(ld_ui.get("panel") as Control).visible = true
+				Global.bring_ui_to_front(ld_ui as CanvasLayer)
+				if ld_ui.has_method("refresh_recipe_ui"):
+					ld_ui.call("refresh_recipe_ui")
 		"forge":
 			if is_instance_valid(lk_ui) and lk_ui.has_method("open_ui"):
 				lk_ui.call("open_ui")
 			elif is_instance_valid(lk_ui) and lk_ui.get("panel") is Control:
 				(lk_ui.get("panel") as Control).visible = true
+				Global.bring_ui_to_front(lk_ui as CanvasLayer)
+				if lk_ui.has_method("refresh_recipe_ui"):
+					lk_ui.call("refresh_recipe_ui")
+		"formation":
+			if is_instance_valid(lt_ui) and lt_ui.has_method("open_ui"):
+				lt_ui.call("open_ui")
+			elif is_instance_valid(lt_ui) and lt_ui.get("panel") is Control:
+				(lt_ui.get("panel") as Control).visible = true
+				Global.bring_ui_to_front(lt_ui as CanvasLayer)
+				if lt_ui.has_method("refresh_recipe_ui"):
+					lt_ui.call("refresh_recipe_ui")
 		"map":
 			if is_instance_valid(oh) and oh.has_method("open_modal"):
 				oh.call("open_modal", "fullmap")

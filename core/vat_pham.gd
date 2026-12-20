@@ -275,10 +275,10 @@ const PHAP_BAO_WEAPON_SCENES: Dictionary = {
 }
 
 const PHAP_BAO_WEAPON_ICONS: Dictionary = {
-	"Thanh Vân Kiếm": "res://Assets/icons_3d/wp_thanh_van_kiem.png",
-	"Phất Trần": "res://Assets/icons_3d/wp_phat_tran.png",
-	"Thần Côn": "res://Assets/icons_3d/wp_than_con.png",
-	"Thần Búa": "res://Assets/icons_3d/wp_than_bua.png",
+	"Thanh Vân Kiếm": "res://Assets/icons_2d/ico_sword.png",
+	"Phất Trần": "res://Assets/icons_2d/ico_whisk.png",
+	"Thần Côn": "res://Assets/icons_2d/ico_staff.png",
+	"Thần Búa": "res://Assets/icons_2d/ico_hammer.png",
 }
 
 # Bảng phối màu phân tầng đồng nhất 3 chặng (Rơi đất <-> Kho đồ/Icon <-> Mặc trên người 3D)
@@ -1235,7 +1235,7 @@ static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "")
 			"required_classes": req,
 			"glb_path": str(PHAP_BAO_WEAPON_GLBS.get(wb, "res://assets_3d/thanh_van_kiem.glb")),
 			"weapon_scene": str(PHAP_BAO_WEAPON_SCENES.get(wb, "res://player/thanh_van_kiem_weapon.tscn")),
-			"icon_path": str(PHAP_BAO_WEAPON_ICONS.get(wb, "res://Assets/icons_3d/wp_thanh_van_kiem.png")),
+			"icon_path": str(PHAP_BAO_WEAPON_ICONS.get(wb, "res://Assets/icons_2d/ico_sword.png")),
 			"palette_key": pal_key,
 			"palette_name": str(pal.get("name", wb)),
 			"tint": pal.get("tint", Color.WHITE),
@@ -1246,9 +1246,10 @@ static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "")
 		}
 
 	if item_type == "Phụ Kiện":
-		# 3 bộ giáp nặng (mp/hp/def: Huyền Vũ, Huyết Long, Kim Long) dùng ngoc_boi.glb | 3 bộ giáp nhẹ (atk_speed/speed/atk: Tử Lôi, Thanh Phong, Chu Tước) dùng vong_tay.glb
+		# 3 bộ giáp nặng (mp/hp/def: Huyền Vũ, Huyết Long, Kim Long) dùng Ngọc Bội | 3 bộ giáp nhẹ (atk_speed/speed/atk: Tử Lôi, Thanh Phong, Chu Tước) dùng Vòng Tay
 		var is_jade: bool = (stat_key in HEAVY_ARMOR_STATS)
 		var acc_id: String = "ngoc_boi" if is_jade else "vong_tay"
+		var acc_ico: String = "res://Assets/icons_2d/ico_jade_pendant.png" if is_jade else "res://Assets/icons_2d/ico_ring_bangle.png"
 		return {
 			"slot": item_type,
 			"branch": acc_id,
@@ -1256,9 +1257,9 @@ static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "")
 			"gender": g_tag,
 			"weapon_base": "",
 			"required_classes": [],
-			"glb_path": "res://assets_3d/items/%s.glb" % acc_id,
+			"glb_path": "",
 			"weapon_scene": "",
-			"icon_path": "res://Assets/icons_3d/%s.png" % acc_id,
+			"icon_path": acc_ico,
 			"palette_key": pal_key,
 			"palette_name": str(pal.get("name", "Linh Bội")),
 			"tint": pal.get("tint", Color.WHITE),
@@ -1268,16 +1269,15 @@ static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "")
 			"roughness_mult": float(pal.get("rough", 0.76)),
 		}
 
-	# 3 slot giáp tách _nam / _nu & giap_nang (hp/mp/def) / giap_nhe (atk_speed/speed/atk):
+	# 3 slot giáp dùng icon 2D cổ phong đồng bộ (hóa thân 3D toàn bộ bằng assets_3d/armor_sets/*.glb khi đủ 3/3 món!)
 	var is_heavy: bool = (stat_key in HEAVY_ARMOR_STATS)
 	var branch: String = "giap_nang" if is_heavy else "giap_nhe"
 	var branch_label: String = "Giáp Nặng" if is_heavy else "Giáp Nhẹ"
-	var slot_prefix: String = "non_mao"
+	var eq_ico: String = "res://Assets/icons_2d/ico_helm.png"
 	if item_type == "Y Phục":
-		slot_prefix = "y_phuc"
+		eq_ico = "res://Assets/icons_2d/ico_armor.png" if is_heavy else "res://Assets/icons_2d/ico_robe.png"
 	elif item_type == "Giày":
-		slot_prefix = "giay"
-	var model_key: String = "%s_%s_%s" % [slot_prefix, branch, g_tag]
+		eq_ico = "res://Assets/icons_2d/ico_boots.png"
 	return {
 		"slot": item_type,
 		"branch": branch,
@@ -1285,9 +1285,9 @@ static func resolve_equipment_visual(item_dict: Dictionary, gender: String = "")
 		"gender": g_tag,
 		"weapon_base": "",
 		"required_classes": [],
-		"glb_path": "res://assets_3d/equipment/%s.glb" % model_key,
+		"glb_path": "",
 		"weapon_scene": "",
-		"icon_path": "res://Assets/icons_3d/eq_%s.png" % model_key,
+		"icon_path": eq_ico,
 		"palette_key": pal_key,
 		"palette_name": str(pal.get("name", branch_label)),
 		"tint": pal.get("tint", Color.WHITE),
@@ -1427,133 +1427,80 @@ static func resolve_item_asset_id(item_dict: Dictionary) -> String:
 	return "ruong_bau"
 
 static func get_item_texture(item_dict: Dictionary) -> Texture2D:
-	# 5 slot trang bị hiển thị trên người: LUÔN ưu tiên icon render trực tiếp từ 4 vũ khí + 12 GLB + 2 phụ kiện KÈM phối màu biến thể 1:1!
-	if str(item_dict.get("type", "")) in WORN_EQUIP_SLOTS:
-		var prof := EquipmentColorSystem.resolve_color_profile(item_dict)
-		var ipath: String = str(prof.get("icon_path", ""))
-		var tint: Color = prof.get("primary_color", Color.WHITE)
-		var sub_c: Color = prof.get("secondary_color", Color(0.15, 0.16, 0.20))
-		var acc_c: Color = prof.get("trim_color", Color(0.95, 0.80, 0.35))
-		var enh_t: int = int(prof.get("enhance_tier", 0))
-		if enh_t >= 1:
-			var ec: Color = prof.get("enhance_color", acc_c)
-			acc_c = acc_c.lerp(ec, clampf(0.18 + float(enh_t) * 0.08, 0.0, 0.50))
-		var tinted := _get_tinted_icon_texture(ipath, tint, sub_c, acc_c)
-		if tinted != null:
-			return tinted
-
 	var item_type_tex: String = str(item_dict.get("type", ""))
-	if item_type_tex == "Trận Bàn" or item_type_tex == "Công Pháp":
-		var pal_k2: String = str(item_dict.get("variant_color_id", ""))
-		if pal_k2.is_empty() or not VARIANT_PALETTES.has(pal_k2):
-			var st2: String = str(item_dict.get("stat_type", ""))
-			if st2.is_empty():
-				st2 = infer_item_stat_key(item_dict) if item_type_tex == "Trận Bàn" else "exp_regen"
-			pal_k2 = "%s|%s" % [item_type_tex, st2]
-		if VARIANT_PALETTES.has(pal_k2):
-			var pal2: Dictionary = VARIANT_PALETTES[pal_k2]
-			var base_ico: String = "res://Assets/icons_3d/tran_ban.png" if item_type_tex == "Trận Bàn" else "res://Assets/icons_3d/ngoc_gian.png"
-			var tinted2 := _get_tinted_icon_texture(base_ico, pal2.get("tint", Color.WHITE), pal2.get("sub", Color(0.15, 0.16, 0.20)), pal2.get("accent", Color(0.95, 0.80, 0.35)))
-			if tinted2 != null:
-				return tinted2
+	var item_name: String = str(item_dict.get("name", ""))
 
-	var path: String = str(item_dict.get("icon", "")).strip_edges()
-	if not path.is_empty() and ResourceLoader.exists(path):
-		return load(path) as Texture2D
-
-	if item_type_tex == "Mảnh Thiên Đạo" or ("Mảnh Thiên Đạo" in str(item_dict.get("name", ""))):
+	# 1. 12 Mảnh Thiên Đạo dùng bộ tranh riêng 12 mảnh sắc nét
+	if item_type_tex == "Mảnh Thiên Đạo" or ("Mảnh Thiên Đạo" in item_name):
 		var s_idx: int = int(item_dict.get("shard_index", 0))
 		if s_idx <= 0:
-			var s_nm: String = str(item_dict.get("name", ""))
 			for s_def in THIEN_DAO_SHARDS_DB:
-				if str(s_def.get("name", "")) in s_nm:
+				if str(s_def.get("name", "")) in item_name:
 					s_idx = int(s_def.get("idx", 1))
 					break
 		var s_path: String = "res://Assets/items/thien_dao_shard_%02d.png" % clampi(s_idx if s_idx > 0 else 1, 1, 12)
 		if ResourceLoader.exists(s_path):
 			return load(s_path) as Texture2D
 
-	# Ưu tiên ảnh icon render trực tiếp từ mô hình 3D cho các vật phẩm còn lại (Trận Bàn, Công Pháp, Đan, Khoáng, Thảo Dược...)
-	var asset_id: String = resolve_item_asset_id(item_dict)
-	var icon_3d_path: String = "res://Assets/icons_3d/%s.png" % asset_id
-	if ResourceLoader.exists(icon_3d_path):
-		return load(icon_3d_path) as Texture2D
+	# 2. 5 slot trang bị mặc trên người: dùng thẳng bộ tranh 2D Cổ Phong sắc nét (Assets/icons_2d/)
+	if item_type_tex in WORN_EQUIP_SLOTS:
+		var vis := resolve_equipment_visual(item_dict)
+		var ipath: String = str(vis.get("icon_path", ""))
+		if not ipath.is_empty() and ResourceLoader.exists(ipath):
+			return load(ipath) as Texture2D
 
-	# Fallback về thư mục res://Assets/icons/ cũ nếu chưa import xong
-	var item_name: String = str(item_dict.get("name", ""))
-	var item_type: String = str(item_dict.get("type", ""))
+	# 3. Trận Bàn & Công Pháp & Phế Liệu
+	if item_type_tex == "Trận Bàn" or "Trận Bàn" in item_name:
+		if ResourceLoader.exists("res://Assets/icons_2d/ico_formation_disk.png"):
+			return load("res://Assets/icons_2d/ico_formation_disk.png") as Texture2D
+	if item_type_tex in ["Công Pháp", "Tâm Pháp"] or "Bí Tịch" in item_name or "Kinh" in item_name or "Điển" in item_name:
+		if ResourceLoader.exists("res://Assets/icons_2d/ico_scroll_manual.png"):
+			return load("res://Assets/icons_2d/ico_scroll_manual.png") as Texture2D
+	if item_type_tex == "Phế Liệu" or "Đan Cặn" in item_name or "Thiết Tiêu" in item_name or "Toái Phiến" in item_name:
+		if ResourceLoader.exists("res://Assets/icons_2d/ico_scrap.png"):
+			return load("res://Assets/icons_2d/ico_scrap.png") as Texture2D
+
+	# 4. Icon chỉ định rõ trong item_dict (nếu không phải đường dẫn icons_3d cũ)
+	var explicit_path: String = str(item_dict.get("icon", "")).strip_edges()
+	if not explicit_path.is_empty() and not ("icons_3d" in explicit_path) and ResourceLoader.exists(explicit_path):
+		return load(explicit_path) as Texture2D
+
+	# 5. Ánh xạ 100% vật phẩm tiêu hao, nguyên liệu, đan dược, thảo dược, khoáng thạch, linh thạch, yêu đan -> bộ 2D cổ phong (Assets/icons_2d/)
 	var cand_path: String = ""
-	
-	if "Hồi Huyết" in item_name or "Máu" in item_name:
-		cand_path = "res://Assets/icons/dan_hoi_huyet.png"
-	elif "Hồi Khí" in item_name or "Linh Khí" in item_name:
-		cand_path = "res://Assets/icons/dan_hoi_khi.png"
-	elif "Trúc Cơ" in item_name or "Kim Đan" in item_name or "Hóa Thần" in item_name:
-		cand_path = "res://Assets/icons/dan_truc_co.png"
-	elif "Tẩy Tủy" in item_name:
-		cand_path = "res://Assets/icons/dan_tay_tuy.png"
-	elif "Cuồng Lực" in item_name or "Kim Cang" in item_name or "Tụ Khí" in item_name or "Thần Hành" in item_name or "Bạo Kích" in item_name or "Cuồng Bạo" in item_name:
-		cand_path = "res://Assets/icons/dan_cuong_luc.png"
-	elif item_type == "Đan Dược":
-		cand_path = "res://Assets/icons/dan_cuong_luc.png" if ("Lực" in item_name or "Cang" in item_name) else "res://Assets/icons/dan_hoi_huyet.png"
-	elif "Nhân Sâm" in item_name or "Sâm" in item_name:
-		cand_path = "res://Assets/icons/thao_nhan_sam.png"
-	elif "U Lan" in item_name or "Hoa" in item_name:
-		cand_path = "res://Assets/icons/thao_u_lan_hoa.png"
-	elif "Linh Chi" in item_name:
-		cand_path = "res://Assets/icons/thao_linh_chi.png"
-	elif "Tuyết Liên" in item_name or "Liên" in item_name:
-		cand_path = "res://Assets/icons/thao_tuyet_lien.png"
-	elif "Linh Thảo" in item_name or "Cỏ" in item_name or item_type == "Thảo Dược":
-		cand_path = "res://Assets/icons/thao_linh_thao.png"
-	elif "Thanh Đồng" in item_name or "Đồng" in item_name:
-		cand_path = "res://Assets/icons/khoang_thanh_dong.png"
-	elif "Xích Hỏa" in item_name or "Xích Thiết" in item_name or "Hỏa Thiết" in item_name:
-		cand_path = "res://Assets/icons/khoang_xich_thiet.png"
-	elif "Bạch Ngân" in item_name or "Ngân" in item_name:
-		cand_path = "res://Assets/icons/khoang_bach_ngan.png"
-	elif "Tiên Thạch" in item_name:
-		cand_path = "res://Assets/icons/khoang_tien_thach.png"
-	elif "Linh Thạch" in item_name:
-		cand_path = "res://Assets/icons/khoang_linh_thach.png"
-	elif "Thiên Ngoại" in item_name:
-		cand_path = "res://Assets/icons/khoang_thien_thach.png"
-	elif "Nội Đan" in item_name or "Yêu Đan" in item_name or "Tinh Hồn" in item_name:
-		cand_path = "res://Assets/icons/item_noi_dan_boss.png"
-	elif "Huyết Châu" in item_name or "Hồng Ngọc" in item_name or "Linh Châu" in item_name:
-		cand_path = "res://Assets/icons/skill_huyet_chau.png"
-	elif "Hỏa Cầu" in item_name or "Chân Hỏa" in item_name:
-		cand_path = "res://Assets/icons/skill_hoa_cau.png"
-	elif "Cuồng Bạo" in item_name:
-		cand_path = "res://Assets/icons/skill_cuong_bao.png"
-	elif "Tinh Huyết" in item_name or "Chân Long" in item_name or item_type == "Nguyên Liệu Boss":
-		cand_path = "res://Assets/icons/item_tinh_huyet_boss.png"
-	elif "Huyền Thiết" in item_name or item_type == "Khoáng Thạch":
-		cand_path = "res://Assets/icons/khoang_huyen_thiet.png"
-	elif item_type == "Trận Bàn" or "Trận Bàn" in item_name:
-		cand_path = "res://Assets/icons/item_tran_ban.png"
-	elif "Bảo Kiếm" in item_name or "Kiếm" in item_name or "Thanh Vân" in item_name or item_type == "Pháp Bảo":
-		cand_path = "res://Assets/icons/item_bao_kiem.png"
-	elif "Mão" in item_name or "Nón" in item_name or item_type == "Nón Mão":
-		cand_path = "res://Assets/icons/item_non_mao.png"
-	elif "Ngoa" in item_name or "Giày" in item_name or item_type == "Giày":
-		cand_path = "res://Assets/icons/item_giay_ngoa.png"
-	elif "Ngọc Bội" in item_name or "Hộ Phù" in item_name or item_type == "Phụ Kiện":
-		cand_path = "res://Assets/icons_3d/ngoc_boi.png" if ("Ngọc" in item_name or "Hộ Phù" in item_name) else "res://Assets/icons_3d/vong_tay.png"
-	elif "Bí Tịch" in item_name or "Kinh" in item_name or item_type == "Công Pháp":
-		cand_path = "res://Assets/icons/item_ngoc_gian.png"
-	elif "Đạo Bào" in item_name or "Đạo Y" in item_name or "Chiến Giáp" in item_name or item_type == "Y Phục":
-		cand_path = "res://Assets/icons/item_dao_bao.png"
-	elif "Phi Kiếm" in item_name:
-		cand_path = "res://Assets/icons/skill_kt_phi_kiem.png"
-	elif "Đa Trọng" in item_name:
-		cand_path = "res://Assets/icons/skill_kt_da_trong.png"
-	elif "Kiếm Trận" in item_name:
-		cand_path = "res://Assets/icons/skill_kt_kiem_tran.png"
-	elif "Khai Thiên" in item_name:
-		cand_path = "res://Assets/icons/skill_kt_khai_thien.png"
-	elif item_type in ["Pháp Khí", "Trang Bị"]:
-		cand_path = "res://Assets/icons/item_bao_kiem.png"
+	if item_type_tex == "Linh Thạch" or "Linh Thạch" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_spirit_stone.png"
+	elif "Hồi Huyết" in item_name or "Tụ Nguyên" in item_name or "Máu" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_pill_hp.png"
+	elif "Hồi Khí" in item_name or "Bổ Linh" in item_name or "Linh Khí" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_pill_mp.png"
+	elif item_type_tex == "Đan Dược" or "Đan" in item_name and not ("Yêu Đan" in item_name) and not ("Nội Đan" in item_name):
+		cand_path = "res://Assets/icons_2d/ico_pill_gold.png"
+	elif "Tinh Huyết" in item_name or "Chân Long" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_boss_blood.png"
+	elif "Nội Đan" in item_name or "Yêu Đan" in item_name or "Tinh Hồn" in item_name or item_type_tex == "Nguyên Liệu Boss":
+		cand_path = "res://Assets/icons_2d/ico_beast_core.png"
+	elif "Nhân Sâm" in item_name or "Sâm" in item_name or "Linh Chi" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_herb_ginseng.png"
+	elif item_type_tex == "Thảo Dược" or "Thảo" in item_name or "Tuyết Liên" in item_name or "U Lan" in item_name or "Hoa" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_herb_green.png"
+	elif item_type_tex == "Khoáng Thạch" or "Khoáng" in item_name or "Thiết" in item_name or "Đồng" in item_name or "Ngân" in item_name or "Thạch" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_ore.png"
+	elif "Bảo Kiếm" in item_name or "Kiếm" in item_name or item_type_tex == "Pháp Bảo":
+		cand_path = "res://Assets/icons_2d/ico_sword.png"
+	elif "Mão" in item_name or "Nón" in item_name or item_type_tex == "Nón Mão":
+		cand_path = "res://Assets/icons_2d/ico_helm.png"
+	elif "Ngoa" in item_name or "Giày" in item_name or item_type_tex == "Giày":
+		cand_path = "res://Assets/icons_2d/ico_boots.png"
+	elif "Ngọc Bội" in item_name or "Hộ Phù" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_jade_pendant.png"
+	elif "Vòng" in item_name or "Nhẫn" in item_name or item_type_tex == "Phụ Kiện":
+		cand_path = "res://Assets/icons_2d/ico_ring_bangle.png"
+	elif "Giáp" in item_name:
+		cand_path = "res://Assets/icons_2d/ico_armor.png"
+	elif "Đạo Bào" in item_name or "Đạo Y" in item_name or item_type_tex == "Y Phục":
+		cand_path = "res://Assets/icons_2d/ico_robe.png"
+	else:
+		cand_path = "res://Assets/icons_2d/ico_spirit_stone.png"
 
 	if not cand_path.is_empty() and ResourceLoader.exists(cand_path):
 		return load(cand_path) as Texture2D

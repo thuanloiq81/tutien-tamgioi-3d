@@ -2,19 +2,34 @@ extends CanvasLayer
 
 @onready var panel: Panel = $Panel
 @onready var btn_luyen_tran: Button = $Panel/BtnLuyenTran
-@onready var anim_sprite: AnimatedSprite2D = (
-	$Panel/CraftAnim if has_node("Panel/CraftAnim")
-	else ($Panel/AnimatedSprite2D if has_node("Panel/AnimatedSprite2D") else null)
-)
 
 var is_crafting: bool = false
 var selected_recipe_idx: int = -1
 var selected_tier_idx: int = 0
 var recipe_buttons: Array[Button] = []
+var tier_card_buttons: Array[Button] = []
 var tier_option: OptionButton = null
 var stat_preview_panel: PanelContainer = null
 var stat_preview_label: Label = null
 var status_label: Label = null
+var _stage_overlay: UITheme.CraftStageOverlay = null
+var _rate_bar: ProgressBar = null
+var _rate_lbl: Label = null
+var _result_icon_rect: TextureRect = null
+var _result_title_lbl: Label = null
+var _slot_stone: Dictionary = {}
+var _slot_ore: Dictionary = {}
+var _slot_boss: Dictionary = {}
+var _slot_rune: Dictionary = {}
+var _tier_list_vbox: VBoxContainer = null
+
+func open_ui() -> void:
+	if not panel:
+		return
+	panel.visible = true
+	Global.bring_ui_to_front(self)
+	GameSFX.play("equip", -7.0)
+	refresh_recipe_ui()
 
 func _ready() -> void:
 	layer = 57
@@ -22,7 +37,6 @@ func _ready() -> void:
 	Global.register_focusable_ui(self, panel)
 	apply_ancient_ui_styling()
 	setup_recipe_selector_ui()
-	setup_animation_frame()
 	btn_luyen_tran.pressed.connect(_on_luyen_tran_pressed)
 	refresh_recipe_ui()
 
@@ -31,38 +45,8 @@ func _apply_gold_button_style(btn: Button, is_primary: bool = false) -> void:
 
 func apply_ancient_ui_styling() -> void:
 	if not panel: return
-	UITheme.apply_ancient_window(panel, Vector2(720, 540))
+	UITheme.apply_ancient_window(panel, Vector2(980, 560))
 	UITheme.ensure_modal_backdrop(self, panel)
-
-	var title_lbl = panel.get_node_or_null("TitleLabel") as Label
-	if title_lbl:
-		title_lbl.text = "✦ ĐÀI LUYỆN TRẬN PHÁP ✦"
-		title_lbl.position = Vector2(22, 16)
-		title_lbl.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
-		title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
-	if not panel.get_node_or_null("XianxiaHeaderDivider"):
-		var div := UITheme.make_header_divider()
-		div.position = Vector2(22, 42)
-		div.size = Vector2(630, 10)
-		panel.add_child(div)
-
-	var btn_close := panel.get_node_or_null("BtnClose") as Button
-	if not btn_close:
-		btn_close = Button.new()
-		btn_close.name = "BtnClose"
-		panel.add_child(btn_close)
-	UITheme.apply_close_button(btn_close)
-	var c_sz := UITheme.close_button_size()
-	btn_close.anchor_left = 1.0
-	btn_close.anchor_right = 1.0
-	btn_close.offset_left = -(c_sz.x + 12.0)
-	btn_close.offset_right = -12.0
-	btn_close.offset_top = 10.0
-	btn_close.offset_bottom = 10.0 + c_sz.y
-	btn_close.pressed.connect(func():
-		if not is_crafting:
-			panel.visible = false
-	)
 	var loc_lt := get_node_or_null("/root/Loc")
 	if loc_lt and loc_lt.has_signal("language_changed") and not loc_lt.language_changed.is_connected(_on_craft_lang_changed):
 		loc_lt.language_changed.connect(_on_craft_lang_changed)
@@ -86,98 +70,249 @@ func _on_craft_lang_changed(_lang: String) -> void:
 		loc_n.call("apply_to_scene_tree", self)
 
 func setup_recipe_selector_ui() -> void:
-	var box := panel.get_node_or_null("RecipeBox") as VBoxContainer
-	if not box:
-		box = VBoxContainer.new()
-		box.name = "RecipeBox"
-		panel.add_child(box)
-	box.position = Vector2(22, 52)
-	box.add_theme_constant_override("separation", 6)
-	
-	var title := box.get_node_or_null("Title") as Label
-	if not title:
-		title = Label.new()
-		title.name = "Title"
-		box.add_child(title)
-	title.text = "Chọn Trận Đồ (Cần Linh Thạch + Khoáng + Yêu Đan cùng bậc):"
-	title.add_theme_font_size_override("font_size", 11)
-	title.modulate = Color(1.0, 0.88, 0.42)
-	
-	var grid := box.get_node_or_null("Grid") as GridContainer
-	if not grid:
-		grid = GridContainer.new()
-		grid.name = "Grid"
-		box.add_child(grid)
+	# Bố cục 3 cột đồng bộ 100% với Luyện Đan & Luyện Khí (Cuộn Giấy Trái | Đài Trận Pháp & 4 Ô Nguyên Liệu Tròn Giữa | Thành Phẩm Phải | Thanh Nav Đáy)
+	var root_vb := VBoxContainer.new()
+	root_vb.name = "FormationMainVBox"
+	root_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_vb.offset_left = 14; root_vb.offset_top = 10; root_vb.offset_right = -14; root_vb.offset_bottom = -8
+	root_vb.add_theme_constant_override("separation", 6)
+	panel.add_child(root_vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	root_vb.add_child(hdr)
+
+	var title_lbl := panel.get_node_or_null("TitleLabel") as Label
+	if title_lbl:
+		title_lbl.get_parent().remove_child(title_lbl)
+	else:
+		title_lbl = Label.new()
+		title_lbl.name = "TitleLabel"
+	title_lbl.text = "✦ ĐÀI LUYỆN TRẬN PHÁP ✦"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
+	title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	hdr.add_child(title_lbl)
+
+	var btn_close := panel.get_node_or_null("BtnClose") as Button
+	if btn_close:
+		btn_close.get_parent().remove_child(btn_close)
+	else:
+		btn_close = Button.new()
+		btn_close.name = "BtnClose"
+	UITheme.apply_close_button(btn_close)
+	btn_close.pressed.connect(func():
+		if not is_crafting:
+			panel.visible = false
+	)
+	hdr.add_child(btn_close)
+
+	var body_hb := HBoxContainer.new()
+	body_hb.name = "FormationBodyHBox"
+	body_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_hb.add_theme_constant_override("separation", 10)
+	root_vb.add_child(body_hb)
+
+	# 1. CỘT TRÁI: CUỘN GIẤY CHỌN TRẬN ĐỒ & 8 BẬC PHẨM CHẤT
+	var left_scroll_panel := PanelContainer.new()
+	left_scroll_panel.custom_minimum_size = Vector2(236, 0)
+	left_scroll_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_scroll_panel.add_theme_stylebox_override("panel", UITheme.make_parchment_panel_style(10, 10))
+	body_hb.add_child(left_scroll_panel)
+
+	var left_vb := VBoxContainer.new()
+	left_vb.add_theme_constant_override("separation", 6)
+	left_scroll_panel.add_child(left_vb)
+
+	var grid := GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	
-	var btn_rand = Button.new()
-	btn_rand.text = "Ngẫu Nhiên (8 Loại)"
-	btn_rand.custom_minimum_size = Vector2(114, 32)
-	btn_rand.add_theme_font_size_override("font_size", 10)
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	left_vb.add_child(grid)
+
+	var btn_rand := Button.new()
+	btn_rand.text = "Ngẫu Nhiên"
+	btn_rand.custom_minimum_size = Vector2(64, 24)
+	btn_rand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_rand.clip_text = true
+	btn_rand.focus_mode = Control.FOCUS_NONE
+	btn_rand.add_theme_font_size_override("font_size", 9)
 	_apply_gold_button_style(btn_rand, false)
 	btn_rand.pressed.connect(func(): _select_recipe(-1))
 	grid.add_child(btn_rand)
 	recipe_buttons.append(btn_rand)
-	
+
 	var tran_ban_subtypes: Array = Global.EQUIP_SUBTYPES_DB["Trận Bàn"]
 	for i in range(tran_ban_subtypes.size()):
 		var sub: Dictionary = tran_ban_subtypes[i]
-		var btn = Button.new()
-		btn.text = sub["sub_name"]
-		btn.tooltip_text = sub["label"]
-		btn.custom_minimum_size = Vector2(114, 32)
-		btn.add_theme_font_size_override("font_size", 10)
+		var btn := Button.new()
+		btn.text = str(sub["sub_name"])
+		btn.tooltip_text = str(sub["label"])
+		btn.custom_minimum_size = Vector2(64, 24)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.clip_text = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 9)
 		_apply_gold_button_style(btn, false)
 		var idx := i
 		btn.pressed.connect(func(): _select_recipe(idx))
 		grid.add_child(btn)
 		recipe_buttons.append(btn)
 
-	var tier_hb := HBoxContainer.new()
-	tier_hb.name = "TierSelectorBox"
-	tier_hb.position = Vector2(22, 186)
-	tier_hb.size = Vector2(362, 32)
-	tier_hb.add_theme_constant_override("separation", 8)
-	panel.add_child(tier_hb)
+	var tier_scroll := ScrollContainer.new()
+	tier_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tier_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tier_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(tier_scroll)
+	left_vb.add_child(tier_scroll)
 
-	var tier_lbl := Label.new()
-	tier_lbl.text = "Chọn bậc luyện:"
-	tier_lbl.add_theme_font_size_override("font_size", 11)
-	tier_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
-	tier_hb.add_child(tier_lbl)
+	_tier_list_vbox = VBoxContainer.new()
+	_tier_list_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tier_list_vbox.add_theme_constant_override("separation", 5)
+	tier_scroll.add_child(_tier_list_vbox)
 
-	tier_option = OptionButton.new()
-	tier_option.name = "TierOption"
-	tier_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tier_option.custom_minimum_size = Vector2(220, 30)
-	tier_option.focus_mode = Control.FOCUS_NONE
-	tier_option.add_theme_font_size_override("font_size", 11)
-	for q_name in Global.QUALITY_TIERS:
-		tier_option.add_item(q_name)
-	tier_option.selected = selected_tier_idx
-	tier_option.item_selected.connect(func(idx: int):
-		if is_crafting:
-			tier_option.selected = selected_tier_idx
-			return
-		selected_tier_idx = clampi(idx, 0, Global.QUALITY_TIERS.size() - 1)
-		GameSFX.play("equip", -7.0)
-		refresh_recipe_ui()
+	for ti in range(Global.QUALITY_TIERS.size()):
+		var t_btn := Button.new()
+		t_btn.name = "TierCard_%d" % ti
+		t_btn.custom_minimum_size = Vector2(0, 44)
+		t_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		t_btn.clip_text = true
+		t_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		t_btn.focus_mode = Control.FOCUS_NONE
+		t_btn.expand_icon = true
+		t_btn.add_theme_font_size_override("font_size", 11)
+		var cap_ti: int = ti
+		t_btn.pressed.connect(func():
+			if is_crafting:
+				return
+			selected_tier_idx = cap_ti
+			GameSFX.play("equip", -7.0)
+			refresh_recipe_ui()
+		)
+		_tier_list_vbox.add_child(t_btn)
+		tier_card_buttons.append(t_btn)
+
+	# 2. CỘT GIỮA: SẢNH ĐÀI TRẬN PHÁP + 4 Ô NGUYÊN LIỆU TRÒN NỐI MẠCH
+	var center_panel := Panel.new()
+	center_panel.name = "AnimFrame"
+	center_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	center_panel.clip_contents = true
+	center_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.JADE_ACCENT, Color(0.05, 0.08, 0.11, 0.96), 2, 8, 4))
+	body_hb.add_child(center_panel)
+
+	var form_bg := UITheme.load_ui_tex(UITheme.TEX_BG_FORMATION_ALTAR)
+	if form_bg != null:
+		var bg_tr := TextureRect.new()
+		bg_tr.name = "FormationAltarBg"
+		bg_tr.texture = form_bg
+		bg_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_tr.offset_left = 2; bg_tr.offset_top = 2; bg_tr.offset_right = -2; bg_tr.offset_bottom = -2
+		bg_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		center_panel.add_child(bg_tr)
+
+	_stage_overlay = UITheme.CraftStageOverlay.new(Color(0.34, 0.92, 0.84, 0.92))
+	center_panel.add_child(_stage_overlay)
+
+	_slot_stone = UITheme.create_craft_medallion_slot(center_panel, "SlotStone", Vector2(0.17, 0.25), func():
+		if not is_crafting:
+			selected_tier_idx = (selected_tier_idx + 1) % Global.QUALITY_TIERS.size()
+			GameSFX.play("equip", -7.0)
+			refresh_recipe_ui()
 	)
-	tier_hb.add_child(tier_option)
+	_slot_ore = UITheme.create_craft_medallion_slot(center_panel, "SlotOre", Vector2(0.83, 0.25))
+	_slot_boss = UITheme.create_craft_medallion_slot(center_panel, "SlotBoss", Vector2(0.17, 0.56))
+	_slot_rune = UITheme.create_craft_medallion_slot(center_panel, "SlotRune", Vector2(0.83, 0.56), func():
+		if not is_crafting:
+			var sub_cnt: int = Global.EQUIP_SUBTYPES_DB["Trận Bàn"].size()
+			_select_recipe(-1 if selected_recipe_idx >= sub_cnt - 1 else selected_recipe_idx + 1)
+	)
+
+	var stage_bot := PanelContainer.new()
+	stage_bot.anchor_left = 0.03; stage_bot.anchor_right = 0.97
+	stage_bot.anchor_top = 1.0; stage_bot.anchor_bottom = 1.0
+	stage_bot.offset_top = -94; stage_bot.offset_bottom = -8
+	stage_bot.add_theme_stylebox_override("panel", UITheme.make_bar_style(Color(0.04, 0.065, 0.095, 0.88), UITheme.JADE_SOFT, 8, 1, 10, 6))
+	center_panel.add_child(stage_bot)
+
+	var sb_vb := VBoxContainer.new()
+	sb_vb.add_theme_constant_override("separation", 4)
+	stage_bot.add_child(sb_vb)
+
+	_rate_lbl = Label.new()
+	_rate_lbl.text = "Tỷ Lệ Thành Trận: 75%"
+	_rate_lbl.add_theme_font_size_override("font_size", 11)
+	_rate_lbl.add_theme_color_override("font_color", UITheme.JADE_ACCENT)
+	sb_vb.add_child(_rate_lbl)
+
+	_rate_bar = ProgressBar.new()
+	_rate_bar.custom_minimum_size = Vector2(0, 12)
+	_rate_bar.show_percentage = false
+	_rate_bar.max_value = 100.0
+	_rate_bar.value = 75.0
+	_rate_bar.add_theme_stylebox_override("background", UITheme.make_bar_style(Color(0.06, 0.08, 0.12, 0.95), UITheme.GOLD_DIM, 5, 1))
+	_rate_bar.add_theme_stylebox_override("fill", UITheme.make_bar_style(Color(0.28, 0.86, 0.78, 0.98), Color(0.65, 1.0, 0.95, 0.5), 5, 0))
+	sb_vb.add_child(_rate_bar)
+
+	status_label = panel.get_node_or_null("StatusLabel") as Label
+	if status_label:
+		status_label.get_parent().remove_child(status_label)
+	else:
+		status_label = Label.new()
+		status_label.name = "StatusLabel"
+	status_label.custom_minimum_size = Vector2(0, 30)
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.add_theme_font_size_override("font_size", 10)
+	status_label.text = "Chọn trận đồ & cấp bậc muốn khắc họa..."
+	status_label.modulate = Color(0.45, 0.92, 1.0)
+	sb_vb.add_child(status_label)
+
+	# 3. CỘT PHẢI: KHUNG THÀNH PHẨM TRẬN BÀN + CTA
+	var right_panel := PanelContainer.new()
+	right_panel.custom_minimum_size = Vector2(246, 0)
+	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(12, 10))
+	body_hb.add_child(right_panel)
+
+	var r_vb := VBoxContainer.new()
+	r_vb.add_theme_constant_override("separation", 6)
+	right_panel.add_child(r_vb)
+
+	var med_box := PanelContainer.new()
+	med_box.custom_minimum_size = Vector2(78, 78)
+	med_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	med_box.add_theme_stylebox_override("panel", UITheme.make_round_style(78, Color(0.06, 0.12, 0.16, 0.96), UITheme.JADE_ACCENT, 3))
+	r_vb.add_child(med_box)
+
+	_result_icon_rect = TextureRect.new()
+	_result_icon_rect.custom_minimum_size = Vector2(60, 60)
+	_result_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_result_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	med_box.add_child(_result_icon_rect)
+
+	_result_title_lbl = Label.new()
+	_result_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_result_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_result_title_lbl.add_theme_font_size_override("font_size", 13)
+	_result_title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
+	r_vb.add_child(_result_title_lbl)
 
 	stat_preview_panel = PanelContainer.new()
 	stat_preview_panel.name = "StatPreviewPanel"
-	stat_preview_panel.position = Vector2(22, 224)
-	stat_preview_panel.size = Vector2(362, 168)
-	stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_parchment_panel_style(14, 10))
-	panel.add_child(stat_preview_panel)
+	stat_preview_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stat_preview_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(UITheme.GOLD_DIM, 1))
+	r_vb.add_child(stat_preview_panel)
 
 	var preview_scroll := ScrollContainer.new()
 	preview_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	preview_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(preview_scroll)
 	stat_preview_panel.add_child(preview_scroll)
 
 	stat_preview_label = Label.new()
@@ -185,89 +320,23 @@ func setup_recipe_selector_ui() -> void:
 	stat_preview_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stat_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stat_preview_label.add_theme_font_size_override("font_size", 11)
-	stat_preview_label.add_theme_color_override("font_color", UITheme.INK_ON_PARCHMENT)
+	stat_preview_label.add_theme_color_override("font_color", UITheme.TEXT_PRIMARY)
 	preview_scroll.add_child(stat_preview_label)
 
 	if btn_luyen_tran:
-		btn_luyen_tran.position = Vector2(22, 400)
-		btn_luyen_tran.custom_minimum_size = Vector2(362, 52)
-		btn_luyen_tran.size = Vector2(362, 52)
+		btn_luyen_tran.get_parent().remove_child(btn_luyen_tran)
+		btn_luyen_tran.custom_minimum_size = Vector2(0, 50)
+		btn_luyen_tran.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_luyen_tran.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		btn_luyen_tran.add_theme_font_size_override("font_size", 12)
 		UITheme.apply_cloud_cta_button(btn_luyen_tran)
+		r_vb.add_child(btn_luyen_tran)
 
-	status_label = panel.get_node_or_null("StatusLabel") as Label
-	if not status_label:
-		status_label = Label.new()
-		status_label.name = "StatusLabel"
-		panel.add_child(status_label)
-	status_label.position = Vector2(22, 458)
-	status_label.custom_minimum_size = Vector2(362, 66)
-	status_label.size = Vector2(362, 66)
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_label.add_theme_font_size_override("font_size", 11)
-	status_label.text = "Chọn trận đồ & cấp bậc muốn khắc họa..."
-	status_label.modulate = Color(0.45, 0.9, 1.0)
-
-func setup_animation_frame() -> void:
-	var anim_frame := panel.get_node_or_null("AnimFrame") as Panel
-	if not anim_frame:
-		anim_frame = Panel.new()
-		anim_frame.name = "AnimFrame"
-		panel.add_child(anim_frame)
-	anim_frame.position = Vector2(400, 52)
-	anim_frame.size = Vector2(298, 466)
-	anim_frame.clip_contents = true
-	anim_frame.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_ANTIQUE, Color(0.06, 0.10, 0.14, 0.94), 2, 8, 4))
-
-	var tr_bg := UITheme.load_ui_tex(UITheme.TEX_BG_FORGE_HALL)
-	if tr_bg != null and not anim_frame.get_node_or_null("ForgeHallBg"):
-		var bg_tr := TextureRect.new()
-		bg_tr.name = "ForgeHallBg"
-		bg_tr.texture = tr_bg
-		bg_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg_tr.set_anchors_preset(Control.PRESET_FULL_RECT)
-		bg_tr.offset_left = 3.0
-		bg_tr.offset_top = 3.0
-		bg_tr.offset_right = -3.0
-		bg_tr.offset_bottom = -3.0
-		bg_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		anim_frame.add_child(bg_tr)
-		anim_frame.move_child(bg_tr, 0)
-
-	if anim_sprite:
-		if anim_sprite.get_parent() != anim_frame:
-			anim_sprite.get_parent().remove_child(anim_sprite)
-			anim_frame.add_child(anim_sprite)
-		# Tự cắt lại 8 khung (4 cột x 2 hàng) theo đúng kích thước texture thực tế đã nạp (chống lệch size_limit Mobile!)
-		var sheet_tex := load("res://Assets/tranphap.png") as Texture2D
-		if sheet_tex:
-			var tex_sz: Vector2 = sheet_tex.get_size()
-			var cols: int = 4
-			var rows: int = 2
-			var fw: float = tex_sz.x / float(cols)
-			var fh: float = tex_sz.y / float(rows)
-			if fw > 8.0 and fh > 8.0:
-				var sf := SpriteFrames.new()
-				sf.add_animation("CraftAnim")
-				sf.set_animation_loop("CraftAnim", false)
-				sf.set_animation_speed("CraftAnim", 6.0)
-				for r in range(rows):
-					for c in range(cols):
-						var at := AtlasTexture.new()
-						at.atlas = sheet_tex
-						at.region = Rect2(float(c) * fw, float(r) * fh, fw, fh)
-						sf.add_frame("CraftAnim", at)
-				anim_sprite.sprite_frames = sf
-				anim_sprite.animation = &"CraftAnim"
-				var fit_sc: float = minf(256.0 / fw, 320.0 / fh)
-				anim_sprite.scale = Vector2(fit_sc, fit_sc)
-		anim_sprite.centered = true
-		anim_sprite.position = anim_frame.size * 0.5
-		anim_sprite.visible = true
-		anim_sprite.stop()
-		anim_sprite.frame = 0
+	var bnav := UITheme.build_unified_bottom_nav("formation", func(tid: String):
+		if tid != "formation" and not is_crafting:
+			UITheme.navigate_unified_hub(self, tid)
+	)
+	root_vb.add_child(bnav)
 
 func _consume_one_from_slot(ui: Node, idx: int) -> void:
 	if idx < 0 or idx >= ui.inventory_slots.size():
@@ -516,9 +585,70 @@ func refresh_recipe_ui() -> void:
 
 	if is_instance_valid(stat_preview_label):
 		stat_preview_label.text = _build_tran_stat_preview_text(target_qual, scan)
-		stat_preview_label.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0) if bool(scan["can_craft"]) else Color(1.0, 0.78, 0.65))
+		stat_preview_label.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0) if bool(scan["can_craft"]) else Color(1.0, 0.80, 0.68))
 	if is_instance_valid(stat_preview_panel):
 		stat_preview_panel.add_theme_stylebox_override("panel", UITheme.make_card_style(Global.get_quality_color(target_qual) if bool(scan["can_craft"]) else Color(0.95, 0.35, 0.32), 1))
+
+	var disk_tex := UITheme.load_ui_tex("res://Assets/icons_2d/ico_formation_disk.png")
+	var stone_tex := UITheme.load_ui_tex("res://Assets/icons_2d/ico_spirit_stone.png")
+	var ore_tex := UITheme.load_ui_tex("res://Assets/icons_2d/ico_ore.png")
+	var core_tex := UITheme.load_ui_tex("res://Assets/icons_2d/ico_beast_core.png")
+
+	for ti in range(tier_card_buttons.size()):
+		var tb := tier_card_buttons[ti]
+		if not is_instance_valid(tb): continue
+		var qn: String = Global.QUALITY_TIERS[ti]
+		var sc_t := _scan_materials_for_tier(ui, ti)
+		var ok_t: bool = bool(sc_t.get("can_craft", false))
+		var is_sel: bool = (ti == selected_tier_idx)
+		tb.icon = disk_tex
+		tb.text = "%s\n%s" % [_ltx(qn), _ltx("Sẵn sàng") if ok_t else _ltx("Thiếu NL")]
+		var bg_c := Color(0.84, 0.75, 0.55, 0.96) if is_sel else Color(0.92, 0.87, 0.76, 0.92)
+		var bd_c := UITheme.GOLD_BRIGHT if is_sel else (Color(0.24, 0.62, 0.38, 0.85) if ok_t else Color(0.55, 0.44, 0.30, 0.55))
+		tb.add_theme_stylebox_override("normal", UITheme.make_bar_style(bg_c, bd_c, 6, 2 if is_sel else 1, 6, 4))
+		tb.add_theme_stylebox_override("hover", UITheme.make_bar_style(bg_c.lightened(0.06), UITheme.GOLD_BRIGHT, 6, 2, 6, 4))
+		tb.add_theme_color_override("font_color", UITheme.INK_ON_PARCHMENT)
+
+	if not _slot_stone.is_empty():
+		var sc_n: int = int(scan.get("stone_count", 0))
+		var sr_n: int = int(scan.get("req_stone_qty", 1))
+		(_slot_stone["icon"] as TextureRect).texture = stone_tex
+		(_slot_stone["name"] as Label).text = _ltx("Linh Thạch") + " · " + _ltx(str(scan.get("req_stone_qual", target_qual)))
+		(_slot_stone["qty"] as Label).text = "(%d/%d)" % [sc_n, sr_n]
+		(_slot_stone["qty"] as Label).add_theme_color_override("font_color", Color(0.45, 0.96, 0.62) if sc_n >= sr_n else Color(1.0, 0.42, 0.36))
+		(_slot_stone["badge"] as Label).text = "✓" if sc_n >= sr_n else "!"
+	if not _slot_ore.is_empty():
+		var oc_n: int = int(scan.get("ore_count", 0))
+		var or_n: int = int(scan.get("ore_req", 1))
+		(_slot_ore["icon"] as TextureRect).texture = ore_tex
+		(_slot_ore["name"] as Label).text = _ltx("Khoáng Thạch") + " · " + _ltx(target_qual)
+		(_slot_ore["qty"] as Label).text = "(%d/%d)" % [oc_n, or_n]
+		(_slot_ore["qty"] as Label).add_theme_color_override("font_color", Color(0.45, 0.96, 0.62) if oc_n >= or_n else Color(1.0, 0.42, 0.36))
+		(_slot_ore["badge"] as Label).text = "✓" if oc_n >= or_n else "!"
+	if not _slot_boss.is_empty():
+		var bc_n: int = int(scan.get("boss_count", 0))
+		var br_n: int = int(scan.get("boss_req", 1))
+		(_slot_boss["icon"] as TextureRect).texture = core_tex
+		(_slot_boss["name"] as Label).text = _ltx("Yêu Đan") + " · " + _ltx(target_qual)
+		(_slot_boss["qty"] as Label).text = "(%d/%d)" % [bc_n, br_n]
+		(_slot_boss["qty"] as Label).add_theme_color_override("font_color", Color(0.45, 0.96, 0.62) if bc_n >= br_n else Color(1.0, 0.42, 0.36))
+		(_slot_boss["badge"] as Label).text = "✓" if bc_n >= br_n else "!"
+	if not _slot_rune.is_empty():
+		(_slot_rune["icon"] as TextureRect).texture = disk_tex
+		(_slot_rune["name"] as Label).text = _ltx(target_name)
+		(_slot_rune["qty"] as Label).text = "+20% Bậc" if Global.selected_class == "Trận Pháp" else _ltx("Chạm đổi")
+		(_slot_rune["qty"] as Label).add_theme_color_override("font_color", UITheme.JADE_ACCENT)
+		(_slot_rune["badge"] as Label).text = "🌀"
+
+	if is_instance_valid(_rate_bar):
+		_rate_bar.value = float(success_pct)
+	if is_instance_valid(_rate_lbl):
+		_rate_lbl.text = "%s: %d%%" % [_ltx("Tỷ Lệ Thành Trận"), success_pct]
+	if is_instance_valid(_result_icon_rect):
+		_result_icon_rect.texture = disk_tex
+	if is_instance_valid(_result_title_lbl):
+		_result_title_lbl.text = "%s\n[%s]" % [_ltx(target_name).to_upper(), _ltx(target_qual)]
+		_result_title_lbl.add_theme_color_override("font_color", Global.get_quality_color(target_qual))
 
 	if bool(scan["can_craft"]):
 		btn_luyen_tran.text = _lt("LT_BTN_CRAFT", [
@@ -527,7 +657,7 @@ func refresh_recipe_ui() -> void:
 			int(scan["ore_count"]), int(scan["ore_req"]),
 			int(scan["boss_count"]), int(scan["boss_req"])
 		])
-		UITheme.apply_gold_button(btn_luyen_tran, true, Global.get_quality_color(target_qual))
+		UITheme.apply_cloud_cta_button(btn_luyen_tran)
 	else:
 		btn_luyen_tran.text = _lt("CRAFT_BTN_MISSING_TIER", [target_qual])
 		UITheme.apply_gold_button(btn_luyen_tran, false, Color(0.95, 0.40, 0.35))
@@ -587,21 +717,17 @@ func _on_luyen_tran_pressed() -> void:
 		status_label.text = _lt("LT_ENGRAVING", [str(pre_scan["quality"])])
 		status_label.modulate = Color(0.4, 0.85, 1.0)
 	
-	var anim_name := ""
-	if anim_sprite and anim_sprite.sprite_frames:
-		if anim_sprite.sprite_frames.has_animation("luyentran"):
-			anim_name = "luyentran"
-		elif anim_sprite.sprite_frames.has_animation("CraftAnim"):
-			anim_name = "CraftAnim"
-
-	if anim_sprite and not anim_name.is_empty():
-		anim_sprite.frame = 0
-		anim_sprite.play(anim_name)
-		await anim_sprite.animation_finished
-		anim_sprite.stop()
-		anim_sprite.frame = 0
+	if is_instance_valid(_stage_overlay):
+		_stage_overlay.is_active_craft = true
+		_stage_overlay.craft_progress = 0.0
+		var tw := create_tween()
+		tw.tween_property(_stage_overlay, "craft_progress", 1.0, 0.85)
+		await tw.finished
+		if is_instance_valid(_stage_overlay):
+			_stage_overlay.is_active_craft = false
+			_stage_overlay.queue_redraw()
 	else:
-		await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(0.85).timeout
 
 	if not is_instance_valid(self) or not is_instance_valid(ui):
 		is_crafting = false

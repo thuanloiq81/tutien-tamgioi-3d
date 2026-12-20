@@ -663,9 +663,13 @@ func _suite_9_worlds_and_animations() -> void:
 # SUITE 10: ĐỒNG BỘ ẢNH & MÔ HÌNH 3D VẬT PHẨM
 # ==============================================================================
 func _suite_10_item_assets_sync() -> void:
-	_begin_suite("Suite 10: Item Icons & 3D GLB Asset Parity")
+	_begin_suite("Suite 10: Item 2D Icons & Spirit Orb Loot Parity")
 	var sample_items := [
 		VatPham.create_equipment("Pháp Bảo", "Tiên phẩm"),
+		VatPham.create_equipment("Y Phục", "Cực phẩm"),
+		VatPham.create_equipment("Nón Mão", "Thượng phẩm"),
+		VatPham.create_equipment("Giày", "Trung phẩm"),
+		VatPham.create_equipment("Phụ Kiện", "Tiên phẩm"),
 		VatPham.create_equipment("Trận Bàn", "Cực phẩm"),
 		VatPham.create_pill("Thượng phẩm"),
 		VatPham.create_herb("Hạ phẩm", "Ngưng Khí Thảo", 1, "Hạ Giới"),
@@ -678,14 +682,13 @@ func _suite_10_item_assets_sync() -> void:
 	for it in sample_items:
 		var tex := VatPham.get_item_texture(it)
 		var it_type: String = str(it.get("type", ""))
-		var glb: String = ""
-		if it_type in VatPham.WORN_EQUIP_SLOTS:
-			glb = str(VatPham.resolve_equipment_visual(it).get("glb_path", ""))
-		else:
-			glb = "res://assets_3d/items/%s.glb" % VatPham.resolve_item_asset_id(it)
-		if tex != null and not glb.is_empty() and ResourceLoader.exists(glb):
+		var extra_ok: bool = true
+		if it_type == "Pháp Bảo":
+			var w_glb: String = str(VatPham.resolve_equipment_visual(it).get("glb_path", ""))
+			extra_ok = (not w_glb.is_empty() and ResourceLoader.exists(w_glb))
+		if tex != null and extra_ok:
 			ok_cnt += 1
-	_check(ok_cnt == sample_items.size(), "Toàn bộ loại vật phẩm đều có đủ icon PNG + model 3D GLB (%d/%d)" % [ok_cnt, sample_items.size()])
+	_check(ok_cnt == sample_items.size(), "Toàn bộ vật phẩm đều có đủ tranh 2D Cổ Phong (Assets/icons_2d) & vũ khí 3D cầm tay (%d/%d)" % [ok_cnt, sample_items.size()])
 	_end_suite()
 
 # ==============================================================================
@@ -1070,13 +1073,12 @@ func _suite_18_hud_bounds_perf_grass_text() -> void:
 	var mat2: Material = LootDrop3D._get_shared_beam_mat(0, Color.WHITE)
 	_check(m1 != null and m1 == m2 and mat1 != null and mat1 == mat2, "LootDrop3D dùng chung mesh/material theo tầng phẩm chất (chống compile shader lại)")
 
-	# 4. Kiểm tra tốc độ nhuộm icon 96x96 tối ưu (< 120ms/icon chống đứng hình khi nhặt đồ đầu tiên)
-	VatPham._tinted_icon_cache.clear()
+	# 4. Kiểm tra nạp icon 2D Cổ Phong (<= 160x160 WebP, 0ms không nhuộm CPU -> không khựng khi nhặt đồ)
 	var sample_wp := VatPham.create_equipment("Pháp Bảo", "Thượng phẩm", VatPham.EQUIP_SUBTYPES_DB["Pháp Bảo"][0])
 	var t0: int = Time.get_ticks_msec()
 	var icon_tex: Texture2D = VatPham.get_item_texture(sample_wp)
 	var elapsed_ms: int = Time.get_ticks_msec() - t0
-	_check(icon_tex != null and icon_tex.get_width() <= 96 and elapsed_ms < 120, "Tối ưu icon trang bị 96x96 xử lý siêu nhanh (%dms, không khựng khi nhặt đồ)" % elapsed_ms)
+	_check(icon_tex != null and icon_tex.get_width() <= 160 and elapsed_ms < 50, "Tối ưu icon 2D Cổ Phong nạp trực tiếp siêu nhanh (%dms, không khựng khi nhặt đồ)" % elapsed_ms)
 
 	# 5. Kiểm tra chữ nhảy chiến đấu đã giảm 50% độ cao (không bay quá cao khỏi đầu nhân vật)
 	var base_pt := Vector3(0.0, 1.45, 0.0)
@@ -2427,19 +2429,15 @@ func _suite_30_online_multiscreen_parity_crowd_and_robe() -> void:
 	_check(all_framed_ok and distinct_move_icons and aligned_pills and no_btn_overlap and minimap_clear_ok,
 		"Cụm nút chiến đấu cân đối đồng viền tròn (Shift!=Space, F1/F2 thẳng hàng, 0 chồng lấn) & Tính Năng/Tiền Tệ không che Minimap")
 
-	# 10. Xác minh hoạt ảnh Đài Luyện Trận Pháp cắt chuẩn 8 khung theo kích thước texture thực (không hiển thị cả bảng 6-8 hình)
+	# 10. Xác minh Đài Luyện Trận Pháp dùng bố cục UITheme v4 (FormationAltarBg + CraftStageOverlay + 4 ô tròn, bỏ hoàn toàn spritesheet cũ)
 	var tran_ui := (load("res://ui/luyen_tran_ui.tscn") as PackedScene).instantiate()
 	host.add_child(tran_ui)
 	var t_frame := tran_ui.find_child("AnimFrame", true, false) as Control
-	var t_spr := tran_ui.get("anim_sprite") as AnimatedSprite2D
-	var tran_anim_ok: bool = false
-	if t_frame and t_spr and t_spr.sprite_frames and t_spr.sprite_frames.has_animation("CraftAnim"):
-		var f_cnt: int = t_spr.sprite_frames.get_frame_count("CraftAnim")
-		var f0 := t_spr.sprite_frames.get_frame_texture("CraftAnim", 0) as AtlasTexture
-		if f_cnt == 8 and f0 and f0.atlas:
-			var aw: float = f0.atlas.get_size().x
-			tran_anim_ok = t_frame.clip_contents and f0.region.size.x <= aw * 0.26 and f0.region.size.y <= f0.atlas.get_size().y * 0.52
-	_check(tran_anim_ok, "Đài Luyện Trận Pháp tự cắt chuẩn 8 khung theo kích thước texture thực (không hiện nguyên bảng spritesheet)")
+	var t_bg := tran_ui.find_child("FormationAltarBg", true, false) as TextureRect
+	var t_ov := tran_ui.find_child("CraftStageOverlay", true, false)
+	var t_old_spr := tran_ui.find_child("AnimatedSprite2D", true, false)
+	var tran_anim_ok: bool = (t_frame != null and t_frame.clip_contents and t_bg != null and t_bg.texture != null and t_ov != null and t_old_spr == null)
+	_check(tran_anim_ok, "Đài Luyện Trận Pháp đồng bộ UITheme v4 (nền tranh Đài Trận Pháp + CraftStageOverlay + 0 spritesheet cũ)")
 
 	# 11. Xác minh Thiên Cơ Phường Thị & Phường Thị NPC đồng bộ chuẩn PanelContainer + khóa tràn ngang (không bị bóp góc)
 	var auc_ui := (load("res://ui/auction_house_ui.tscn") as PackedScene).instantiate()

@@ -1740,25 +1740,30 @@ func refresh_inventory_ui(force_when_hidden: bool = false) -> void:
 				top_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.38))
 				top_badge.visible = true
 
-			# Giữ màu gốc sắc nét của icon 3D; thể hiện phẩm chất & hào quang cường hóa (+5/+9/+12/+15) qua viền + ánh sáng phát quang!
+			# Khung ô Túi Đồ Cổ Phong chuẩn Ảnh 2: nền ngọc tối ấm theo phẩm chất, viền vàng/phẩm sắc nét, padding 5px tôn trọn tranh 2D!
 			slot_btn.modulate = Color.WHITE
 			var border_col: Color = glow_info.get("color", item_col) if glow_tier > 0 else item_col
 			slot_btn.add_theme_color_override("font_color", border_col)
 			slot_btn.add_theme_color_override("font_hover_color", border_col.lightened(0.2))
 			var q_idx: int = VatPham.QUALITY_TIERS.find(q)
 			var st := StyleBoxFlat.new()
-			st.bg_color = Color(border_col.r * 0.18 + 0.05, border_col.g * 0.18 + 0.06, border_col.b * 0.18 + 0.10, 0.94) if (glow_tier > 0 or q_idx >= 4) else Color(0.06, 0.08, 0.14, 0.92)
-			var bw: int = 3 if glow_tier >= 3 else (2 if (glow_tier > 0 or q_idx >= 3) else 1)
+			st.bg_color = Color(border_col.r * 0.24 + 0.05, border_col.g * 0.22 + 0.06, border_col.b * 0.22 + 0.08, 0.96) if (glow_tier > 0 or q_idx >= 2) else Color(0.075, 0.105, 0.145, 0.95)
+			var bw: int = 3 if (glow_tier >= 2 or q_idx >= 5) else 2
 			st.border_width_left = bw; st.border_width_right = bw; st.border_width_top = bw; st.border_width_bottom = bw
 			st.border_color = border_col
-			st.corner_radius_top_left = 6; st.corner_radius_top_right = 6; st.corner_radius_bottom_left = 6; st.corner_radius_bottom_right = 6
+			st.corner_radius_top_left = 7; st.corner_radius_top_right = 7; st.corner_radius_bottom_left = 7; st.corner_radius_bottom_right = 7
+			st.set_content_margin_all(5)
 			if glow_tier > 0:
 				st.shadow_color = Color(border_col.r, border_col.g, border_col.b, 0.55 + float(glow_tier) * 0.10)
 				st.shadow_size = 4 + glow_tier * 2
-			elif q_idx >= 4:
-				st.shadow_color = Color(item_col.r, item_col.g, item_col.b, 0.35 + float(q_idx - 4) * 0.10)
-				st.shadow_size = 3 + (q_idx - 4)
+			elif q_idx >= 3:
+				st.shadow_color = Color(item_col.r, item_col.g, item_col.b, 0.32 + float(q_idx - 3) * 0.08)
+				st.shadow_size = 3 + (q_idx - 3)
 			slot_btn.add_theme_stylebox_override("normal", st)
+			var st_hov := st.duplicate() as StyleBoxFlat
+			st_hov.border_color = UITheme.GOLD_BRIGHT
+			st_hov.bg_color = st.bg_color.lightened(0.08)
+			slot_btn.add_theme_stylebox_override("hover", st_hov)
 
 			var tip = "[%s] %s" % [_ltx(q), _ltx(disp_name)]
 			if enh_lv > 0:

@@ -10,12 +10,12 @@ extends CanvasLayer
 # ==============================================================================
 
 const SPIRIT_PROFILES: Dictionary = {
-	"Kiếm Tu":   {"spirit_name": "Thanh Vân Kiếm Linh", "weapon": "Thanh Vân Kiếm", "icon": "res://Assets/icons_3d/wp_thanh_van_kiem.png", "color": Color(0.45, 0.92, 1.0), "greeting": "Chủ nhân, kiếm ý sơ khai đã thức tỉnh!"},
-	"Pháp Tu":   {"spirit_name": "Cửu Tiêu Trần Linh",  "weapon": "Phất Trần",      "icon": "res://Assets/icons_3d/wp_phat_tran.png",      "color": Color(0.62, 0.78, 1.0), "greeting": "Chủ nhân, linh trần cửu tiêu sẵn sàng nghe lệnh!"},
-	"Thể Tu":    {"spirit_name": "Định Hải Côn Linh",   "weapon": "Thần Côn",       "icon": "res://Assets/icons_3d/wp_than_con.png",       "color": Color(1.0, 0.68, 0.30), "greeting": "Chủ nhân, khí huyết sục sôi — côn phá vạn quân!"},
-	"Luyện Đan": {"spirit_name": "Đan Hỏa Kiếm Linh",   "weapon": "Thanh Vân Kiếm", "icon": "res://Assets/icons_3d/wp_thanh_van_kiem.png", "color": Color(0.42, 0.98, 0.68), "greeting": "Chủ nhân, đan hỏa bùng cháy — luyện tiên cứu thế!"},
-	"Luyện Khí": {"spirit_name": "Khai Thiên Chùy Linh","weapon": "Thần Búa",       "icon": "res://Assets/icons_3d/wp_than_bua.png",       "color": Color(1.0, 0.56, 0.28), "greeting": "Chủ nhân, thần chùy khai thiên đã rèn xong!"},
-	"Trận Pháp": {"spirit_name": "Thiên Cơ Kiếm Linh",  "weapon": "Thanh Vân Kiếm", "icon": "res://Assets/icons_3d/wp_thanh_van_kiem.png", "color": Color(0.32, 0.96, 0.88), "greeting": "Chủ nhân, bát quái trận đồ đã hiện hình!"}
+	"Kiếm Tu":   {"spirit_name": "Thanh Vân Kiếm Linh", "weapon": "Thanh Vân Kiếm", "icon": "res://Assets/icons_2d/ico_sword.png",  "color": Color(0.45, 0.92, 1.0), "greeting": "Chủ nhân, kiếm ý sơ khai đã thức tỉnh!"},
+	"Pháp Tu":   {"spirit_name": "Cửu Tiêu Trần Linh",  "weapon": "Phất Trần",      "icon": "res://Assets/icons_2d/ico_whisk.png",  "color": Color(0.62, 0.78, 1.0), "greeting": "Chủ nhân, linh trần cửu tiêu sẵn sàng nghe lệnh!"},
+	"Thể Tu":    {"spirit_name": "Định Hải Côn Linh",   "weapon": "Thần Côn",       "icon": "res://Assets/icons_2d/ico_staff.png",  "color": Color(1.0, 0.68, 0.30), "greeting": "Chủ nhân, khí huyết sục sôi — côn phá vạn quân!"},
+	"Luyện Đan": {"spirit_name": "Đan Hỏa Kiếm Linh",   "weapon": "Thanh Vân Kiếm", "icon": "res://Assets/icons_2d/ico_sword.png",  "color": Color(0.42, 0.98, 0.68), "greeting": "Chủ nhân, đan hỏa bùng cháy — luyện tiên cứu thế!"},
+	"Luyện Khí": {"spirit_name": "Khai Thiên Chùy Linh","weapon": "Thần Búa",       "icon": "res://Assets/icons_2d/ico_hammer.png", "color": Color(1.0, 0.56, 0.28), "greeting": "Chủ nhân, thần chùy khai thiên đã rèn xong!"},
+	"Trận Pháp": {"spirit_name": "Thiên Cơ Kiếm Linh",  "weapon": "Thanh Vân Kiếm", "icon": "res://Assets/icons_2d/ico_sword.png",  "color": Color(0.32, 0.96, 0.88), "greeting": "Chủ nhân, bát quái trận đồ đã hiện hình!"}
 }
 
 const MILESTONES: Array[Dictionary] = [

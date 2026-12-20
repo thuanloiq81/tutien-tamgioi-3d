@@ -266,9 +266,6 @@ func _on_hud_language_changed(_lang: String) -> void:
 	_update_quick_pills_and_tracker_and_minimap()
 	if is_instance_valid(mount_panel) and mount_panel.visible:
 		_refresh_mount_panel()
-	if is_instance_valid(_guide_body_lbl):
-		var gk := "GUIDE_SEC_ROADMAP" if _guide_active_tab == "roadmap" else ("GUIDE_SEC_CONTROLS" if _guide_active_tab == "controls" else "GUIDE_SEC_FEATURES")
-		_guide_body_lbl.text = _lt(gk)
 	var loc_h := get_node_or_null("/root/Loc")
 	if loc_h and loc_h.has_method("apply_to_scene_tree"):
 		loc_h.call("apply_to_scene_tree", self)
@@ -2433,11 +2430,9 @@ func _update_quick_pills_and_tracker_and_minimap() -> void:
 				day_night_lbl.text = dn_txt
 
 func toggle_newbie_guide() -> void:
-	if is_instance_valid(guide_popup):
-		guide_popup.visible = not guide_popup.visible
-		if guide_popup.visible:
-			guide_popup.move_to_front()
-		_sync_hud_popup_layer()
+	# Hợp nhất 100% vào hệ thống Khí Linh Hướng Dẫn (xóa hoàn toàn bảng Cẩm Nang tĩnh trùng lặp!)
+	if is_instance_valid(khi_linh_guide_ui) and khi_linh_guide_ui.has_method("open_guide_menu"):
+		khi_linh_guide_ui.open_guide_menu()
 
 func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 	var fly_sz: int = 70
@@ -2482,129 +2477,8 @@ func _build_mobile_flight_and_guide_ui(root: Control) -> void:
 	)
 	root.add_child(btn_fly_down)
 
-	# Nút Hướng Dẫn [?] đã được gộp gọn vào Ngăn Kéo Tính Năng góc trên-phải (giữ hàm toggle_newbie_guide())
 	btn_guide_help = null
-
-	guide_popup = PanelContainer.new()
-	guide_popup.name = "NewbieGuidePopup"
-	guide_popup.z_index = 95
-	guide_popup.visible = false
-	UITheme.attach_responsive_window(guide_popup, Vector2(740, 500), 0.92, 0.88)
-	guide_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 14))
-	UITheme.decorate_xianxia_panel(guide_popup, UITheme.GOLD_BRIGHT, 12.0, true)
-	root.add_child(guide_popup)
-	UITheme.ensure_modal_backdrop(root, guide_popup)
-	guide_popup.visibility_changed.connect(_sync_hud_popup_layer)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 8)
-	guide_popup.add_child(vb)
-
-	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 8)
-	vb.add_child(hdr)
-
-	var title_lbl := Label.new()
-	title_lbl.text = "✦ CẨM NANG TÂN THỦ — TU TIÊN TAM GIỚI 3D ✦"
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.add_theme_font_size_override("font_size", UITheme.fs(16, 17))
-	title_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
-	hdr.add_child(title_lbl)
-
-	var btn_guide_close := Button.new()
-	UITheme.apply_close_button(btn_guide_close)
-	btn_guide_close.pressed.connect(func(): guide_popup.visible = false)
-	hdr.add_child(btn_guide_close)
-
-	var tab_hb := HBoxContainer.new()
-	tab_hb.add_theme_constant_override("separation", 6)
-	vb.add_child(tab_hb)
-
-	var sc_guide := ScrollContainer.new()
-	sc_guide.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc_guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc_guide.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(sc_guide)
-
-	var body_lbl := RichTextLabel.new()
-	body_lbl.bbcode_enabled = true
-	body_lbl.fit_content = true
-	body_lbl.scroll_active = false
-	body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body_lbl.add_theme_font_size_override("normal_font_size", UITheme.fs(13, 14))
-	body_lbl.add_theme_color_override("default_color", Color(0.92, 0.96, 1.0))
-	sc_guide.add_child(body_lbl)
-
-	_guide_body_lbl = body_lbl
-	var guide_key_map: Dictionary = {
-		"roadmap": "GUIDE_SEC_ROADMAP",
-		"controls": "GUIDE_SEC_CONTROLS",
-		"features": "GUIDE_SEC_FEATURES"
-	}
-
-	var guide_tabs: Dictionary = {}
-	var select_guide_tab := func(tab_key: String):
-		_guide_active_tab = tab_key
-		body_lbl.text = _lt(str(guide_key_map.get(tab_key, "GUIDE_SEC_ROADMAP")))
-		sc_guide.scroll_vertical = 0
-		for k in guide_tabs.keys():
-			var tb := guide_tabs[k] as Button
-			if is_instance_valid(tb):
-				UITheme.apply_gold_button(tb, k == tab_key)
-
-	var tab_defs := [
-		["roadmap", "🧭 Lộ Trình Tân Thủ"],
-		["controls", "🎮 Hướng Dẫn Nút"],
-		["features", "🏯 Toàn Bộ Tính Năng"]
-	]
-	var btn_ask_kl := Button.new()
-	btn_ask_kl.text = "✨ Hỏi Khí Linh"
-	btn_ask_kl.custom_minimum_size = Vector2(126, 36 if UITheme.is_mobile() else 32)
-	btn_ask_kl.focus_mode = Control.FOCUS_NONE
-	UITheme.apply_gold_button(btn_ask_kl, true)
-	btn_ask_kl.pressed.connect(func():
-		guide_popup.visible = false
-		_sync_hud_popup_layer()
-		if is_instance_valid(khi_linh_guide_ui):
-			khi_linh_guide_ui.open_guide_menu()
-	)
-	tab_hb.add_child(btn_ask_kl)
-	var th: float = 40.0 if UITheme.is_mobile() else 34.0
-	for td in tab_defs:
-		var tb := Button.new()
-		tb.text = td[1]
-		tb.custom_minimum_size = Vector2(0, th)
-		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tb.focus_mode = Control.FOCUS_NONE
-		tb.add_theme_font_size_override("font_size", UITheme.fs(12, 13))
-		var cap_k: String = td[0]
-		tb.pressed.connect(func(): select_guide_tab.call(cap_k))
-		tab_hb.add_child(tb)
-		guide_tabs[cap_k] = tb
-
-	select_guide_tab.call("roadmap")
-
-	var btn_ok := Button.new()
-	btn_ok.text = "✦ Đã Hiểu — Bắt Đầu Tu Tiên ✦"
-	btn_ok.custom_minimum_size = Vector2(260, 42 if UITheme.is_mobile() else 38)
-	btn_ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn_ok.focus_mode = Control.FOCUS_NONE
-	UITheme.apply_gold_button(btn_ok, true, Color(1.0, 0.88, 0.35))
-	btn_ok.pressed.connect(func():
-		guide_popup.visible = false
-		var f := FileAccess.open("user://tutorial_seen.flag", FileAccess.WRITE)
-		if f:
-			f.store_string("1")
-			f.close()
-	)
-	vb.add_child(btn_ok)
-
-	if not FileAccess.file_exists("user://tutorial_seen.flag") and not OS.has_feature("dedicated_server"):
-		get_tree().create_timer(2.0).timeout.connect(func():
-			if is_instance_valid(guide_popup) and not _is_typing_or_auth_active():
-				guide_popup.visible = true
-				guide_popup.move_to_front()
-		)
+	guide_popup = null
 
 func _refresh_phap_tuong_toggle_btn() -> void:
 	if not is_instance_valid(btn_phap_tuong_toggle):
