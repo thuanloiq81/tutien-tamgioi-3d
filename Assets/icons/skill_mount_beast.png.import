@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hi2co02t3w30"
-path="res://.godot/imported/thao_linh_thao.png-59938d87b42de3ba9674da80980b9cc0.ctex"
+uid="uid://kmetol1j7ymy"
+path="res://.godot/imported/skill_mount_beast.png-bb9ddcfb8ae7b0576d9157702d32ede1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/icons/thao_linh_thao.png"
-dest_files=["res://.godot/imported/thao_linh_thao.png-59938d87b42de3ba9674da80980b9cc0.ctex"]
+source_file="res://Assets/icons/skill_mount_beast.png"
+dest_files=["res://.godot/imported/skill_mount_beast.png-bb9ddcfb8ae7b0576d9157702d32ede1.ctex"]
 
 [params]
 
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=128
+process/size_limit=160
 detect_3d/compress_to=1

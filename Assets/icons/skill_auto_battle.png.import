@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhrswojcmlpsh"
-path="res://.godot/imported/khoang_thanh_dong.png-fd247f5bc215a643a0bdd2055857ad19.ctex"
+uid="uid://cb815e8n1o7l2"
+path="res://.godot/imported/skill_auto_battle.png-345585bf376499ff51d2f28ec7751ad5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/icons/khoang_thanh_dong.png"
-dest_files=["res://.godot/imported/khoang_thanh_dong.png-fd247f5bc215a643a0bdd2055857ad19.ctex"]
+source_file="res://Assets/icons/skill_auto_battle.png"
+dest_files=["res://.godot/imported/skill_auto_battle.png-345585bf376499ff51d2f28ec7751ad5.ctex"]
 
 [params]
 
@@ -36,5 +36,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=128
+process/size_limit=160
 detect_3d/compress_to=1

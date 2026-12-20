@@ -199,24 +199,24 @@ const CLASS_SKILLS_INFO: Dictionary = {
 	},
 	"Đan Tu": {
 		"color": Color(0.25, 0.95, 0.55),
-		"s1": {"name": "Chân Hỏa", "icon": "res://Assets/icons/skill_hoa_cau.png"},
-		"s2": {"name": "Liệt Hỏa Đỉnh", "icon": "res://Assets/icons/item_noi_dan_boss.png"},
-		"s3": {"name": "Cuồng Bạo Ấn", "icon": "res://Assets/icons/skill_cuong_bao.png"},
-		"s4": {"name": "Vạn Linh Sen", "icon": "res://Assets/icons/thao_u_lan_hoa.png"}
+		"s1": {"name": "Chân Hỏa", "icon": "res://Assets/icons/skill_ld_chan_hoa.png"},
+		"s2": {"name": "Liệt Hỏa Đỉnh", "icon": "res://Assets/icons/skill_ld_bao_dinh.png"},
+		"s3": {"name": "Cuồng Bạo Ấn", "icon": "res://Assets/icons/skill_ld_cuong_bao.png"},
+		"s4": {"name": "Vạn Linh Sen", "icon": "res://Assets/icons/skill_ld_van_linh.png"}
 	},
 	"Khí Tu": {
 		"color": Color(1.0, 0.75, 0.25),
-		"s1": {"name": "Phi Chùy", "icon": "res://Assets/icons/khoang_huyen_thiet.png"},
-		"s2": {"name": "Lôi Thần Búa", "icon": "res://Assets/icons/khoang_thanh_dong.png"},
-		"s3": {"name": "Giáp Hộ Thân", "icon": "res://Assets/icons/item_dao_bao.png"},
-		"s4": {"name": "Vạn Binh Tông", "icon": "res://Assets/icons/item_bao_kiem.png"}
+		"s1": {"name": "Phi Chùy", "icon": "res://Assets/icons/skill_lk_phi_chuy.png"},
+		"s2": {"name": "Lôi Thần Búa", "icon": "res://Assets/icons/skill_lk_loi_bua.png"},
+		"s3": {"name": "Giáp Hộ Thân", "icon": "res://Assets/icons/skill_lk_giap_ho_than.png"},
+		"s4": {"name": "Vạn Binh Tông", "icon": "res://Assets/icons/skill_lk_van_binh.png"}
 	},
 	"Trận Tu": {
 		"color": Color(0.25, 0.90, 0.80),
-		"s1": {"name": "Trận Ấn", "icon": "res://Assets/icons/item_tran_ban.png"},
-		"s2": {"name": "Định Thân Trận", "icon": "res://Assets/icons/item_tran_ban.png"},
-		"s3": {"name": "Tụ Linh Trận", "icon": "res://Assets/icons/khoang_linh_thach.png"},
-		"s4": {"name": "Cửu Cung Sát", "icon": "res://Assets/icons/item_tran_ban.png"}
+		"s1": {"name": "Trận Ấn", "icon": "res://Assets/icons/skill_tp_tran_an.png"},
+		"s2": {"name": "Định Thân Trận", "icon": "res://Assets/icons/skill_tp_dinh_than.png"},
+		"s3": {"name": "Tụ Linh Trận", "icon": "res://Assets/icons/skill_tp_tu_linh.png"},
+		"s4": {"name": "Cửu Cung Sát", "icon": "res://Assets/icons/skill_tp_cuu_cung.png"}
 	}
 }
 
@@ -491,8 +491,10 @@ func _create_hud_elements() -> void:
 	_pk_icon_lbl = btn_pk_mode.get_node_or_null("UtilIcon") as Label
 	_pk_hint_lbl = btn_pk_mode.get_node_or_null("UtilHint") as Label
 
-	# Số 3: Thú Cưỡi nhanh
-	btn_mount_quick = _create_round_utility_btn(root, 70, "🐉", "Cưỡi", "Triệu hồi / Xuống Thú Cưỡi Nhanh", Color(0.45, 0.96, 1.0), func():
+	# Số 3: Thú Cưỡi nhanh (Huy hiệu Linh Thú Kỳ Lân Cổ Phong)
+	btn_mount_quick = _create_action_btn(root, Vector2.ZERO, 70, "res://Assets/icons/skill_mount_beast.png", "Cưỡi", Color(0.45, 0.96, 1.0, 0.95), 2)
+	btn_mount_quick.tooltip_text = "Triệu hồi / Xuống Thú Cưỡi Nhanh"
+	btn_mount_quick.pressed.connect(func():
 		if is_instance_valid(player) and player.has_method("toggle_beast_mount"):
 			player.call("toggle_beast_mount")
 		else:
@@ -732,7 +734,7 @@ func _create_hud_elements() -> void:
 	var atk_pos := Vector2(center_x, center_y)
 
 	# 1. NÚT ĐÁNH THƯỜNG HUY HIỆU LONG KIẾM LƯU KIM (112px dễ chạm ngón cái)
-	var atk_icon_path: String = UITheme.TEX_HUD_DRAGON_SWORD if ResourceLoader.exists(UITheme.TEX_HUD_DRAGON_SWORD) else "res://Assets/icons/skill_danh_thuong.png"
+	var atk_icon_path: String = UITheme.TEX_HUD_DRAGON_SWORD if ResourceLoader.exists(UITheme.TEX_HUD_DRAGON_SWORD) else "res://Assets/icons/skill_kt_phi_kiem.png"
 	btn_attack = _create_action_btn(root, atk_pos, 112, atk_icon_path, "", Color(1.0, 0.86, 0.40, 1.0), 3)
 	_bind_skill_hold_inspect(btn_attack, 0)
 
@@ -808,19 +810,21 @@ func _create_hud_elements() -> void:
 	cd_overlay_dodge = dodge_cd[0]
 	cd_label_dodge = dodge_cd[1]
 
-	# 7. Hai Hồ Lô Đan Dược Nhanh: Đan HP & Đan MP (70px thẳng hàng đáy)
-	btn_quick_hp = _create_action_btn(root, atk_pos + Vector2(24.0, 92.0), 70, "res://Assets/icons/dan_hoi_huyet.png", "HP", Color(1.0, 0.38, 0.36, 0.96), 2, 10)
+	# 7. Hai Hồ Lô Đan Dược Nhanh: Đan HP & Đan MP (70px thẳng hàng đáy — dùng bộ 2D Painterly mới)
+	btn_quick_hp = _create_action_btn(root, atk_pos + Vector2(24.0, 92.0), 70, "res://Assets/icons_2d/ico_pill_hp.png", "HP", Color(1.0, 0.38, 0.36, 0.96), 2, 10)
 	btn_quick_hp.tooltip_text = "Uống Nhanh Đan Hồi Sinh Lực"
 	btn_quick_hp.button_down.connect(func(): _trigger_quick_pill("hp_restore"))
 	lbl_quick_hp_cnt = _add_pill_count_badge(btn_quick_hp, 70, "❤ 0", Color(1.0, 0.56, 0.52))
 
-	btn_quick_mp = _create_action_btn(root, atk_pos + Vector2(112.0, 92.0), 70, "res://Assets/icons/dan_hoi_khi.png", "MP", Color(0.36, 0.82, 1.0, 0.96), 2, 10)
+	btn_quick_mp = _create_action_btn(root, atk_pos + Vector2(112.0, 92.0), 70, "res://Assets/icons_2d/ico_pill_mp.png", "MP", Color(0.36, 0.82, 1.0, 0.96), 2, 10)
 	btn_quick_mp.tooltip_text = "Uống Nhanh Đan Hồi Linh Lực"
 	btn_quick_mp.button_down.connect(func(): _trigger_quick_pill("mp_restore"))
 	lbl_quick_mp_cnt = _add_pill_count_badge(btn_quick_mp, 70, "💧 0", Color(0.48, 0.90, 1.0))
 
-	# 8. Tự Động Chiến Đấu / Treo Máy [F3] (70px — VỊ TRÍ SỐ 1 phía trên [J]!)
-	btn_auto_battle = _create_round_utility_btn(root, 70, "⚡", "Auto", "Bật/Tắt Tự Động Chiến Đấu (Treo Máy) & Tự Uống Đan HP/MP", Color(0.95, 0.82, 0.38, 0.95), func():
+	# 8. Tự Động Chiến Đấu / Treo Máy (70px — VỊ TRÍ SỐ 1 phía trên nút đánh, huy hiệu Song Kiếm Lưu Kim)
+	btn_auto_battle = _create_action_btn(root, atk_pos + Vector2(-12.0, -104.0), 70, "res://Assets/icons/skill_auto_battle.png", "Auto", Color(0.95, 0.82, 0.38, 0.95), 2)
+	btn_auto_battle.tooltip_text = "Bật/Tắt Tự Động Chiến Đấu (Treo Máy) & Tự Uống Đan HP/MP"
+	btn_auto_battle.pressed.connect(func():
 		if is_instance_valid(player) and player.has_method("toggle_auto_battle"):
 			player.call("toggle_auto_battle")
 			_refresh_auto_battle_button()
@@ -964,7 +968,9 @@ func _refresh_auto_battle_button() -> void:
 	_cached_auto_state = next_state
 	var border_col := Color(0.32, 1.0, 0.58, 1.0) if is_on else Color(0.95, 0.82, 0.38, 0.92)
 	var bg_col := Color(0.08, 0.28, 0.16, 0.96) if is_on else Color(0.06, 0.10, 0.16, 0.94)
-	btn_auto_battle.add_theme_stylebox_override("normal", UITheme.make_round_style(70, bg_col, border_col, 3))
+	var auto_st := UITheme.make_round_style(70, bg_col, border_col, 3).duplicate() as StyleBoxFlat
+	auto_st.set_content_margin_all(2)
+	btn_auto_battle.add_theme_stylebox_override("normal", auto_st)
 	var icon_lbl := btn_auto_battle.get_node_or_null("UtilIcon") as Label
 	var hint_lbl := btn_auto_battle.get_node_or_null("UtilHint") as Label
 	if is_instance_valid(icon_lbl):
@@ -1849,6 +1855,7 @@ func _create_action_btn(parent: Control, center_pos: Vector2, d: int, icon_path:
 
 	if not key_hint.is_empty():
 		var hint_lbl := Label.new()
+		hint_lbl.name = "UtilHint"
 		hint_lbl.text = key_hint
 		hint_lbl.position = Vector2(-6.0, d - 18.0)
 		hint_lbl.size = Vector2(d + 12.0, 18.0)
@@ -1946,10 +1953,10 @@ func _refresh_class_ui() -> void:
 		class_title_label.text = _lt("HUD_SECT_CLASS_LBL", [p_class])
 		class_title_label.add_theme_color_override("font_color", col)
 
-	_apply_skill_btn_info(btn_skill1, info["s1"], col, 60, 2, 1)
-	_apply_skill_btn_info(btn_skill2, info["s2"], col, 60, 2, 2)
-	_apply_skill_btn_info(btn_skill3, info["s3"], col, 60, 2, 3)
-	_apply_skill_btn_info(btn_skill4, info["s4"], Color(1.0, 0.35, 0.15), 70, 3, 4)
+	_apply_skill_btn_info(btn_skill1, info["s1"], col, 84, 2, 1)
+	_apply_skill_btn_info(btn_skill2, info["s2"], col, 84, 2, 2)
+	_apply_skill_btn_info(btn_skill3, info["s3"], col, 84, 2, 3)
+	_apply_skill_btn_info(btn_skill4, info["s4"], Color(1.0, 0.35, 0.15), 92, 3, 4)
 
 func _apply_skill_btn_info(btn: Button, s_data: Dictionary, col: Color, d: int, w: int, slot: int = 1) -> void:
 	if not btn:
@@ -1961,7 +1968,9 @@ func _apply_skill_btn_info(btn: Button, s_data: Dictionary, col: Color, d: int, 
 	if is_instance_valid(player) and player.has_method("get_current_skill_name"):
 		skill_title = str(player.call("get_current_skill_name", slot))
 	btn.tooltip_text = skill_title
-	btn.add_theme_stylebox_override("normal", _make_round_style(d, Color(0.08, 0.12, 0.18, 0.92), col, w))
+	var st := _make_round_style(d, Color(0.055, 0.095, 0.165, 0.94), col, w).duplicate() as StyleBoxFlat
+	st.set_content_margin_all(2)
+	btn.add_theme_stylebox_override("normal", st)
 
 func _add_evo_rank_badge(btn: Button, d: int) -> Label:
 	var lbl := Label.new()
