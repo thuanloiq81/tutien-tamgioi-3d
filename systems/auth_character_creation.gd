@@ -267,11 +267,12 @@ func _apply_xianxia_auth_styling() -> void:
 		btn_guest.add_theme_color_override("font_color", UITheme.TEXT_SUBTLE)
 		UITheme.apply_gold_button(btn_guest, false, Color(0.45, 0.56, 0.72, 0.85))
 
-	# 2. Cửa sổ Tạo Nhân Vật
+	# 2. Cửa sổ Tạo Nhân Vật (Khung 9-slice Cổ Phong Lưu Kim UITheme v4 đồng bộ LoginPanel)
 	if is_instance_valid(creation_panel):
 		creation_panel.clip_contents = true
-		creation_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 12, 20))
-		UITheme.decorate_xianxia_panel(creation_panel, UITheme.GOLD_BRIGHT, 16.0, true)
+		creation_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(22, 18, Color(1.0, 1.0, 1.0, 0.94)))
+		if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+			UITheme.decorate_xianxia_panel(creation_panel, UITheme.GOLD_BRIGHT, 16.0, true)
 
 	var creation_vbox := find_child("CreationVBox", true, false) as VBoxContainer
 	if creation_vbox:

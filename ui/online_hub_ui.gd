@@ -791,8 +791,9 @@ func _build_modal_shell() -> void:
 	modal_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	modal_panel.clip_contents = true
 	modal_panel.custom_minimum_size = Vector2(720, 500)
-	modal_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 16))
-	UITheme.decorate_xianxia_panel(modal_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+	modal_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(18, 16))
+	if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+		UITheme.decorate_xianxia_panel(modal_panel, UITheme.GOLD_BRIGHT, 14.0, true)
 	center_c.add_child(modal_panel)
 
 	var main_vb := VBoxContainer.new()
@@ -847,11 +848,12 @@ func _toggle_modal(which: String) -> void:
 		open_modal(which)
 
 func open_modal(which: String, subtab: String = "") -> void:
-	active_modal = which
+	var norm_which: String = "fullmap" if which == "map" else which
+	active_modal = norm_which
 	if not subtab.is_empty():
 		active_subtab = subtab
 	else:
-		match which:
+		match norm_which:
 			"friends": active_subtab = "list"
 			"guild": active_subtab = "overview"
 			"mail": active_subtab = "inbox"
@@ -1494,7 +1496,7 @@ func _render_welfare() -> void:
 		for g in osm.get_newbie_goals():
 			var card := _make_card(); modal_body.add_child(card)
 			var hb := HBoxContainer.new(); card.add_child(hb)
-			var l := Label.new(); l.text = _lt("OH_WF_GOAL_ROW", "🎯 {0} — Thưởng: {1} Linh Thạch", [_ltx(str(g["title"])), int(g["lt"])]); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(l)
+			var l := Label.new(); l.text = _lt("OH_WF_GOAL_ROW", "🎯 {0} — Thưởng: {1} Linh Thạch", [_ltx(str(g["title"])), int(g["lt"])]); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size = Vector2(220, 0); hb.add_child(l)
 			var gid: String = str(g["id"])
 			var b := Button.new()
 			if bool(g["claimed"]):
@@ -1528,8 +1530,8 @@ func _render_titles() -> void:
 		var vb := VBoxContainer.new(); vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hb.add_child(vb)
 
 		var t_disp_name: String = _ltx(str(t["name"]))
-		var nl := Label.new(); nl.text = t_disp_name; nl.add_theme_color_override("font_color", t["color"]); nl.add_theme_font_size_override("font_size", 14); vb.add_child(nl)
-		var dl := Label.new(); dl.text = _lt("OH_TTL_DETAIL", "{0}  |  Điều kiện: {1}\nThuộc tính: {2}", [_ltx(str(t["desc"])), _ltx(str(t["condition"])), _ltx(str(t["stat_text"]))]); dl.add_theme_font_size_override("font_size", 11); vb.add_child(dl)
+		var nl := Label.new(); nl.text = t_disp_name; nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.custom_minimum_size = Vector2(220, 0); nl.add_theme_color_override("font_color", t["color"]); nl.add_theme_font_size_override("font_size", 14); vb.add_child(nl)
+		var dl := Label.new(); dl.text = _lt("OH_TTL_DETAIL", "{0}  |  Điều kiện: {1}\nThuộc tính: {2}", [_ltx(str(t["desc"])), _ltx(str(t["condition"])), _ltx(str(t["stat_text"]))]); dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; dl.custom_minimum_size = Vector2(220, 0); dl.add_theme_font_size_override("font_size", 11); vb.add_child(dl)
 
 		var b := Button.new()
 		if equipped:
@@ -1618,7 +1620,7 @@ func _render_fullmap() -> void:
 	UITheme.apply_gold_button(btn_art, _world_map_view_mode == "painterly", UITheme.GOLD_BRIGHT)
 	btn_art.pressed.connect(func():
 		_world_map_view_mode = "painterly"
-		open_modal("map")
+		open_modal("fullmap")
 	)
 	mode_hb.add_child(btn_art)
 
@@ -1629,7 +1631,7 @@ func _render_fullmap() -> void:
 	UITheme.apply_gold_button(btn_rad, _world_map_view_mode == "radar", UITheme.JADE_ACCENT)
 	btn_rad.pressed.connect(func():
 		_world_map_view_mode = "radar"
-		open_modal("map")
+		open_modal("fullmap")
 	)
 	mode_hb.add_child(btn_rad)
 
@@ -1647,7 +1649,7 @@ func _render_fullmap() -> void:
 			var cap_t: String = r_tier
 			r_btn.pressed.connect(func():
 				_world_map_selected_tier = cap_t
-				open_modal("map")
+				open_modal("fullmap")
 			)
 			mode_hb.add_child(r_btn)
 

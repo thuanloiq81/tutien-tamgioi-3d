@@ -221,6 +221,7 @@ func _build_ui() -> void:
 	_spirit_name_lbl = Label.new()
 	_spirit_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_spirit_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_spirit_name_lbl.custom_minimum_size = Vector2(84, 0)
 	_spirit_name_lbl.add_theme_font_size_override("font_size", 11)
 	_spirit_name_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 1.0))
 	left_col.add_child(_spirit_name_lbl)
@@ -234,11 +235,13 @@ func _build_ui() -> void:
 	_title_lbl.add_theme_font_size_override("font_size", 14)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))
 	_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title_lbl.custom_minimum_size = Vector2(320, 0)
 	right_col.add_child(_title_lbl)
 
 	_body_lbl = Label.new()
 	_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body_lbl.custom_minimum_size = Vector2(320, 0)
 	_body_lbl.add_theme_font_size_override("font_size", 12)
 	_body_lbl.add_theme_color_override("font_color", Color(0.92, 0.96, 1.0))
 	right_col.add_child(_body_lbl)

@@ -480,9 +480,11 @@ func _assemble_responsive_layout() -> void:
 
 	if is_instance_valid(header_box):
 		var filter_scroll := ScrollContainer.new()
+		filter_scroll.name = "BagFilterScroll"
 		filter_scroll.custom_minimum_size = Vector2(0, 42 if UITheme.is_mobile() else 36)
 		filter_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		UITheme.style_scroll_container(filter_scroll)
 		_bag_content_vbox.add_child(filter_scroll)
 		_reparent_control(header_box, filter_scroll)
 		header_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -696,8 +698,9 @@ func setup_discard_popup() -> void:
 	discard_popup.z_index = 50
 	discard_popup.mouse_filter = Control.MOUSE_FILTER_STOP
 	UITheme.fit_centered_window(discard_popup, Vector2(310, 170), 0.85, 0.72)
-	discard_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 9, 12))
-	UITheme.decorate_xianxia_panel(discard_popup, UITheme.GOLD_BRIGHT, 10.0, false)
+	discard_popup.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(16, 14))
+	if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+		UITheme.decorate_xianxia_panel(discard_popup, UITheme.GOLD_BRIGHT, 10.0, false)
 
 	var vbox := discard_popup.get_node_or_null("VBox") as VBoxContainer
 	if not vbox:
@@ -1982,8 +1985,9 @@ func setup_cong_phap_cultivation_popup() -> void:
 	cong_phap_popup.name = "CongPhapCultivationPopup"
 	cong_phap_popup.z_index = 100
 	cong_phap_popup.visible = false
-	cong_phap_popup.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 16))
-	UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 14.0, true)
+	cong_phap_popup.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(18, 16))
+	if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+		UITheme.decorate_xianxia_panel(cong_phap_popup, UITheme.GOLD_BRIGHT, 14.0, true)
 	panel.add_child(cong_phap_popup)
 
 	var vb := VBoxContainer.new()

@@ -126,8 +126,9 @@ func _build_lethal_heal_prompt_ui() -> void:
 	heal_prompt_panel = PanelContainer.new()
 	heal_prompt_panel.name = "TribulationHealPrompt"
 	heal_prompt_panel.visible = false
-	heal_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(Color(1.0, 0.38, 0.28), Color(0.06, 0.04, 0.09, 0.97), 3, 12, 16))
-	UITheme.decorate_xianxia_panel(heal_prompt_panel, Color(1.0, 0.48, 0.30), 15.0, true)
+	heal_prompt_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(18, 16, Color(1.0, 0.88, 0.84, 0.98)))
+	if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+		UITheme.decorate_xianxia_panel(heal_prompt_panel, Color(1.0, 0.48, 0.30), 15.0, true)
 	hud_layer.add_child(heal_prompt_panel)
 
 	var vb := VBoxContainer.new()

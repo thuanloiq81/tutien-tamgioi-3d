@@ -1140,7 +1140,10 @@ static func _stabilize_and_polish_tree(root: Node, win_w: float, depth: int = 0)
 			var lbl := ch as Label
 			if lbl.autowrap_mode != TextServer.AUTOWRAP_OFF and lbl.custom_minimum_size.x < 12.0:
 				var p := lbl.get_parent()
-				if p is HBoxContainer or p is GridContainer:
+				var p_min_x: float = (p as Control).custom_minimum_size.x if p is Control else 0.0
+				if p_min_x >= 32.0:
+					lbl.custom_minimum_size.x = maxf(32.0, p_min_x - 8.0)
+				elif p is HBoxContainer or p is GridContainer:
 					lbl.custom_minimum_size.x = safe_hbox_w
 				else:
 					lbl.custom_minimum_size.x = safe_vbox_w

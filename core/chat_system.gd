@@ -203,11 +203,12 @@ func _position_chat_panel(expanded: bool) -> void:
 		chat_panel.offset_top = base_bottom - panel_h
 		chat_panel.offset_bottom = base_bottom
 		chat_panel.size = Vector2(panel_w, panel_h)
-		chat_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, Color(0.05, 0.08, 0.14, 0.88), 2, 9, 8))
-		UITheme.decorate_xianxia_panel(chat_panel, UITheme.GOLD_BRIGHT, 10.0, false)
+		chat_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(12, 10, Color(1.0, 1.0, 1.0, 0.92)))
+		if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+			UITheme.decorate_xianxia_panel(chat_panel, UITheme.GOLD_BRIGHT, 10.0, false)
 		var ov := chat_panel.get_node_or_null("XianxiaOrnamentOverlay") as Control
 		if ov:
-			ov.visible = true
+			ov.visible = (UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null)
 
 func _lt(key: String, args: Array = []) -> String:
 	var loc := get_node_or_null("/root/Loc")

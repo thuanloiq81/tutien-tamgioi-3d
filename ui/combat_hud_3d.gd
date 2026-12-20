@@ -1118,16 +1118,16 @@ func _build_net_invite_banner(root: Control) -> void:
 	hb.add_child(_net_invite_lbl)
 
 	var btn_ok := Button.new()
-	btn_ok.text = "✓ Đồng Ý"
-	btn_ok.custom_minimum_size = Vector2(78, 30)
+	btn_ok.text = _ltx("✓ Đồng Ý")
+	btn_ok.custom_minimum_size = Vector2(86, 32)
 	btn_ok.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_gold_button(btn_ok, true, UITheme.JADE_ACCENT)
 	btn_ok.pressed.connect(_on_net_invite_accept)
 	hb.add_child(btn_ok)
 
 	var btn_no := Button.new()
-	btn_no.text = "✕"
-	btn_no.custom_minimum_size = Vector2(34, 30)
-	btn_no.focus_mode = Control.FOCUS_NONE
+	UITheme.apply_close_button(btn_no)
+	btn_no.custom_minimum_size = Vector2(34, 32)
 	btn_no.pressed.connect(func():
 		var kind: String = str(_pending_invite_data.get("kind", ""))
 		if kind == "duel":
@@ -1297,8 +1297,9 @@ func _build_skill_detail_popup(root: Control) -> void:
 	skill_detail_panel.z_index = 25
 	skill_detail_panel.visible = false
 	skill_detail_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	skill_detail_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 11))
-	UITheme.decorate_xianxia_panel(skill_detail_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+	skill_detail_panel.add_theme_stylebox_override("panel", UITheme.make_ornate_dark_panel_style(14, 12))
+	if UITheme.load_ui_tex(UITheme.TEX_FRAME_DARK_GOLD) == null:
+		UITheme.decorate_xianxia_panel(skill_detail_panel, UITheme.GOLD_BRIGHT, 14.0, true)
 	root.add_child(skill_detail_panel)
 
 	var vb := VBoxContainer.new()
@@ -1432,9 +1433,7 @@ func _build_mount_stable_panel(root: Control) -> void:
 	mount_panel = PanelContainer.new()
 	mount_panel.name = "MountStablePanel"
 	mount_panel.visible = false
-	UITheme.fit_centered_window(mount_panel, Vector2(660, 490), 0.92, 0.88)
-	mount_panel.add_theme_stylebox_override("panel", UITheme.make_xianxia_panel_style(UITheme.GOLD_BRIGHT, UITheme.BG_INK_DARK, 3, 10, 14))
-	UITheme.decorate_xianxia_panel(mount_panel, UITheme.GOLD_BRIGHT, 14.0, true)
+	UITheme.apply_ancient_window(mount_panel, Vector2(680, 500))
 	root.add_child(mount_panel)
 	UITheme.ensure_modal_backdrop(root, mount_panel)
 	mount_panel.visibility_changed.connect(_sync_hud_popup_layer)
@@ -1447,38 +1446,43 @@ func _build_mount_stable_panel(root: Control) -> void:
 	vb.add_child(hdr)
 
 	var t_lbl := Label.new()
-	t_lbl.text = "🐉 KHO LINH THÚ & THÚ CƯỠI TAM GIỚI"
+	t_lbl.text = _ltx("🐉 KHO LINH THÚ & THÚ CƯỠI TAM GIỚI")
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t_lbl.add_theme_font_size_override("font_size", 13)
-	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.38))
+	t_lbl.clip_text = true
+	t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	t_lbl.add_theme_font_size_override("font_size", 15)
+	t_lbl.add_theme_color_override("font_color", UITheme.GOLD_BRIGHT)
 	hdr.add_child(t_lbl)
 
 	var btn_x := Button.new()
 	UITheme.apply_close_button(btn_x)
 	btn_x.pressed.connect(func(): mount_panel.visible = false)
 	hdr.add_child(btn_x)
+	vb.add_child(UITheme.make_header_divider())
 
 	var top_bar := HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
 	vb.add_child(top_bar)
 
-	var btn_cloud := _create_menu_pill_btn(top_bar, "☁ Dùng Vũ Khí Bay Mặc Định", Color(0.55, 0.95, 1.0), func():
+	var btn_cloud := _create_menu_pill_btn(top_bar, _ltx("☁ Dùng Vũ Khí Bay Mặc Định"), Color(0.55, 0.95, 1.0), func():
 		Global.active_mount_id = ""
 		if is_instance_valid(player) and player.has_method("dismount_beast"):
 			player.call("dismount_beast", false)
 		_refresh_mount_panel()
 	)
-	btn_cloud.custom_minimum_size = Vector2(185, 30)
+	btn_cloud.custom_minimum_size = Vector2(185, 32)
 
-	var btn_dismount := _create_menu_pill_btn(top_bar, "⬇ Xuống Thú", Color(1.0, 0.62, 0.45), func():
+	var btn_dismount := _create_menu_pill_btn(top_bar, _ltx("⬇ Xuống Thú"), Color(1.0, 0.62, 0.45), func():
 		if is_instance_valid(player) and player.has_method("dismount_beast"):
 			player.call("dismount_beast", false)
 		_refresh_mount_panel()
 	)
-	btn_dismount.custom_minimum_size = Vector2(115, 30)
+	btn_dismount.custom_minimum_size = Vector2(115, 32)
 
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll_container(sc)
 	vb.add_child(sc)
 
 	mount_list_vbox = VBoxContainer.new()
@@ -1487,7 +1491,7 @@ func _build_mount_stable_panel(root: Control) -> void:
 	sc.add_child(mount_list_vbox)
 
 func _sync_hud_popup_layer() -> void:
-	var any_modal: bool = (is_instance_valid(mount_panel) and mount_panel.visible) or (is_instance_valid(guide_popup) and guide_popup.visible)
+	var any_modal: bool = is_instance_valid(mount_panel) and mount_panel.visible
 	layer = 62 if any_modal else 15
 
 func _toggle_mount_panel() -> void:
