@@ -19,8 +19,10 @@ signal duel_ended(winner_name: String, loser_name: String, reason: String)
 
 const DEFAULT_PORT: int = 8910
 const MAX_CLIENTS: int = 200
-const AUTO_RETRY_MAX_ATTEMPTS: int = 6
-const AUTO_RETRY_DELAY_SECONDS: float = 3.5
+const WS_HANDSHAKE_TIMEOUT_SEC: float = 25.0
+const WS_BUFFER_SIZE_BYTES: int = 262144
+const AUTO_RETRY_MAX_ATTEMPTS: int = 12
+const AUTO_RETRY_DELAY_SECONDS: float = 4.0
 const PING_HEARTBEAT_INTERVAL: float = 45.0
 const SERVER_OUTFIT_COSTS: Dictionary = {
 	"long_phung_hoang_y": 500,
@@ -178,6 +180,9 @@ func start_server(port: int = DEFAULT_PORT) -> void:
 	firebase_project_id = OS.get_environment("FIREBASE_PROJECT_ID").strip_edges()
 	firebase_api_key = OS.get_environment("FIREBASE_API_KEY").strip_edges()
 	var peer := WebSocketMultiplayerPeer.new()
+	peer.handshake_timeout = WS_HANDSHAKE_TIMEOUT_SEC
+	peer.inbound_buffer_size = WS_BUFFER_SIZE_BYTES
+	peer.outbound_buffer_size = WS_BUFFER_SIZE_BYTES
 	var err := peer.create_server(port, "0.0.0.0")
 	if err != OK:
 		push_error("Không thể khởi tạo WebSocket Server tại cổng %d (Mã lỗi: %d)" % [port, err])
@@ -323,6 +328,9 @@ func _open_client_peer(url: String) -> void:
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = null
 	var peer := WebSocketMultiplayerPeer.new()
+	peer.handshake_timeout = WS_HANDSHAKE_TIMEOUT_SEC
+	peer.inbound_buffer_size = WS_BUFFER_SIZE_BYTES
+	peer.outbound_buffer_size = WS_BUFFER_SIZE_BYTES
 	var err := peer.create_client(url)
 	if err != OK:
 		if not _schedule_auto_retry():

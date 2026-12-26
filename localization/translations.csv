@@ -441,9 +441,9 @@ AUTH_SRV_PROD,🌐 Máy Chủ: Tam Giới Online (Yêu cầu Internet 100%),🌐
 AUTH_SRV_DEV,🌐 Máy Chủ Online (Link wss:// hoặc IP:Cổng):,🌐 Online Server (wss:// URL or IP:Port):,🌐 連線伺服器（wss:// 或 IP:埠號）：
 AUTH_SRV_PH,VD: ten-server.onrender.com hoặc 127.0.0.1:8910,e.g. your-server.onrender.com or 127.0.0.1:8910,例：server.onrender.com 或 127.0.0.1:8910
 AUTH_ERR_NO_NM,Không tìm thấy NetworkManager!,NetworkManager not found!,找不到網路管理器！
-AUTH_STATUS_CONNECTING,⏳ Đang kết nối {0}... (Server Render có thể mất 15–25s để khởi động),⏳ Connecting to {0}... (Cloud server may take 15–25s to wake),⏳ 正在連線至 {0}…（雲端伺服器喚醒約需 15–25 秒）
+AUTH_STATUS_CONNECTING,⏳ Đang kết nối {0}... (Server Render ngủ đông có thể mất 45–60s để khởi động),⏳ Connecting to {0}... (Cloud server may take 45–60s to wake),⏳ 正在連線至 {0}…（雲端伺服器喚醒約需 45–60 秒）
 AUTH_STATUS_TIMEOUT,"❌ Hết thời gian kết nối {0}! Server có thể vẫn đang khởi động, hãy thử Đăng Nhập lại.",❌ Connection to {0} timed out! The server may still be waking up — please tap Login again.,❌ 連線 {0} 逾時！伺服器可能仍在啟動中，請重新點擊登入。
-AUTH_STATUS_RETRY,🔄 Server Render đang khởi động (15–25s)... Tự thử kết nối lại lần {0}/{1} (sau {2}s),🔄 Server waking up (15–25s)... Auto-retry {0}/{1} (in {2}s),🔄 伺服器啟動中（15–25秒）…自動重試第 {0}/{1} 次（{2}秒後）
+AUTH_STATUS_RETRY,🔄 Server Render đang khởi động (45–60s)... Tự thử kết nối lại lần {0}/{1} (sau {2}s),🔄 Server waking up (45–60s)... Auto-retry {0}/{1} (in {2}s),🔄 伺服器啟動中（45–60秒）…自動重試第 {0}/{1} 次（{2}秒後）
 AUTH_STATUS_CONNECTED,✦ Đã nối mạng! Đang xác thực tài khoản...,✦ Connected! Authenticating cultivator account...,✦ 已連線！正在驗證道友帳號…
 AUTH_STATUS_FAILED,❌ Không thể kết nối tới Server sau nhiều lần thử! Hãy kiểm tra mạng hoặc thử Đăng Nhập lại.,❌ Unable to reach the server after multiple retries! Please check your internet and try again.,❌ 多次嘗試仍無法連線伺服器！請檢查網路後重新登入。
 AUTH_ERR_EMPTY,Vui lòng nhập đầy đủ tài khoản và mật khẩu!,Please enter both account name and password!,請完整輸入帳號與密碼！

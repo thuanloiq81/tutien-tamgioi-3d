@@ -545,7 +545,7 @@ func _begin_online_auth(acc: String, pass_str: String, is_register: bool) -> voi
 	if loc_a and loc_a.has_method("set_text"):
 		loc_a.call("set_text", status_label, "AUTH_STATUS_CONNECTING", [url])
 	else:
-		status_label.text = "⏳ Đang kết nối %s... (Server Render có thể mất 15–25s để khởi động)" % url
+		status_label.text = "⏳ Đang kết nối %s... (Server Render ngủ đông có thể mất 45–60s để khởi động)" % url
 
 	if nm.has_method("cancel_auto_retry"):
 		nm.call("cancel_auto_retry", true)
@@ -554,7 +554,7 @@ func _begin_online_auth(acc: String, pass_str: String, is_register: bool) -> voi
 		multiplayer.multiplayer_peer = null
 	nm.call("connect_to_server", url, NetworkManager.DEFAULT_PORT, true)
 
-	get_tree().create_timer(35.0).timeout.connect(func():
+	get_tree().create_timer(75.0).timeout.connect(func():
 		if _auth_in_flight and _auth_attempt_id == my_attempt:
 			_set_auth_busy(false)
 			if nm.has_method("cancel_auto_retry"):
@@ -578,7 +578,7 @@ func _on_net_retrying(attempt: int, max_attempts: int, wait_seconds: float) -> v
 	if loc_a and loc_a.has_method("set_text"):
 		loc_a.call("set_text", status_label, "AUTH_STATUS_RETRY", [attempt, max_attempts, "%.1f" % wait_seconds])
 	else:
-		status_label.text = "🔄 Server Render đang khởi động (15–25s)... Tự thử kết nối lại lần %d/%d (sau %.1fs)" % [attempt, max_attempts, wait_seconds]
+		status_label.text = "🔄 Server Render đang khởi động (45–60s)... Tự thử kết nối lại lần %d/%d (sau %.1fs)" % [attempt, max_attempts, wait_seconds]
 
 func _on_net_connected() -> void:
 	if not _auth_in_flight:

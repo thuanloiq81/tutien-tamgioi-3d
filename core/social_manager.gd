@@ -600,7 +600,7 @@ func claim_mail(mail_id: int) -> String:
 				return _lt("SM_MAIL_FULL_LT", "Túi đồ đã đầy! Không đủ ô chứa Linh Thạch từ thư.")
 			if needed_item_slots > 0 and empty_slots < needed_item_slots + lt_extra_slots:
 				# Kiểm tra xem có thể ghép chồng vào ô sẵn có hay không bằng bản sao giả lập
-				var sim_slots := Global.inventory_slots.duplicate(true)
+				var sim_slots: Array = Global.inventory_slots.duplicate(true)
 				var all_fit := true
 				for it in attached_items:
 					if it is Dictionary:
